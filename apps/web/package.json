@@ -1,5 +1,5 @@
 {
-  "name": "web",
+  "name": "@def9/web",
   "version": "0.0.1",
   "type": "module",
   "private": true,
@@ -12,10 +12,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@workspace/ui": "workspace:*",
-    "lucide-react": "^1.91.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@def9/ui": "workspace:*",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@eslint/js": "^10",

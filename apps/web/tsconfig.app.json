@@ -24,7 +24,7 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@workspace/ui/*": ["../../packages/ui/src/*"]
+      "@def9/ui/*": ["../../packages/ui/src/*"]
     }
   },
   "include": ["src"]

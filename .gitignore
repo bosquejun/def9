@@ -31,3 +31,6 @@ dist-ssr
 
 # typescript
 *.tsbuildinfo
+
+# Sample SQLite data
+/apps/sample/.data/

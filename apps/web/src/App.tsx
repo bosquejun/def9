@@ -1,4 +1,4 @@
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@def9/ui/components/button"
 
 export function App() {
   return (

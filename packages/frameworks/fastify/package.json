@@ -1,0 +1,26 @@
+{
+  "name": "@def9/fastify",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "turbo build --filter=@def9/fastify && node --test"
+  },
+  "dependencies": {
+    "@def9/http": "workspace:*",
+    "def9": "workspace:*",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "fastify": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "fastify": "catalog:"
+  }
+}

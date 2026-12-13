@@ -2,6 +2,45 @@
 
 This is a Vite monorepo template with shadcn/ui.
 
+Def9 development progress is tracked in the [v0.1 milestone](docs/milestones/v0.1.md).
+
+## Running the sample app
+
+Run the example from the repo root with Node 24 or newer. Fastify listens at `http://127.0.0.1:39490` by default. The SQLite database defaults to `apps/sample/.data/def9.sqlite`. Set `DEF9_SQLITE_PATH` to use another file.
+
+The sample starts from a new migration baseline. If you ran the older sample, set `DEF9_SQLITE_PATH` to a fresh file to keep the earlier database available.
+
+```sh
+bun run start:api
+```
+
+In another terminal, call the feedback query.
+
+```sh
+curl 'http://127.0.0.1:39490/api/feedbacks?limit=1'
+```
+
+The sample config imports the feedback module. `createApp(config)` applies the app’s root migrations, then discovers the module’s default `defineHandlers()` export under `dist/modules/` relative to the app’s working directory. The service reads data through the Zod-typed `model()` API. [`def9.config.ts`](apps/sample/src/def9.config.ts) · [Feedback service](apps/sample/src/modules/feedback/server/services.ts)
+
+The build generates `dist/server.js` from the standard Def9 entry. Add `src/server.ts` to use a custom entry. The same start command runs either entry.
+
+See the [REST API standards](docs/api-standards.md) for route naming, resource conventions, and response envelopes.
+
+```text
+apps/sample/
+├── migrations/
+│   └── 0001_init.mjs
+└── src/
+    ├── def9.config.ts
+    └── modules/feedback/
+        ├── contract.ts
+        ├── index.ts
+        └── server/
+            ├── handlers.ts
+            ├── models.ts
+            └── services.ts
+```
+
 ## Adding components
 
 To add components to your app, run the following command at the root of your `web` app:
@@ -17,5 +56,5 @@ This will place the ui components in the `packages/ui/src/components` directory.
 To use the components in your app, import them from the `ui` package.
 
 ```tsx
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@def9/ui/components/button";
 ```

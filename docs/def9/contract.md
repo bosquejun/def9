@@ -1,0 +1,191 @@
+# Contract
+
+The contract is the single source of truth: it describes what each operation does, and the core derives the HTTP routes, validation, typed client, hooks and agent tools from it. The contract layer is Def9's own, not built on another RPC library.
+
+The contract is the source of truth for the whole module, not only its API.
+
+**The contract describes the module; the app configures it.** The contract holds everything that's the same in every app that installs the module. It never holds anything an app or environment decides.
+
+| In the contract (fixed by the module author) | Outside it (decided per app) |
+| --- | --- |
+| Schemas, error codes and statuses | Config values and secrets |
+| `auth: 'user'`, `auth: { permission: 'export' }` | Who holds which permission (grants) |
+| Operation names, `invalidates`, descriptions | The module `id` |
+
+The contract has these parts:
+
+| Part | What it declares |
+| --- | --- |
+| Entity schemas | The public shape of each record, exported next to the contract |
+| `config` | The shape of the module's config. Values come from the app. |
+| `permissions` | The permissions operations can require, as a Zod schema. See [Permissions](#permissions). |
+| `operations` | Every query, mutation and resource |
+| `errors` | Typed errors operations can return, each with a status and `details` schema. See [http.md](http.md). |
+| `extensionPoints` | The shape of each gap the app can fill. Defaults live on the server. |
+| `events` | Later: events the module publishes |
+
+The module's `id` identifies a mounted instance, so it lives in `defineModule`. That also leaves room for an app to mount the same contract twice, such as two feedback boards.
+
+```ts
+export const Item = z.object({
+  id: id(),
+  title: z.string(),
+  status: z.enum(['open', 'planned', 'done']),
+  votes: z.number().int().default(0),
+})
+export const VoteInput = z.object({ itemId: z.string() })
+export const Vote = z.object({ itemId: z.string(), votes: z.number().int() })
+
+export const contract = defineContract({
+  config: z.object({
+    maxVotesPerUser: z.number().int().default(10),
+    slackWebhook: z.string().meta({ secret: true }).nullable(),
+  }),
+  permissions: definePermissions({
+    export: { description: 'Export all feedback as CSV' },
+    items: {
+      ...crud('feedback items'),
+      moderate: { label: 'Moderate', description: 'Hide, merge or delete feedback items' },
+    },
+  }),
+  operations: {
+    hideItem: mutation({
+      auth: { permission: 'items.moderate' },
+      input: z.object({ itemId: z.string() }),
+      output: Item,
+    }),
+    items: resource(Item, {
+      auth: { permission: 'items' },
+      readOnly: ['id', 'votes', 'createdAt', 'updatedAt'],
+      operations: ['list', 'get', 'getMany', 'create', 'update'],
+    }),
+    getTop: query({
+      auth: 'public',
+      description: 'Most-voted open feedback items',
+      input: z.object({ limit: z.coerce.number().max(50).default(10) }),
+      output: z.array(Item),
+    }),
+    submitVote: mutation({
+      auth: 'user',
+      input: VoteInput,
+      output: Vote,
+      errors: ['ALREADY_VOTED'],
+      invalidates: ['getTop'],
+    }),
+  },
+  errors: {
+    ALREADY_VOTED: error({ status: 409, details: z.object({ itemId: z.string() }) }),
+  },
+})
+```
+
+```ts
+// index.ts: browser-safe module entry
+export default defineModule({ id: 'feedback', contract })
+```
+
+| Declared as | HTTP method | Input sent as | Client hook |
+| --- | --- | --- | --- |
+| `query` | GET | query string | `useQuery` |
+| `mutation` | POST, or an optional `method` override | body | `useMutation` |
+| `resource` | GET, POST, PATCH, DELETE by convention | derived per operation | both |
+
+## Rules
+
+- **Operations are nested under `operations`**, so contract-level keys like `errors` or `config` never collide with operation names.
+- **Paths** come from the module identity and the operation key. The sample marks `getTop` as its collection query at `/api/feedbacks`. See the [REST API standards](../api-standards.md) for resource routes and naming.
+- **Resources** can name their owner column with `ownedBy`, which the core fills on `create` and protects with the resource's policy. See [security.md](security.md#ownership-policies).
+- **Resources** derive their schemas with Zod: the create body drops `readOnly` fields, and the update body is `.partial()`. Every resource can provide `getMany(ids)`, which links require.
+- **Naming, enforced by lint:** query names start with `get`, `list`, `search` or `count`. Mutation names are domain verbs such as `submitVote` or `syncRepos`, never HTTP verbs. The core never renames anything.
+- **Every operation declares `auth` and `output`.** See [security.md](security.md).
+- **Contract files** may import only Zod and the SDK. They ship to the browser, so lint and the Vite plugin enforce this. Server code imports the contract, never the other way round.
+- **Server-only fields** (password hashes, provider secrets) never go in the contract. Models add them with `.extend()`. See [data-layer.md](data-layer.md#server-only-fields).
+- **Config is shape only.** Values come from the app's config, and fields marked `secret` are hidden in logs and `describe`. The Vite plugin strips `config` from client builds so secret field names never ship.
+- **Large contracts** can be split into a `contract/` folder whose `index.ts` exports the whole contract. It's still one contract.
+
+## Permissions
+
+There's one place to declare permissions and one way to reference them. Full names are always `module:group.permission` or `module:permission`.
+
+### Declaring
+
+Declare them only in the contract's `permissions`, with `definePermissions`:
+
+```ts
+permissions: definePermissions({
+  export: { description: 'Export all feedback as CSV' },
+  items: {
+    ...crud('feedback items'),
+    moderate: { label: 'Moderate', description: 'Hide, merge or delete feedback items' },
+  },
+  comments: {
+    moderate: { description: 'Hide or delete comments' },
+  },
+}),
+```
+
+```
+feedback:export
+feedback:items.list   feedback:items.get   feedback:items.create   feedback:items.update   feedback:items.remove
+feedback:items.moderate
+feedback:comments.moderate
+```
+
+- **A permission** is an object whose values are strings: `{ label?, description }`. `description` is required. A missing `label` is derived from the key (`export` becomes "Export").
+- **A group** is an object whose values are permissions. Its key becomes the dot in the name and the heading in the admin role screen ("Items").
+- **One level of grouping at most:** module → group → permission. Groups can't contain groups.
+- **Keys are camelCase** with no dots or colons. Empty descriptions are rejected by lint.
+- **`crud(noun)`** returns the five standard permissions (`list`, `get`, `create`, `update`, `remove`) with labels and descriptions built from the noun ("Create feedback items"). Spread it into a group, add to it, or leave keys out with normal JavaScript.
+- **Under the hood,** `definePermissions` builds a Zod schema with `z.literal(true).meta({ label, description })` per permission. A grant is either present or absent, so there's no `false` and no default. Typed references, `describe`, agent JSON Schema and grant validation all read this schema.
+- **The module prefix comes from `defineModule`.** Inside the module you reference `'items.moderate'`; everywhere else (roles, tokens, app config) the full name is `feedback:items.moderate`.
+
+### Referencing
+
+Every operation references permissions the same way, with `auth: { permission }`:
+
+```ts
+exportCsv: query({ auth: { permission: 'export' }, /* ... */ })
+hideItem: mutation({ auth: { permission: 'items.moderate' }, /* ... */ })
+items: resource(Item, { auth: { permission: 'items' } })
+```
+
+- **References are typed paths** into the permissions, so they autocomplete and a typo fails type-checking.
+- **A resource pointing at a group** uses one permission per operation: its `create` requires `items.create`, and so on. `getMany` uses `get`.
+
+### Grants go through roles
+
+The auth module grants permissions through roles only. There are no per-user grants: to give one user an extra permission, give them a role.
+
+```
+roles:            id, name               ('system_admin' is built in, with seeded grants)
+role_permissions: roleId, permission     ('feedback:items.moderate')
+user_roles:       userId, roleId
+```
+
+`hasPermission` is a set lookup over the user's roles, cached per request.
+
+Two things are deliberately not permissions: "only their own items" is a `can` policy on the server, and limits like "3 projects on the free plan" belong to billing, later.
+
+### Who does what
+
+- **The core** owns every contract builder and option, `definePermissions` and `crud()` included. It derives full names, type-checks references and checks permissions on every call. No module can add options to `resource()`, `query()` or `mutation()`.
+- **The auth module** stores roles and grants (its built-in `system_admin` role gets every new permission seeded as a normal grant), lists every permission from every installed contract in its role screen, and answers `AuthProvider.hasPermission`.
+- **With no auth module installed,** any operation that requires a permission stops the app at startup. Permissions never pass silently.
+
+Status: accepted for now, to revisit once real modules use it.
+
+## Handlers
+
+Handlers are keyed by contract operations and may be split across files. The core checks that each operation is covered exactly once.
+
+```ts
+export const itemHandlers = defineHandlers(feedback, {
+  getTop: ({ input, use }) => use(itemsService).top(input.limit),
+})
+```
+
+Handlers are thin: they call services and return data. They never see HTTP objects or build responses; the core wraps the result in its envelope and raises declared errors with `throw ctx.error(code, details)`. See [http.md](http.md).
+
+## Raw routes
+
+For streaming, webhooks and uploads, use `defineRawRoute(module, { method, path, handle: (request: Request) => Response })`. Raw routes are mounted under the module's `/api/<id>` prefix and still pass through the core's auth step.
