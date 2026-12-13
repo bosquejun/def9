@@ -9,7 +9,7 @@ The core enforces security by default, so module authors can't forget it.
 5. **In-process calls run the same pipeline.** `ctx.api()` and `app.api()` skip only routing, rate limits and body caps. There's no internal back door.
 6. **No bypass, for anyone.** Every call goes through the same auth level, permission and policy checks. `system_admin` is a normal role whose grants are seeded, and the system actor runs with those grants.
 7. **No implicit actors.** Outside a request, every call names its actor. `asSystem(reason)` requires a reason, which goes into the audit log.
-8. **Modules are scoped.** Each module is mounted under its own `/api/<id>` prefix, can't remove the core's middleware, and can't reach another module's tables or services.
+8. **Modules are scoped.** Each module is mounted under its own `/api/v1/<id>` prefix, can't remove the core's middleware, and can't reach another module's tables or services.
 9. **Local servers are locked down.** When an app runs on localhost, it binds to `127.0.0.1`, checks the `Host` and `Origin` headers against DNS rebinding and cross-site requests, and requires a session token issued at startup.
 10. **Heavy and agent-facing routes** get rate limits and body size caps.
 11. **Agents get scoped tokens** and can never act as the system actor. Mutations are exposed to agents only when you opt in, and destructive ones require human confirmation. See [ai-native.md](ai-native.md).

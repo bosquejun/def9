@@ -9,17 +9,17 @@ import {
   responseEnvelopeSchema,
   successResponse,
 } from "@def9/http"
-import { defineContract, defineModule, query } from "def9"
+import { defineContract, defineModule, mutation, query } from "def9"
 import { createModuleRunner, defineHandlers } from "def9/server"
 import { z } from "zod"
 
 test("normalizes a Fetch query into the request envelope", () => {
   const envelope = readQueryRequest(
-    new Request("https://example.test/api/feedback/get-top?limit=2")
+    new Request("https://example.test/api/v1/feedbacks/get-top?limit=2")
   )
   assert.deepEqual(envelope, {
     method: "GET",
-    pathname: "/api/feedback/get-top",
+    pathname: "/api/v1/feedbacks/get-top",
     input: { limit: "2" },
   })
   assert.equal(
@@ -33,6 +33,7 @@ test("derives lowercase hyphenated paths and rejects route collisions", () => {
     id: "account-settings",
     collectionName: "account-settings",
     operationNames: ["getAPIKeys"],
+    operationMethod: () => "GET",
     operationCollection: () => undefined,
     operationSingleton: () => false,
   }
@@ -42,7 +43,7 @@ test("derives lowercase hyphenated paths and rejects route collisions", () => {
   assert.throws(
     () =>
       createRestAdapter({ ...runner, operationNames: ["getTop", "get-top"] }),
-    /Duplicate REST route: GET \/api\/account-settings\/get-top/
+    /Duplicate REST route: GET \/api\/v1\/account-settings\/get-top/
   )
   assert.throws(() => createRestAdapter({ ...runner, id: "accountSettings" }))
 })
@@ -52,6 +53,7 @@ test("overrides operation paths explicitly and validates the route table", async
     id: "feedback",
     collectionName: "feedbacks",
     operationNames: ["getTop", "getOther"],
+    operationMethod: () => "GET",
     operationCollection: () => undefined,
     operationSingleton: () => false,
     invoke: async (name) => ({ kind: "success", data: name }),
@@ -61,7 +63,7 @@ test("overrides operation paths explicitly and validates the route table", async
   })
   const response = await adapter.handle({
     method: "GET",
-    url: "/api/feedbacks/items/top",
+    url: "/api/v1/feedbacks/items/top",
   })
   assert.deepEqual(await response.json(), { data: "getTop" })
   assert.throws(
@@ -111,14 +113,55 @@ test("uses plural and singular identities for the collection and singleton roots
   assert.deepEqual(adapter.routes, [{ method: "GET", path: "/" }])
   const response = await adapter.handle({
     method: "GET",
-    url: "/api/release-notes",
+    url: "/api/v1/release-notes",
   })
   assert.deepEqual(await response.json(), { data: "Release" })
   const single = await adapter.handle({
     method: "GET",
-    url: "/api/release-note",
+    url: "/api/v1/release-note",
   })
   assert.deepEqual(await single.json(), { data: "Single release" })
+})
+
+test("mutations dispatch by method and take input from the Fetch JSON body", async () => {
+  const input = z.object({ title: z.string().trim().min(1) })
+  const output = z.object({ title: z.string() })
+  const operation = { auth: "public", input, output }
+  const feedback = defineModule({
+    id: "feedback",
+    contract: defineContract({
+      operations: {
+        getTitle: query(operation),
+        changeTitle: mutation({ ...operation, method: "PATCH" }),
+      },
+    }),
+  })
+  const handlers = defineHandlers(feedback, {
+    getTitle: ({ input }) => input,
+    changeTitle: ({ input }) => ({ ...input, private: true }),
+  })
+  const adapter = createRestAdapter(createModuleRunner(feedback, handlers), {
+    operationPaths: { getTitle: "title", changeTitle: "title" },
+  })
+  const url = "http://localhost/api/v1/feedbacks/title?title=query"
+  const patched = await adapter.handle(
+    new Request(url, {
+      method: "PATCH",
+      body: JSON.stringify({ title: "  body " }),
+      headers: { "content-type": "application/json" },
+    })
+  )
+  assert.deepEqual(await patched.json(), { data: { title: "body" } })
+  const queryResponse = await adapter.handle(new Request(url))
+  assert.deepEqual(await queryResponse.json(), { data: { title: "query" } })
+  const unsupported = await adapter.handle(new Request(url, { method: "POST" }))
+  assert.equal(unsupported.status, 405)
+  assert.equal(unsupported.headers.get("allow"), "GET, PATCH")
+  const malformed = await adapter.handle(
+    new Request(url, { method: "PATCH", body: "{" })
+  )
+  assert.equal(malformed.status, 400)
+  assert.equal((await malformed.json()).error.code, "INVALID_JSON")
 })
 
 test("serializes success with optional pagination metadata", async () => {

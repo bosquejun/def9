@@ -17,7 +17,7 @@ bun run start:api
 In another terminal, call the feedback query.
 
 ```sh
-curl 'http://127.0.0.1:39490/api/feedbacks?limit=1'
+curl 'http://127.0.0.1:39490/api/v1/feedbacks?limit=1'
 ```
 
 The sample config imports the feedback module. `createApp(config)` applies the app’s root migrations, then discovers the module’s default `defineHandlers()` export under `dist/modules/` relative to the app’s working directory. The service reads data through the Zod-typed `model()` API. [`def9.config.ts`](apps/sample/src/def9.config.ts) · [Feedback service](apps/sample/src/modules/feedback/server/services.ts)
@@ -40,6 +40,33 @@ apps/sample/
             ├── models.ts
             └── services.ts
 ```
+
+### API reference
+
+The sample serves an interactive Scalar API reference after startup. Open
+[the API reference](http://127.0.0.1:39490/api/docs/) or fetch the generated
+[OpenAPI JSON](http://127.0.0.1:39490/api/docs/openapi.json) or
+[YAML](http://127.0.0.1:39490/api/docs/openapi.yaml).
+
+In another Def9 app, set `fastify({ scalar: true })` in `def9.config.ts` to
+enable the reference. Pass an options object to customize the route and API
+metadata.
+
+```ts
+fastify({
+  scalar: { routePrefix: "/api/reference", title: "Feedback API", version: "1.0.0" },
+})
+```
+
+The reference is off by default. The OpenAPI document follows the mounted REST
+paths, including overrides, and projects the operation contracts and response
+envelopes from Zod. Query parameters are generated for named input fields.
+Custom Zod checks and transforms still run on the server.
+
+The reference groups endpoints by the title-cased module ID. Add a `label` to
+a `query()` or `mutation()` in its contract to set the endpoint name. Def9
+uses the title-cased operation name when the label is omitted. Use
+`description` for details about what the endpoint does.
 
 ## Adding components
 

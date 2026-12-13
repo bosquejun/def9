@@ -11,9 +11,9 @@
     "./server": "./dist/server.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/emit-contract-descriptions.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.json && node --test"
+    "test": "npm run build && node --test"
   },
   "dependencies": {
     "nanoid": "catalog:",

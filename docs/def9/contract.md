@@ -4,13 +4,15 @@ The contract is the single source of truth: it describes what each operation doe
 
 The contract is the source of truth for the whole module, not only its API.
 
+The Def9 build uses Zod `.describe()` metadata to generate the TypeScript hover descriptions for contract, query, and mutation options.
+
 **The contract describes the module; the app configures it.** The contract holds everything that's the same in every app that installs the module. It never holds anything an app or environment decides.
 
 | In the contract (fixed by the module author) | Outside it (decided per app) |
 | --- | --- |
 | Schemas, error codes and statuses | Config values and secrets |
 | `auth: 'user'`, `auth: { permission: 'export' }` | Who holds which permission (grants) |
-| Operation names, `invalidates`, descriptions | The module `id` |
+| Operation names, labels, descriptions, `invalidates` | The module `id` |
 
 The contract has these parts:
 
@@ -61,6 +63,7 @@ export const contract = defineContract({
     }),
     getTop: query({
       auth: 'public',
+      label: 'List Top Feedback',
       description: 'Most-voted open feedback items',
       input: z.object({ limit: z.coerce.number().max(50).default(10) }),
       output: z.array(Item),
@@ -93,7 +96,7 @@ export default defineModule({ id: 'feedback', contract })
 ## Rules
 
 - **Operations are nested under `operations`**, so contract-level keys like `errors` or `config` never collide with operation names.
-- **Paths** come from the module identity and the operation key. The sample marks `getTop` as its collection query at `/api/feedbacks`. See the [REST API standards](../api-standards.md) for resource routes and naming.
+- **Paths** come from the module identity and the operation key. The sample marks `getTop` as its collection query at `/api/v1/feedbacks`. See the [REST API standards](../api-standards.md) for resource routes and naming.
 - **Resources** can name their owner column with `ownedBy`, which the core fills on `create` and protects with the resource's policy. See [security.md](security.md#ownership-policies).
 - **Resources** derive their schemas with Zod: the create body drops `readOnly` fields, and the update body is `.partial()`. Every resource can provide `getMany(ids)`, which links require.
 - **Naming, enforced by lint:** query names start with `get`, `list`, `search` or `count`. Mutation names are domain verbs such as `submitVote` or `syncRepos`, never HTTP verbs. The core never renames anything.
@@ -188,4 +191,4 @@ Handlers are thin: they call services and return data. They never see HTTP objec
 
 ## Raw routes
 
-For streaming, webhooks and uploads, use `defineRawRoute(module, { method, path, handle: (request: Request) => Response })`. Raw routes are mounted under the module's `/api/<id>` prefix and still pass through the core's auth step.
+For streaming, webhooks and uploads, use `defineRawRoute(module, { method, path, handle: (request: Request) => Response })`. Raw routes are mounted under the module's `/api/v1/<id>` prefix and still pass through the core's auth step.

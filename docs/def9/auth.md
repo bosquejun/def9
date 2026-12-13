@@ -137,7 +137,7 @@ The link is only ever returned to the admin, never to the person asking for a re
 1. **On first start**, while no user holds `system_admin`, auth generates a setup token and prints a link:
    ```
    def9 auth: set up your system admin account (link valid 1 hour):
-   http://localhost:3000/api/auth/setup?token=…
+   http://localhost:3000/api/v1/auth/setup?token=…
    ```
    In dev (`def9 dev`), the link also opens in the browser. In production it's only printed, since servers have no browser.
 2. **The link opens a minimal setup page**: a plain HTML form (email, password, optional name) served by auth as a raw route. It's the one piece of HTML auth ships in v0.1, so a headless app can still be set up.

@@ -10,37 +10,61 @@ function callback<Callback>() {
   return z.custom<Callback>((value) => typeof value === "function")
 }
 
-export const databaseConnectionSchema = z.looseObject({
-  close: callback<() => Awaitable<void>>(),
-  findMany:
-    callback<
+export const databaseConnectionSchema = z
+  .looseObject({
+    close: callback<() => Awaitable<void>>().describe(
+      "Close the connection and release database resources."
+    ),
+    findMany: callback<
       (table: string, options: ModelReadOptions) => Awaitable<unknown>
-    >().optional(),
-  migrate:
-    callback<
+    >()
+      .optional()
+      .describe(
+        "Read selected columns from a model table using the requested ordering and row limit."
+      ),
+    migrate: callback<
       (moduleId: string, id: string, definition: unknown) => Awaitable<void>
-    >().optional(),
-})
+    >()
+      .optional()
+      .describe("Apply an app migration using its namespace and migration ID."),
+  })
+  .describe("Open database connection and the operations available to Def9.")
 
 export type DatabaseConnection = z.infer<typeof databaseConnectionSchema>
 
-export const databaseProviderSchema = z.strictObject({
-  open: callback<() => Awaitable<DatabaseConnection>>(),
-})
+export const databaseProviderSchema = z
+  .strictObject({
+    open: callback<() => Awaitable<DatabaseConnection>>().describe(
+      "Open the database connection at app startup."
+    ),
+  })
+  .describe("Adapter that provides a database connection to the application.")
 
 export type DatabaseProvider = z.infer<typeof databaseProviderSchema>
 
-export const frameworkRuntimeSchema = z.strictObject({
-  mount: callback<(modules: readonly ModuleRunner[]) => Awaitable<void>>(),
-  start: callback<() => Awaitable<string>>(),
-  close: callback<() => Awaitable<void>>(),
-})
+export const frameworkRuntimeSchema = z
+  .strictObject({
+    mount: callback<
+      (modules: readonly ModuleRunner[]) => Awaitable<void>
+    >().describe("Register the installed modules with the host framework."),
+    start: callback<() => Awaitable<string>>().describe(
+      "Start the host and return its listening address."
+    ),
+    close: callback<() => Awaitable<void>>().describe(
+      "Stop the host and release framework resources."
+    ),
+  })
+  .describe("Lifecycle of a host framework controlled by Def9.")
 
 export type FrameworkRuntime = z.infer<typeof frameworkRuntimeSchema>
 
-export const frameworkProviderSchema = z.strictObject({
-  create: callback<() => FrameworkRuntime>(),
-})
+export const frameworkProviderSchema = z
+  .strictObject({
+    create: callback<() => FrameworkRuntime>().describe(
+      "Construct a host runtime for the application."
+    ),
+  })
+  .describe("Adapter that creates a host framework runtime.")
 
 export type FrameworkProvider = z.infer<typeof frameworkProviderSchema>
 
@@ -53,5 +77,8 @@ export type AppSetup<Provider extends DatabaseProvider | undefined> =
       : undefined
   }) => Awaitable<readonly HandlerRegistration[]>
 
-export const appSetupSchema =
-  callback<(context: never) => Awaitable<readonly HandlerRegistration[]>>()
+export const appSetupSchema = callback<
+  (context: never) => Awaitable<readonly HandlerRegistration[]>
+>().describe(
+  "Startup hook that receives the configured database and returns handler registrations."
+)

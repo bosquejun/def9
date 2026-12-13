@@ -7,13 +7,21 @@ import { z } from "zod"
 import type { DatabaseConnection } from "./providers.js"
 
 const migrationFilename = /^(\d{4}_[a-z][a-z0-9_]*)\.[cm]?[jt]s$/
-const migrationExports = z.object({
-  moduleId: z
-    .string()
-    .regex(/^[A-Za-z0-9_-]+$/)
-    .default("app"),
-  default: z.unknown().nonoptional(),
-})
+const migrationExports = z
+  .object({
+    moduleId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .default("app")
+      .describe("Namespace for the migration history entry. Defaults to app."),
+    default: z
+      .unknown()
+      .nonoptional()
+      .describe(
+        "Migration definition that is passed to the configured database adapter."
+      ),
+  })
+  .describe("Exports read from a numbered app migration file.")
 
 export async function migrateApp(
   appRoot: string,

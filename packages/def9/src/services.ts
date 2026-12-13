@@ -26,21 +26,38 @@ export type UseService<
   service: ServiceDefinition<Definition, Lifetime, Instance>
 ) => Instance
 
-const serviceSchema = z.strictObject({
-  lifetime: lifetimeSchema.default("context"),
-  setup: z.custom<(context: never) => ServiceInstance>(
-    (value) => typeof value === "function"
-  ),
-})
+const serviceSchema = z
+  .strictObject({
+    lifetime: lifetimeSchema
+      .default("context")
+      .describe(
+        "Instance lifetime. Context services are created per operation and module services are shared by the module runner."
+      ),
+    setup: z
+      .custom<(context: never) => ServiceInstance>(
+        (value) => typeof value === "function"
+      )
+      .describe(
+        "Synchronous factory for the service instance. Receives access to model queries and service dependencies."
+      ),
+  })
+  .describe(
+    "Service definition for business logic and model access within a module."
+  )
 
-const serviceInstanceSchema = z.custom<ServiceInstance>(
-  (value) =>
-    typeof value === "object" &&
-    value !== null &&
-    typeof Reflect.get(value, "then") !== "function",
-  "Service setup must synchronously return an object"
-)
+const serviceInstanceSchema = z
+  .custom<ServiceInstance>(
+    (value) =>
+      typeof value === "object" &&
+      value !== null &&
+      typeof Reflect.get(value, "then") !== "function",
+    "Service setup must synchronously return an object"
+  )
+  .describe(
+    "Object returned by a service factory. Its methods can perform asynchronous work."
+  )
 
+/** Defines a shared service instance created on first use by the module runner. */
 export function defineService<
   const Definition extends Module,
   Instance extends ServiceInstance,
@@ -54,6 +71,7 @@ export function defineService<
     }) => Instance
   }
 ): ServiceDefinition<Definition, "module", Instance>
+/** Defines a service instance created on first use within an operation invocation. */
 export function defineService<
   const Definition extends Module,
   Instance extends ServiceInstance,

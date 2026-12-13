@@ -23,7 +23,7 @@ import {
   unwrapModule,
   type AppConfig,
   type Module,
-  type Query,
+  type Operation,
   type ServerModule,
 } from "./schemas.js"
 import { createServiceResolver, type UseService } from "./services.js"
@@ -31,12 +31,14 @@ import { createServiceResolver, type UseService } from "./services.js"
 export { defineService } from "./services.js"
 
 type Handler<
-  Operation extends Query,
+  DefinitionOperation extends Operation,
   Definition extends Module = Module,
 > = (context: {
-  input: z.output<Operation["input"]>
+  input: z.output<DefinitionOperation["input"]>
   use: UseService<Definition>
-}) => z.input<Operation["output"]> | Promise<z.input<Operation["output"]>>
+}) =>
+  | z.input<DefinitionOperation["output"]>
+  | Promise<z.input<DefinitionOperation["output"]>>
 
 type Handlers<Definition extends Module> = {
   [Name in keyof Definition["contract"]["operations"]]?: Handler<
@@ -47,13 +49,32 @@ type Handlers<Definition extends Module> = {
 
 const modelSchema = z
   .strictObject({
-    name: z.string().regex(/^(?:[a-z][A-Za-z0-9]*|[a-z0-9]+(?:-[a-z0-9]+)*)$/),
-    schema: z.instanceof(ZodObject),
-    primaryKey: z.strictObject({
-      column: z.string().regex(/^[a-z0-9][a-z0-9_]*$/),
-      prefix: idPrefixSchema.optional(),
-    }),
+    name: z
+      .string()
+      .regex(/^(?:[a-z][A-Za-z0-9]*|[a-z0-9]+(?:-[a-z0-9]+)*)$/)
+      .describe("Name of the model within its module."),
+    schema: z
+      .instanceof(ZodObject)
+      .describe(
+        "Zod object that defines the model columns, including its primary key."
+      ),
+    primaryKey: z
+      .strictObject({
+        column: z
+          .string()
+          .regex(/^[a-z0-9][a-z0-9_]*$/)
+          .describe(
+            "Name of the primary key column declared in the model schema."
+          ),
+        prefix: idPrefixSchema
+          .optional()
+          .describe("Prefix used when generating NanoIDs for this key."),
+      })
+      .describe(
+        "Storage column and optional NanoID prefix for the primary key."
+      ),
   })
+  .describe("Model definition with an explicit name and primary key.")
   .superRefine(({ schema, primaryKey }, context) => {
     if (!Object.hasOwn(schema.shape, primaryKey.column)) {
       context.addIssue({
@@ -64,10 +85,20 @@ const modelSchema = z
     }
   })
 
-const derivedModelSchema = z.strictObject({
-  schema: z.instanceof(ZodObject),
-  idPrefix: idPrefixSchema.optional(),
-})
+const derivedModelSchema = z
+  .strictObject({
+    schema: z
+      .instanceof(ZodObject)
+      .describe(
+        "Zod object that defines the model columns before Def9 adds the derived primary key."
+      ),
+    idPrefix: idPrefixSchema
+      .optional()
+      .describe("Override for the module's default NanoID prefix."),
+  })
+  .describe(
+    "Default model definition with table and key names derived from the module."
+  )
 type ModelOptions = z.infer<typeof modelSchema>
 type SnakeCase<Name extends string> =
   Name extends `${infer First}-${infer Rest}`
@@ -90,6 +121,7 @@ type ModelName<Definition extends Module> = ModuleName<
 type ModelKey<Definition extends Module> =
   `${SnakeCase<ModuleName<Definition, "singular", Lowercase<Definition["id"]>>>}_id`
 
+/** Defines a Zod-backed model and derives the table name and primary key from the module. */
 export function defineModel<
   const Definition extends Module,
   Shape extends ZodObject["shape"],
@@ -113,6 +145,7 @@ export function defineModel<
   >
   createId(): string
 }
+/** Defines an additional model with an explicit name and primary key column. */
 export function defineModel<
   const Definition extends Module,
   const Model extends ModelOptions,
@@ -158,10 +191,12 @@ export function defineModel(module: Module, model: unknown) {
   }
 }
 
-const handlerSchema = z.custom<Handler<Query>>(
-  (value) => typeof value === "function",
-  "Expected a handler function"
-)
+const handlerSchema = z
+  .custom<Handler<Operation>>(
+    (value) => typeof value === "function",
+    "Expected a handler function"
+  )
+  .describe("Server function that implements one declared operation.")
 
 function handlersSchema(operations: Module["contract"]["operations"]) {
   const operationName = z
@@ -170,9 +205,14 @@ function handlersSchema(operations: Module["contract"]["operations"]) {
       (name) => Object.hasOwn(operations, name),
       "Expected a declared operation name"
     )
-  return z.record(operationName, handlerSchema)
+  return z
+    .record(operationName, handlerSchema)
+    .describe(
+      "Server handlers keyed by the operation names in the module contract."
+    )
 }
 
+/** Implements declared operations with handler input and return types inferred from their Zod schemas. */
 export function defineHandlers<const Definition extends Module>(
   module: Definition,
   handlers: Handlers<NoInfer<Definition>>
@@ -185,6 +225,7 @@ export function defineHandlers<const Definition extends Module>(
   return { module, handlers: parsed as Handlers<Definition> }
 }
 
+/** Registers custom server setup for a module, with an optional override for its database provider. */
 export function defineServerModule<
   const Definition extends Module,
   const Database extends DatabaseProvider | undefined = undefined,
@@ -208,6 +249,7 @@ type HandlerGroup<Definition extends Module> = ReturnType<
   typeof defineHandlers<Definition>
 >
 
+/** Runs a module's handlers in process with the same input and output validation used by the REST adapter. */
 export function createModuleRunner<const Definition extends Module>(
   module: Definition,
   ...groups: HandlerGroup<NoInfer<Definition>>[]
@@ -224,7 +266,7 @@ function buildModuleRunner(
   const collectionName = identity?.plural ?? pluralName(id)
   const createServiceContext = createServiceResolver(module, getDatabase)
   const groupSchema = handlersSchema(contract.operations)
-  const handlers = new Map<string, Handler<Query>>()
+  const handlers = new Map<string, Handler<Operation>>()
 
   for (const group of groups) {
     if (group.module !== module) {
@@ -242,7 +284,11 @@ function buildModuleRunner(
 
   const operations = new Map<
     string,
-    { input: Query["input"]; output: Query["output"]; handler: Handler<Query> }
+    {
+      input: Operation["input"]
+      output: Operation["output"]
+      handler: Handler<Operation>
+    }
   >()
   for (const [name, { input, output }] of Object.entries(contract.operations)) {
     const handler = handlers.get(name)
@@ -257,11 +303,28 @@ function buildModuleRunner(
     collectionName,
     singularName: identity?.singular ?? id,
     operationNames: Object.freeze([...operations.keys()]),
+    operationDefinition(name: string): Operation | undefined {
+      return Object.hasOwn(contract.operations, name)
+        ? contract.operations[name]
+        : undefined
+    },
+    operationMethod(name: string) {
+      const operation = contract.operations[name]
+      return operation && "method" in operation
+        ? operation.method
+        : ("GET" as const)
+    },
     operationCollection(name: string) {
-      return contract.operations[name]?.collection ? collectionName : undefined
+      const operation = contract.operations[name]
+      return operation && "collection" in operation && operation.collection
+        ? collectionName
+        : undefined
     },
     operationSingleton(name: string) {
-      return contract.operations[name]?.singleton === true
+      const operation = contract.operations[name]
+      return (
+        !!operation && "singleton" in operation && operation.singleton === true
+      )
     },
     async invoke(name: string, input: unknown) {
       const operation = operations.get(name)
@@ -298,13 +361,20 @@ type ConfiguredHandlerGroup<Entry> = Entry extends {
     : never
 
 async function loadModuleHandlers(module: Module, path: string) {
-  const registrationSchema = z.object({
-    module: z.custom<Module>(
-      (value) => value === module,
-      `Expected handlers for module ${module.id}`
-    ),
-    handlers: z.unknown().nonoptional(),
-  })
+  const registrationSchema = z
+    .object({
+      module: z.custom<Module>(
+        (value) => value === module,
+        `Expected handlers for module ${module.id}`
+      ),
+      handlers: z
+        .unknown()
+        .nonoptional()
+        .describe(
+          "Handler map validated against the module contract during registration."
+        ),
+    })
+    .describe("Default export of a discovered module handler file.")
   try {
     const { default: registration } = await import(pathToFileURL(path).href)
     return registrationSchema.parse(registration)
@@ -319,6 +389,7 @@ type AppHandlerGroup<Config extends AppConfig> = ConfiguredHandlerGroup<
   Config["modules"][number]
 >
 
+/** Creates an app whose startup applies migrations, loads module handlers, and starts the configured host. */
 export function createApp<const Config extends AppConfig>(
   config: Config,
   ...groups: AppHandlerGroup<NoInfer<Config>>[]

@@ -3,14 +3,27 @@ import { z, ZodObject } from "zod"
 import type { DatabaseConnection } from "./providers.js"
 import type { Module } from "./schemas.js"
 
-const readOptionsSchema = z.strictObject({
-  select: z.array(z.string()).nonempty().readonly(),
-  orderBy: z
-    .array(z.tuple([z.string(), z.enum(["asc", "desc"])]).readonly())
-    .readonly()
-    .optional(),
-  limit: z.int().nonnegative().optional(),
-})
+const readOptionsSchema = z
+  .strictObject({
+    select: z
+      .array(z.string())
+      .nonempty()
+      .readonly()
+      .describe("Model columns to include in each returned row."),
+    orderBy: z
+      .array(z.tuple([z.string(), z.enum(["asc", "desc"])]).readonly())
+      .readonly()
+      .optional()
+      .describe(
+        "Columns and sort directions in the order they should be applied."
+      ),
+    limit: z
+      .int()
+      .nonnegative()
+      .optional()
+      .describe("Maximum number of rows to return."),
+  })
+  .describe("Projection, ordering, and limit for a model read.")
 
 export type ModelReadOptions = z.infer<typeof readOptionsSchema>
 
@@ -40,10 +53,14 @@ export type ModelAccess<Owner extends Module> = <Schema extends ZodObject>(
   >
 }
 
-const modelReferenceSchema = z.object({
-  table: z.string().min(1),
-  schema: z.instanceof(ZodObject),
-})
+const modelReferenceSchema = z
+  .object({
+    table: z.string().min(1).describe("Database table for the model."),
+    schema: z
+      .instanceof(ZodObject)
+      .describe("Zod schema that defines the model's database columns."),
+  })
+  .describe("Model metadata used to validate and execute reads.")
 
 export function createModelAccess(
   module: Module,

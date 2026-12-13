@@ -5,7 +5,7 @@ import { defineConfig } from "def9"
 import feedback from "./modules/feedback/index.js"
 
 export default defineConfig({
-  framework: fastify(),
+  framework: fastify({ scalar: { title: "Def9 Sample API" } }),
   database: sqlite({
     filename: process.env.DEF9_SQLITE_PATH ?? ".data/def9.sqlite",
   }),

@@ -2,6 +2,8 @@ import { createId } from "def9"
 import type { ModuleRunner } from "def9/server"
 import { z } from "zod"
 
+export { createOpenApiDocument } from "./openapi.js"
+
 export const requestEnvelopeSchema = z.strictObject({
   method: z.string().min(1),
   pathname: z.string(),
@@ -39,6 +41,7 @@ export type SuccessEnvelope = z.infer<typeof successEnvelopeSchema>
 export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>
 
 const errorStatusSchema = z.int().min(400).max(599)
+const apiPrefix = "/api/v1"
 const pathSegmentSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 export const restOptionsSchema = z.strictObject({
   operationPaths: z
@@ -99,12 +102,17 @@ function generatedOperationPath(name: string) {
   )
 }
 
+type RestRequest = Pick<Request, "method" | "url"> & {
+  body?: unknown
+  json?: Request["json"]
+}
+
 export function createRestAdapter(
   runner: ModuleRunner,
   options: z.input<typeof restOptionsSchema> = {}
 ) {
   pathSegmentSchema.parse(runner.id)
-  const prefix = `/api/${pathSegmentSchema.parse(runner.collectionName)}`
+  const prefix = `${apiPrefix}/${pathSegmentSchema.parse(runner.collectionName)}`
   const { operationPaths = {} } = restOptionsSchema.parse(options)
   const overrides = new Map(Object.entries(operationPaths))
   for (const name of overrides.keys()) {
@@ -112,14 +120,15 @@ export function createRestAdapter(
       throw new Error(`Unknown REST operation: ${runner.id}.${name}`)
     }
   }
-  const operations = new Map<string, string>()
-  type Route = { method: "GET"; path: string }
+  type Method = ReturnType<ModuleRunner["operationMethod"]>
+  const operations = new Map<string, Map<string, string>>()
+  type Route = { method: Method; path: string }
   const routes: Route[] = []
   const scopes = new Map([[prefix, routes]])
   for (const name of runner.operationNames) {
     const singleton = runner.operationSingleton(name)
     const routePrefix = singleton
-      ? `/api/${pathSegmentSchema.parse(runner.singularName)}`
+      ? `${apiPrefix}/${pathSegmentSchema.parse(runner.singularName)}`
       : prefix
     const override = overrides.get(name)
     const atRoot =
@@ -127,11 +136,14 @@ export function createRestAdapter(
       (singleton || runner.operationCollection(name) !== undefined)
     const path = atRoot ? "/" : `/${override ?? generatedOperationPath(name)}`
     const pathname = atRoot ? routePrefix : `${routePrefix}${path}`
-    if (operations.has(pathname)) {
-      throw new Error(`Duplicate REST route: GET ${pathname}`)
+    const method = runner.operationMethod(name)
+    const methods = operations.get(pathname) ?? new Map<string, string>()
+    if (methods.has(method)) {
+      throw new Error(`Duplicate REST route: ${method} ${pathname}`)
     }
-    operations.set(pathname, name)
-    const route = { method: "GET" as const, path }
+    methods.set(method, name)
+    operations.set(pathname, methods)
+    const route = { method, path }
     const scoped = scopes.get(routePrefix)
     if (scoped) scoped.push(route)
     else scopes.set(routePrefix, [route])
@@ -141,24 +153,63 @@ export function createRestAdapter(
     prefix,
     routes,
     scopes: Array.from(scopes, ([prefix, routes]) => ({ prefix, routes })),
-    async handle(request: Pick<Request, "method" | "url">): Promise<Response> {
+    *describeRoutes() {
+      for (const [pathname, methods] of operations) {
+        for (const [method, name] of methods) {
+          const definition = runner.operationDefinition(name)
+          if (definition) {
+            yield { moduleId: runner.id, name, pathname, method, definition }
+          }
+        }
+      }
+    },
+    async handle(request: RestRequest): Promise<Response> {
       try {
-        const envelope = readQueryRequest(request)
-        const name = operations.get(envelope.pathname)
-        if (name === undefined) {
+        const url = new URL(request.url, "http://localhost")
+        const methods = operations.get(url.pathname)
+        if (!methods) {
           return errorResponse(404, "NOT_FOUND", "Operation not found")
         }
-        if (envelope.method !== "GET") {
+        const name = methods.get(request.method)
+        if (name === undefined) {
           const response = errorResponse(
             405,
             "METHOD_NOT_ALLOWED",
             "Method not allowed"
           )
-          response.headers.set("allow", "GET")
+          response.headers.set("allow", [...methods.keys()].sort().join(", "))
           return response
         }
 
-        const result = await runner.invoke(name, envelope.input)
+        let input: unknown
+        try {
+          if (request.method === "GET") {
+            input = Object.fromEntries(url.searchParams)
+          } else if (request.json) {
+            input = request.body === null ? {} : await request.json()
+          } else {
+            input = request.body === undefined ? {} : request.body
+          }
+        } catch {
+          return errorResponse(
+            400,
+            "INVALID_JSON",
+            "Expected a valid JSON body"
+          )
+        }
+        const envelope = requestEnvelopeSchema.safeParse({
+          method: request.method,
+          pathname: url.pathname,
+          input,
+        })
+        if (!envelope.success) {
+          return errorResponse(
+            400,
+            "INVALID_JSON",
+            "Expected a valid JSON body"
+          )
+        }
+        const result = await runner.invoke(name, envelope.data.input)
         switch (result.kind) {
           case "not_found":
             return errorResponse(404, "NOT_FOUND", "Operation not found")

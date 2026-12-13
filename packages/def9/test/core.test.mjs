@@ -7,6 +7,7 @@ import {
   defineContract,
   defineModule,
   id,
+  mutation,
   query,
 } from "def9"
 import {
@@ -101,6 +102,39 @@ test("query validates auth and requires real Zod input and output schemas", () =
     () => query({ ...getTop, input: { safeParseAsync: () => {} } }),
     ZodError
   )
+})
+
+test("mutations validate definitions and share the operation runner", async () => {
+  const input = z.object({ title: z.string().trim().min(1) })
+  const output = z.object({ title: z.string() })
+  const create = mutation({ auth: "public", input, output })
+  const change = mutation({ ...create, method: "PATCH" })
+  assert.equal(create.method, "POST")
+  assert.throws(() => mutation({ ...create, method: "GET" }), ZodError)
+  assert.throws(() => mutation({ ...create, input: {} }), ZodError)
+  const module = defineModule({
+    id: "feedback",
+    contract: defineContract({ operations: { create, change } }),
+  })
+  let calls = 0
+  const write = ({ input }) => {
+    calls++
+    return { title: input.title, internal: true }
+  }
+  const runner = createModuleRunner(
+    module,
+    defineHandlers(module, { create: write, change: write })
+  )
+  assert.equal(runner.operationMethod("change"), "PATCH")
+  assert.equal(
+    (await runner.invoke("create", { title: "  " })).kind,
+    "invalid_input"
+  )
+  assert.equal(calls, 0)
+  assert.deepEqual(await runner.invoke("create", { title: "  Export " }), {
+    kind: "success",
+    data: { title: "Export" },
+  })
 })
 
 test("defineContract validates operation names and definitions immediately", () => {
