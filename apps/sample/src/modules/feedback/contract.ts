@@ -20,14 +20,12 @@ export const contract = defineContract({
   operations: {
     listTopFeedbacks: query({
       path: "/",
-      auth: "public",
       label: "List Top Feedback",
       description: "List feedback with the most votes.",
       paginate: true,
     }),
     getFeedback: query({
       path: "/{id}",
-      auth: "public",
       label: "Get Feedback",
       input: z.object({ id: z.string().min(1) }),
       errors: ["FEEDBACK_NOT_FOUND"],

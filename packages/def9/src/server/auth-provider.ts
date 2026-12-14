@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { authProviderSchema, type AuthProvider } from "../app/auth.ts"
+import type { Logger } from "../app/logger.ts"
 import {
   moduleSchema,
   type Module,
@@ -9,6 +10,8 @@ import {
 import type { UseService } from "./services.ts"
 
 type AuthProviderFactory<Definition extends Module> = (context: {
+  /** Structured logger scoped to the module that provides auth. */
+  logger: Logger
   /** The options the app installed the module with. */
   options: ModuleOptions<Definition>
   /** Resolves the module's own module-lifetime services. */
@@ -38,7 +41,8 @@ export function defineAuthProvider<const Definition extends Module>(
 export async function loadAuthProvider(
   module: Module,
   options: unknown,
-  use: UseService<Module, "module">
+  use: UseService<Module, "module">,
+  logger: Logger
 ) {
   try {
     const loaded = z
@@ -56,6 +60,7 @@ export async function loadAuthProvider(
       .parse(await module.authProvider?.())
     return authProviderSchema.parse(
       await loaded.default.create({
+        logger,
         options: options as ModuleOptions<Module>,
         use,
       })

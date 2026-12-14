@@ -21,6 +21,8 @@ curl 'http://127.0.0.1:39490/api/v1/feedbacks?limit=1'
 curl 'http://127.0.0.1:39490/api/v1/feedbacks/YOUR_FEEDBACK_ID'
 ```
 
+The terminal running the API prints a log line when a REST request completes, such as `GET /api/v1/feedbacks 401`.
+
 The sample config imports the feedback module. `createApp(config)` applies the app’s root migrations, then discovers the module’s default `defineHandlers()` export under `dist/modules/` relative to the app’s working directory. The service reads data through the Zod-typed `model()` API. [`def9.config.ts`](apps/sample/src/def9.config.ts) · [Feedback service](apps/sample/src/modules/feedback/server/services.ts)
 
 The build generates `dist/server.js` from the standard Def9 entry. Add `src/server.ts` to use a custom entry. The same start command runs either entry.

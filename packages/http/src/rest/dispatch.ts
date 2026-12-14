@@ -1,5 +1,6 @@
+import { createId } from "def9"
 import { sessionCookieHeader } from "def9/adapters"
-import type { ModuleRunner } from "def9/server"
+import type { Logger, ModuleRunner } from "def9/server"
 import { z } from "zod"
 
 import {
@@ -30,14 +31,41 @@ export function createDispatcher(
   runner: ModuleRunner,
   { prefix, itemPath, operations }: Omit<RouteTable, "routes">,
   {
+    logger,
     reportError,
     secureCookies,
-  }: { reportError: RestErrorReporter; secureCookies: boolean }
+  }: { logger: Logger; reportError: RestErrorReporter; secureCookies: boolean }
 ) {
   return async function dispatch(request: RestRequest): Promise<Response> {
+    const requestId = createId("req")
+    const startedAt = performance.now()
     let operation: string | undefined
+    let path = ""
+
+    const complete = (response: Response) => {
+      logger.info(
+        `${request.method} ${path || "(invalid URL)"} ${response.status}`,
+        {
+          method: request.method,
+          path,
+          status: response.status,
+          durationMs: Math.round(performance.now() - startedAt),
+          operation,
+          requestId,
+        }
+      )
+      return response
+    }
+    const fail = (
+      status: number,
+      code: string,
+      message: string,
+      details?: unknown
+    ) => complete(errorResponse(status, code, message, details, requestId))
+
     try {
       const url = new URL(request.url, "http://localhost")
+      path = url.pathname
       let methods =
         url.pathname === itemPath ? undefined : operations.get(url.pathname)
       let itemId: string | undefined
@@ -49,7 +77,7 @@ export function createDispatcher(
             try {
               itemId = decodeURIComponent(segment)
             } catch {
-              return errorResponse(
+              return fail(
                 400,
                 "VALIDATION_FAILED",
                 "Invalid resource ID"
@@ -59,12 +87,12 @@ export function createDispatcher(
         }
       }
       if (!methods) {
-        return errorResponse(404, "NOT_FOUND", "Operation not found")
+        return fail(404, "NOT_FOUND", "Operation not found")
       }
       const name = methods.get(request.method)
       operation = name
       if (name === undefined) {
-        const response = errorResponse(
+        const response = fail(
           405,
           "METHOD_NOT_ALLOWED",
           "Method not allowed"
@@ -83,12 +111,12 @@ export function createDispatcher(
           input = request.body === undefined ? {} : request.body
         }
       } catch {
-        return errorResponse(400, "INVALID_JSON", "Expected a valid JSON body")
+        return fail(400, "INVALID_JSON", "Expected a valid JSON body")
       }
       if (itemId !== undefined) {
         const fields = itemInputSchema.safeParse(input)
         if (!fields.success) {
-          return errorResponse(
+          return fail(
             400,
             "VALIDATION_FAILED",
             "Expected an object input"
@@ -102,29 +130,34 @@ export function createDispatcher(
         input,
       })
       if (!envelope.success) {
-        return errorResponse(400, "INVALID_JSON", "Expected a valid JSON body")
+        return fail(400, "INVALID_JSON", "Expected a valid JSON body")
       }
       const secure = secureCookies || url.protocol === "https:"
-      const result = await runner.invoke(name, envelope.data.input, {
-        credentials: {
-          authorization: request.headers?.get("authorization") ?? undefined,
-          cookie: request.headers?.get("cookie") ?? undefined,
-          secure,
+      const result = await runner.invoke(
+        name,
+        envelope.data.input,
+        {
+          credentials: {
+            authorization: request.headers?.get("authorization") ?? undefined,
+            cookie: request.headers?.get("cookie") ?? undefined,
+            secure,
+          },
         },
-      })
+        { requestId }
+      )
       switch (result.kind) {
         case "not_found":
-          return errorResponse(404, "NOT_FOUND", "Operation not found")
+          return fail(404, "NOT_FOUND", "Operation not found")
         case "unauthenticated":
-          return errorResponse(
+          return fail(
             401,
             "UNAUTHENTICATED",
             "Authentication required"
           )
         case "forbidden":
-          return errorResponse(403, "FORBIDDEN", "Permission denied")
+          return fail(403, "FORBIDDEN", "Permission denied")
         case "invalid_input":
-          return errorResponse(400, "VALIDATION_FAILED", "Invalid input", {
+          return fail(400, "VALIDATION_FAILED", "Invalid input", {
             issues: result.issues.map(({ code, path, message }) => ({
               code,
               path,
@@ -132,7 +165,7 @@ export function createDispatcher(
             })),
           })
         case "operation_error":
-          return errorResponse(
+          return fail(
             statusByErrorKind[result.errorKind],
             result.code,
             result.message,
@@ -155,23 +188,22 @@ export function createDispatcher(
               sessionCookieHeader(result.session, secure)
             )
           }
-          return response
+          return complete(response)
         }
       }
     } catch (error) {
-      const response = errorResponse(500, "INTERNAL", "Internal server error")
       try {
         reportError(error, {
-          requestId: response.headers.get("x-request-id") ?? "",
+          requestId,
           moduleId: runner.id,
           operation,
           method: request.method,
-          path: new URL(request.url, "http://localhost").pathname,
+          path,
         })
       } catch {
         // A failing reporter must not change the response.
       }
-      return response
+      return fail(500, "INTERNAL", "Internal server error")
     }
   }
 }

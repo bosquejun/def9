@@ -89,6 +89,27 @@ flowchart TB
 
 The Fastify provider lives in `packages/frameworks/fastify`. It uses `@def9/http` to derive REST routes and translate operations into HTTP responses. `app.close()` closes the framework before the database. An app can omit its framework and invoke its operations in process.
 
+## Logging
+
+Def9 writes to the console by default. Use `app.logger` in server code and the `logger` from the context in app setup, module setup, auth provider factories, handlers, and services. Log methods take a message and optional structured fields, such as `logger.info("Report generated", { reportId })`. Use `logger.child({ jobId })` to attach fields to multiple messages.
+
+Module loggers include `moduleId`. Handlers and context-lifetime services also include `operation` and, for REST calls, `requestId`. The REST adapter logs each completed dispatch at `info` with the method, pathname, status, elapsed time, and request ID. REST error responses carry that same ID. Shared module-lifetime services carry module fields because multiple operations can use the same instance.
+
+Set `logger` in `defineConfig` to use your own destination. For Pino, use `pinoLogger` from `def9/adapters`.
+
+```ts
+import { defineConfig } from "def9"
+import { pinoLogger } from "def9/adapters"
+import pino from "pino"
+
+export default defineConfig({
+  logger: pinoLogger(pino({ level: "info" })),
+  modules: [/* installed modules */],
+})
+```
+
+Other destinations can use `defineLogger({ write(record) { /* send the record */ } })` from `def9`. The synchronous writer receives `level`, `message`, and `fields`. Framework adapters receive the app logger in their `create({ logger })` context. The built-in Fastify provider forwards host messages to that logger. For a Fastify instance you construct yourself, pass `toFastifyLogger(app.logger)` from `@def9/fastify` as its `loggerInstance`.
+
 ## Headless mode
 
 UI is optional at every level.

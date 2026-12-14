@@ -6,6 +6,7 @@ import {
   type Module,
 } from "../contract/module.ts"
 import { checkEnv, envDefinitionSchema, type EnvDefinition } from "./env.ts"
+import { loggerAdapterSchema } from "./logger.ts"
 import {
   authProviderSchema,
   missingAuthProviderMessage,
@@ -110,6 +111,9 @@ export const appConfigSchema = z
       .describe(
         "Host framework that mounts the module endpoints and starts the server."
       ),
+    logger: loggerAdapterSchema
+      .optional()
+      .describe("Destination for structured app logs. Defaults to the console."),
     database: databaseProviderSchema
       .optional()
       .describe(

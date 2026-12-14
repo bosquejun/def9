@@ -15,7 +15,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/emit-contract-descriptions.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test \"test/**/*.test.mjs\""
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test": "npm run build && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "kysely": "catalog:",

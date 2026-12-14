@@ -65,9 +65,9 @@ export function errorResponse(
   status: number,
   code: ErrorEnvelope["error"]["code"],
   message: ErrorEnvelope["error"]["message"],
-  details?: ErrorEnvelope["error"]["details"]
+  details?: ErrorEnvelope["error"]["details"],
+  requestId = createId("req")
 ) {
-  const requestId = createId("req")
   const envelope = errorEnvelopeSchema.parse({
     data: null,
     error: { code, message, details: details ?? null, requestId },

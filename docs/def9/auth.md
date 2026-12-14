@@ -20,7 +20,7 @@ export default defineConfig({
 })
 ```
 
-The module supplies the app's auth provider, so the config has no separate `auth` setting. Removing the module removes the provider, and the app then refuses to start while any operation still requires an authenticated caller. The module ships its own migrations, so it needs a migration-capable database. See the [account tests](../../packages/modules/auth/test/accounts.test.mjs) and the [sample config](../../apps/sample/src/def9.config.ts).
+The module supplies the app's auth provider, so the config has no separate `auth` setting. Removing the module removes the provider, and the app then refuses to start while any operation still requires an authenticated caller. The module ships its own migrations, so it needs a migration-capable database. See the [account tests](../../packages/modules/auth/tests/accounts.test.ts) and the [sample config](../../apps/sample/src/def9.config.ts).
 
 ### Strategies
 
@@ -103,7 +103,7 @@ auth({ pepper: { id: "2026-12", secret: process.env.AUTH_PEPPER } })
 
 Without the option, the module reads `DEF9_AUTH_PEPPER` and uses `DEF9_AUTH_PEPPER_ID` as its ID, defaulting to `1`. A secret must be at least 32 characters, for example from `openssl rand -base64 32`. An invalid value stops the app at startup.
 
-With a pepper, scrypt hashes an HMAC-SHA256 of the password keyed by the secret, and the hash records the pepper's ID. A leaked database alone then can't be cracked offline. Existing hashes keep working when a pepper is first added or rotated, and each one moves to the current pepper at that user's next sign-in. Keep a retired pepper in `previous` until no hash uses it. A hash whose pepper is missing from the config fails that sign-in with `500 INTERNAL` rather than a wrong-password answer, and the REST adapter reports the message naming the missing pepper ID to its `onError` reporter (standard error by default), and losing a pepper locks out every user whose hash uses it. Store it like any other production secret.
+With a pepper, scrypt hashes an HMAC-SHA256 of the password keyed by the secret, and the hash records the pepper's ID. A leaked database alone then can't be cracked offline. Existing hashes keep working when a pepper is first added or rotated, and each one moves to the current pepper at that user's next sign-in. Keep a retired pepper in `previous` until no hash uses it. A hash whose pepper is missing from the config fails that sign-in with `500 INTERNAL` rather than a wrong-password answer, and the REST adapter reports the message naming the missing pepper ID to the app logger or the configured `onError` reporter, and losing a pepper locks out every user whose hash uses it. Store it like any other production secret.
 
 ### The session cookie
 

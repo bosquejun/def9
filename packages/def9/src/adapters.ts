@@ -1,4 +1,11 @@
-// Contracts that database, framework, and auth adapter packages implement.
+// Contracts that database, framework, auth, and logging adapters implement.
+export {
+  pinoLogger,
+  type LogFields,
+  type LogLevel,
+  type LogRecord,
+  type LoggerAdapter,
+} from "./app/logger.ts"
 export type { AuthCredentials, AuthProvider } from "./app/auth.ts"
 export {
   readSessionToken,
@@ -11,6 +18,7 @@ export type {
   DatabaseConnection,
   DatabaseProvider,
   FrameworkProvider,
+  FrameworkContext,
 } from "./app/providers.ts"
 export type { ModelReadOptions } from "./data/model-access.ts"
 export { paginationMetaSchema } from "./data/pagination.ts"

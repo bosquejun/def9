@@ -102,6 +102,9 @@
         "def9": "workspace:*",
         "zod": "catalog:",
       },
+      "devDependencies": {
+        "@types/node": "^24",
+      },
     },
     "packages/modules/auth": {
       "name": "@def9/auth",

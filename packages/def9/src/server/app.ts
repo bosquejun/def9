@@ -1,5 +1,6 @@
 import type { AuthProvider } from "../app/auth.ts"
 import { undeclaredEnv } from "../app/env.ts"
+import { createLogger } from "../app/logger.ts"
 import { migrateApp, migrateModule } from "../app/migrations.ts"
 import {
   databaseConnectionSchema,
@@ -48,9 +49,10 @@ export function createApp<const Config extends AppConfig>(
   ...groups: AppHandlerGroup<NoInfer<Config>>[]
 ) {
   appConfigSchema.parse(config)
+  const logger = createLogger(config.logger)
   const undeclared = undeclaredEnv(configEnvDeclarations(config))
   if (undeclared.length) {
-    console.warn(
+    logger.warn(
       `Def9: ${undeclared.join(", ")} ${undeclared.length === 1 ? "is" : "are"} set but not declared by the app or any installed module, so Def9 ignores ${undeclared.length === 1 ? "it" : "them"}. Check the spelling, or declare ${undeclared.length === 1 ? "it" : "them"} with defineEnv().`
     )
   }
@@ -94,6 +96,7 @@ export function createApp<const Config extends AppConfig>(
           configuredModules,
           groups,
           getDatabase,
+          logger,
           auth,
           getOptions
         )
@@ -128,7 +131,12 @@ export function createApp<const Config extends AppConfig>(
     const { module, options } = authSource
     const runner = runners.find(({ id }) => id === module.id)
     if (!runner) throw new Error(`Missing module runner for ${module.id}`)
-    loadedAuth = await loadAuthProvider(module, options, moduleServices(runner))
+    loadedAuth = await loadAuthProvider(
+      module,
+      options,
+      moduleServices(runner),
+      runner.logger
+    )
   }
 
   async function assembleRunners() {
@@ -136,13 +144,14 @@ export function createApp<const Config extends AppConfig>(
 
     const registrations: HandlerRegistration[] = [
       ...groups,
-      ...((await setup?.({ database })) ?? []),
+      ...((await setup?.({ database, logger })) ?? []),
     ]
     for (const { module, setup } of serverModules) {
       if (!setup) continue
       const connection = getDatabase(module)
       const setupModule = setup as ModuleSetup
-      for (const handlers of await setupModule({ database: connection })) {
+      const moduleLogger = logger.child({ moduleId: module.id })
+      for (const handlers of await setupModule({ database: connection, logger: moduleLogger })) {
         if (handlers.module !== module) {
           throw new Error(
             `Server setup for ${module.id} returned handlers for another module`
@@ -159,6 +168,7 @@ export function createApp<const Config extends AppConfig>(
       configuredModules,
       registrations,
       getDatabase,
+      logger,
       auth,
       getOptions
     )
@@ -187,7 +197,7 @@ export function createApp<const Config extends AppConfig>(
 
       let address: string | undefined
       if (frameworkProvider) {
-        framework = frameworkProvider.create()
+        framework = frameworkProvider.create({ logger })
         frameworkRuntimeSchema.parse(framework)
         await framework.mount(runners)
         address = await framework.start()
@@ -208,6 +218,7 @@ export function createApp<const Config extends AppConfig>(
   }
 
   return {
+    logger,
     get modules() {
       if (!modules) {
         throw new Error("Start the app before accessing its configured modules")

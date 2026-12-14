@@ -3,6 +3,7 @@
 // framework, and auth adapters in def9/adapters, and the runtime in def9/server.
 export { type AuthUser } from "./app/auth.ts"
 export { defineConfig, type AppConfig } from "./app/config.ts"
+export { defineLogger } from "./app/logger.ts"
 export {
   defineEnv,
   envBoolean,

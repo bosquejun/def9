@@ -1,8 +1,8 @@
 import { defineEnv, envBoolean } from "def9"
-import type { ModuleRunner } from "def9/server"
+import { createLogger, type ModuleRunner } from "def9/server"
 
 import { createDispatcher, type RestRequest } from "./dispatch.ts"
-import { consoleErrorReporter, type RestErrorReporter } from "./errors.ts"
+import { logRestErrors, type RestErrorReporter } from "./errors.ts"
 import { createRouteTable } from "./routes.ts"
 
 /** Environment variables the REST adapter reads. Hosts include them in their own declaration. */
@@ -15,7 +15,7 @@ export const restEnv = defineEnv({
 })
 
 export type RestAdapterOptions = {
-  /** Receives unexpected errors behind `500 INTERNAL` responses. Defaults to standard error. */
+  /** Receives unexpected errors behind `500 INTERNAL` responses. Defaults to the module logger. */
   onError?: RestErrorReporter
   /**
    * Always sets the session cookie as `__Host-def9_session` with `Secure`,
@@ -29,20 +29,21 @@ export type RestAdapterOptions = {
 
 /**
  * Serves a module's operations over REST. Unexpected errors become
- * `500 INTERNAL` responses and go to `onError`, which defaults to standard error.
+ * `500 INTERNAL` responses and go to `onError` or the module logger.
  */
 export function createRestAdapter(
   runner: ModuleRunner,
   {
-    onError = consoleErrorReporter,
+    onError,
     secureCookies = restEnv.values().DEF9_SECURE_COOKIES ?? true,
   }: RestAdapterOptions = {}
 ) {
   const { prefix, itemPath, operations, routes } = createRouteTable(runner)
+  const logger = runner.logger ?? createLogger().child({ moduleId: runner.id })
   const dispatch = createDispatcher(
     runner,
     { prefix, itemPath, operations },
-    { reportError: onError, secureCookies }
+    { logger, reportError: onError ?? logRestErrors(logger), secureCookies }
   )
 
   return {

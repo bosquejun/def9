@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import type { AuthProvider, AuthUser } from "../app/auth.ts"
+import type { Logger } from "../app/logger.ts"
 import type { ErrorDetails } from "../contract/errors.ts"
 import type { Page } from "../data/pagination.ts"
 import type { AppSetup, DatabaseProvider } from "../app/providers.ts"
@@ -25,6 +26,8 @@ export type Handler<
   Definition extends Module = Module,
 > = (context: {
   input: z.output<DefinitionOperation["input"]>
+  /** Structured logger scoped to this operation and its request, when available. */
+  logger: Logger
   use: UseService<Definition>
   error<Code extends DeclaredErrorCode<DefinitionOperation>>(
     code: Code,

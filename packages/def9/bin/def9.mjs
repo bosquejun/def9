@@ -10,7 +10,7 @@ import config from "./def9.config.js"
 
 const app = createApp(config)
 const address = await app.start()
-if (address !== undefined) console.log(\`Def9 API listening at \${address}\`)
+if (address !== undefined) app.logger.info(\`Def9 API listening at \${address}\`, { address })
 `
 
 if (process.argv[2] !== "generate-server" || process.argv.length !== 3) {

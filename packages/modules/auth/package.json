@@ -11,7 +11,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "turbo build --filter=@def9/auth && node --test"
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test": "turbo build --filter=@def9/auth && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "def9": "workspace:*",

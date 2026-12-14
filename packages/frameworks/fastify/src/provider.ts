@@ -6,10 +6,12 @@ import {
 } from "@def9/http"
 import { defineEnv, envInt } from "def9"
 import type { FrameworkProvider } from "def9/adapters"
+import { createLogger } from "def9/server"
 import Fastify from "fastify"
 import { z } from "zod"
 
 import { mountFastify } from "./mount.ts"
+import { toFastifyLogger } from "./logger.ts"
 
 const scalarOptionsSchema = z.strictObject({
   routePrefix: z
@@ -59,7 +61,7 @@ const fastifyOptionsSchema = z.strictObject({
     .custom<RestErrorReporter>((value) => typeof value === "function")
     .optional()
     .describe(
-      "Receives unexpected errors behind 500 INTERNAL responses, with their request ID. Defaults to standard error."
+      "Receives unexpected errors behind 500 INTERNAL responses, with their request ID. Defaults to the module logger."
     ),
 })
 
@@ -71,8 +73,11 @@ export function fastify(
 
   return {
     env: fastifyEnv,
-    create() {
-      const app = Fastify()
+    create({ logger } = { logger: createLogger() }) {
+      const app = Fastify({
+        loggerInstance: toFastifyLogger(logger.child({ framework: "fastify" })),
+        disableRequestLogging: true,
+      })
       return {
         async mount(modules) {
           const adapters = modules.map((runner) =>

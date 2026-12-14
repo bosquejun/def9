@@ -24,7 +24,7 @@
 | --- | --- |
 | Package manager | `bun install`, workspaces for the `@def9/*` packages, isolated linker |
 | Scripts and dev CLI | `bun run`, `bunx` |
-| Tests | Vitest for everything, run under both Node and Bun |
+| Tests | Package scripts type-check `tests/**/*.test.ts` before running them with Node's built-in test runner on Node 24 or later. |
 | Builds | plain ESM plus `.d.ts` per package (proposed: tsdown) |
 | Lint | proposed: ESLint, which hosts the custom rules |
 | Versioning and changelogs | Changesets |

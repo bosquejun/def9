@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import type { ModelReadOptions } from "../data/model-access.ts"
 import { envDefinitionSchema } from "./env.ts"
+import type { Logger } from "./logger.ts"
 import type { Module } from "../contract/module.ts"
 import type { ModuleRunner } from "../server/runner.ts"
 
@@ -95,10 +96,12 @@ export const frameworkRuntimeSchema = z
 
 export type FrameworkRuntime = z.infer<typeof frameworkRuntimeSchema>
 
+export type FrameworkContext = { logger: Logger }
+
 export const frameworkProviderSchema = z
   .strictObject({
-    create: callback<() => FrameworkRuntime>().describe(
-      "Construct a host runtime for the application."
+    create: callback<(context?: FrameworkContext) => FrameworkRuntime>().describe(
+      "Construct a host runtime with access to the app logger."
     ),
     env: envDefinitionSchema.optional(),
   })
@@ -110,6 +113,7 @@ export type HandlerRegistration = { module: Module; handlers: unknown }
 
 export type AppSetup<Provider extends DatabaseProvider | undefined> =
   (context: {
+    logger: Logger
     database: Provider extends DatabaseProvider
       ? Awaited<ReturnType<Provider["open"]>>
       : undefined

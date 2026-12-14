@@ -7,6 +7,7 @@ import {
   type ErrorDetails,
 } from "../contract/errors.ts"
 import type { DatabaseConnection } from "../app/providers.ts"
+import type { Logger } from "../app/logger.ts"
 import {
   moduleSchema,
   type Module,
@@ -51,6 +52,8 @@ type ServiceContext<
   Lifetime extends ServiceLifetime = ServiceLifetime,
 > = {
   use: UseService<Definition, Lifetime>
+  /** Structured logger scoped to the service's module or current operation. */
+  logger: Logger
   model: ModelAccess<Definition>
   /** The options the app installed the module with, parsed by the module's options schema. */
   options: ModuleOptions<Definition>
@@ -164,11 +167,13 @@ function createServiceScope(
 
 export function createServiceResolver(
   module: Module,
+  logger: Logger,
   getDatabase?: () => DatabaseConnection | undefined,
   options?: unknown
 ) {
   const errors = module.contract.errors ?? {}
   const context = {
+    logger,
     model: createModelAccess(module, getDatabase),
     options: options as ModuleOptions<Module>,
     appError(code: string, message: string, details?: unknown) {
@@ -180,7 +185,8 @@ export function createServiceResolver(
   }
   const useModule = createServiceScope(module, "module", context)
   return Object.assign(
-    () => createServiceScope(module, "context", context, useModule),
+    (logger: Logger) =>
+      createServiceScope(module, "context", { ...context, logger }, useModule),
     { module: useModule }
   )
 }

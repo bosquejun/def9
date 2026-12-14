@@ -1,0 +1,179 @@
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+import { test, type TestContext } from "node:test"
+import { pathToFileURL } from "node:url"
+
+import { defineConfig, defineContract, defineModule, query } from "def9"
+import { createApp, defineHandlers } from "def9/server"
+import { z, ZodError } from "zod"
+
+const def9 = JSON.stringify(import.meta.resolve("def9"))
+const def9Server = JSON.stringify(import.meta.resolve("def9/server"))
+const zod = JSON.stringify(import.meta.resolve("zod"))
+
+const contract = defineContract({
+  operations: {
+    hello: query({
+      auth: "public",
+      input: z.object({}),
+      output: z.object({ message: z.string() }),
+    }),
+  },
+})
+
+async function write(path: string, content: string) {
+  await mkdir(dirname(path), { recursive: true })
+  await writeFile(path, content)
+}
+
+/** Runs the test from an empty app root and removes it afterwards. */
+async function useAppRoot(t: TestContext) {
+  const root = await mkdtemp(join(tmpdir(), "def9 discovery "))
+  const workingDirectory = process.cwd()
+  t.after(async () => {
+    process.chdir(workingDirectory)
+    await rm(root, { recursive: true, force: true })
+  })
+  process.chdir(root)
+  return root
+}
+
+test("createApp loads handlers through the module's server loader at startup", async (t) => {
+  await useAppRoot(t)
+  let loads = 0
+  const greet = defineModule({
+    id: "greet",
+    contract,
+    server: async (): Promise<unknown> => {
+      loads++
+      return {
+        default: defineHandlers(greet, {
+          hello: () => ({ message: "loaded" }),
+        }),
+      }
+    },
+  })
+  const app = createApp(defineConfig({ modules: [greet] }))
+  t.after(() => app.close())
+  assert.equal(loads, 0)
+  await app.start()
+  assert.equal(loads, 1)
+  assert.deepEqual(await app.modules[0].invoke("hello", {}), {
+    kind: "success",
+    data: { message: "loaded" },
+  })
+})
+
+test("an installed module package brings its handlers with the module", async (t) => {
+  const root = await useAppRoot(t)
+  const pkg = join(root, "node_modules", "acme-greet")
+  await write(
+    join(pkg, "index.js"),
+    `import { defineContract, defineModule, query } from ${def9}
+    import { z } from ${zod}
+    export default defineModule({
+      id: "greet",
+      contract: defineContract({
+        operations: {
+          hello: query({ auth: "public", input: z.object({}), output: z.object({ message: z.string() }) }),
+        },
+      }),
+      server: () => import("./server/handlers.js"),
+    })`
+  )
+  await write(
+    join(pkg, "server", "handlers.js"),
+    `import { defineHandlers } from ${def9Server}
+    import greet from "../index.js"
+    export default defineHandlers(greet, { hello: () => ({ message: "from package" }) })`
+  )
+  const { default: greet } = await import(
+    pathToFileURL(join(pkg, "index.js")).href
+  )
+  const app = createApp(defineConfig({ modules: [greet] }))
+  t.after(() => app.close())
+  await app.start()
+  assert.deepEqual(await app.modules[0].invoke("hello", {}), {
+    kind: "success",
+    data: { message: "from package" },
+  })
+})
+
+test("a module without a loader falls back to the app's compiled handlers", async (t) => {
+  const root = await useAppRoot(t)
+  const modulePath = join(root, "dist", "modules", "greet", "index.js")
+  await write(
+    modulePath,
+    `import { defineModule } from ${def9}
+    import { contract } from ${JSON.stringify(
+      pathToFileURL(join(root, "contract.js")).href
+    )}
+    export default defineModule({ id: "greet", contract })`
+  )
+  await write(
+    join(root, "contract.js"),
+    `import { defineContract, query } from ${def9}
+    import { z } from ${zod}
+    export const contract = defineContract({
+      operations: {
+        hello: query({ auth: "public", input: z.object({}), output: z.object({ message: z.string() }) }),
+      },
+    })`
+  )
+  await write(
+    join(root, "dist", "modules", "greet", "server", "handlers.js"),
+    `import { defineHandlers } from ${def9Server}
+    import greet from "../index.js"
+    export default defineHandlers(greet, { hello: () => ({ message: "from app" }) })`
+  )
+  const { default: greet } = await import(pathToFileURL(modulePath).href)
+  const app = createApp(defineConfig({ modules: [greet] }))
+  t.after(() => app.close())
+  await app.start()
+  assert.deepEqual(await app.modules[0].invoke("hello", {}), {
+    kind: "success",
+    data: { message: "from app" },
+  })
+})
+
+test("a loader must return handlers for its own module instance", async (t) => {
+  await useAppRoot(t)
+  assert.throws(
+    // @ts-expect-error A loader must be callable.
+    () => defineModule({ id: "greet", contract, server: "./server.js" }),
+    ZodError
+  )
+  const original = defineModule({ id: "greet", contract })
+  const lookalike = defineModule({
+    id: "greet",
+    contract,
+    server: async () => ({
+      default: defineHandlers(original, {
+        hello: () => ({ message: "wrong module" }),
+      }),
+    }),
+  })
+  const failing = defineModule({
+    id: "broken",
+    contract,
+    server: () => Promise.reject(new Error("missing build output")),
+  })
+  for (const [module, cause] of [
+    [lookalike, /Expected handlers for module greet/],
+    [failing, /missing build output/],
+  ] as const) {
+    const app = createApp(defineConfig({ modules: [module] }))
+    await assert.rejects(app.start(), (error) => {
+      assert.ok(error instanceof Error)
+      assert.ok(error.cause instanceof Error)
+      assert.match(
+        error.message,
+        new RegExp(`Failed to load handlers for ${module.id}`)
+      )
+      assert.match(error.cause.message, cause)
+      return true
+    })
+  }
+})

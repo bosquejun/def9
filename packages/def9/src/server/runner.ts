@@ -7,6 +7,7 @@ import {
   type AuthProvider,
   type AuthUser,
 } from "../app/auth.ts"
+import { createLogger, type Logger } from "../app/logger.ts"
 import {
   readSessionToken,
   sessionEffectSchema,
@@ -35,25 +36,32 @@ import type { Operation } from "../contract/operations.ts"
 import { createServiceResolver, type UseService } from "./services.ts"
 import { handlersSchema, type Handler, type HandlerGroup } from "./handlers.ts"
 
+const invocationOptionsSchema = z.strictObject({
+  requestId: z.string().min(1).optional(),
+})
+
 /** Runs a module's handlers in process with the same input and output validation used by the REST adapter. */
 export function createModuleRunner<const Definition extends Module>(
   module: Definition,
   ...groups: HandlerGroup<NoInfer<Definition>>[]
 ) {
-  return buildModuleRunner(module, groups)
+  return buildModuleRunner(module, groups, createLogger())
 }
 
 function buildModuleRunner(
   module: Module,
   groups: readonly HandlerRegistration[],
+  appLogger: Logger,
   getDatabase?: () => DatabaseConnection | undefined,
   authProvider?: AuthProvider,
   options: unknown = parseModuleOptions(module)
 ) {
   const { id, contract } = moduleSchema.parse(module)
+  const logger = appLogger.child({ moduleId: id })
   const collectionName = contract.identity?.plural ?? pluralName(id)
   const createServiceContext = createServiceResolver(
     module,
+    logger,
     getDatabase,
     options
   )
@@ -100,6 +108,7 @@ function buildModuleRunner(
 
   const runner = {
     id,
+    logger,
     collectionName,
     singularName: contract.identity?.singular ?? id,
     apiBaseSegment: contract.api?.baseSegment,
@@ -122,7 +131,8 @@ function buildModuleRunner(
     async invoke(
       name: string,
       input: unknown,
-      caller?: z.input<typeof operationCallerSchema>
+      caller?: z.input<typeof operationCallerSchema>,
+      options?: z.input<typeof invocationOptionsSchema>
     ) {
       const operation = operations.get(name)
       if (!operation) {
@@ -130,6 +140,11 @@ function buildModuleRunner(
       }
 
       const { definition, handler } = operation
+      const { requestId } = invocationOptionsSchema.parse(options ?? {})
+      const operationLogger = logger.child({
+        operation: name,
+        ...(requestId === undefined ? {} : { requestId }),
+      })
       const context = operationCallerSchema.parse(caller)
       const credentials =
         context && "credentials" in context ? context.credentials : undefined
@@ -174,8 +189,9 @@ function buildModuleRunner(
         result = await handler({
           user,
           input: parsed.data,
+          logger: operationLogger,
           session,
-          use: createServiceContext(),
+          use: createServiceContext(operationLogger),
           error: (code: string, details?: unknown) =>
             new AppError(code, code, details),
         })
@@ -244,6 +260,7 @@ export function assembleModules(
   configuredModules: readonly Module[],
   groups: readonly HandlerRegistration[],
   getDatabase: (module: Module) => DatabaseConnection | undefined,
+  logger: Logger,
   auth?: AuthProvider,
   getOptions: (module: Module) => unknown = parseModuleOptions
 ) {
@@ -267,6 +284,7 @@ export function assembleModules(
       buildModuleRunner(
         module,
         moduleGroups,
+        logger,
         () => getDatabase(module),
         auth,
         getOptions(module)

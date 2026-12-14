@@ -10,7 +10,7 @@
     "lint": "node scripts/check-file-size.mjs && turbo lint",
     "check:file-size": "node scripts/check-file-size.mjs",
     "format": "turbo format",
-    "typecheck": "turbo typecheck"
+    "typecheck": "turbo typecheck typecheck:tests"
   },
   "devDependencies": {
     "prettier": "^3.10.1",
