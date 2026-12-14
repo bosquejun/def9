@@ -7,7 +7,8 @@
     "dev": "turbo dev",
     "start:api": "bun run --filter @def9/sample start",
     "seed:sample": "bun run --filter @def9/sample seed",
-    "lint": "turbo lint",
+    "lint": "node scripts/check-file-size.mjs && turbo lint",
+    "check:file-size": "node scripts/check-file-size.mjs",
     "format": "turbo format",
     "typecheck": "turbo typecheck"
   },
@@ -25,7 +26,8 @@
     "apps/*",
     "packages/*",
     "packages/databases/*",
-    "packages/frameworks/*"
+    "packages/frameworks/*",
+    "packages/modules/*"
   ],
   "catalog": {
     "fastify": "^5.12.8",

@@ -37,7 +37,7 @@ Which layout a page uses:
 ```ts
 defineConfig({
   layout: DashboardLayout,
-  modules: [feedback, changelog, { module: docs, layout: DocsLayout }],
+  modules: [feedback(), changelog(), { module: docs, layout: DocsLayout }],
   slots: { 'home.widgets': [feedback.widgets.latest] },
 })
 ```

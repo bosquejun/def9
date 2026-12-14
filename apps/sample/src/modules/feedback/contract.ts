@@ -1,4 +1,4 @@
-import { defineContract, defineEntity, error, query } from "def9"
+import { defineContract, defineEntity, error, mutation, query } from "def9"
 import { z } from "zod"
 
 export const FeedbackItem = defineEntity({
@@ -31,6 +31,13 @@ export const contract = defineContract({
       label: "Get Feedback",
       input: z.object({ id: z.string().min(1) }),
       errors: ["FEEDBACK_NOT_FOUND"],
+    }),
+    createFeedback: mutation({
+      path: "/",
+      label: "Create Feedback",
+      description: "Add feedback as the signed-in user.",
+      input: z.object({ title: z.string().trim().min(1).max(200) }),
+      output: FeedbackItem,
     }),
   },
 })

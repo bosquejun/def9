@@ -18,7 +18,7 @@ export const userCustomer = defineLink({
 ```
 
 ```ts
-defineConfig({ modules: [auth, billing], links: [userCustomer] })
+defineConfig({ modules: [auth(), billing()], links: [userCustomer] })
 ```
 
 - The core creates and migrates a link table, such as `link__auth_users__billing_customers (fromId, toId, createdAt)`. Cardinality decides its unique constraints.
@@ -70,7 +70,7 @@ defineExtensionDefaults(auth, { sendEmail: printToConsole })
 
 // the app binds it in config
 defineConfig({
-  modules: [auth, email],
+  modules: [auth(), email()],
   bindings: [
     bind(auth.sendEmail, (input, ctx) =>
       ctx.api(email).send({ to: input.to, subject: input.subject, html: input.body })),

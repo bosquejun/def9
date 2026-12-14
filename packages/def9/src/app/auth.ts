@@ -1,0 +1,39 @@
+import { z } from "zod"
+
+const authCredentialsSchema = z.strictObject({
+  authorization: z.string().optional(),
+  cookie: z.string().optional(),
+  secure: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether the request arrived over HTTPS. Selects the __Host- session cookie. Treated as true when omitted."
+    ),
+})
+export const authUserSchema = z.looseObject({ id: z.string().min(1) })
+
+export type AuthCredentials = z.infer<typeof authCredentialsSchema>
+export type AuthUser = z.infer<typeof authUserSchema>
+type Awaitable<T> = T | Promise<T>
+
+export const authProviderSchema = z.strictObject({
+  resolve: z.custom<
+    (credentials: AuthCredentials) => Awaitable<AuthUser | null>
+  >((value) => typeof value === "function"),
+  hasPermission: z.custom<
+    (user: AuthUser, name: `${string}:${string}`) => Awaitable<boolean>
+  >((value) => typeof value === "function"),
+})
+export type AuthProvider = z.infer<typeof authProviderSchema>
+
+export const operationCallerSchema = z
+  .union([
+    z.strictObject({ credentials: authCredentialsSchema }),
+    z.strictObject({ user: authUserSchema }),
+  ])
+  .optional()
+
+/** Explains how to fix an operation that needs a caller in an app without an auth provider. */
+export function missingAuthProviderMessage(operation: string) {
+  return `Operation ${operation} requires an auth provider. Operations require an authenticated caller unless they set auth: "public". Install a module that provides one, such as modules: [auth()] from @def9/auth, or set auth: "public" on ${operation}.`
+}

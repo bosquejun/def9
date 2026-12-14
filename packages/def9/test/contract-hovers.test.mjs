@@ -4,11 +4,11 @@ import { fileURLToPath } from "node:url"
 
 import ts from "typescript"
 
+import { contractSchema } from "../dist/contract/contract.js"
 import {
-  contractSchema,
   mutationSchema,
   queryOptionFields,
-} from "../dist/schemas.js"
+} from "../dist/contract/operations.js"
 
 test("contract builder hovers show the descriptions from their Zod schemas", () => {
   const filename = fileURLToPath(
@@ -26,19 +26,19 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
     const protectedQuery = query({
       auth: { permission: "items.read" },
       input: z.object({}),
-      output: z.string(),
+      output: z.object({ title: z.string() }),
     })
     const misspelledQuery = query({
       auth: { permission: "items.reed" },
       input: z.object({}),
-      output: z.string(),
+      output: z.object({ title: z.string() }),
     })
     // @ts-expect-error Only declared permission paths are valid.
     defineContract({ permissions, operations: { misspelledQuery } })
     const unknownErrorQuery = query({
       auth: "public",
       input: z.object({}),
-      output: z.string(),
+      output: z.object({ title: z.string() }),
       errors: ["UNKNOWN"],
     })
     // @ts-expect-error Errors must refer to built-in or module error codes.
@@ -63,7 +63,7 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
           /*query-auth*/auth: "public",
           /*errors*/errors: ["NOT_FOUND", "LOCKED"],
           /*input*/input: z.object({}),
-          /*output*/output: z.array(z.string()),
+          /*output*/output: z.array(z.object({ title: z.string() })),
           /*label*/label: "Titles",
           /*description*/description: "List titles.",
         }),
@@ -71,19 +71,21 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
           auth: "public",
           /*paginate*/paginate: true,
           input: z.strictObject({ category: z.string() }),
-          output: z.string().array(),
+          output: z.object({ title: z.string() }).array(),
         }),
         current: query({
           auth: "public",
           input: z.object({}),
-          output: z.string(),
+          output: z.object({ title: z.string() }),
         }),
+        signedIn: query({ input: z.object({}), output: z.object({ title: z.string() }) }),
+        signedInWrite: mutation({ input: z.string(), output: z.object({ title: z.string() }) }),
         update: mutation({
           /*mutation-path*/path: "/{id}",
           /*mutation-auth*/auth: "public",
           /*method*/method: "PATCH",
           input: z.string(),
-          output: z.string(),
+          output: z.object({ title: z.string() }),
         }),
       },
     })
@@ -93,6 +95,12 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
     // @ts-expect-error An explicit projection keeps its type instead of getting the entity defaults.
     const projectedElement: typeof entity = contract.operations.paged.output.element
     const method: "PATCH" = contract.operations.update.method
+    const defaultAccess: "authenticated" = contract.operations.signedIn.auth
+    const defaultWriteAccess: "authenticated" = contract.operations.signedInWrite.auth
+    // @ts-expect-error Success data is an object, never a scalar.
+    query({ auth: "public", input: z.object({}), output: z.string() })
+    // @ts-expect-error "user" is not an access level. Use "authenticated".
+    query({ auth: "user", input: z.object({}), output: z.object({ title: z.string() }) })
     const module = defineModule({ id: "feedback", contract })
     const model = defineModel(module, { columns: { privateNote: z.string() } })
     const table: "feedback_entries" = model.table
@@ -136,10 +144,12 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
         error("INTERNAL")
         return []
       },
-      protectedQuery: ({ user }) => user.id,
+      protectedQuery: ({ user }) => ({ title: user.id }),
+      signedIn: ({ user }) => ({ title: user.id }),
+      signedInWrite: ({ user }) => ({ title: user.id }),
       current: ({ user }) => {
         // @ts-expect-error A public call can have no user.
-        return user.id
+        return { title: user.id }
       },
       paged: ({ input }) => {
         const limit: number = input.pagination.limit
@@ -147,12 +157,12 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
         const cursor: [string | number, string] | undefined = input.pagination.cursor
         // @ts-expect-error Only raw input has a top-level limit.
         input.limit
-        return page([category], limit, (id) => [cursor?.[0] ?? 0, id])
+        return page([{ title: category }], limit, ({ title }) => [cursor?.[0] ?? 0, title])
       },
       update: ({ input }) => {
         // @ts-expect-error String input has no vote count field.
         input.votes
-        return input.toUpperCase()
+        return { title: input.toUpperCase() }
       },
     })
   `

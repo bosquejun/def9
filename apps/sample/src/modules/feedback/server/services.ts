@@ -1,9 +1,9 @@
 import { defineService } from "def9/server"
 import type { z } from "zod"
 
-import type { contract } from "../contract.js"
-import feedback from "../index.js"
-import { feedbackItemsModel } from "./models.js"
+import type { contract } from "../contract.ts"
+import feedback from "../index.ts"
+import { feedbackItemsModel } from "./models.ts"
 
 type TopInput = z.output<typeof contract.operations.listTopFeedbacks.input>
 
@@ -25,6 +25,9 @@ export const itemsService = defineService(feedback, {
           orderBy: [["votes", "desc"]],
           pagination,
         })
+      },
+      create(title: string) {
+        return feedbackItems.create({ title, votes: 0 })
       },
       async get(id: string) {
         const key = feedbackItemsModel.schema.shape.id.safeParse(id)

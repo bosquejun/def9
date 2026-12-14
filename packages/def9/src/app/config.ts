@@ -1,0 +1,211 @@
+import { z } from "zod"
+
+import {
+  moduleSchema,
+  parseModuleOptions,
+  type Module,
+} from "../contract/module.ts"
+import { checkEnv, envDefinitionSchema, type EnvDefinition } from "./env.ts"
+import {
+  authProviderSchema,
+  missingAuthProviderMessage,
+  type AuthProvider,
+} from "./auth.ts"
+import {
+  appSetupSchema,
+  databaseProviderSchema,
+  frameworkProviderSchema,
+  type AppSetup,
+  type DatabaseProvider,
+} from "./providers.ts"
+
+export const serverModuleSchema = z
+  .strictObject({
+    module: moduleSchema,
+    options: z
+      .unknown()
+      .optional()
+      .describe(
+        "Parsed install options, as returned by calling the module: feedback({ ... })."
+      ),
+    database: databaseProviderSchema
+      .optional()
+      .describe(
+        "Database provider override for this module. Defaults to the app database."
+      ),
+    auth: authProviderSchema
+      .optional()
+      .describe(
+        "Auth provider this module supplies to the app. At most one module may supply one."
+      ),
+    setup: appSetupSchema
+      .optional()
+      .describe(
+        "Startup hook that returns handlers for this module, in place of its server loader."
+      ),
+  })
+  .describe(
+    "A module installed with server options: its auth provider, database override, or handler setup."
+  )
+
+export type ServerModule = z.infer<typeof serverModuleSchema>
+
+export function unwrapModule(entry: Module | ServerModule) {
+  return "module" in entry ? entry.module : entry
+}
+
+/**
+ * Resolves a config entry to its module, install options, and whether it
+ * supplies the auth provider: directly, or through its `authProvider` loader.
+ * A module listed without a call gets its default options.
+ */
+export function installedModule(entry: Module | ServerModule) {
+  const module = unwrapModule(entry)
+  const options =
+    "module" in entry && "options" in entry
+      ? entry.options
+      : parseModuleOptions(module)
+  const auth: AuthProvider | undefined =
+    "module" in entry ? entry.auth : undefined
+  const providesAuth = Boolean(auth ?? module.authProvider)
+  return { module, options, auth, providesAuth }
+}
+
+/** Returns the installed module that supplies the auth provider, if any. */
+export function findAuthSource(modules: readonly (Module | ServerModule)[]) {
+  for (const entry of modules) {
+    const installed = installedModule(entry)
+    if (installed.providesAuth) return installed
+  }
+  return undefined
+}
+
+/** Every env declaration in a config: the app's, its providers', and each installed module's. */
+export function configEnvDeclarations(config: {
+  env?: EnvDefinition
+  framework?: { env?: EnvDefinition }
+  database?: { env?: EnvDefinition }
+  modules: readonly (Module | ServerModule)[]
+}) {
+  return [
+    config.env,
+    config.framework?.env,
+    config.database?.env,
+    ...config.modules.flatMap((entry) => [
+      unwrapModule(entry).env,
+      "module" in entry ? entry.database?.env : undefined,
+    ]),
+  ]
+}
+
+export const appConfigSchema = z
+  .strictObject({
+    env: envDefinitionSchema
+      .optional()
+      .describe(
+        "Environment variables the app's own config reads, declared with defineEnv()."
+      ),
+    framework: frameworkProviderSchema
+      .optional()
+      .describe(
+        "Host framework that mounts the module endpoints and starts the server."
+      ),
+    database: databaseProviderSchema
+      .optional()
+      .describe(
+        "Shared database provider used for app migrations and module services."
+      ),
+    setup: appSetupSchema
+      .optional()
+      .describe(
+        "Optional startup hook for registering handlers across installed modules."
+      ),
+    modules: z
+      .array(z.union([moduleSchema, serverModuleSchema]))
+      .readonly()
+      .superRefine((modules, context) => {
+        const ids = new Set<string>()
+        for (const [index, entry] of modules.entries()) {
+          const module = unwrapModule(entry)
+          if (ids.has(module.id)) {
+            context.addIssue({
+              code: "custom",
+              path: "module" in entry ? [index, "module", "id"] : [index, "id"],
+              message: `Duplicate module ID: ${module.id}`,
+            })
+          }
+          ids.add(module.id)
+        }
+      })
+      .describe(
+        "Installed modules and optional explicit server registrations. Module IDs must be unique."
+      ),
+  })
+  .describe("Runtime configuration for a Def9 application.")
+  .superRefine((config, context) => {
+    // Lists every bad variable at once, naming each without its value.
+    for (const { name, message } of checkEnv(configEnvDeclarations(config))) {
+      context.addIssue({
+        code: "custom",
+        path: ["env", name],
+        message: `Invalid environment variable ${name}: ${message}`,
+      })
+    }
+    const { modules } = config
+    const providers: { index: number; id: string }[] = []
+    for (const [index, entry] of modules.entries()) {
+      try {
+        const { module, providesAuth } = installedModule(entry)
+        if (providesAuth) providers.push({ index, id: module.id })
+      } catch (error) {
+        context.addIssue({
+          code: "custom",
+          path: ["modules", index],
+          message:
+            error instanceof z.ZodError
+              ? `Invalid options for module ${unwrapModule(entry).id}: ${z.prettifyError(error)}`
+              : error instanceof Error
+                ? error.message
+                : String(error),
+        })
+        return
+      }
+    }
+    if (providers.length > 1) {
+      context.addIssue({
+        code: "custom",
+        path: ["modules", providers[1].index, "auth"],
+        message: `Modules ${providers[0].id} and ${providers[1].id} both provide an auth provider. Install one auth module.`,
+      })
+    }
+    if (providers.length) return
+    for (const { id, contract } of modules.map(unwrapModule)) {
+      for (const [name, operation] of Object.entries(contract.operations)) {
+        if (operation.auth === "public") continue
+        context.addIssue({
+          code: "custom",
+          path: ["modules"],
+          message: missingAuthProviderMessage(`${id}.${name}`),
+        })
+        return
+      }
+    }
+  })
+
+export type AppConfig = z.infer<typeof appConfigSchema>
+
+/** Validates the installed modules and the providers used when the application starts. */
+export function defineConfig<
+  const Modules extends AppConfig["modules"],
+  const Database extends DatabaseProvider | undefined = undefined,
+>(
+  definition: Omit<AppConfig, "modules" | "database" | "setup"> & {
+    modules: Modules
+    database?: Database
+    setup?: AppSetup<NoInfer<Database>>
+  }
+) {
+  appConfigSchema.parse(definition)
+  // Handler groups are attached to module instances by reference.
+  return definition
+}

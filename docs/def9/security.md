@@ -2,8 +2,8 @@
 
 The core enforces security by default, so module authors can't forget it.
 
-1. **`auth` is required on every operation** (`'public' | 'user' | { permission }`). An operation without one fails at startup, and one core auth step runs on every request.
-2. **An auth provider must be installed** whenever any operation needs `user` or a permission. Otherwise the app refuses to start.
+1. **Every operation requires an authenticated caller unless it opts out.** `auth` is `'public' | 'authenticated' | { permission }` and defaults to `'authenticated'`, so forgetting it protects the operation instead of exposing it. One core auth step runs on every request.
+2. **An auth provider must be installed** whenever any operation isn't `'public'`. Otherwise the app refuses to start, and the error names the operation and says to add a provider or set `auth: 'public'`. Removing the auth module never leaves a protected operation open.
 3. **`output` schemas are mandatory.** Responses are serialized through them, so fields you didn't declare, such as password hashes, tokens or internal IDs, never leak. This also holds for data read across links.
 4. **Input is always validated** against the contract's Zod schema before the handler runs.
 5. **In-process calls run the same pipeline.** `ctx.api()` and `app.api()` skip only routing, rate limits and body caps. There's no internal back door.
@@ -49,7 +49,7 @@ export const itemPolicy = defineResourcePolicy(feedback, 'items', {
 
 ```ts
 // contract.ts: the resource names its owner column
-items: resource(Item, { auth: 'user', ownedBy: 'ownerId' })
+items: resource(Item, { auth: 'authenticated', ownedBy: 'ownerId' })
 ```
 
 ### How it runs
@@ -65,4 +65,4 @@ items: resource(Item, { auth: 'user', ownedBy: 'ownerId' })
 - **Link reads are scoped.** `getMany` across a link applies the target resource's scope for whoever is calling.
 - **The system actor gets no special pass.** A policy sees `actor.kind === 'system'` and must allow it on purpose.
 - **`can` in a policy** is the same permission check as `auth: { permission }`, resolved through the auth provider.
-- **`def9 check` warns** about any resource with `auth: 'user'` that allows `update` or `remove` but has no policy: "every signed-in user can edit every row."
+- **`def9 check` warns** about any resource with `auth: 'authenticated'` that allows `update` or `remove` but has no policy: "every signed-in user can edit every row."

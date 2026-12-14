@@ -30,7 +30,9 @@ feedback/
   client/          pages, nav, widgets (optional)
 ```
 
-Each package exports `./contract`, `./server` and `./client` as separate subpaths. The server entry never imports `client/`.
+Each package exports `./contract`, `./server` and `./client` as separate subpaths. The server entry never imports `client/`. The root `index.ts` default-exports `defineModule({ id, contract, server: () => import('./server/handlers.ts') })`. The lazy `server` loader means the module an app lists in its config brings its handlers along, with no extra wiring. Because the root points at server code, client code imports `./contract` instead.
+
+`defineModule()` returns a callable module. Apps install it by calling it: `modules: [feedback(), auth()]`. A module that takes options declares them as a Zod schema in `options`. The call validates them and applies their defaults, and services read the parsed values as `options` in their setup context. A module listed without a call, `modules: [feedback]`, is installed with its default options, and config validation fails if its options have required fields. A module without an `options` schema rejects any options passed to it.
 
 ## The request pipeline
 
@@ -47,19 +49,24 @@ In-process calls skip only what belongs to HTTP: routing, rate limits and body s
 
 ## The auth provider
 
-The app sets its `AuthProvider` through `defineConfig({ auth, … })`. HTTP passes the authorization and cookie headers as credential strings. The provider resolves a user with a string ID or returns `null`. For permission-protected operations, the runner calls `hasPermission(user, name)` with a qualified name such as `feedback:items.read`.
+An installed module supplies the app's `AuthProvider`, such as `modules: [auth()]` from `@def9/auth`. A module does this with a lazy `authProvider: () => import("./server/provider.ts")` loader in `defineModule()`. That file default-exports `defineAuthProvider(module, ({ options, use }) => provider)` from `def9/server`. Def9 calls it at startup, after migrations, with the module's parsed options and its module-lifetime services, so the provider can read the module's own tables. A custom provider can be attached to any module with `defineServerModule(module, { auth })`. At most one module may supply one. HTTP passes the authorization and cookie headers as credential strings. The provider resolves a user with a string ID or returns `null`. For permission-protected operations, the runner calls `hasPermission(user, name)` with a qualified name such as `feedback:items.read`.
 
-Public handlers receive `user: AuthUser | null`. Handlers with `auth: 'user'` or `auth: { permission }` receive an authenticated `AuthUser`. For server code that has already resolved a user, `app.modules` exposes operation runners that accept `invoke(name, input, { user })` and enforce the same permission check.
+Public handlers receive `user: AuthUser | null`. Every other handler, whether its operation omits `auth`, sets `auth: 'authenticated'` or sets `auth: { permission }`, receives an authenticated `AuthUser`. For server code that has already resolved a user, `app.modules` exposes operation runners that accept `invoke(name, input, { user })` and enforce the same permission check.
 
-The core declares permissions and checks them. The auth module will own sign-in, sessions, and grants.
+The core declares permissions and checks them. The auth module owns sign-in, sessions and API tokens, and will own grants.
+
+## Module migrations
+
+A module that owns tables ships its migrations with a lazy loader, `migrations: () => import("./server/migrations.ts")`. That file default-exports a record from migration names such as `0001_init` to Kysely migrations. At startup Def9 applies each module's migrations in config order, before the app's own `migrations/` folder, so app migrations can reference module tables. Each module's history lives in its own ledger table, `def9_module_<id>_migrations`, so module and app migrations never interleave. A module with migrations needs a migration-capable database.
 
 ## Startup checks
 
 The core refuses to start when:
 
 - a contract operation has no handler, or more than one
-- an operation has no `auth` or has no output schema after query defaults are applied
-- any operation needs `user` or a permission and no auth provider is installed
+- an operation has no output schema after query defaults are applied
+- any operation that isn't `auth: 'public'` runs without an auth provider (operations default to `'authenticated'`)
+- a module's `server` loader fails, or returns handlers for a different module instance
 - a link points at a module that isn't installed, or at a model without `get` and `getMany`
 - an extension point has more than one binding
 - an applied migration is missing or the migration history is out of order
@@ -67,7 +74,7 @@ The core refuses to start when:
 
 ## Framework-agnostic core
 
-Module operations run in the core without an HTTP request. The app config selects the framework, shared database provider, and installed modules. Start the app from its root. `createApp(config).start()` applies numbered files in `migrations/` to the database, then loads the default handler export from `dist/modules/<module-id>/server/handlers.js` for each local module. Explicit handler registrations are available for modules with a different layout.
+Module operations run in the core without an HTTP request. The app config selects the framework, shared database provider, and installed modules. Start the app from its root. `createApp(config).start()` applies numbered files in `migrations/` to the database, then loads the default handler export from `dist/modules/<module-id>/server/handlers.js` for each local module. A module that sets `server` loads its handlers through that loader instead, which is how installed module packages bring theirs. Explicit handler registrations are available for modules with a different layout.
 
 After TypeScript compilation, `def9 generate-server` writes the default `createApp(config)` entry to `dist/server.js` when `src/server.ts` is absent. An app with a custom `src/server.ts` uses its compiled entry at the same location.
 
@@ -89,7 +96,7 @@ UI is optional at every level.
 ```ts
 defineConfig({
   ui: true,                                          // app-wide default
-  modules: [auth, { module: billing, ui: false }],   // this module: API only
+  modules: [auth(), { module: billing, ui: false }],   // this module: API only
 })
 ```
 

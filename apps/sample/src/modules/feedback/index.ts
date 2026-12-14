@@ -1,8 +1,11 @@
 import { defineModule } from "def9"
 
-import { contract } from "./contract.js"
+import { contract } from "./contract.ts"
 
-export default defineModule({
+const feedback = defineModule({
   id: "feedback",
   contract,
+  server: () => import("./server/handlers.ts"),
 })
+
+export default feedback

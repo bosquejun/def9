@@ -8,12 +8,14 @@
   },
   "exports": {
     ".": "./dist/index.js",
-    "./server": "./dist/server.js"
+    "./adapters": "./dist/adapters.js",
+    "./migrations": "./dist/migrations.js",
+    "./server": "./dist/server/index.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/emit-contract-descriptions.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test \"test/**/*.test.mjs\""
   },
   "dependencies": {
     "kysely": "catalog:",

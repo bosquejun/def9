@@ -11,7 +11,7 @@ The Def9 build uses Zod `.describe()` metadata to generate the TypeScript hover 
 | In the contract (fixed by the module author) | Outside it (decided per app) |
 | --- | --- |
 | Schemas, error codes and statuses | Config values and secrets |
-| `auth: 'user'`, `auth: { permission: 'export' }` | Who holds which permission (grants) |
+| `auth: 'public'`, `auth: { permission: 'export' }` | Who holds which permission (grants) |
 | Operation names, labels, descriptions, `invalidates` | The module `id` |
 
 The contract has these parts:
@@ -76,7 +76,7 @@ export const contract = defineContract({
       paginate: true,
     }),
     submitVote: mutation({
-      auth: 'user',
+      // No auth: the operation requires an authenticated caller.
       input: VoteInput,
       output: Vote,
       errors: ['ALREADY_VOTED'],

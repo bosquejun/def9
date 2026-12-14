@@ -1,0 +1,126 @@
+import { z } from "zod"
+
+import { envDefinitionSchema } from "../app/env.ts"
+import { contractSchema, routeSegment } from "./contract.ts"
+
+const moduleFieldsSchema = z
+  .strictObject({
+    id: routeSegment.describe(
+      "Stable module identifier. Def9 derives default resource names from it."
+    ),
+    contract: contractSchema,
+    server: z
+      .custom<() => Promise<unknown>>((value) => typeof value === "function")
+      .optional()
+      .describe(
+        "Loads the module's server code on demand, as () => import(\"./server/handlers.ts\"). Its default export is the module's defineHandlers() result. Clients import the contract entry instead, so they never load it."
+      ),
+    options: z
+      .custom<z.ZodType>((value) => value instanceof z.ZodType)
+      .optional()
+      .describe(
+        "Zod schema for the options an app passes when it installs the module, as feedback({ ... }). Services receive the parsed values."
+      ),
+    authProvider: z
+      .custom<() => Promise<unknown>>((value) => typeof value === "function")
+      .optional()
+      .describe(
+        'Loads the module\'s auth provider on demand, as () => import("./server/provider.ts"). Its default export is a defineAuthProvider() result. At most one installed module may supply an auth provider.'
+      ),
+    env: envDefinitionSchema
+      .optional()
+      .describe(
+        "Environment variables the module reads, declared with defineEnv(). They belong to the module, never the public contract. Def9 checks them with the config."
+      ),
+    migrations: z
+      .custom<() => Promise<unknown>>((value) => typeof value === "function")
+      .optional()
+      .describe(
+        "Loads the module's own migrations on demand, as () => import(\"./server/migrations.ts\"). Its default export maps migration names to Kysely migrations. Def9 applies them before the app's migrations and records them in a ledger for this module."
+      ),
+  })
+  .describe("Def9 module definition shared by the server and its callers.")
+
+export type Module = z.infer<typeof moduleFieldsSchema>
+
+function moduleFields(value: object) {
+  if (typeof value !== "function") return value
+  const { id, contract, server, options, authProvider, migrations, env } =
+    value as unknown as Module
+  return { id, contract, server, options, authProvider, migrations, env }
+}
+
+/** Accepts the callable modules that defineModule() returns. */
+export const moduleSchema = z
+  .custom<Module>(
+    (value) =>
+      (typeof value === "object" || typeof value === "function") &&
+      value !== null,
+    "Expected a module from defineModule()"
+  )
+  .superRefine((value, context) => {
+    const result = moduleFieldsSchema.safeParse(moduleFields(value))
+    for (const issue of result.error?.issues ?? []) {
+      context.addIssue({
+        code: "custom",
+        path: issue.path,
+        message: issue.message,
+        continue: false,
+      })
+    }
+  })
+  .describe(moduleFieldsSchema.description ?? "")
+
+/** Parsed options a module's services receive. */
+export type ModuleOptions<Definition extends Module> = Definition extends {
+  options: infer Schema extends z.ZodType
+}
+  ? z.output<Schema>
+  : undefined
+
+type InstallArguments<Definition extends Module> = Definition extends {
+  options: infer Schema extends z.ZodType
+}
+  ? object extends z.input<Schema>
+    ? [options?: z.input<Schema>]
+    : [options: z.input<Schema>]
+  : []
+
+/** A module listed in the app config with the options it was installed with. */
+export type InstalledModule<Definition extends Module = Module> = Readonly<{
+  module: Definition
+  options: ModuleOptions<Definition>
+}>
+
+/** A module definition that installs itself when called: `modules: [feedback()]`. */
+export type InstallableModule<Definition extends Module> = Definition &
+  ((
+    ...options: InstallArguments<Definition>
+  ) => InstalledModule<InstallableModule<Definition>>)
+
+/** Validates the options for installing a module, applying the schema's defaults. */
+export function parseModuleOptions(module: Module, input?: unknown) {
+  if (!module.options) {
+    if (input !== undefined) {
+      throw new Error(`Module ${module.id} does not take options`)
+    }
+    return undefined
+  }
+  return module.options.parse(input ?? {})
+}
+
+/** Declares a module ID, its contract, its install options, and an optional loader for its server handlers. */
+export function defineModule<const Definition extends Module>(
+  definition: Definition &
+    Record<Exclude<keyof Definition, keyof Module>, never>
+) {
+  const fields = moduleFieldsSchema.parse(definition)
+  const module = Object.assign(
+    (input?: unknown) =>
+      Object.freeze({ module, options: parseModuleOptions(module, input) }),
+    Object.fromEntries(
+      Object.entries(fields).filter(([, value]) => value !== undefined)
+    )
+  ) as unknown as InstallableModule<Definition>
+  return Object.freeze(module)
+}

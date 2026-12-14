@@ -1,4 +1,4 @@
-import { addEntityColumns, type Migration } from "def9"
+import { addEntityColumns, type Migration } from "def9/migrations"
 
 export default {
   async up(db) {

@@ -6,7 +6,7 @@ Def9 development progress is tracked in the [v0.1 milestone](docs/milestones/v0.
 
 ## Running the sample app
 
-Run the example from the repo root with Node 24 or newer. Fastify listens at `http://127.0.0.1:39490` by default. The SQLite database defaults to `apps/sample/.data/feedback.sqlite`. Set `DEF9_SQLITE_PATH` to use another file.
+Run the example from the repo root with Node 24 or newer. Fastify listens at `http://127.0.0.1:39490` by default. The SQLite database defaults to `apps/sample/.data/app.sqlite`. Set `DEF9_SQLITE_PATH` to use another file. Copy `apps/sample/.env.example` to `apps/sample/.env` to set this and the other [environment variables](docs/def9/environment.md).
 
 The sample uses one Kysely migration to create an empty feedback table. To add demo feedback, run `bun run seed:sample` from the repo root. The seed command applies pending migrations and can be rerun without duplicating rows or overwriting edits. If your sample database was created with the earlier statement format, set `DEF9_SQLITE_PATH` to a fresh file for the Kysely baseline. The earlier `apps/sample/.data/def9.sqlite` database remains available as a separate file.
 
@@ -56,7 +56,11 @@ metadata.
 
 ```ts
 fastify({
-  scalar: { routePrefix: "/api/reference", title: "Feedback API", version: "1.0.0" },
+  scalar: {
+    routePrefix: "/api/reference",
+    title: "Feedback API",
+    version: "1.0.0",
+  },
 })
 ```
 
@@ -85,5 +89,5 @@ This will place the ui components in the `packages/ui/src/components` directory.
 To use the components in your app, import them from the `ui` package.
 
 ```tsx
-import { Button } from "@def9/ui/components/button";
+import { Button } from "@def9/ui/components/button"
 ```

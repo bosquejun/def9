@@ -1,0 +1,104 @@
+import {
+  createOpenApiDocument,
+  createRestAdapter,
+  restEnv,
+  type RestErrorReporter,
+} from "@def9/http"
+import { defineEnv, envInt } from "def9"
+import type { FrameworkProvider } from "def9/adapters"
+import Fastify from "fastify"
+import { z } from "zod"
+
+import { mountFastify } from "./mount.ts"
+
+const scalarOptionsSchema = z.strictObject({
+  routePrefix: z
+    .templateLiteral(["/", z.string()])
+    .refine(
+      (path) => /^\/(?:[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/?)?$/.test(path),
+      "Expected an absolute path with static segments"
+    )
+    .default("/api/docs"),
+  title: z.string().min(1).optional(),
+  version: z.string().min(1).optional(),
+})
+
+/** Environment variables the Fastify host reads, including the REST adapter's. */
+export const fastifyEnv = defineEnv({
+  ...restEnv.schema.shape,
+  DEF9_HOST: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("Address to listen on. Defaults to 127.0.0.1."),
+  DEF9_PORT: envInt({ min: 0, max: 65535 })
+    .optional()
+    .describe("Port to listen on. Defaults to 39490."),
+})
+
+const fastifyOptionsSchema = z.strictObject({
+  host: z
+    .string()
+    .min(1)
+    .default(() => fastifyEnv.values().DEF9_HOST ?? "127.0.0.1")
+    .describe("Address to listen on. Defaults to DEF9_HOST, else 127.0.0.1."),
+  port: z
+    .int()
+    .min(0)
+    .max(65535)
+    .default(() => fastifyEnv.values().DEF9_PORT ?? 39490)
+    .describe("Port to listen on. Defaults to DEF9_PORT, else 39490."),
+  secureCookies: z
+    .boolean()
+    .optional()
+    .describe(
+      "Always sets the __Host- session cookie with Secure. On by default, or set by DEF9_SECURE_COOKIES. Turn off only for plain-HTTP development in browsers that refuse secure cookies on localhost."
+    ),
+  scalar: z.union([z.boolean(), scalarOptionsSchema]).default(false),
+  onError: z
+    .custom<RestErrorReporter>((value) => typeof value === "function")
+    .optional()
+    .describe(
+      "Receives unexpected errors behind 500 INTERNAL responses, with their request ID. Defaults to standard error."
+    ),
+})
+
+export function fastify(
+  options: z.input<typeof fastifyOptionsSchema> = {}
+): FrameworkProvider {
+  const { host, port, scalar, onError, secureCookies } =
+    fastifyOptionsSchema.parse(options)
+
+  return {
+    env: fastifyEnv,
+    create() {
+      const app = Fastify()
+      return {
+        async mount(modules) {
+          const adapters = modules.map((runner) =>
+            createRestAdapter(runner, { onError, secureCookies })
+          )
+          for (const adapter of adapters) mountFastify(app, adapter)
+
+          if (scalar) {
+            const { routePrefix, ...info } =
+              scalar === true ? scalarOptionsSchema.parse({}) : scalar
+            const document = createOpenApiDocument(adapters, info)
+            const { default: scalarApiReference } =
+              await import("@scalar/fastify-api-reference")
+            app.register(scalarApiReference, {
+              routePrefix,
+              configuration: {
+                content: () => document,
+                pageTitle: document.info.title,
+              },
+            })
+          }
+          await app.ready()
+        },
+        start: () => app.listen({ host, port }),
+        close: () => app.close(),
+      }
+    },
+  }
+}

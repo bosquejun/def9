@@ -1,8 +1,117 @@
 # Auth module
 
-`@def9/auth` is the first official module. It implements the core's `AuthProvider` interface, owns users, sessions, roles and grants, and works on its own like every other module.
+`@def9/auth` is the first official module and lives in `packages/modules/auth`. Its auth provider implements the core's `AuthProvider` interface. The provider delegates credential resolution to a strategy and permission checks to the app's grant lookup.
 
-This page describes v0.1: a local strategy with no email and no UI. See [Later](#later) for what comes next.
+This page describes v0.1: password accounts with no email and no UI. Sections after [What ships today](#what-ships-today) describe the rest of the v0.1 design. See [Later](#later) for what comes after it.
+
+## What ships today
+
+Install the module with no options and it signs users in with cookie sessions stored in its own tables:
+
+```ts
+import auth, { basic, bearer, session } from "@def9/auth"
+import { sqlite } from "@def9/sqlite"
+import { defineConfig } from "def9"
+
+export default defineConfig({
+  database: sqlite({ filename: ".data/app.sqlite" }),
+  modules: [auth(), feedback()],
+  // or: auth({ strategies: [session(), bearer(), basic()] })
+})
+```
+
+The module supplies the app's auth provider, so the config has no separate `auth` setting. Removing the module removes the provider, and the app then refuses to start while any operation still requires an authenticated caller. The module ships its own migrations, so it needs a migration-capable database. See the [account tests](../../packages/modules/auth/test/accounts.test.mjs) and the [sample config](../../apps/sample/src/def9.config.ts).
+
+### Strategies
+
+`strategies` lists how callers authenticate, tried in order. The first one that identifies a caller wins. Each kind may appear once. The default is `[session()]`.
+
+| Strategy    | Reads                                          | Default lookup                                             | Lifetime                                                                                                              | Custom lookup                                                                        |
+| ----------- | ---------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `session()` | the session cookie                             | `auth__sessions`, by the SHA-256 digest of the token       | `session({ ttlDays })`, default `DEF9_AUTH_SESSION_TTL_DAYS`, else 30                                                 | `session({ findSession(tokenHash) })` returns `{ user, roles, expiresAt }` or `null` |
+| `bearer()`  | `Authorization: Bearer <token>`                | API tokens from `createToken`, stored as SHA-256 digests   | `bearer({ ttlDays })`, the longest a token may last and the default for new ones: `DEF9_AUTH_TOKEN_TTL_DAYS`, else 90 | `bearer({ verify(token) })` returns the user or `null`                               |
+| `basic()`   | `Authorization: Basic <base64 email:password>` | a user's email and password hash, checked on every request | none: nothing is stored                                                                                               | `basic({ verify(username, password) })` returns the user or `null`                   |
+
+`ttlDays` runs from 1 to 400 for both. A custom lookup returns a user shaped like the `User` entity, with an ID that has the `usr_` prefix.
+
+`bearer()` tokens are API keys, not JWTs: opaque random strings with a `def9_` prefix, so secret scanners can spot them, that carry no claims and are looked up on each request. Each one is revocable on its own and expires. To accept JWTs from your own identity provider, check them in `bearer({ verify })`.
+
+Each operation needs the strategy that uses what it creates:
+
+- **Without `session()`**, `signUp` creates the account without signing in, and `signIn` returns `403 SESSIONS_DISABLED`, even for a wrong password.
+- **Without `bearer()`**, `createToken` returns `403 TOKENS_DISABLED`, so nobody holds a key the app won't accept. `auth({ provider })` replaces the strategies with any `AuthProvider`.
+
+### Other options
+
+These apply to accounts, whichever strategies are installed. Each setting except `hasPermission` can also come from an [environment variable](environment.md). A value in the config wins.
+
+| Option                              | Default                                    | Meaning                                                                                                                               |
+| ----------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `signUp`                            | `DEF9_AUTH_ALLOW_SIGN_UP`, else `true`     | Whether `signUp` creates accounts.                                                                                                    |
+| `passwords.minLength`               | `DEF9_AUTH_PASSWORD_MIN_LENGTH`, else `10` | Shortest password `signUp` accepts, from 8 to 128. Existing passwords keep working when it rises. The maximum password length is 128. |
+| `pepper`                            | `DEF9_AUTH_PEPPER`                         | A server-side secret mixed into password hashes. See [Pepper](#pepper).                                                               |
+| `hasPermission(userId, permission)` | none                                       | Checks a qualified permission such as `report:read`. Until roles ship, every permission check fails without it.                       |
+
+```ts
+auth({
+  signUp: false,
+  passwords: { minLength: 12 },
+  strategies: [session({ ttlDays: 7 }), bearer({ ttlDays: 30 })],
+})
+```
+
+### Operations
+
+All paths are under `/api/v1/auth`.
+
+| Operation     | Route                 | Auth          | Result                                                                                                                                                                                                                                                                                              |
+| ------------- | --------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getSession`  | `GET /session`        | authenticated | `{ user, roles }` for the caller. An anonymous caller gets `401 UNAUTHENTICATED`.                                                                                                                                                                                                                   |
+| `signUp`      | `POST /sign-up`       | public        | Creates the account. With `session()`, also starts a session and sets the cookie. Errors: `EMAIL_TAKEN`, `WEAK_PASSWORD`, `SIGN_UP_DISABLED`.                                                                                                                                                       |
+| `signIn`      | `POST /sign-in`       | public        | Starts a session and sets the cookie. Errors: `INVALID_CREDENTIALS`, the same for an unknown email and a wrong password; `SESSIONS_DISABLED` without `session()`.                                                                                                                                   |
+| `signOut`     | `POST /sign-out`      | authenticated | Deletes the current cookie session, clears the cookie and returns `{ success: true }`                                                                                                                                                                                                               |
+| `createToken` | `POST /tokens`        | authenticated | Takes `{ name, expiresInDays? }` and returns `{ id, name, createdAt, expiresAt, token }`. The token appears only in this response. `expiresInDays` defaults to, and can't exceed, `bearer({ ttlDays })`. Errors: `TOKEN_TTL_TOO_LONG` with `details.maxDays`, `TOKENS_DISABLED` without `bearer()`. |
+| `revokeToken` | `POST /tokens/revoke` | authenticated | Deletes one of the caller's tokens and returns `{ success: true }`. Error: `TOKEN_NOT_FOUND`.                                                                                                                                                                                                       |
+
+Emails are compared in lowercase. Roles are always `[]` until the role store ships.
+
+### Storage
+
+```
+auth__users     id (usr_), email (unique), name?, passwordHash?, createdAt, updatedAt
+auth__sessions  id = sha256(token), userId → users (cascade), expiresAt, createdAt
+auth__tokens    id (tok_), userId → users (cascade), name, tokenHash (unique), createdAt
+```
+
+The tables are module-owned: `defineModule({ migrations })` loads them, and Def9 records them in the `def9_module_auth_migrations` ledger, separate from the app's migrations.
+
+### Secrets
+
+- **Session tokens** are 32 random bytes in base64url. Only their SHA-256 digest is stored, so a leaked database doesn't hand out live sessions. An expired session is deleted when it is next presented.
+- **Bearer tokens** are `def9_` followed by 32 random bytes in base64url. The prefix lets secret scanners recognize them. Only the digest is stored.
+- **Passwords** are hashed with Node's scrypt using OWASP's N=2^15, r=8, p=3 profile and a random salt. Hashes are stored as `scrypt$N$r$p$salt$key`, or `scrypt@<pepperId>$…` with a pepper, so the pepper and parameters can change later. A correct sign-in rehashes a password whose hash uses an older pepper or cost. Sign-in with an unknown email still runs a hash against a dummy value, so response time doesn't reveal which accounts exist.
+- **Not yet built:** sign-in rate limits, sliding session expiry, and listing your own sessions or tokens.
+
+### Pepper
+
+A pepper is optional. It belongs to `auth()`, not to a strategy, because it is part of how the module stores passwords: sign-up, sign-in and the default `basic()` check all use it. A strategy with its own `verify` never reads the module's password hashes, so a pepper doesn't apply to it.
+
+```ts
+auth({ pepper: { id: "2026-12", secret: process.env.AUTH_PEPPER } })
+// rotate: auth({ pepper: { id: '2027-06', secret: next, previous: { '2026-12': current } } })
+```
+
+Without the option, the module reads `DEF9_AUTH_PEPPER` and uses `DEF9_AUTH_PEPPER_ID` as its ID, defaulting to `1`. A secret must be at least 32 characters, for example from `openssl rand -base64 32`. An invalid value stops the app at startup.
+
+With a pepper, scrypt hashes an HMAC-SHA256 of the password keyed by the secret, and the hash records the pepper's ID. A leaked database alone then can't be cracked offline. Existing hashes keep working when a pepper is first added or rotated, and each one moves to the current pepper at that user's next sign-in. Keep a retired pepper in `previous` until no hash uses it. A hash whose pepper is missing from the config fails that sign-in with `500 INTERNAL` rather than a wrong-password answer, and the REST adapter reports the message naming the missing pepper ID to its `onError` reporter (standard error by default), and losing a pepper locks out every user whose hash uses it. Store it like any other production secret.
+
+### The session cookie
+
+Handlers set and clear the cookie through the core's [session effect](#signing-in-without-touching-http). The cookie is always `__Host-def9_session` with `Secure` by default, even when a proxy terminates HTTPS and the app sees plain HTTP. Only the `__Host-` cookie is read, so a sibling subdomain can't plant a session. Chrome and Firefox accept it on `http://localhost`. For a browser that doesn't, such as Safari, set `DEF9_SECURE_COOKIES=false` in development: plain-HTTP requests then use `def9_session` without `Secure`, while HTTPS requests stay secure. See [environment variables](environment.md). Both carry `HttpOnly`, `SameSite=Lax` and `Path=/`, and a cookie name sent twice is ignored. REST responses served with an auth provider use `Cache-Control: no-store`.
+
+An operation that omits `auth`, or sets `auth: 'authenticated'`, accepts any caller a strategy identifies from a secret credential: a session cookie, a bearer token or Basic credentials. A publishable key, which ships in browser code, identifies an app rather than a caller, so it never makes a request authenticated. Operations that only need it stay `auth: 'public'`. See the [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet).
+
+Roles, admin setup, password changes and resets are upcoming. The sections below describe the v0.1 design.
 
 ## Scope of v0.1
 
@@ -36,78 +145,79 @@ user_roles       userId → users (cascade), roleId → roles (cascade)         
 
 ### Operations
 
-| Operation | Auth | Notes |
-| --- | --- | --- |
-| `getSession` | public | `{ user, roles }` or `null` |
-| `signUp` | public | Creates the user and signs them in. Refused when `allowSignUp` is off. |
-| `signIn` | public | Signs the user in |
-| `signOut` | user | Ends the current session |
-| `signOutEverywhere` | user | Ends every session of the current user |
-| `listMySessions` | user | Scoped to your own sessions by policy |
-| `revokeSession` | user | Scoped to your own sessions by policy |
-| `changePassword` | user | Needs the current password; ends your other sessions |
-| `createResetLink` | `users.update` | Returns a single-use link, valid for one hour, for the admin to pass on |
-| `resetPassword` | public | Takes the token and a new password; ends every session of that user |
-| `completeSetup` | public | Takes the setup token, email and password; creates the first user as `system_admin` and signs them in |
-| `users` | `users` group | Resource: list, get, getMany, update, remove |
-| `roles` | `roles.manage` | Resource: list, get, getMany, create, update, remove |
-| `assignRole`, `removeRole` | `roles.manage` | |
+| Operation                  | Auth           | Notes                                                                                                 |
+| -------------------------- | -------------- | ----------------------------------------------------------------------------------------------------- |
+| `getSession`               | authenticated  | `{ user, roles }`. Anonymous callers get `401 UNAUTHENTICATED`.                                       |
+| `signUp`                   | public         | Creates the user and signs them in. Refused when `signUp` is off.                                     |
+| `signIn`                   | public         | Signs the user in                                                                                     |
+| `signOut`                  | user           | Ends the current session                                                                              |
+| `signOutEverywhere`        | user           | Ends every session of the current user                                                                |
+| `listMySessions`           | user           | Scoped to your own sessions by policy                                                                 |
+| `revokeSession`            | user           | Scoped to your own sessions by policy                                                                 |
+| `changePassword`           | user           | Needs the current password; ends your other sessions                                                  |
+| `createResetLink`          | `users.update` | Returns a single-use link, valid for one hour, for the admin to pass on                               |
+| `resetPassword`            | public         | Takes the token and a new password; ends every session of that user                                   |
+| `completeSetup`            | public         | Takes the setup token, email and password; creates the first user as `system_admin` and signs them in |
+| `users`                    | `users` group  | Resource: list, get, getMany, update, remove                                                          |
+| `roles`                    | `roles.manage` | Resource: list, get, getMany, create, update, remove                                                  |
+| `assignRole`, `removeRole` | `roles.manage` |                                                                                                       |
 
 ### Permissions
 
 ```ts
 definePermissions({
-  users: crud('users'),
+  users: crud("users"),
   roles: {
-    manage: { description: 'Create roles, edit their permissions and assign them to users' },
+    manage: {
+      description:
+        "Create roles, edit their permissions and assign them to users",
+    },
   },
 })
 ```
 
 ### Errors
 
-| Code | Status | When |
-| --- | --- | --- |
-| `INVALID_CREDENTIALS` | 401 | Wrong email or password. Never says which one. |
-| `EMAIL_TAKEN` | 409 | Sign-up with an email that already exists |
-| `WEAK_PASSWORD` | 400 | Shorter than `passwordMinLength` or longer than 128 characters |
-| `INVALID_TOKEN` | 400 | A reset or setup token that's unknown, used or expired |
-| `SIGN_UP_DISABLED` | 403 | `allowSignUp` is off |
-| `SETUP_REQUIRED` | 403 | Sign-up or sign-in before the first system admin exists |
-| `SETUP_DONE` | 404 | The setup route after a system admin exists |
+| Code                  | Status | When                                                             |
+| --------------------- | ------ | ---------------------------------------------------------------- |
+| `INVALID_CREDENTIALS` | 401    | Wrong email or password. Never says which one.                   |
+| `EMAIL_TAKEN`         | 409    | Sign-up with an email that already exists                        |
+| `WEAK_PASSWORD`       | 400    | Shorter than `passwords.minLength` or longer than 128 characters |
+| `INVALID_TOKEN`       | 400    | A reset or setup token that's unknown, used or expired           |
+| `SIGN_UP_DISABLED`    | 403    | `signUp` is off                                                  |
+| `SESSIONS_DISABLED`   | 403    | `signIn` without the `session()` strategy                        |
+| `TOKENS_DISABLED`     | 403    | `createToken` without the `bearer()` strategy                    |
+| `TOKEN_TTL_TOO_LONG`  | 400    | `expiresInDays` beyond `bearer({ ttlDays })`                     |
+| `SETUP_REQUIRED`      | 403    | Sign-up or sign-in before the first system admin exists          |
+| `SETUP_DONE`          | 404    | The setup route after a system admin exists                      |
 
 ### Config
 
-```ts
-config: z.object({
-  allowSignUp: z.boolean().default(true),
-  sessionTtlDays: z.number().int().default(30),
-  passwordMinLength: z.number().int().min(8).default(10),
-})
-```
+See [Other options](#other-options) and [Strategies](#strategies). Lifetimes belong to the strategy they limit, and account rules to `auth()`.
 
 ## Signing in without touching HTTP
 
 Handlers are transport-free, but signing in has to set a cookie. The core provides a transport-neutral **session effect**:
 
 ```ts
-ctx.session.set(token)   // after signUp, signIn, resetPassword
-ctx.session.clear()      // after signOut
+session.set(token, { expiresAt }) // after signUp, signIn, resetPassword
+session.clear() // after signOut
+session.token // the token the caller's cookie carried
 ```
 
-The HTTP adapter turns it into a `Set-Cookie` header. The MCP adapter ignores it, because agents use tokens.
+A successful invocation reports the change as `result.session`: the token and expiry to set, or `null` to clear. The HTTP adapter turns it into a `Set-Cookie` header. The MCP adapter ignores it, because agents use tokens.
 
 ## Sessions
 
 - **Token:** 32 random bytes, base64url. Only its SHA-256 hash is stored, so a leaked database doesn't hand out live sessions.
-- **Cookie:** `__Host-def9_session` with `httpOnly`, `Secure`, `SameSite=Lax` and `Path=/`. In dev over plain HTTP the `__Host-` prefix and `Secure` are dropped, because Safari won't set Secure cookies on `http://localhost`.
-- **Expiry:** `sessionTtlDays` from the last renewal. A request on a session more than a day old pushes expiry forward, so each session is written at most once a day.
+- **Cookie:** `__Host-def9_session` with `httpOnly`, `Secure`, `SameSite=Lax` and `Path=/`. Development over plain HTTP can opt out with `DEF9_SECURE_COOKIES=false` for browsers, such as Safari, that won't set Secure cookies on `http://localhost`.
+- **Expiry:** `session({ ttlDays })` from the last renewal. A request on a session more than a day old pushes expiry forward, so each session is written at most once a day.
 - **Ending sessions:** signing out deletes one row. Changing or resetting a password deletes the user's other sessions or all of them. Removing a user cascades to their sessions.
 - **CSRF** is covered by the core: mutations only accept `application/json` and pass an `Origin` check, and queries have no side effects.
 
 ## Passwords
 
-- **`hasher` interface:** `hash`, `verify` and `needsRehash`. The default is argon2id compiled to WASM, with OWASP parameters (19 MiB memory, 2 iterations, 1 lane), so it runs on every runtime.
+- **`hasher` interface:** `hash`, `verify` and `needsRehash`. Today's hashes use Node's scrypt (see [Secrets](#secrets)). A WASM argon2id hasher with OWASP parameters (19 MiB memory, 2 iterations, 1 lane) would also run outside Node.
 - **Rehash on sign-in:** when parameters change, old hashes are upgraded the next time the user signs in.
 - **Length 10 to 128 by default.** The upper cap stops very long inputs from being used to tie up the server.
 - **Equal timing:** sign-in with an unknown email still runs a verify against a dummy hash, so response time doesn't reveal which accounts exist.
@@ -152,15 +262,14 @@ The link is only ever returned to the admin, never to the person asking for a re
 
 ## The auth provider
 
-Auth implements the core's interface:
+The provider exposes the core's two hooks. The local strategy implements credential resolution.
 
 ```ts
-resolve(req)              // cookie → sha256 → session row → user + roles
-hasRole(user, role)
-hasPermission(user, name) // union of the user's roles' grants, cached per call context
+resolve(credentials) // delegates to the strategy
+hasPermission(user, name) // checks grants by user ID
 ```
 
-Every user is checked the same way, `system_admin` included: a permission passes only if one of the user's roles has a grant row for it.
+With the planned role store, a permission passes only if one of the user's roles has a grant row for it. This also applies to `system_admin`.
 
 ## Later
 

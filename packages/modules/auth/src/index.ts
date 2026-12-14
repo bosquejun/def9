@@ -1,0 +1,87 @@
+import { defineModule } from "def9"
+import type { AuthProvider } from "def9/adapters"
+import { z } from "zod"
+
+import { contract } from "./contract.ts"
+import { authEnv } from "./env.ts"
+import { pepperSchema } from "./pepper.ts"
+import { session, strategySchema } from "./strategies.ts"
+
+export { authEnv } from "./env.ts"
+export { basic, bearer, session, type AuthStrategy } from "./strategies.ts"
+
+const authOptionsSchema = z
+  .strictObject({
+    strategies: z
+      .array(strategySchema)
+      .min(1)
+      .refine(
+        (strategies) =>
+          new Set(strategies.map(({ kind }) => kind)).size ===
+          strategies.length,
+        "List each strategy kind once"
+      )
+      .default(() => [session()])
+      .describe(
+        "How callers authenticate, tried in order: session(), bearer(), basic(). Defaults to cookie sessions."
+      ),
+    hasPermission: z
+      .custom<
+        (
+          userId: string,
+          permission: `${string}:${string}`
+        ) => boolean | Promise<boolean>
+      >((value) => typeof value === "function")
+      .optional()
+      .describe(
+        "Checks a qualified permission such as report:read for a user ID. Until roles ship, every permission is denied without it."
+      ),
+    provider: z
+      .custom<AuthProvider>(
+        (value) => typeof value === "object" && value !== null
+      )
+      .optional()
+      .describe(
+        "Replaces the module's provider entirely, ignoring strategies and hasPermission."
+      ),
+    pepper: pepperSchema.optional(),
+    signUp: z
+      .boolean()
+      .default(() => authEnv.values().DEF9_AUTH_ALLOW_SIGN_UP ?? true)
+      .describe(
+        "Whether signUp creates accounts. Defaults to DEF9_AUTH_ALLOW_SIGN_UP, else true."
+      ),
+    passwords: z
+      .strictObject({
+        minLength: z
+          .int()
+          .min(8)
+          .max(128)
+          .default(() => authEnv.values().DEF9_AUTH_PASSWORD_MIN_LENGTH ?? 10)
+          .describe(
+            "Shortest password signUp accepts. Defaults to DEF9_AUTH_PASSWORD_MIN_LENGTH, else 10."
+          ),
+      })
+      .prefault({})
+      .describe("Rules for account passwords, whichever strategy uses them."),
+  })
+  .describe("Options for installing the auth module.")
+
+export type AuthOptions = z.output<typeof authOptionsSchema>
+
+/**
+ * The auth module. `auth()` signs users in with cookie sessions stored in its
+ * own tables; `auth({ strategies: [session(), bearer(), basic()] })` adds more.
+ * The installed module supplies the app's auth provider.
+ */
+const auth = defineModule({
+  id: "auth",
+  contract,
+  options: authOptionsSchema,
+  env: authEnv,
+  server: () => import("./server/handlers.ts"),
+  authProvider: () => import("./server/provider.ts"),
+  migrations: () => import("./server/migrations.ts"),
+})
+
+export default auth

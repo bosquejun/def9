@@ -75,7 +75,7 @@ Entity-based responses project out those columns. Declare them in storage throug
 - **Set the ID prefix on the entity.** `defineEntity({ schema, idPrefix })` uses the same prefix for public ID validation and model ID generation. Omit it for plain NanoIDs. When supplying a model schema directly, set the optional prefix on `defineModel(module, { schema, idPrefix })`. See the [feedback contract](../../apps/sample/src/modules/feedback/contract.ts).
 - **Name exported entity schemas with module context.** Use a name such as `FeedbackItem` so readers can identify the entity where it is imported.
 - **Default models use an `id` primary key.** The table uses the plural module name unless `identity.plural` overrides it. Hyphens become underscores in SQL identifiers. For a contract without an entity, `defineModel(module, { schema })` still adds the default ID and timestamps to the supplied Zod schema. See the [feedback model](../../apps/sample/src/modules/feedback/server/models.ts).
-- **Apply default fields to storage with migrations.** The timestamp fields use ISO 8601 UTC strings. Use Kysely’s `.$call(addEntityColumns)` to add an `id` primary key and required `createdAt` and `updatedAt` columns. The helper declares storage columns, and the code that inserts records supplies the values. The current model API provides reads, so timestamp assignment on writes belongs to the code that performs those writes. See the [initial migration](../../apps/sample/migrations/0001_init.ts).
+- **Apply default fields to storage with migrations.** The timestamp fields use ISO 8601 UTC strings. Use Kysely’s `.$call(addEntityColumns)` to add an `id` primary key and required `createdAt` and `updatedAt` columns. The helper declares storage columns, and `create()` and `update()` fill in their values. See the [initial migration](../../apps/sample/migrations/0001_init.ts).
 - **Explicit models declare their own columns.** Supply `name`, `schema`, and `primaryKey` to control the primary key and any timestamp fields directly.
 - **Writes are checked by TypeScript.** A `strict` dev mode also runs Zod on every insert and update.
 - **Transactions** (`db.transaction()`) work inside one module. Not across modules in v1.
@@ -104,7 +104,15 @@ const handlers = defineHandlers(feedback, {
 })
 ```
 
-Services own database queries and domain logic. Handlers receive validated operation input and delegate to services through `use()`. Def9 provides `model()` to service setup so the service can query its own models through the configured adapter. `findMany()` infers selectable and sortable columns from the model schema and returns the selected fields. For a primary-key lookup, use `findById(id, { select })`. It returns one row with the selected fields or `null`. See the [feedback service](../../apps/sample/src/modules/feedback/server/services.ts) and [handler](../../apps/sample/src/modules/feedback/server/handlers.ts).
+Services own database queries and domain logic. Handlers receive validated operation input and delegate to services through `use()`. Def9 provides `model()` to service setup so the service can query its own models through the configured adapter. `findMany()` infers selectable and sortable columns from the model schema and returns the selected fields. For a primary-key lookup, use `findById(id, { select })`. It returns one row with the selected fields or `null`.
+
+Writes go through the same model:
+
+- `create(values)` validates the row against the model schema and inserts it. It generates a missing ID with the model's prefix and sets `createdAt` and `updatedAt` when the model has them. It returns the stored row.
+- `update(id, values)` validates the given columns, refreshes `updatedAt` and returns whether the row existed. It can't change the primary key.
+- `delete(id)` returns whether the row existed.
+
+The database adapter implements `insert`, `update` and `delete` alongside `findMany`. See the [feedback service](../../apps/sample/src/modules/feedback/server/services.ts) and [handler](../../apps/sample/src/modules/feedback/server/handlers.ts).
 
 ### Lifetimes
 
@@ -144,7 +152,7 @@ apps/sample/migrations/
 Start the app from its root. Def9 discovers numbered files in `migrations/` and passes a Kysely migration provider to the configured database adapter before handler setup. The sample ships TypeScript migrations that Node 24 loads directly. Deploy the migration directory alongside the app.
 
 ```ts
-import { addEntityColumns, type Migration } from 'def9'
+import { addEntityColumns, type Migration } from 'def9/migrations'
 
 export default {
   async up(db) {
