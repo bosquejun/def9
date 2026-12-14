@@ -1,16 +1,20 @@
 import { z } from "zod"
 
+import type { PermissionPath } from "./auth.js"
+import type { BuiltInOperationErrorCode } from "./operation-errors.js"
 import { paginatedInput } from "./pagination.js"
 
 import {
   appConfigSchema,
+  contractDefinitionSchema,
   contractSchema,
   moduleSchema,
   mutationSchema,
   queryDefinitionSchema,
-  querySchema,
+  queryDraftSchema,
   type AppConfig,
   type Contract,
+  type ContractDefinition,
   type Module,
   type Mutation,
   type Operation,
@@ -19,6 +23,12 @@ import {
 
 export type { Migration, MigrationProvider } from "kysely/migration"
 export type { AppConfig, Contract, Module, Mutation, Operation, Query }
+export {
+  definePermissions,
+  type AuthCredentials,
+  type AuthProvider,
+  type AuthUser,
+} from "./auth.js"
 export { defineEntity } from "./entity.js"
 export type {
   DatabaseConnection,
@@ -26,18 +36,24 @@ export type {
   FrameworkProvider,
 } from "./providers.js"
 export { createId, id } from "./id.js"
+export {
+  error,
+  type ErrorDefinition,
+  type ErrorKind,
+} from "./operation-errors.js"
 export { addEntityColumns } from "./migration-columns.js"
 export { paginationMetaSchema } from "./pagination.js"
 export type { ModelReadOptions } from "./model-access.js"
 
 interface OperationOptions extends Pick<
   Query,
-  "path" | "auth" | "input" | "output" | "label" | "description"
+  "path" | "auth" | "input" | "errors" | "label" | "description"
 > {
   path?: Query["path"]
   auth: Query["auth"]
   input: Query["input"]
-  output: Query["output"]
+  output?: Query["output"]
+  errors?: Query["errors"]
   label?: Query["label"]
   description?: Query["description"]
 }
@@ -52,7 +68,7 @@ interface PaginatedQueryOptions extends Omit<
 > {
   paginate: true
   input?: z.ZodObject
-  output: z.ZodArray
+  output?: z.ZodArray
 }
 
 type PaginatedInput<Input> = Input extends z.ZodObject
@@ -64,13 +80,16 @@ type MutationInput = z.input<typeof mutationSchema>
 interface MutationOptions
   extends OperationOptions, Omit<MutationInput, keyof OperationOptions> {
   method?: MutationInput["method"]
+  output: Mutation["output"]
 }
 
-interface ContractOptions extends Contract {
+interface ContractOptions extends ContractDefinition {
   api?: Contract["api"]
   identity?: Contract["identity"]
   entity?: Contract["entity"]
-  operations: Contract["operations"]
+  permissions?: Contract["permissions"]
+  errors?: Contract["errors"]
+  operations: ContractDefinition["operations"]
 }
 
 /**
@@ -91,9 +110,9 @@ export function query(
   definition: QueryOptions | PaginatedQueryOptions
 ): unknown {
   const parsed = queryDefinitionSchema.parse(definition)
-  if (!parsed.paginate) return querySchema.parse(parsed)
+  if (!parsed.paginate) return parsed
 
-  return querySchema.parse({
+  return queryDraftSchema.parse({
     ...parsed,
     input: paginatedInput(parsed.input ?? z.object({})),
   })
@@ -115,14 +134,98 @@ export function mutation<const Definition extends MutationInput>(
   }
 }
 
+type PermissionReferences<Definition extends ContractDefinition> = {
+  [
+    Name in keyof Definition["operations"]
+  ]: Definition["operations"][Name]["auth"] extends {
+    permission: infer Permission
+  }
+    ? Permission extends PermissionPath<NonNullable<Definition["permissions"]>>
+      ? unknown
+      : { auth: { permission: never } }
+    : unknown
+}
+
+type ErrorReferences<Definition extends ContractDefinition> = {
+  [
+    Name in keyof Definition["operations"]
+  ]: Definition["operations"][Name] extends {
+    errors: readonly (infer Code)[]
+  }
+    ? Exclude<
+        Code,
+        BuiltInOperationErrorCode | keyof NonNullable<Definition["errors"]>
+      > extends never
+      ? unknown
+      : { errors: never }
+    : unknown
+}
+
+type OutputRequirements<Definition extends ContractDefinition> =
+  Definition extends { entity: z.ZodObject }
+    ? unknown
+    : { [Name in keyof Definition["operations"]]: { output: z.ZodType } }
+
+type ResolvedQuery<Operation, Entity extends z.ZodObject> = Operation extends {
+  output: z.ZodType
+}
+  ? Operation
+  : Omit<Operation, "output"> & {
+      output:
+        | Extract<
+            Operation extends { output?: infer Output } ? Output : never,
+            z.ZodType
+          >
+        | (Operation extends { paginate: true } ? z.ZodArray<Entity> : Entity)
+    }
+
+type ResolvedContract<Definition extends ContractDefinition> = Omit<
+  Definition,
+  "operations"
+> & {
+  operations: {
+    [Name in keyof Definition["operations"]]: ResolvedQuery<
+      Definition["operations"][Name],
+      NonNullable<Definition["entity"]>
+    >
+  }
+}
+
 /**
  * Validates the module's named operations and preserves their names and schemas for type inference.
  * @param definition The module's public operation definitions, before handlers are attached.
  */
-export function defineContract<const Definition extends Contract>(
-  definition: Definition & ContractOptions
-) {
-  return contractSchema.parse(definition) as Definition
+export function defineContract<const Definition extends ContractDefinition>(
+  definition: Definition &
+    ContractOptions & {
+      operations: PermissionReferences<NoInfer<Definition>> &
+        ErrorReferences<NoInfer<Definition>> &
+        OutputRequirements<NoInfer<Definition>>
+    }
+): ResolvedContract<Definition> {
+  const parsed = contractDefinitionSchema.parse(definition)
+  const { entity, operations } = parsed
+  const resolvedOperations = entity
+    ? Object.fromEntries(
+        Object.entries(operations).map(([name, operation]) => [
+          name,
+          operation.output === undefined
+            ? {
+                ...operation,
+                output:
+                  "paginate" in operation && operation.paginate
+                    ? entity.array()
+                    : entity,
+              }
+            : operation,
+        ])
+      )
+    : operations
+
+  return contractSchema.parse({
+    ...parsed,
+    operations: resolvedOperations,
+  }) as ResolvedContract<Definition>
 }
 
 /** Declares a module ID and its contract. */

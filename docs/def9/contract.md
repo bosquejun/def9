@@ -18,13 +18,13 @@ The contract has these parts:
 
 | Part | What it declares |
 | --- | --- |
-| `entity` | Optional primary public record schema from `defineEntity()`. The default storage model derives its fields from it. |
+| `entity` | Optional primary public record schema from `defineEntity()`. Queries and the default storage model can derive their schemas from it. |
 | `config` | The shape of the module's config. Values come from the app. |
-| `permissions` | The permissions operations can require, as a Zod schema. See [Permissions](#permissions). |
+| `permissions` | Validated permission declarations that operations can require. See [Permissions](#permissions). |
 | `api.baseSegment` | Optional REST base segment shared by every operation and installation of the contract |
 | `identity` | Optional defaults for collection, table, and singular resource names |
 | `operations` | Every query, mutation and resource |
-| `errors` | Typed errors operations can return, each with a status and `details` schema. See [http.md](http.md). |
+| `errors` | Module-specific errors with a kind, default public message, and optional details schema. See [http.md](http.md). |
 | `extensionPoints` | The shape of each gap the app can fill. Defaults live on the server. |
 | `events` | Later: events the module publishes |
 
@@ -35,16 +35,18 @@ The feedback sample sets `idPrefix` on `defineEntity()`. The same entity validat
 Use `api.baseSegment` in `defineContract()` to override the REST base for all operations. When it is omitted, the REST adapter uses `identity.plural` or the pluralized module ID. Model table and key names follow the contract identity.
 
 ```ts
-export const Item = z.object({
-  id: id(),
-  title: z.string(),
-  status: z.enum(['open', 'planned', 'done']),
-  votes: z.number().int().default(0),
+export const Item = defineEntity({
+  schema: {
+    title: z.string(),
+    status: z.enum(['open', 'planned', 'done']),
+    votes: z.number().int().default(0),
+  },
 })
 export const VoteInput = z.object({ itemId: z.string() })
 export const Vote = z.object({ itemId: z.string(), votes: z.number().int() })
 
 export const contract = defineContract({
+  entity: Item,
   config: z.object({
     maxVotesPerUser: z.number().int().default(10),
     slackWebhook: z.string().meta({ secret: true }).nullable(),
@@ -72,7 +74,6 @@ export const contract = defineContract({
       label: 'List Top Feedback',
       description: 'Most-voted open feedback items',
       paginate: true,
-      output: z.array(Item),
     }),
     submitVote: mutation({
       auth: 'user',
@@ -83,7 +84,7 @@ export const contract = defineContract({
     }),
   },
   errors: {
-    ALREADY_VOTED: error({ status: 409, details: z.object({ itemId: z.string() }) }),
+    ALREADY_VOTED: error({ kind: 'conflict', message: 'You already voted on this item.', details: z.object({ itemId: z.string() }) }),
   },
 })
 ```
@@ -107,7 +108,8 @@ export default defineModule({ id: 'feedback', contract })
 - **Resources** can name their owner column with `ownedBy`, which the core fills on `create` and protects with the resource's policy. See [security.md](security.md#ownership-policies).
 - **Resources** derive their schemas with Zod: the create body drops `readOnly` fields, and the update body is `.partial()`. Every resource can provide `getMany(ids)`, which links require.
 - **Naming, enforced by lint:** query names start with `get`, `list`, `search` or `count`. Mutation names are domain verbs such as `submitVote` or `syncRepos`, never HTTP verbs. The core never renames anything.
-- **Every operation declares `auth` and `output`.** See [security.md](security.md).
+- **Expected operation errors** go in the operation’s `errors` list. Use built-in codes such as `NOT_FOUND` or declare module-specific codes under `defineContract({ errors })`. See [HTTP errors](http.md#errors).
+- **Every operation declares `auth`.** Mutations declare `output`. A query can omit `output` when its contract declares an entity. Def9 uses that entity for an ordinary query and `entity.array()` for a paginated query. An explicit `output` always takes precedence. See [security.md](security.md).
 - **Contract files** may import only Zod and the SDK. They ship to the browser, so lint and the Vite plugin enforce this. Server code imports the contract, never the other way round.
 - **Server-only fields** (password hashes, provider secrets) never go in the contract. Models add them with `.extend()`. See [data-layer.md](data-layer.md#server-only-fields).
 - **Config is shape only.** Values come from the app's config, and fields marked `secret` are hidden in logs and `describe`. The Vite plugin strips `config` from client builds so secret field names never ship.
@@ -141,12 +143,12 @@ feedback:items.moderate
 feedback:comments.moderate
 ```
 
-- **A permission** is an object whose values are strings: `{ label?, description }`. `description` is required. A missing `label` is derived from the key (`export` becomes "Export").
+- **A permission** has a required `description` and an optional `label`.
 - **A group** is an object whose values are permissions. Its key becomes the dot in the name and the heading in the admin role screen ("Items").
 - **One level of grouping at most:** module → group → permission. Groups can't contain groups.
-- **Keys are camelCase** with no dots or colons. Empty descriptions are rejected by lint.
+- **Keys are camelCase** with no dots or colons. Def9 validates keys and descriptions when it builds the contract.
 - **`crud(noun)`** returns the five standard permissions (`list`, `get`, `create`, `update`, `remove`) with labels and descriptions built from the noun ("Create feedback items"). Spread it into a group, add to it, or leave keys out with normal JavaScript.
-- **Under the hood,** `definePermissions` builds a Zod schema with `z.literal(true).meta({ label, description })` per permission. A grant is either present or absent, so there's no `false` and no default. Typed references, `describe`, agent JSON Schema and grant validation all read this schema.
+- **Permission declarations** retain their metadata and names for TypeScript inference. The contract validates each operation’s reference against those declarations.
 - **The module prefix comes from `defineModule`.** Inside the module you reference `'items.moderate'`; everywhere else (roles, tokens, app config) the full name is `feedback:items.moderate`.
 
 ### Referencing
@@ -194,7 +196,7 @@ export const itemHandlers = defineHandlers(feedback, {
 })
 ```
 
-Handlers are thin: they call services and return data. They never see HTTP objects or build responses; the core wraps the result in its envelope and raises declared errors with `throw ctx.error(code, details)`. See [http.md](http.md).
+Handlers are thin: they call services and return data. They never see HTTP objects or build responses; services can call the typed `appError(code, message, details)` helper from service setup. Handlers can raise or translate errors with `throw ctx.error(code, details)`. The REST adapter maps the declared kind to a status and wraps the result. See [http.md](http.md).
 
 ## Raw routes
 

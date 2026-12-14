@@ -2,9 +2,21 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { fastify, mountFastify } from "@def9/fastify"
-import { createRestAdapter, responseEnvelopeSchema } from "@def9/http"
-import { defineContract, defineModule, mutation, query } from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
+import {
+  createOpenApiDocument,
+  createRestAdapter,
+  responseEnvelopeSchema,
+} from "@def9/http"
+import {
+  defineConfig,
+  defineContract,
+  defineModule,
+  definePermissions,
+  error,
+  mutation,
+  query,
+} from "def9"
+import { createApp, createModuleRunner, defineHandlers } from "def9/server"
 import Fastify from "fastify"
 import { z } from "zod"
 
@@ -47,7 +59,118 @@ test("Fastify serves a contract-derived route with the REST success envelope", a
   assert.match(response.headers["content-type"], /^application\/json/)
   assert.deepEqual(responseEnvelopeSchema.parse(response.json()), {
     data: [{ title: "Dark mode" }],
+    error: null,
+    meta: null,
   })
+})
+
+test("HTTP and in-process calls enforce the same module permission", async (t) => {
+  const module = defineModule({
+    id: "report",
+    contract: defineContract({
+      permissions: definePermissions({
+        entries: { read: { description: "Read report entries" } },
+      }),
+      operations: {
+        readEntry: query({
+          path: "/",
+          auth: { permission: "entries.read" },
+          input: z.object({ title: z.string().trim().min(1) }),
+          output: z.object({ title: z.string(), userId: z.string() }),
+        }),
+      },
+    }),
+  })
+  const owner = { id: "owner" }
+  const guest = { id: "guest" }
+  const config = defineConfig({
+    modules: [module],
+    auth: {
+      resolve({ authorization, cookie }) {
+        if (authorization === "Bearer owner") return owner
+        if (cookie === "session=guest") return guest
+        return null
+      },
+      async hasPermission(user, name) {
+        assert.equal(name, "report:entries.read")
+        return user.id === owner.id
+      },
+    },
+  })
+  let calls = 0
+  const app = createApp(
+    config,
+    defineHandlers(module, {
+      readEntry: ({ input, user }) => {
+        calls++
+        return { ...input, userId: user.id, internal: true }
+      },
+    })
+  )
+  const host = Fastify()
+  t.after(async () => {
+    await host.close()
+    await app.close()
+  })
+  await app.start()
+  const [runner] = app.modules
+  const adapter = createRestAdapter(runner)
+  mountFastify(host, adapter)
+  const document = createOpenApiDocument([adapter])
+  const { responses } = document.paths["/api/v1/reports"].get
+  for (const [status, code] of [
+    [401, "UNAUTHENTICATED"],
+    [403, "FORBIDDEN"],
+  ]) {
+    const schema = responses[status].content["application/json"].schema
+    assert.equal(schema.$ref, `#/components/schemas/ErrorEnvelope.${code}`)
+    assert.equal(
+      document.components.schemas[`ErrorEnvelope.${code}`].properties.error
+        .properties.code.const,
+      code
+    )
+  }
+  const url = "/api/v1/reports?title=%20summary%20&user=owner"
+  const request = (headers, path = url) => host.inject({ url: path, headers })
+  assert.equal(
+    (await request({ authorization: "Bearer owner" }, "/api/v1/reports"))
+      .statusCode,
+    400
+  )
+  const anonymous = await request({})
+  assert.equal(anonymous.statusCode, 401)
+  assert.equal(anonymous.json().error.code, "UNAUTHENTICATED")
+  const denied = await request({ cookie: "session=guest" })
+  assert.equal(denied.statusCode, 403)
+  assert.equal(denied.json().error.code, "FORBIDDEN")
+  assert.equal(
+    (await runner.invoke("readEntry", { title: "summary" })).kind,
+    "unauthenticated"
+  )
+  assert.equal(
+    (await runner.invoke("readEntry", { title: "summary" }, { user: guest }))
+      .kind,
+    "forbidden"
+  )
+  assert.equal(
+    (await runner.invoke("readEntry", {}, { user: owner })).kind,
+    "invalid_input"
+  )
+  assert.equal(calls, 0)
+  const allowed = await request({ authorization: "Bearer owner" })
+  const internal = await runner.invoke(
+    "readEntry",
+    { title: " summary " },
+    { user: owner }
+  )
+  assert.equal(allowed.statusCode, 200)
+  assert.deepEqual(allowed.json(), {
+    data: { title: "summary", userId: "owner" },
+    error: null,
+    meta: null,
+  })
+  assert.deepEqual(internal, { kind: "success", data: allowed.json().data })
+  assert.equal(calls, 2)
 })
 
 test("Fastify mounts collection, item, and custom nested routes together", async (t) => {
@@ -85,7 +208,7 @@ test("Fastify mounts collection, item, and custom nested routes together", async
   ]) {
     const response = await app.inject(url)
     assert.equal(response.statusCode, 200)
-    assert.deepEqual(response.json(), { data })
+    assert.deepEqual(response.json(), { data, error: null, meta: null })
   }
 })
 
@@ -108,14 +231,16 @@ test("CRUD writes use the collection and item paths", async (t) => {
           auth: "public",
           method: "PATCH",
           input: item,
-          output: item.nullable(),
+          output: item,
+          errors: ["NOT_FOUND"],
         }),
         deleteFeedback: mutation({
           path: "/{id}",
           auth: "public",
           method: "DELETE",
           input: item.pick({ id: true }),
-          output: item.pick({ id: true }).nullable(),
+          output: item.pick({ id: true }),
+          errors: ["NOT_FOUND"],
         }),
       },
     }),
@@ -125,12 +250,12 @@ test("CRUD writes use the collection and item paths", async (t) => {
     module,
     defineHandlers(module, {
       createFeedback: ({ input }) => (record = { ...input, id: "Ab_C" }),
-      updateFeedback: ({ input }) => {
-        if (record?.id !== input.id) return null
+      updateFeedback: ({ error, input }) => {
+        if (record?.id !== input.id) throw error("NOT_FOUND")
         return (record = input)
       },
-      deleteFeedback: ({ input }) => {
-        if (record?.id !== input.id) return null
+      deleteFeedback: ({ error, input }) => {
+        if (record?.id !== input.id) throw error("NOT_FOUND")
         record = undefined
         return input
       },
@@ -143,6 +268,11 @@ test("CRUD writes use the collection and item paths", async (t) => {
     payload: { title: "Dark mode" },
   })
   assert.equal(created.statusCode, 201)
+  assert.deepEqual(created.json(), {
+    data: { id: "Ab_C", title: "Dark mode" },
+    error: null,
+    meta: null,
+  })
   const url = created.headers.location
   assert.equal(url, "/api/v1/feedbacks/Ab_C")
   const update = await app.inject({
@@ -151,13 +281,21 @@ test("CRUD writes use the collection and item paths", async (t) => {
     payload: { id: "ignored", title: "Dark theme" },
   })
   assert.equal(update.statusCode, 200)
-  assert.deepEqual(update.json(), { data: { id: "Ab_C", title: "Dark theme" } })
+  assert.deepEqual(update.json(), {
+    data: { id: "Ab_C", title: "Dark theme" },
+    error: null,
+    meta: null,
+  })
   const unsupported = await app.inject(url)
   assert.equal(unsupported.statusCode, 405)
   assert.equal(unsupported.headers.allow, "DELETE, PATCH")
   const deleted = await app.inject({ method: "DELETE", url })
   assert.equal(deleted.statusCode, 200)
-  assert.deepEqual(deleted.json(), { data: { id: "Ab_C" } })
+  assert.deepEqual(deleted.json(), {
+    data: { id: "Ab_C" },
+    error: null,
+    meta: null,
+  })
   const missing = await app.inject({ method: "DELETE", url })
   assert.equal(missing.statusCode, 404)
   assert.equal(missing.json().error.code, "NOT_FOUND")
@@ -209,11 +347,14 @@ test("Fastify returns an opaque REST error for invalid handler output", async (t
   const response = await app.inject("/api/v1/feedbacks")
   assert.equal(response.statusCode, 500)
   assert.deepEqual(responseEnvelopeSchema.parse(response.json()), {
+    data: null,
     error: {
       code: "INTERNAL",
       message: "Internal server error",
+      details: null,
       requestId: response.headers["x-request-id"],
     },
+    meta: null,
   })
 })
 
@@ -247,7 +388,11 @@ test("Fastify serves a mutation and returns Def9 errors for invalid bodies", asy
     payload: { votes: 2 },
   })
   assert.equal(submitted.statusCode, 200)
-  assert.deepEqual(submitted.json(), { data: { votes: 2 } })
+  assert.deepEqual(submitted.json(), {
+    data: { votes: 2 },
+    error: null,
+    meta: null,
+  })
 
   for (const { status, code, payload, headers } of [
     { status: 400, code: "VALIDATION_FAILED", payload: { votes: 0 } },
@@ -287,11 +432,18 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
     contract: defineContract({
       identity: { plural: "surveys" },
       api: { baseSegment: "ballot" },
+      errors: {
+        BALLOT_NOT_FOUND: error({
+          kind: "not_found",
+          message: "Ballot not found",
+        }),
+      },
       operations: {
         current: query({
           path: "/{id}",
           auth: "public",
           label: "Read Current Ballot",
+          errors: ["BALLOT_NOT_FOUND"],
           input: z.object({ id: z.string() }),
           output: z.string(),
         }),
@@ -381,13 +533,34 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   const input = resolve(vote.requestBody.content["application/json"].schema)
   assert.deepEqual(input.required, ["votes"])
   const output = resolve(vote.responses[200].content["application/json"].schema)
-  assert.deepEqual(output.required, ["data"])
+  assert.deepEqual(output.required, ["data", "error", "meta"])
+  assert.equal(output.properties.error.type, "null")
+  assert.equal(output.properties.meta.type, "null")
   const data = resolve(output.properties.data)
   assert.deepEqual(resolve(data.properties.related.items), data)
+  const responseSchema = (operation, status) =>
+    operation.responses[status].content["application/json"].schema
+  const errorCode = (schema) =>
+    resolve(schema).properties.error.properties.code.const
+  assert.equal(errorCode(responseSchema(getTop, 400)), "VALIDATION_FAILED")
+  const invalid = resolve(responseSchema(getTop, 400))
+  assert.deepEqual(invalid.required, ["data", "error", "meta"])
   assert.ok(
-    resolve(vote.responses[400].content["application/json"].schema).properties
-      .error
+    invalid.properties.error.properties.details.anyOf.some(
+      (schema) => schema.properties?.issues
+    )
   )
+  assert.equal(errorCode(responseSchema(getTop, 500)), "INTERNAL")
+  assert.equal(getTop.responses[401], undefined)
+  assert.equal(getTop.responses[403], undefined)
+  assert.deepEqual(responseSchema(vote, 400).anyOf.map(errorCode), [
+    "VALIDATION_FAILED",
+    "INVALID_JSON",
+  ])
+  assert.equal(errorCode(responseSchema(vote, 415)), "UNSUPPORTED_MEDIA_TYPE")
+  const ballot = document.paths["/api/v1/ballot/{id}"].get
+  assert.match(ballot.responses[404].description, /BALLOT_NOT_FOUND/)
+  assert.equal(errorCode(responseSchema(ballot, 404)), "BALLOT_NOT_FOUND")
 
   const yaml = await fetch(`${address}/docs/api/openapi.yaml`)
   assert.equal(yaml.status, 200)
@@ -401,6 +574,8 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   assert.equal(submitted.status, 200)
   assert.deepEqual(await submitted.json(), {
     data: { title: "Dark mode", related: [] },
+    error: null,
+    meta: null,
   })
 })
 

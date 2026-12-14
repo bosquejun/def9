@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { statusByErrorKind } from "./error-status.js"
 import {
   errorEnvelopeSchema,
   successEnvelopeSchema,
@@ -28,13 +29,23 @@ function jsonContent(schema: JsonSchema) {
   return { "application/json": { schema } }
 }
 
-function errorResponse(description: string) {
+function errorResponse(description: string, schema: JsonSchema) {
   return {
     description,
     headers: { "x-request-id": { schema: { type: "string" } } },
-    content: jsonContent({ $ref: "#/components/schemas/ErrorEnvelope" }),
+    content: jsonContent(schema),
   }
 }
+
+const validationDetailsSchema = z.object({
+  issues: z.array(
+    z.object({
+      code: z.string(),
+      path: z.array(z.union([z.string(), z.number()])),
+      message: z.string(),
+    })
+  ),
+})
 
 function rebaseReferences(schema: JsonSchema | boolean, root: string) {
   if (typeof schema === "boolean") return
@@ -96,7 +107,65 @@ export function createOpenApiDocument(
     return { shape, $ref: ref }
   }
 
+  function describeError(
+    prefix: string,
+    code: string,
+    status: number,
+    message: string,
+    details?: z.ZodType
+  ) {
+    const { $ref } = addSchema(
+      `${prefix}.${code}`,
+      errorEnvelopeSchema.extend({
+        error: errorEnvelopeSchema.shape.error.extend({
+          code: z.literal(code),
+          details: details ? z.nonoptional(details).nullable() : z.null(),
+        }),
+      }),
+      "output"
+    )
+    return { status, description: `${message} (${code})`, schema: { $ref } }
+  }
+
   addSchema("ErrorEnvelope", errorEnvelopeSchema, "output")
+  const invalidInput = describeError(
+    "ErrorEnvelope",
+    "VALIDATION_FAILED",
+    400,
+    "Invalid input",
+    validationDetailsSchema
+  )
+  const invalidJson = describeError(
+    "ErrorEnvelope",
+    "INVALID_JSON",
+    400,
+    "Expected a valid JSON body"
+  )
+  const unauthenticated = describeError(
+    "ErrorEnvelope",
+    "UNAUTHENTICATED",
+    401,
+    "Authentication required"
+  )
+  const forbidden = describeError(
+    "ErrorEnvelope",
+    "FORBIDDEN",
+    403,
+    "Permission denied"
+  )
+  const unsupportedMedia = describeError(
+    "ErrorEnvelope",
+    "UNSUPPORTED_MEDIA_TYPE",
+    415,
+    "Unsupported media type"
+  )
+  const internal = describeError(
+    "ErrorEnvelope",
+    "INTERNAL",
+    500,
+    "Internal server error"
+  )
+
   const paths: Record<string, Record<string, object>> = {}
   const tags = new Set<string>()
   for (const adapter of adapters) {
@@ -106,22 +175,20 @@ export function createOpenApiDocument(
       pathname,
       method,
       definition,
+      errors,
       item,
       created,
     } of adapter.describeRoutes()) {
       const operationId = `${moduleId}.${name}`
       const input = addSchema(`${operationId}.Input`, definition.input, "input")
-      const output =
-        item && definition.output instanceof z.ZodNullable
-          ? definition.output.unwrap()
-          : definition.output
       const response = addSchema(
         `${operationId}.Response`,
-        successEnvelopeSchema.omit({ meta: true }).extend({
-          data: z.nonoptional(output),
-          ...("paginate" in definition && definition.paginate
-            ? { meta: successEnvelopeSchema.shape.meta.unwrap() }
-            : {}),
+        successEnvelopeSchema.extend({
+          data: z.nonoptional(definition.output),
+          meta:
+            "paginate" in definition && definition.paginate
+              ? successEnvelopeSchema.shape.meta.unwrap()
+              : z.null(),
         }),
         "output"
       )
@@ -160,6 +227,39 @@ export function createOpenApiDocument(
         : shape.required
       const tag = titleCase(moduleId)
       tags.add(tag)
+      const operationErrors = [invalidInput, internal]
+      if (method !== "GET") operationErrors.push(invalidJson, unsupportedMedia)
+      if (definition.auth !== "public") operationErrors.push(unauthenticated)
+      if (typeof definition.auth === "object") operationErrors.push(forbidden)
+      for (const [code, error] of errors ?? []) {
+        operationErrors.push(
+          describeError(
+            `${operationId}.Error`,
+            code,
+            statusByErrorKind[error.kind],
+            error.message,
+            error.details
+          )
+        )
+      }
+
+      const errorsByStatus = new Map<number, typeof operationErrors>()
+      for (const error of operationErrors) {
+        const group = errorsByStatus.get(error.status)
+        if (group) group.push(error)
+        else errorsByStatus.set(error.status, [error])
+      }
+      const errorResponses = Object.fromEntries(
+        [...errorsByStatus].map(([status, group]) => [
+          status,
+          errorResponse(
+            group.map(({ description }) => description).join(" / "),
+            group.length === 1
+              ? group[0].schema
+              : { anyOf: group.map(({ schema }) => schema) }
+          ),
+        ])
+      )
       path[verb] = {
         operationId,
         tags: [tag],
@@ -196,12 +296,7 @@ export function createOpenApiDocument(
               : {}),
             content: jsonContent({ $ref: response.$ref }),
           },
-          400: errorResponse("Invalid input"),
-          ...(item ? { 404: errorResponse("Resource not found") } : {}),
-          ...(method === "GET"
-            ? {}
-            : { 415: errorResponse("Unsupported media type") }),
-          500: errorResponse("Internal server error"),
+          ...errorResponses,
         },
       }
     }

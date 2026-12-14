@@ -1,0 +1,110 @@
+import { z } from "zod"
+
+export const errorCodeSchema = z
+  .string()
+  .regex(/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/)
+const reservedErrorCodes = new Set([
+  "VALIDATION_FAILED",
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "METHOD_NOT_ALLOWED",
+  "INVALID_JSON",
+  "UNSUPPORTED_MEDIA_TYPE",
+  "RATE_LIMITED",
+  "EXTENSION_FAILED",
+  "INTERNAL",
+])
+
+const errorKindSchema = z.enum([
+  "bad_request",
+  "unauthenticated",
+  "forbidden",
+  "not_found",
+  "conflict",
+  "unprocessable_entity",
+  "rate_limited",
+  "unavailable",
+])
+export type ErrorKind = z.infer<typeof errorKindSchema>
+
+const errorMessageSchema = z.string().refine((value) => value.trim().length > 0)
+
+export const errorDefinitionSchema = z.strictObject({
+  kind: errorKindSchema.describe("Semantic category of the application error."),
+  message: errorMessageSchema.describe("Default public message for the error."),
+  details: z
+    .instanceof(z.ZodType)
+    .optional()
+    .describe("Zod schema for the details the service or handler supplies."),
+})
+export type ErrorDefinition = z.infer<typeof errorDefinitionSchema>
+
+export type ErrorDetails<
+  Errors,
+  Code extends string,
+> = Code extends keyof NonNullable<Errors>
+  ? NonNullable<Errors>[Code] extends {
+      details: infer Details extends z.ZodType
+    }
+    ? [details: z.input<Details>]
+    : []
+  : []
+
+/** A domain error that the operation runner exposes through the public contract. */
+export class AppError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly details?: unknown
+  ) {
+    super(message)
+    this.name = "AppError"
+  }
+}
+
+export class PublicAppError extends AppError {
+  constructor(code: string, message: string, details?: unknown) {
+    super(code, errorMessageSchema.parse(message), details)
+  }
+}
+
+export const moduleErrorsSchema = z.record(
+  errorCodeSchema.refine(
+    (code) => !reservedErrorCodes.has(code),
+    "Reserved error code"
+  ),
+  errorDefinitionSchema
+)
+
+export const operationErrorsSchema = z
+  .array(errorCodeSchema)
+  .readonly()
+  .refine(
+    (codes) => new Set(codes).size === codes.length,
+    "Operation error codes must be unique"
+  )
+  .optional()
+
+export const builtInOperationErrors = {
+  NOT_FOUND: { kind: "not_found", message: "Resource not found" },
+} satisfies Record<string, ErrorDefinition>
+
+export type BuiltInOperationErrorCode = keyof typeof builtInOperationErrors
+
+export function getErrorDefinition(
+  code: string,
+  errors: z.output<typeof moduleErrorsSchema> | undefined
+): ErrorDefinition | undefined {
+  if (Object.hasOwn(builtInOperationErrors, code)) {
+    return builtInOperationErrors[code as BuiltInOperationErrorCode]
+  }
+  return errors && Object.hasOwn(errors, code) ? errors[code] : undefined
+}
+
+/** Defines a named application error that operations can declare in their contract. */
+export function error<const Definition extends ErrorDefinition>(
+  definition: Definition
+) {
+  return errorDefinitionSchema.parse(definition) as Definition
+}

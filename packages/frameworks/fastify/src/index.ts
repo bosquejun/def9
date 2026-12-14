@@ -76,10 +76,15 @@ export function mountFastify(app: FastifyInstance, adapter: RestAdapter) {
   }
 
   async function handler(request: FastifyRequest, reply: FastifyReply) {
+    const headers = new Headers()
+    const { authorization, cookie } = request.headers
+    if (authorization !== undefined) headers.set("authorization", authorization)
+    if (cookie !== undefined) headers.set("cookie", cookie)
     const response = await adapter.handle({
       method: request.method,
       url: request.url,
       body: request.body,
+      headers,
     })
     return sendResponse(response, reply)
   }

@@ -1,46 +1,51 @@
 # HTTP layer
 
-Def9 has its own thin HTTP layer. It decides how every operation's response looks, so modules never build responses themselves: handlers return data, and the core wraps it.
+Def9’s REST adapter includes `data`, `error`, and `meta` in every JSON envelope.
 
 ## Success
 
 ```json
 {
   "data": [{ "id": "…", "title": "Dark mode" }],
+  "error": null,
   "meta": { "pagination": { "nextCursor": "WzIsImZi…", "hasMore": true } }
 }
 ```
 
 - **`data`** contains the handler result validated by the operation's `output` schema. For a paginated result, the schema validates the page's items.
-- **`meta`** belongs to the core. It's present only when there's something to put in it: pagination today, possibly more later. Modules can't add their own keys.
+- **`error`** is `null` on success.
+- **`meta`** is `null` when there is no response metadata. Paginated successes include `meta.pagination`.
 
 ## Errors
 
 ```json
 {
+  "data": null,
   "error": {
     "code": "ALREADY_VOTED",
     "message": "You already voted on this item",
     "details": { "itemId": "…" },
     "requestId": "req_01J…"
-  }
+  },
+  "meta": null
 }
 ```
 
 - **Real HTTP status codes.** Never a 200 with an error inside, so caches, proxies and logs stay correct.
 - **`code`** is stable and machine-readable. **`message`** is for people and may change.
-- **`details`** is typed per code.
+- **`data` and `meta`** are `null` on failure.
+- **`details`** is typed per code and is `null` when no details are available. Validation errors use `details.issues`.
 - **`requestId`** is also sent as a response header, so support requests can quote it.
 
 ### Module errors
 
-Modules declare their errors in the contract, with a status and a `details` schema:
+Module-specific errors live under `defineContract({ errors })`. Each definition has an error kind, a default public message, and an optional Zod schema for details.
 
 ```ts
 defineContract({
   errors: {
     ALREADY_VOTED: error({
-      status: 409,
+      kind: 'conflict',
       message: 'You already voted on this item',
       details: z.object({ itemId: z.string() }),
     }),
@@ -51,9 +56,16 @@ defineContract({
 })
 ```
 
-Each operation lists the errors it can return, which types the client and documents the agent tool. Handlers raise them with `throw ctx.error('ALREADY_VOTED', { itemId })`, and `details` is validated against its schema.
+Each operation lists its public error codes. Services can use `throw appError(code, message, details)` with the helper from `defineService` setup. Def9 infers the codes and details from the module contract. The message passed to `appError()` is public. The runner exposes it after checking that the operation declares the code and validating the details. Errors raised with `throw ctx.error(code, details)` use the contract’s default message.
+
+The REST adapter maps the kind to a status. For example, `bad_request` becomes 400, `forbidden` becomes 403, `not_found` becomes 404, and `conflict` becomes 409. OpenAPI uses the same mapping to document each operation’s declared codes and details schemas. In-process callers receive the public code, kind, message, and details.
+
+The feedback contract declares `FEEDBACK_NOT_FOUND` with `kind: 'not_found'`. A module can also opt in to the built-in `NOT_FOUND` code by listing it in the operation’s `errors`.
 
 ### Core errors
+
+The Scalar reference documents the framework responses automatically. All operations show `400 VALIDATION_FAILED` and `500 INTERNAL`. Sign-in-required operations show `401 UNAUTHENTICATED`, and permission-protected operations also show `403 FORBIDDEN`. Routes that accept a body also document `400 INVALID_JSON` and `415 UNSUPPORTED_MEDIA_TYPE`.
+
 
 These codes are reserved. Module error codes can't reuse them.
 
@@ -62,17 +74,17 @@ These codes are reserved. Module error codes can't reuse them.
 | `VALIDATION_FAILED` | 400 | Input failed the contract's schema. `details.issues` lists each Zod issue with its path. |
 | `UNAUTHENTICATED` | 401 | The operation needs a user and there isn't one |
 | `FORBIDDEN` | 403 | The `auth` level or a `can` policy denied the call |
-| `NOT_FOUND` | 404 | Unknown operation, or a `get` with no matching record |
+| `NOT_FOUND` | 404 | Unknown operation, or a handler that raises its declared `NOT_FOUND` error |
 | `METHOD_NOT_ALLOWED` | 405 | The path exists, but the HTTP method is unsupported. `Allow` lists supported methods. |
 | `RATE_LIMITED` | 429 | Too many requests. A `Retry-After` header is set. |
 | `EXTENSION_FAILED` | 500 | A binding threw. `details` names the extension point and link. |
 | `INTERNAL` | 500 | Anything unexpected. No stack trace or internal message in production. |
 
-An error thrown that isn't declared becomes `INTERNAL`, and the original is logged with the `requestId`.
+Unexpected exceptions and invalid error details produce an `INTERNAL` response.
 
 ## Pagination
 
-Set `paginate: true` on a query with an array output. Def9 accepts `cursor` and `limit` as flat query parameters. Handlers receive their parsed values as `input.pagination.cursor` and `input.pagination.limit`. Other input fields retain their declared shape. The first page omits `cursor`. The page size defaults to 20 and accepts integers from 1 through 100.
+Set `paginate: true` on a query with an array output. If the contract declares an entity, you can omit `output` to use its array schema. Def9 accepts `cursor` and `limit` as flat query parameters. Handlers receive their parsed values as `input.pagination.cursor` and `input.pagination.limit`. Other input fields retain their declared shape. The first page omits `cursor`. The page size defaults to 20 and accepts integers from 1 through 100.
 
 Pass `input.pagination` to `model().findMany({ select, orderBy, pagination })` and return its result from the handler. Supply one sort column containing strings or numbers. Def9 adds the model’s string primary key as an ascending tie-breaker, fetches one extra row, and builds the next cursor. For custom data sources, `page()` from `def9/server` builds a page from rows fetched with a one-row lookahead. See the [feedback service](../../apps/sample/src/modules/feedback/server/services.ts).
 

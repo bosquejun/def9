@@ -15,19 +15,53 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
     new URL("contract-hovers.fixture.ts", import.meta.url)
   )
   const source = `
-    import { defineContract, defineEntity, defineModule, mutation, query } from "def9"
-    import { defineHandlers, defineModel, page } from "def9/server"
+    import { defineContract, defineEntity, defineModule, definePermissions, error, mutation, query } from "def9"
+    import { defineHandlers, defineModel, defineService, page } from "def9/server"
     import { z } from "zod"
 
     const entity = defineEntity({ schema: { title: z.string() } })
+    const permissions = definePermissions({
+      items: { read: { description: "Read items" } },
+    })
+    const protectedQuery = query({
+      auth: { permission: "items.read" },
+      input: z.object({}),
+      output: z.string(),
+    })
+    const misspelledQuery = query({
+      auth: { permission: "items.reed" },
+      input: z.object({}),
+      output: z.string(),
+    })
+    // @ts-expect-error Only declared permission paths are valid.
+    defineContract({ permissions, operations: { misspelledQuery } })
+    const unknownErrorQuery = query({
+      auth: "public",
+      input: z.object({}),
+      output: z.string(),
+      errors: ["UNKNOWN"],
+    })
+    // @ts-expect-error Errors must refer to built-in or module error codes.
+    defineContract({ operations: { unknownErrorQuery } })
+    const inferred = query({ auth: "public", input: z.object({}) })
+    // @ts-expect-error Inferred output requires an entity in the contract.
+    defineContract({ operations: { inferred } })
     const contract = defineContract({
       /*api*/api: { baseSegment: "feedback" },
       /*entity*/entity,
       /*identity*/identity: { singular: "entry", plural: "feedback-entries" },
+      /*permissions*/permissions,
+      /*module-errors*/errors: {
+        LOCKED: error({ kind: "conflict", message: "Locked", details: z.object({ id: z.string() }) }),
+      },
       /*operations*/operations: {
+        protectedQuery,
+        inferred,
+        inferredList: query({ auth: "public", paginate: true }),
         list: query({
           /*query-path*/path: "/",
           /*query-auth*/auth: "public",
+          /*errors*/errors: ["NOT_FOUND", "LOCKED"],
           /*input*/input: z.object({}),
           /*output*/output: z.array(z.string()),
           /*label*/label: "Titles",
@@ -54,6 +88,10 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
       },
     })
 
+    const inferredOutput: typeof entity = contract.operations.inferred.output
+    const inferredElement: typeof entity = contract.operations.inferredList.output.element
+    // @ts-expect-error An explicit projection keeps its type instead of getting the entity defaults.
+    const projectedElement: typeof entity = contract.operations.paged.output.element
     const method: "PATCH" = contract.operations.update.method
     const module = defineModule({ id: "feedback", contract })
     const model = defineModel(module, { columns: { privateNote: z.string() } })
@@ -73,7 +111,36 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
       limit: "2",
       cursor: "WzIsImFiYyJd",
     }
+    defineService(module, {
+      setup: ({ appError }) => ({
+        fail() {
+          appError(/*service-error-code*/"LOCKED", "Internal message", { id: "abc" })
+          // @ts-expect-error Service codes come from the module contract.
+          appError("LOCKEDD", "Misspelled code")
+          // @ts-expect-error LOCKED requires typed details.
+          appError("LOCKED", "Internal message", { id: 123 })
+          return appError("LOCKED", "Internal message", { id: "abc" })
+        },
+      }),
+    })
+    const record: z.output<typeof entity> = entity.parse({})
     defineHandlers(module, {
+      inferred: () => record,
+      inferredList: ({ input }) => page([record], input.pagination.limit, ({ id }) => [id, id]),
+      list: ({ error }) => {
+        error("NOT_FOUND")
+        error("LOCKED", { id: "abc" })
+        // @ts-expect-error LOCKED requires typed details.
+        error("LOCKED", { id: 123 })
+        // @ts-expect-error The handler can only raise codes declared by this operation.
+        error("INTERNAL")
+        return []
+      },
+      protectedQuery: ({ user }) => user.id,
+      current: ({ user }) => {
+        // @ts-expect-error A public call can have no user.
+        return user.id
+      },
       paged: ({ input }) => {
         const limit: number = input.pagination.limit
         const category: string = input.category
@@ -109,13 +176,20 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
   })
   try {
     assert.deepEqual(service.getSemanticDiagnostics(filename), [])
+    const marker = "/*service-error-code*/"
+    const codePosition = source.indexOf(marker) + marker.length + 1
+    const codes = service.getCompletionsAtPosition(filename, codePosition, {})
+    assert.ok(codes?.entries.some(({ name }) => name === "LOCKED"))
     const fields = {
       api: contractSchema.shape.api,
       identity: contractSchema.shape.identity,
       entity: contractSchema.shape.entity,
       operations: contractSchema.shape.operations,
+      permissions: contractSchema.shape.permissions,
+      "module-errors": contractSchema.shape.errors,
       "query-auth": queryOptionFields.auth,
       "query-path": queryOptionFields.path,
+      errors: queryOptionFields.errors,
       input: queryOptionFields.input,
       output: queryOptionFields.output,
       label: queryOptionFields.label,

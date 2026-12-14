@@ -36,7 +36,7 @@ Each package exports `./contract`, `./server` and `./client` as separate subpath
 
 Every operation call runs the same steps, whether it arrives over HTTP, from an agent, or in-process through `ctx.api()`:
 
-1. **Resolve the caller.** The installed auth provider's `resolve(request)` returns the user and actor, or nothing.
+1. **Resolve the caller.** For HTTP, the configured auth provider resolves the user from the request credentials. In-process callers can supply a user already resolved by trusted server code.
 2. **Validate input** against the operation's Zod schema.
 3. **Check the `auth` level** (`public`, `user` or `{ permission }`). Nothing skips this step: not a role, not the system actor.
 4. **Apply the ownership policy**: a resource's `scope` filters the query and its `can` rules decide per row. Custom operations check ownership in their service. See [security.md](security.md#ownership-policies).
@@ -47,26 +47,18 @@ In-process calls skip only what belongs to HTTP: routing, rate limits and body s
 
 ## The auth provider
 
-Authentication is a core interface that a module fills in. The core never knows how sign-in works.
+The app sets its `AuthProvider` through `defineConfig({ auth, … })`. HTTP passes the authorization and cookie headers as credential strings. The provider resolves a user with a string ID or returns `null`. For permission-protected operations, the runner calls `hasPermission(user, name)` with a qualified name such as `feedback:items.read`.
 
-```ts
-interface AuthProvider {
-  resolve(req: Request): Promise<{ user: User; actor: 'user' | 'agent'; scopes?: string[] } | null>
-  hasRole(user: User, role: string): boolean
-  hasPermission(user: User, name: `${string}:${string}`): boolean
-}
-```
+Public handlers receive `user: AuthUser | null`. Handlers with `auth: 'user'` or `auth: { permission }` receive an authenticated `AuthUser`. For server code that has already resolved a user, `app.modules` exposes operation runners that accept `invoke(name, input, { user })` and enforce the same permission check.
 
-The `User` type is registered once through module augmentation (`declare module 'def9' { interface Register { user: User } }`). Handler types follow the `auth` level: `public` gives `user: User | null`, while `user` and `{ permission }` give `user: User`.
-
-The core declares permissions and checks them; it never grants them. Granting belongs to whichever module implements the provider.
+The core declares permissions and checks them. The auth module will own sign-in, sessions, and grants.
 
 ## Startup checks
 
 The core refuses to start when:
 
 - a contract operation has no handler, or more than one
-- an operation has no `auth` or no `output`
+- an operation has no `auth` or has no output schema after query defaults are applied
 - any operation needs `user` or a permission and no auth provider is installed
 - a link points at a module that isn't installed, or at a model without `get` and `getMany`
 - an extension point has more than one binding

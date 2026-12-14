@@ -22,12 +22,12 @@ Set `path` on the operation in the module contract. The path starts with a slash
 
 ```ts
 listTopFeedbacks: query({ path: "/", auth: "public", input: ListInput, output: FeedbackItem.array() }),
-getFeedback: query({ path: "/{id}", auth: "public", input: FeedbackItem.pick({ id: true }), output: FeedbackItem.nullable() }),
+getFeedback: query({ path: "/{id}", auth: "public", input: z.object({ id: z.string().min(1) }), output: FeedbackItem, errors: ["FEEDBACK_NOT_FOUND"] }),
 ```
 
 Use `/` for the collection, `/{id}` for an item, or a static path such as `/reports/summary`. Omit `path` to derive it from the operation name. OpenAPI uses the same brace syntax for path variables.
 
-Use queries for `list` and `get`, and mutations with the corresponding HTTP methods for `create`, `update`, and `delete`. Item operations declare `id` in their Zod input object. The URL supplies that value. Return `null` from an item handler when the record is missing and declare a nullable output schema. Create operations return data with a string `id` used to build the `Location` header. Delete operations return the deleted record ID.
+Use queries for `list` and `get`, and mutations with the corresponding HTTP methods for `create`, `update`, and `delete`. Item operations declare `id` in their Zod input object. The URL supplies that value. Declare a missing-record code such as `FEEDBACK_NOT_FOUND` with `kind: "not_found"` in the module contract and list it in the item operation’s `errors`. The feedback lookup accepts the URL segment as a string and raises that code when the ID format is unrecognized or the record is absent. The REST adapter maps its kind to 404. A nullable output allows `null` as a successful response. Create operations return data with a string `id` used to build the `Location` header. Delete operations return the deleted record ID.
 
 ## Use HTTP methods and statuses consistently
 
@@ -43,6 +43,6 @@ Use `GET` for reads and reserve `PUT` for full replacement where the contract pr
 
 ## Return predictable responses
 
-- Validate inputs before the handler runs and project results through the output schema. Keep the normal success shape `{ data, meta? }` and error shape `{ error: { code, message, details?, requestId } }`.
+- Validate inputs before the handler runs and project results through the output schema. Always return `{ data, error, meta }`. Success sets `error` to `null`, and failure sets `data` and `meta` to `null`. An error has `code`, `message`, `details`, and `requestId`. Use `null` for absent details or metadata.
 - Use stable uppercase error codes. Return `400` for validation failures, `401` for unauthenticated calls, `403` for authorization failures, `404` for missing resources, and `409` for conflicts. Keep internal exceptions out of the wire response and include the request ID on errors.
 - Paginate collection endpoints with opaque cursors. Default to 20 results and cap `limit` at 100. Return pagination details in `meta.pagination` and compute `total` only on opt-in. See the [HTTP contract](def9/http.md).

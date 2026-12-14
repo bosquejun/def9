@@ -1,6 +1,11 @@
 import { z } from "zod"
 
 import { createModelAccess, type ModelAccess } from "./model-access.js"
+import {
+  PublicAppError,
+  type AppError,
+  type ErrorDetails,
+} from "./operation-errors.js"
 import type { DatabaseConnection } from "./providers.js"
 import { moduleSchema, type Module } from "./schemas.js"
 
@@ -25,6 +30,27 @@ export type UseService<
 > = <Instance extends ServiceInstance>(
   service: ServiceDefinition<Definition, Lifetime, Instance>
 ) => Instance
+
+type ServiceError<Definition extends Module> = <
+  Code extends Extract<
+    keyof NonNullable<Definition["contract"]["errors"]>,
+    string
+  >,
+>(
+  code: Code,
+  message: string,
+  ...details: ErrorDetails<Definition["contract"]["errors"], Code>
+) => AppError
+
+type ServiceContext<
+  Definition extends Module,
+  Lifetime extends ServiceLifetime = ServiceLifetime,
+> = {
+  use: UseService<Definition, Lifetime>
+  model: ModelAccess<Definition>
+  /** Creates a declared application error with a message safe to return to callers. */
+  appError: ServiceError<Definition>
+}
 
 const serviceSchema = z
   .strictObject({
@@ -65,10 +91,7 @@ export function defineService<
   module: Definition,
   options: {
     lifetime: "module"
-    setup: (context: {
-      use: UseService<NoInfer<Definition>, "module">
-      model: ModelAccess<NoInfer<Definition>>
-    }) => Instance
+    setup: (context: ServiceContext<NoInfer<Definition>, "module">) => Instance
   }
 ): ServiceDefinition<Definition, "module", Instance>
 /** Defines a service instance created on first use within an operation invocation. */
@@ -79,10 +102,7 @@ export function defineService<
   module: Definition,
   options: {
     lifetime?: "context"
-    setup: (context: {
-      use: UseService<NoInfer<Definition>>
-      model: ModelAccess<NoInfer<Definition>>
-    }) => Instance
+    setup: (context: ServiceContext<NoInfer<Definition>>) => Instance
   }
 ): ServiceDefinition<Definition, "context", Instance>
 export function defineService(
@@ -96,7 +116,7 @@ export function defineService(
 function createServiceScope(
   module: Module,
   lifetime: ServiceLifetime,
-  model: ModelAccess<Module>,
+  context: Omit<ServiceContext<Module>, "use">,
   useModule?: UseService<Module>
 ): UseService<Module> {
   type Definition = ServiceDefinition<Module, ServiceLifetime, ServiceInstance>
@@ -123,11 +143,10 @@ function createServiceScope(
     resolving.add(service)
     try {
       // This scope enforces the module and lifetime restrictions of the typed use().
-      const setup = service.setup as (context: {
-        use: UseService<Module>
-        model: ModelAccess<Module>
-      }) => ReturnType<typeof service.setup>
-      const instance = setup({ use, model })
+      const setup = service.setup as (
+        context: ServiceContext<Module>
+      ) => ReturnType<typeof service.setup>
+      const instance = setup({ ...context, use })
       serviceInstanceSchema.parse(instance)
       instances.set(service, instance)
       return instance
@@ -141,7 +160,16 @@ export function createServiceResolver(
   module: Module,
   getDatabase?: () => DatabaseConnection | undefined
 ) {
-  const model = createModelAccess(module, getDatabase)
-  const useModule = createServiceScope(module, "module", model)
-  return () => createServiceScope(module, "context", model, useModule)
+  const errors = module.contract.errors ?? {}
+  const context = {
+    model: createModelAccess(module, getDatabase),
+    appError(code: string, message: string, details?: unknown) {
+      if (!Object.hasOwn(errors, code)) {
+        throw new Error(`Unknown application error ${module.id}.${code}`)
+      }
+      return new PublicAppError(code, message, details)
+    },
+  }
+  const useModule = createServiceScope(module, "module", context)
+  return () => createServiceScope(module, "context", context, useModule)
 }

@@ -13,7 +13,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Mutation | An operation that changes data; served over POST unless overridden | `mutation` |
 | Resource | A model's standard operations (list, get, getMany, create, update, remove) derived from one schema | `resource` |
 | Handler | The server function that implements an operation; transport-free: the same handler serves HTTP, MCP and later transports | `defineHandlers` |
-| Envelope | The core's response shape: `{ data, meta }` or `{ error }` | built in |
+| Envelope | The REST response shape `{ data, error, meta }` | built in |
 | Error code | A stable, typed failure an operation can return | `error()` in the contract |
 | Cursor | An opaque pointer to the next page of a list | `meta.pagination.nextCursor` |
 | Raw route | A Fetch handler for what an operation can't express: streams, webhooks, uploads | `defineRawRoute` |

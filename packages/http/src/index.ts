@@ -2,6 +2,8 @@ import { createId, paginationMetaSchema } from "def9"
 import type { ModuleRunner } from "def9/server"
 import { z } from "zod"
 
+import { statusByErrorKind } from "./error-status.js"
+
 export { createOpenApiDocument } from "./openapi.js"
 
 export const requestEnvelopeSchema = z.strictObject({
@@ -16,16 +18,19 @@ const successMetaSchema = z.strictObject({
 
 export const successEnvelopeSchema = z.strictObject({
   data: z.unknown().nonoptional(),
-  meta: successMetaSchema.optional(),
+  error: z.null(),
+  meta: successMetaSchema.nullable(),
 })
 
 export const errorEnvelopeSchema = z.strictObject({
+  data: z.null(),
   error: z.strictObject({
     code: z.string().min(1),
     message: z.string(),
-    details: z.unknown().optional(),
+    details: z.unknown().nonoptional(),
     requestId: z.string().min(1),
   }),
+  meta: z.null(),
 })
 
 export const responseEnvelopeSchema = z.union([
@@ -59,9 +64,13 @@ export function readQueryRequest(
   })
 }
 
-export function successResponse(data: unknown, meta?: SuccessEnvelope["meta"]) {
-  const envelope = successEnvelopeSchema.parse({ data, meta })
-  return Response.json(envelope)
+export function successResponse(
+  data: unknown,
+  meta: SuccessEnvelope["meta"] = null,
+  init?: ResponseInit
+) {
+  const envelope = successEnvelopeSchema.parse({ data, error: null, meta })
+  return Response.json(envelope, init)
 }
 
 export function errorResponse(
@@ -72,7 +81,9 @@ export function errorResponse(
 ) {
   const requestId = createId("req")
   const envelope = errorEnvelopeSchema.parse({
-    error: { code, message, details, requestId },
+    data: null,
+    error: { code, message, details: details ?? null, requestId },
+    meta: null,
   })
   return Response.json(envelope, {
     status: errorStatusSchema.parse(status),
@@ -92,6 +103,7 @@ function generatedOperationPath(name: string) {
 
 type RestRequest = Pick<Request, "method" | "url"> & {
   body?: unknown
+  headers?: Pick<Headers, "get">
   json?: Request["json"]
 }
 
@@ -136,6 +148,9 @@ export function createRestAdapter(runner: ModuleRunner) {
               pathname: pathname === itemPath ? `${prefix}/{id}` : pathname,
               method,
               definition,
+              errors: definition.errors?.length
+                ? runner.operationErrors(name)
+                : undefined,
               item: pathname === itemPath,
               created: pathname === prefix && method === "POST",
             }
@@ -219,10 +234,23 @@ export function createRestAdapter(runner: ModuleRunner) {
             "Expected a valid JSON body"
           )
         }
-        const result = await runner.invoke(name, envelope.data.input)
+        const result = await runner.invoke(name, envelope.data.input, {
+          credentials: {
+            authorization: request.headers?.get("authorization") ?? undefined,
+            cookie: request.headers?.get("cookie") ?? undefined,
+          },
+        })
         switch (result.kind) {
           case "not_found":
             return errorResponse(404, "NOT_FOUND", "Operation not found")
+          case "unauthenticated":
+            return errorResponse(
+              401,
+              "UNAUTHENTICATED",
+              "Authentication required"
+            )
+          case "forbidden":
+            return errorResponse(403, "FORBIDDEN", "Permission denied")
           case "invalid_input":
             return errorResponse(400, "VALIDATION_FAILED", "Invalid input", {
               issues: result.issues.map(({ code, path, message }) => ({
@@ -231,16 +259,17 @@ export function createRestAdapter(runner: ModuleRunner) {
                 message,
               })),
             })
+          case "operation_error":
+            return errorResponse(
+              statusByErrorKind[result.errorKind],
+              result.code,
+              result.message,
+              result.details
+            )
           case "success": {
-            if (itemId !== undefined && result.data === null) {
-              return errorResponse(404, "NOT_FOUND", "Resource not found")
-            }
             if (url.pathname === prefix && request.method === "POST") {
               const { id } = createdResourceSchema.parse(result.data)
-              const envelope = successEnvelopeSchema.parse({
-                data: result.data,
-              })
-              return Response.json(envelope, {
+              return successResponse(result.data, result.meta, {
                 status: 201,
                 headers: { location: `${prefix}/${encodeURIComponent(id)}` },
               })

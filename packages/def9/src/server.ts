@@ -5,6 +5,12 @@ import { pathToFileURL } from "node:url"
 import { z, ZodObject } from "zod"
 
 import {
+  authUserSchema,
+  operationCallerSchema,
+  type AuthProvider,
+  type AuthUser,
+} from "./auth.js"
+import {
   entityRegistry,
   entityTimestampFields,
   fieldShapeSchema,
@@ -12,6 +18,13 @@ import {
 import { createId, id, idPrefixSchema } from "./id.js"
 import { migrateApp } from "./migrations.js"
 import { pluralName, type PluralName } from "./naming.js"
+import {
+  AppError,
+  PublicAppError,
+  getErrorDefinition,
+  type ErrorDefinition,
+  type ErrorDetails,
+} from "./operation-errors.js"
 import { Page } from "./pagination.js"
 import {
   databaseConnectionSchema,
@@ -34,6 +47,7 @@ import {
 } from "./schemas.js"
 import { createServiceResolver, type UseService } from "./services.js"
 
+export { AppError } from "./operation-errors.js"
 export { page } from "./pagination.js"
 export { defineService } from "./services.js"
 
@@ -43,12 +57,24 @@ type HandlerResult<Definition extends Operation> = Definition extends {
   ? Page<z.input<Definition["output"]>>
   : z.input<Definition["output"]>
 
+type DeclaredErrorCode<Definition extends Operation> =
+  "errors" extends keyof Definition
+    ? NonNullable<Definition["errors"]>[number]
+    : never
+
 type Handler<
   DefinitionOperation extends Operation,
   Definition extends Module = Module,
 > = (context: {
   input: z.output<DefinitionOperation["input"]>
   use: UseService<Definition>
+  error<Code extends DeclaredErrorCode<DefinitionOperation>>(
+    code: Code,
+    ...details: ErrorDetails<Definition["contract"]["errors"], Code>
+  ): Error
+  user: "public" extends DefinitionOperation["auth"]
+    ? AuthUser | null
+    : AuthUser
 }) =>
   | HandlerResult<DefinitionOperation>
   | Promise<HandlerResult<DefinitionOperation>>
@@ -287,7 +313,7 @@ export function defineHandlers<const Definition extends Module>(
 
   // The record schema checks operation names and callability. Each operation's
   // input and output schemas establish its specific handler signature.
-  return { module, handlers: parsed as Handlers<Definition> }
+  return { module, handlers: parsed as unknown as Handlers<Definition> }
 }
 
 /** Registers custom server setup for a module, with an optional override for its database provider. */
@@ -325,7 +351,8 @@ export function createModuleRunner<const Definition extends Module>(
 function buildModuleRunner(
   module: Module,
   groups: readonly HandlerRegistration[],
-  getDatabase?: () => DatabaseConnection | undefined
+  getDatabase?: () => DatabaseConnection | undefined,
+  authProvider?: AuthProvider
 ) {
   const { id, contract } = moduleSchema.parse(module)
   const collectionName = contract.identity?.plural ?? pluralName(id)
@@ -349,14 +376,26 @@ function buildModuleRunner(
 
   const operations = new Map<
     string,
-    { definition: Operation; handler: Handler<Operation> }
+    {
+      definition: Operation
+      handler: Handler<Operation>
+      errors: ReadonlyMap<string, ErrorDefinition>
+    }
   >()
   for (const [name, definition] of Object.entries(contract.operations)) {
+    if (definition.auth !== "public" && !authProvider) {
+      throw new Error(`Operation ${id}.${name} requires an auth provider`)
+    }
     const handler = handlers.get(name)
     if (!handler) {
       throw new Error(`Missing handler for ${id}.${name}`)
     }
-    operations.set(name, { definition, handler })
+    const errors = new Map<string, ErrorDefinition>()
+    for (const code of definition.errors ?? []) {
+      const error = getErrorDefinition(code, contract.errors)
+      if (error) errors.set(code, error)
+    }
+    operations.set(name, { definition, handler, errors })
   }
 
   return {
@@ -370,28 +409,77 @@ function buildModuleRunner(
         ? contract.operations[name]
         : undefined
     },
+    operationErrors(name: string) {
+      return operations.get(name)?.errors
+    },
     operationMethod(name: string) {
       const operation = contract.operations[name]
       return operation && "method" in operation
         ? operation.method
         : ("GET" as const)
     },
-    async invoke(name: string, input: unknown) {
+    async invoke(
+      name: string,
+      input: unknown,
+      caller?: z.input<typeof operationCallerSchema>
+    ) {
       const operation = operations.get(name)
       if (!operation) {
         return { kind: "not_found" } as const
       }
 
       const { definition, handler } = operation
+      const context = operationCallerSchema.parse(caller)
+      let user: AuthUser | null = null
+      if (context && "user" in context) {
+        user = context.user
+      } else if (context && authProvider) {
+        user = authUserSchema
+          .nullable()
+          .parse(await authProvider.resolve(context.credentials))
+      }
       const parsed = await definition.input.safeParseAsync(input)
       if (!parsed.success) {
         return { kind: "invalid_input", issues: parsed.error.issues } as const
       }
 
-      const result = await handler({
-        input: parsed.data,
-        use: createServiceContext(),
-      })
+      const access = definition.auth
+      if (access !== "public" && !user) {
+        return { kind: "unauthenticated" } as const
+      }
+      if (typeof access !== "string" && user) {
+        const allowed = await authProvider?.hasPermission(
+          user,
+          `${id}:${access.permission}`
+        )
+        if (allowed !== true) return { kind: "forbidden" } as const
+      }
+      let result: unknown
+      try {
+        result = await handler({
+          user,
+          input: parsed.data,
+          use: createServiceContext(),
+          error: (code: string, details?: unknown) =>
+            new AppError(code, code, details),
+        })
+      } catch (failure) {
+        if (!(failure instanceof AppError)) throw failure
+        const error = operation.errors.get(failure.code)
+        if (!error) throw failure
+
+        const details = await (error.details ?? z.undefined()).parseAsync(
+          failure.details
+        )
+        return {
+          kind: "operation_error",
+          code: failure.code,
+          message:
+            failure instanceof PublicAppError ? failure.message : error.message,
+          errorKind: error.kind,
+          ...(details === undefined ? {} : { details }),
+        } as const
+      }
       if ("paginate" in definition && definition.paginate) {
         if (!(result instanceof Page)) {
           throw new Error(
@@ -459,7 +547,11 @@ export function createApp<const Config extends AppConfig>(
 ) {
   appConfigSchema.parse(config)
   const appRoot = process.cwd()
-  const { database: databaseProvider, framework: frameworkProvider } = config
+  const {
+    auth,
+    database: databaseProvider,
+    framework: frameworkProvider,
+  } = config
   const configuredModules = config.modules.map(unwrapModule)
   const serverModules = config.modules.filter(
     (entry): entry is ServerModule => "module" in entry
@@ -492,7 +584,7 @@ export function createApp<const Config extends AppConfig>(
   let modules =
     setup || serverModules.length || handlerFiles.size
       ? undefined
-      : assembleModules(configuredModules, groups, getDatabase)
+      : assembleModules(configuredModules, groups, getDatabase, auth)
   const databases: DatabaseConnection[] = []
   let framework: FrameworkRuntime | undefined
   let startup: Promise<string | undefined> | undefined
@@ -545,7 +637,7 @@ export function createApp<const Config extends AppConfig>(
       if (registrations.some((entry) => entry.module === module)) continue
       registrations.push(await loadModuleHandlers(module, path))
     }
-    return assembleModules(configuredModules, registrations, getDatabase)
+    return assembleModules(configuredModules, registrations, getDatabase, auth)
   }
 
   async function startProviders() {
@@ -604,7 +696,8 @@ export function createApp<const Config extends AppConfig>(
 function assembleModules(
   configuredModules: readonly Module[],
   groups: readonly HandlerRegistration[],
-  getDatabase: (module: Module) => DatabaseConnection | undefined
+  getDatabase: (module: Module) => DatabaseConnection | undefined,
+  auth?: AuthProvider
 ) {
   const registrations = new Map<Module, HandlerRegistration[]>()
   for (const module of configuredModules) {
@@ -623,7 +716,7 @@ function assembleModules(
 
   return Object.freeze(
     Array.from(registrations, ([module, moduleGroups]) =>
-      buildModuleRunner(module, moduleGroups, () => getDatabase(module))
+      buildModuleRunner(module, moduleGroups, () => getDatabase(module), auth)
     )
   )
 }

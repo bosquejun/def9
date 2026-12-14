@@ -1,6 +1,17 @@
 import { z, ZodType } from "zod"
 
+import {
+  authProviderSchema,
+  hasDeclaredPermission,
+  operationAuthSchema,
+  permissionsSchema,
+} from "./auth.js"
 import { entitySchema } from "./entity.js"
+import {
+  getErrorDefinition,
+  moduleErrorsSchema,
+  operationErrorsSchema,
+} from "./operation-errors.js"
 import { paginationFields } from "./pagination.js"
 import {
   appSetupSchema,
@@ -30,11 +41,7 @@ const operationFields = {
     .describe(
       'Endpoint path under the module base URL. Use "/" for the collection or "/{id}" for an item. Defaults to the hyphenated operation name.'
     ),
-  auth: z
-    .literal("public")
-    .describe(
-      'Controls who can call this operation. "public" allows calls without authentication.'
-    ),
+  auth: operationAuthSchema,
   input: z
     .instanceof(ZodType)
     .describe("Zod schema that parses the input before invoking the handler."),
@@ -43,6 +50,9 @@ const operationFields = {
     .describe(
       "Zod schema that parses the handler result before returning it to the caller."
     ),
+  errors: operationErrorsSchema.describe(
+    "Expected error codes the handler can raise for this operation."
+  ),
   label: z
     .string()
     .refine((label) => label.trim().length > 0, "Expected a nonempty label")
@@ -56,14 +66,25 @@ const operationFields = {
     .describe("Human-readable summary of what the operation does."),
 }
 
+const queryOutputSchema = operationFields.output
+  .optional()
+  .describe(
+    "Zod schema for the result. Defaults to the contract entity, or its array schema for a paginated query."
+  )
+const paginatedOutputSchema = z.instanceof(z.ZodArray).optional()
+const unpaginatedQueryFields = {
+  ...operationFields,
+  paginate: z.undefined().optional(),
+}
 const paginate = z
   .literal(true)
   .describe(
     "Adds cursor and limit parameters, groups them under input.pagination, and returns pagination metadata for an array query."
   )
-const unpaginatedQuerySchema = z.strictObject({
-  ...operationFields,
-  paginate: z.undefined().optional(),
+const unpaginatedQuerySchema = z.strictObject(unpaginatedQueryFields)
+const unpaginatedQueryDraftSchema = z.strictObject({
+  ...unpaginatedQueryFields,
+  output: queryOutputSchema,
 })
 const paginatedQueryFields = {
   ...operationFields,
@@ -74,6 +95,7 @@ const paginatedQueryDefinitionSchema = z
   .strictObject({
     ...paginatedQueryFields,
     input: z.instanceof(z.ZodObject).optional(),
+    output: paginatedOutputSchema,
   })
   .superRefine(({ input }, context) => {
     for (const field of [...Object.keys(paginationFields), "pagination"]) {
@@ -100,13 +122,21 @@ const paginatedQuerySchema = z.strictObject({
 })
 
 export const queryDefinitionSchema = z.union([
-  unpaginatedQuerySchema,
+  unpaginatedQueryDraftSchema,
   paginatedQueryDefinitionSchema,
 ])
 export const querySchema = z
   .union([unpaginatedQuerySchema, paginatedQuerySchema])
   .describe("Definition of a read operation with input and output validation.")
-export const queryOptionFields = { ...operationFields, paginate }
+export const queryDraftSchema = z.union([
+  unpaginatedQueryDraftSchema,
+  paginatedQuerySchema.extend({ output: paginatedOutputSchema }),
+])
+export const queryOptionFields = {
+  ...operationFields,
+  output: queryOutputSchema,
+  paginate,
+}
 
 export const mutationSchema = z
   .strictObject({
@@ -122,7 +152,7 @@ const operationSchema = z
   .union([querySchema, mutationSchema])
   .describe("A query or mutation declared in a module contract.")
 
-export const contractSchema = z
+const contractShapeSchema = z
   .strictObject({
     api: z
       .strictObject({
@@ -142,6 +172,16 @@ export const contractSchema = z
       .describe(
         "Public record schema used to derive the module's default model."
       ),
+    errors: moduleErrorsSchema
+      .optional()
+      .describe(
+        "Module-specific error definitions that operations can reference."
+      ),
+    permissions: permissionsSchema
+      .optional()
+      .describe(
+        "Named permissions that operations in this module can require."
+      ),
     operations: z
       .record(routeSegment, operationSchema)
       .describe(
@@ -151,6 +191,51 @@ export const contractSchema = z
   .describe(
     "Operations and validation schemas shared between a module and its callers."
   )
+
+export const contractDefinitionSchema = contractShapeSchema
+  .extend({
+    operations: z.record(
+      routeSegment,
+      z.union([queryDraftSchema, mutationSchema])
+    ),
+  })
+  .superRefine(({ entity, operations }, context) => {
+    if (entity) return
+    for (const [name, operation] of Object.entries(operations)) {
+      if (operation.output !== undefined) continue
+      context.addIssue({
+        code: "custom",
+        path: ["operations", name, "output"],
+        message: "A query without an output requires a contract entity",
+      })
+    }
+  })
+
+export const contractSchema = contractShapeSchema.superRefine(
+  ({ permissions, errors, operations }, context) => {
+    for (const [name, operation] of Object.entries(operations)) {
+      const { auth } = operation
+      if (
+        typeof auth === "object" &&
+        !hasDeclaredPermission(permissions, auth.permission)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["operations", name, "auth", "permission"],
+          message: `Unknown module permission "${auth.permission}"`,
+        })
+      }
+      for (const [index, code] of (operation.errors ?? []).entries()) {
+        if (getErrorDefinition(code, errors)) continue
+        context.addIssue({
+          code: "custom",
+          path: ["operations", name, "errors", index],
+          message: `Unknown operation error code "${code}"`,
+        })
+      }
+    }
+  }
+)
 
 export const moduleSchema = z
   .strictObject({
@@ -183,6 +268,11 @@ export function unwrapModule(entry: Module | ServerModule) {
 
 export const appConfigSchema = z
   .strictObject({
+    auth: authProviderSchema
+      .optional()
+      .describe(
+        "Provider that resolves callers and checks their module permissions."
+      ),
     framework: frameworkProviderSchema
       .optional()
       .describe(
@@ -220,10 +310,28 @@ export const appConfigSchema = z
       ),
   })
   .describe("Runtime configuration for a Def9 application.")
+  .superRefine(({ auth, modules }, context) => {
+    if (auth) return
+    const module = modules
+      .map(unwrapModule)
+      .find(({ contract }) =>
+        Object.values(contract.operations).some(
+          (operation) => operation.auth !== "public"
+        )
+      )
+    if (module) {
+      context.addIssue({
+        code: "custom",
+        path: ["auth"],
+        message: `Module ${module.id} requires an auth provider`,
+      })
+    }
+  })
 
 export type Query = z.infer<typeof querySchema>
 export type Mutation = z.infer<typeof mutationSchema>
 export type Operation = z.infer<typeof operationSchema>
 export type Contract = z.infer<typeof contractSchema>
+export type ContractDefinition = z.input<typeof contractDefinitionSchema>
 export type Module = z.infer<typeof moduleSchema>
 export type AppConfig = z.infer<typeof appConfigSchema>

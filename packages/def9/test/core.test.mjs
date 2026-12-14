@@ -7,6 +7,7 @@ import {
   defineContract,
   defineEntity,
   defineModule,
+  error,
   id,
   mutation,
   query,
@@ -76,6 +77,89 @@ test("validates paginated query definitions and supplies the standard input defa
   assert.throws(() => query({ ...definition, output: z.string() }), ZodError)
 })
 
+test("rejects undeclared permissions and requires a provider for protected operations", () => {
+  const read = query({
+    auth: { permission: "items.read" },
+    input: z.object({}),
+    output: z.string(),
+  })
+  const permissions = { items: { read: { description: "Read an item" } } }
+  assert.throws(
+    () => defineContract({ operations: { read } }),
+    /Unknown module permission/
+  )
+  const module = defineModule({
+    id: "record",
+    contract: defineContract({ permissions, operations: { read } }),
+  })
+  assert.throws(
+    () => defineConfig({ modules: [module] }),
+    /requires an auth provider/
+  )
+  assert.throws(
+    () =>
+      createModuleRunner(
+        module,
+        defineHandlers(module, { read: () => "secret" })
+      ),
+    /requires an auth provider/
+  )
+})
+
+test("validates operation error lists and reserves framework codes", () => {
+  const definition = error({
+    kind: "conflict",
+    message: "The resource is locked",
+  })
+  assert.throws(() => error({ ...definition, kind: "unknown" }), ZodError)
+  assert.throws(
+    () => query({ ...getTop, errors: ["NOT_FOUND", "NOT_FOUND"] }),
+    ZodError
+  )
+  assert.throws(
+    () => defineContract({ errors: { NOT_FOUND: definition }, operations: {} }),
+    /Reserved error code/
+  )
+  assert.throws(
+    () =>
+      defineContract({
+        operations: { getTop: query({ ...getTop, errors: ["UNKNOWN"] }) },
+      }),
+    /Unknown operation error code/
+  )
+})
+
+test("infer query output from the contract entity while preserving explicit outputs", () => {
+  const entity = defineEntity({ schema: { title: z.string() } })
+  const get = query({ auth: "public", input: z.object({}) })
+  const list = query({ auth: "public", paginate: true })
+  const projection = z.array(z.object({ title: z.string() }))
+  const projected = query({
+    auth: "public",
+    paginate: true,
+    output: projection,
+  })
+  const count = query({ auth: "public", input: z.object({}), output: z.int() })
+  const contract = defineContract({
+    entity,
+    operations: { get, list, projected, count },
+  })
+  assert.equal(get.output, undefined)
+  assert.equal(list.output, undefined)
+  assert.equal(contract.operations.get.output, entity)
+  assert.equal(contract.operations.list.output.element, entity)
+  assert.equal(contract.operations.projected.output, projection)
+  assert.equal(contract.operations.count.output, count.output)
+  assert.throws(
+    () => defineContract({ operations: { get } }),
+    /A query without an output requires a contract entity/
+  )
+  assert.throws(
+    () => mutation({ auth: "public", input: z.object({}) }),
+    ZodError
+  )
+})
+
 test("rejects invalid input before invoking the handler", async () => {
   let calls = 0
   const runner = createModuleRunner(
@@ -120,8 +204,8 @@ test("rejects missing, duplicate, or cross-module handlers at startup", () => {
 })
 
 test("query validates auth and requires real Zod input and output schemas", () => {
-  assert.throws(() => query({ ...getTop, auth: "user" }), ZodError)
-  assert.throws(() => query({ ...getTop, output: undefined }), ZodError)
+  assert.throws(() => query({ ...getTop, auth: "admin" }), ZodError)
+  assert.throws(() => query({ ...getTop, output: "string" }), ZodError)
   assert.throws(
     () => query({ ...getTop, input: { safeParseAsync: () => {} } }),
     ZodError
@@ -190,7 +274,7 @@ test("defineContract validates operation names and definitions immediately", () 
   )
   assert.throws(
     () =>
-      defineContract({ operations: { getTop: { ...getTop, auth: "user" } } }),
+      defineContract({ operations: { getTop: { ...getTop, auth: "admin" } } }),
     ZodError
   )
 })
