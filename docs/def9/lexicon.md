@@ -15,14 +15,14 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Handler | The server function that implements an operation; transport-free: the same handler serves HTTP, MCP and later transports | `defineHandlers` |
 | Envelope | The core's response shape: `{ data, meta }` or `{ error }` | built in |
 | Error code | A stable, typed failure an operation can return | `error()` in the contract |
-| Cursor | An opaque pointer to the next page of a list | `meta.nextCursor` |
+| Cursor | An opaque pointer to the next page of a list | `meta.pagination.nextCursor` |
 | Raw route | A Fetch handler for what an operation can't express: streams, webhooks, uploads | `defineRawRoute` |
 | Model | A table, defined by a Zod schema plus storage options | `defineModel` |
 | Service | A module's business logic, reused by handlers, jobs and agents | `defineService` |
 | `use()` | How definitions reach each other inside one module, extension points included | built in |
 | Lifetime | How long a service instance lives: `'context'` or `'module'` | `lifetime` on `defineService` |
 | Call context | One request, job run or script run; context services are created once per call context | `ctx` |
-| Migration | One forward-only change to a module's tables | `defineMigration` |
+| Migration | A numbered change applied to the application database | `Migration` with `up(db)` |
 | Snapshot | The table description as of a module's latest migration | `snapshot.json` |
 | Permission | A named capability an operation can require: `{ label?, description }`, optionally inside one group | `definePermissions`, `crud()` |
 | Grant | An app's decision that a role holds a permission; stored by the auth module | auth module |

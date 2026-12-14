@@ -16,7 +16,7 @@ export const latest   = def9.widget(feedback, { title: 'Latest feedback', compon
 
 Named exports (`defineModule`, `defineModel`, ...) stay available for people who prefer them and for better tree-shaking.
 
-- **The module is the root of the type graph.** The browser-safe `index.ts` default-exports `defineModule({ id, contract })`. Models and adapters can reference optional `identity.singular`, `identity.plural`, and `identity.idPrefix`.
+- **The module is the root of the type graph.** The browser-safe `index.ts` default-exports `defineModule({ id, contract })`. Models and adapters use the contract's optional `identity.singular` and `identity.plural` names. Entity-backed models inherit their ID prefix from `defineEntity()`.
 - **Dependents link by import.** Models, services and widgets import the module. At runtime they reach each other through a typed `use()`.
 - **`use()`** accepts service definitions from the same module. It creates a service on first use, caches it for the declared lifetime, and detects circular dependencies.
 
@@ -70,7 +70,7 @@ The core refuses to start when:
 - any operation needs `user` or a permission and no auth provider is installed
 - a link points at a module that isn't installed, or at a model without `get` and `getMany`
 - an extension point has more than one binding
-- migrations are pending in production, or an applied migration's checksum changed
+- an applied migration is missing or the migration history is out of order
 - a module's supported core version range (`peerDependencies`) doesn't match
 
 ## Framework-agnostic core

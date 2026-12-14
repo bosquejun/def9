@@ -1,22 +1,31 @@
-import { defineContract, query } from "def9"
+import { defineContract, defineEntity, query } from "def9"
 import { z } from "zod"
 
-export const Item = z.object({
-  title: z.string(),
-  votes: z.number().int(),
+export const FeedbackItem = defineEntity({
+  schema: {
+    title: z.string(),
+    votes: z.number().int(),
+  },
+  idPrefix: "fbi",
 })
 
 export const contract = defineContract({
+  entity: FeedbackItem,
   operations: {
-    getTop: query({
+    listTopFeedbacks: query({
+      path: "/",
       auth: "public",
-      collection: true,
       label: "List Top Feedback",
-      description: "List feedback titles with the most votes.",
-      input: z.object({
-        limit: z.coerce.number().int().min(1).max(10).default(2),
-      }),
-      output: Item.pick({ title: true }).array(),
+      description: "List feedback with the most votes.",
+      paginate: true,
+      output: FeedbackItem.array(),
+    }),
+    getFeedback: query({
+      path: "/{id}",
+      auth: "public",
+      label: "Get Feedback",
+      input: FeedbackItem.pick({ id: true }),
+      output: FeedbackItem.nullable(),
     }),
   },
 })

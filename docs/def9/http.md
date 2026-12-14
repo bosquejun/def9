@@ -7,11 +7,11 @@ Def9 has its own thin HTTP layer. It decides how every operation's response look
 ```json
 {
   "data": [{ "id": "…", "title": "Dark mode" }],
-  "meta": { "nextCursor": "eyJ2Ijo…", "hasMore": true }
+  "meta": { "pagination": { "nextCursor": "WzIsImZi…", "hasMore": true } }
 }
 ```
 
-- **`data`** is what the handler returned, serialized through the operation's `output` schema. `output` describes `data` only, never the envelope.
+- **`data`** contains the handler result validated by the operation's `output` schema. For a paginated result, the schema validates the page's items.
 - **`meta`** belongs to the core. It's present only when there's something to put in it: pagination today, possibly more later. Modules can't add their own keys.
 
 ## Errors
@@ -72,30 +72,17 @@ An error thrown that isn't declared becomes `INTERNAL`, and the original is logg
 
 ## Pagination
 
-All list operations use cursor pagination. There is no offset pagination.
+Set `paginate: true` on a query with an array output. Def9 accepts `cursor` and `limit` as flat query parameters. Handlers receive their parsed values as `input.pagination.cursor` and `input.pagination.limit`. Other input fields retain their declared shape. The first page omits `cursor`. The page size defaults to 20 and accepts integers from 1 through 100.
 
-For keyset pagination, order by the requested sort field and use the ID as a tie-breaker. For chronological ordering, use `createdAt` and the ID.
+Pass `input.pagination` to `model().findMany({ select, orderBy, pagination })` and return its result from the handler. Supply one sort column containing strings or numbers. Def9 adds the model’s string primary key as an ascending tie-breaker, fetches one extra row, and builds the next cursor. For custom data sources, `page()` from `def9/server` builds a page from rows fetched with a one-row lookahead. See the [feedback service](../../apps/sample/src/modules/feedback/server/services.ts).
 
-**Input**
-
-```ts
-{ cursor?: string, limit?: number, orderBy?: 'createdAt' | ..., order?: 'asc' | 'desc' }
-```
-
-- `limit` defaults to 20, with a maximum of 100.
-- `orderBy` only accepts indexed fields. Use `createdAt` for chronological results when the model has timestamps. NanoIDs can break ties and provide a stable order for models without a timestamp.
-
-**Meta**
+The response includes `meta.pagination`.
 
 ```json
-{ "nextCursor": "eyJ2Ijo…", "hasMore": true, "total": 142 }
+{ "pagination": { "nextCursor": "WzIsImZi…", "hasMore": true } }
 ```
 
-- `nextCursor` is `null` on the last page.
-- `total` is only present when the operation opts in with `count: true`, because counting is slow on large tables.
-- Cursors are opaque: base64 of `(sortValue, id)`. Clients must not build or parse them.
-
-`resource()` list operations are paginated automatically. Custom queries opt in with `paginated: true`, and their handlers return rows plus the core's cursor helper.
+Send `meta.pagination.nextCursor` back as the `cursor` input with the same filters. Treat the cursor as an opaque string. A final or empty page has `nextCursor: null` and `hasMore: false`.
 
 ## The client
 
@@ -103,7 +90,9 @@ Every call returns `{ data, meta }` and throws a typed `Def9Error` on failure. T
 
 ```ts
 const { data, meta } = await api.items.list({ limit: 20 })
-const next = await api.items.list({ cursor: meta.nextCursor })
+if (meta.pagination.nextCursor) {
+  const next = await api.items.list({ cursor: meta.pagination.nextCursor })
+}
 
 const q = api.items.list.useQuery({ limit: 20 })   // q.data, q.meta
 api.items.list.useInfiniteQuery({ limit: 20 })      // pages follow nextCursor

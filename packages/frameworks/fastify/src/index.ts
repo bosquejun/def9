@@ -2,7 +2,6 @@ import {
   createOpenApiDocument,
   createRestAdapter,
   errorResponse,
-  restOptionsSchema,
   type RestAdapter,
 } from "@def9/http"
 import type { FrameworkProvider } from "def9"
@@ -28,31 +27,20 @@ const scalarOptionsSchema = z.strictObject({
 const fastifyOptionsSchema = z.strictObject({
   host: z.string().min(1).default("127.0.0.1"),
   port: z.int().min(0).max(65535).default(39490),
-  rest: z.record(z.string(), restOptionsSchema).default({}),
   scalar: z.union([z.boolean(), scalarOptionsSchema]).default(false),
 })
 
 export function fastify(
   options: z.input<typeof fastifyOptionsSchema> = {}
 ): FrameworkProvider {
-  const { host, port, rest, scalar } = fastifyOptionsSchema.parse(options)
-  const overrides = new Map(Object.entries(rest))
+  const { host, port, scalar } = fastifyOptionsSchema.parse(options)
 
   return {
     create() {
       const app = Fastify()
       return {
         async mount(modules) {
-          for (const id of overrides.keys()) {
-            if (!modules.some((module) => module.id === id)) {
-              throw new Error(
-                `REST options reference an unconfigured module: ${id}`
-              )
-            }
-          }
-          const adapters = modules.map((module) =>
-            createRestAdapter(module, overrides.get(module.id))
-          )
+          const adapters = modules.map(createRestAdapter)
           for (const adapter of adapters) mountFastify(app, adapter)
 
           if (scalar) {

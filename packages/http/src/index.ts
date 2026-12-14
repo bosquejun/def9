@@ -1,4 +1,4 @@
-import { createId } from "def9"
+import { createId, paginationMetaSchema } from "def9"
 import type { ModuleRunner } from "def9/server"
 import { z } from "zod"
 
@@ -10,15 +10,13 @@ export const requestEnvelopeSchema = z.strictObject({
   input: z.json(),
 })
 
-const paginationMetaSchema = z.strictObject({
-  nextCursor: z.string().nullable(),
-  hasMore: z.boolean(),
-  total: z.int().nonnegative().optional(),
+const successMetaSchema = z.strictObject({
+  pagination: paginationMetaSchema,
 })
 
 export const successEnvelopeSchema = z.strictObject({
   data: z.unknown().nonoptional(),
-  meta: paginationMetaSchema.optional(),
+  meta: successMetaSchema.optional(),
 })
 
 export const errorEnvelopeSchema = z.strictObject({
@@ -43,23 +41,13 @@ export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>
 const errorStatusSchema = z.int().min(400).max(599)
 const apiPrefix = "/api/v1"
 const pathSegmentSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-export const restOptionsSchema = z.strictObject({
-  operationPaths: z
-    .record(
-      z.string(),
-      z
-        .string()
-        .refine(
-          (path) =>
-            path
-              .split("/")
-              .every((segment) => pathSegmentSchema.safeParse(segment).success),
-          "Expected a relative path with lowercase, hyphenated segments"
-        )
-    )
-    .optional(),
+const createdResourceSchema = z.object({
+  id: z
+    .string()
+    .min(1)
+    .refine((id) => id !== "." && id !== ".."),
 })
-
+const itemInputSchema = z.record(z.string(), z.json())
 export function readQueryRequest(
   request: Pick<Request, "method" | "url">
 ): RequestEnvelope {
@@ -107,58 +95,50 @@ type RestRequest = Pick<Request, "method" | "url"> & {
   json?: Request["json"]
 }
 
-export function createRestAdapter(
-  runner: ModuleRunner,
-  options: z.input<typeof restOptionsSchema> = {}
-) {
+export function createRestAdapter(runner: ModuleRunner) {
   pathSegmentSchema.parse(runner.id)
-  const prefix = `${apiPrefix}/${pathSegmentSchema.parse(runner.collectionName)}`
-  const { operationPaths = {} } = restOptionsSchema.parse(options)
-  const overrides = new Map(Object.entries(operationPaths))
-  for (const name of overrides.keys()) {
-    if (!runner.operationNames.includes(name)) {
-      throw new Error(`Unknown REST operation: ${runner.id}.${name}`)
-    }
-  }
+  const segment = runner.apiBaseSegment ?? runner.collectionName
+  const prefix = `${apiPrefix}/${pathSegmentSchema.parse(segment)}`
   type Method = ReturnType<ModuleRunner["operationMethod"]>
   const operations = new Map<string, Map<string, string>>()
   type Route = { method: Method; path: string }
   const routes: Route[] = []
-  const scopes = new Map([[prefix, routes]])
   for (const name of runner.operationNames) {
-    const singleton = runner.operationSingleton(name)
-    const routePrefix = singleton
-      ? `${apiPrefix}/${pathSegmentSchema.parse(runner.singularName)}`
-      : prefix
-    const override = overrides.get(name)
-    const atRoot =
-      override === undefined &&
-      (singleton || runner.operationCollection(name) !== undefined)
-    const path = atRoot ? "/" : `/${override ?? generatedOperationPath(name)}`
-    const pathname = atRoot ? routePrefix : `${routePrefix}${path}`
     const method = runner.operationMethod(name)
+    const declaredPath = runner.operationDefinition(name)?.path
+    const path =
+      declaredPath === "/{id}"
+        ? "/:id"
+        : (declaredPath ?? `/${generatedOperationPath(name)}`)
+    const pathname = path === "/" ? prefix : `${prefix}${path}`
     const methods = operations.get(pathname) ?? new Map<string, string>()
     if (methods.has(method)) {
       throw new Error(`Duplicate REST route: ${method} ${pathname}`)
     }
     methods.set(method, name)
     operations.set(pathname, methods)
-    const route = { method, path }
-    const scoped = scopes.get(routePrefix)
-    if (scoped) scoped.push(route)
-    else scopes.set(routePrefix, [route])
+    routes.push({ method, path })
   }
+  const itemPath = `${prefix}/:id`
 
   return {
     prefix,
     routes,
-    scopes: Array.from(scopes, ([prefix, routes]) => ({ prefix, routes })),
+    scopes: [{ prefix, routes }],
     *describeRoutes() {
       for (const [pathname, methods] of operations) {
         for (const [method, name] of methods) {
           const definition = runner.operationDefinition(name)
           if (definition) {
-            yield { moduleId: runner.id, name, pathname, method, definition }
+            yield {
+              moduleId: runner.id,
+              name,
+              pathname: pathname === itemPath ? `${prefix}/{id}` : pathname,
+              method,
+              definition,
+              item: pathname === itemPath,
+              created: pathname === prefix && method === "POST",
+            }
           }
         }
       }
@@ -166,7 +146,26 @@ export function createRestAdapter(
     async handle(request: RestRequest): Promise<Response> {
       try {
         const url = new URL(request.url, "http://localhost")
-        const methods = operations.get(url.pathname)
+        let methods =
+          url.pathname === itemPath ? undefined : operations.get(url.pathname)
+        let itemId: string | undefined
+        if (!methods && url.pathname.startsWith(`${prefix}/`)) {
+          const segment = url.pathname.slice(prefix.length + 1)
+          if (segment && !segment.includes("/")) {
+            methods = operations.get(itemPath)
+            if (methods) {
+              try {
+                itemId = decodeURIComponent(segment)
+              } catch {
+                return errorResponse(
+                  400,
+                  "VALIDATION_FAILED",
+                  "Invalid resource ID"
+                )
+              }
+            }
+          }
+        }
         if (!methods) {
           return errorResponse(404, "NOT_FOUND", "Operation not found")
         }
@@ -197,6 +196,17 @@ export function createRestAdapter(
             "Expected a valid JSON body"
           )
         }
+        if (itemId !== undefined) {
+          const fields = itemInputSchema.safeParse(input)
+          if (!fields.success) {
+            return errorResponse(
+              400,
+              "VALIDATION_FAILED",
+              "Expected an object input"
+            )
+          }
+          input = { ...fields.data, id: itemId }
+        }
         const envelope = requestEnvelopeSchema.safeParse({
           method: request.method,
           pathname: url.pathname,
@@ -221,8 +231,22 @@ export function createRestAdapter(
                 message,
               })),
             })
-          case "success":
-            return successResponse(result.data)
+          case "success": {
+            if (itemId !== undefined && result.data === null) {
+              return errorResponse(404, "NOT_FOUND", "Resource not found")
+            }
+            if (url.pathname === prefix && request.method === "POST") {
+              const { id } = createdResourceSchema.parse(result.data)
+              const envelope = successEnvelopeSchema.parse({
+                data: result.data,
+              })
+              return Response.json(envelope, {
+                status: 201,
+                headers: { location: `${prefix}/${encodeURIComponent(id)}` },
+              })
+            }
+            return successResponse(result.data, result.meta)
+          }
         }
       } catch {
         return errorResponse(500, "INTERNAL", "Internal server error")

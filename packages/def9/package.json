@@ -16,6 +16,7 @@
     "test": "npm run build && node --test"
   },
   "dependencies": {
+    "kysely": "catalog:",
     "nanoid": "catalog:",
     "zod": "catalog:"
   },

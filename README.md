@@ -6,18 +6,19 @@ Def9 development progress is tracked in the [v0.1 milestone](docs/milestones/v0.
 
 ## Running the sample app
 
-Run the example from the repo root with Node 24 or newer. Fastify listens at `http://127.0.0.1:39490` by default. The SQLite database defaults to `apps/sample/.data/def9.sqlite`. Set `DEF9_SQLITE_PATH` to use another file.
+Run the example from the repo root with Node 24 or newer. Fastify listens at `http://127.0.0.1:39490` by default. The SQLite database defaults to `apps/sample/.data/feedback.sqlite`. Set `DEF9_SQLITE_PATH` to use another file.
 
-The sample starts from a new migration baseline. If you ran the older sample, set `DEF9_SQLITE_PATH` to a fresh file to keep the earlier database available.
+The sample uses one Kysely migration to create an empty feedback table. To add demo feedback, run `bun run seed:sample` from the repo root. The seed command applies pending migrations and can be rerun without duplicating rows or overwriting edits. If your sample database was created with the earlier statement format, set `DEF9_SQLITE_PATH` to a fresh file for the Kysely baseline. The earlier `apps/sample/.data/def9.sqlite` database remains available as a separate file.
 
 ```sh
 bun run start:api
 ```
 
-In another terminal, call the feedback query.
+In another terminal, list feedback. After seeding, use an `id` from the response to fetch that record.
 
 ```sh
 curl 'http://127.0.0.1:39490/api/v1/feedbacks?limit=1'
+curl 'http://127.0.0.1:39490/api/v1/feedbacks/YOUR_FEEDBACK_ID'
 ```
 
 The sample config imports the feedback module. `createApp(config)` applies the app’s root migrations, then discovers the module’s default `defineHandlers()` export under `dist/modules/` relative to the app’s working directory. The service reads data through the Zod-typed `model()` API. [`def9.config.ts`](apps/sample/src/def9.config.ts) · [Feedback service](apps/sample/src/modules/feedback/server/services.ts)
@@ -29,9 +30,10 @@ See the [REST API standards](docs/api-standards.md) for route naming, resource c
 ```text
 apps/sample/
 ├── migrations/
-│   └── 0001_init.mjs
+│   └── 0001_init.ts
 └── src/
     ├── def9.config.ts
+    ├── seed.ts
     └── modules/feedback/
         ├── contract.ts
         ├── index.ts
@@ -59,7 +61,7 @@ fastify({
 ```
 
 The reference is off by default. The OpenAPI document follows the mounted REST
-paths, including overrides, and projects the operation contracts and response
+paths, including those declared in the module contract, and projects the operation contracts and response
 envelopes from Zod. Query parameters are generated for named input fields.
 Custom Zod checks and transforms still run on the server.
 

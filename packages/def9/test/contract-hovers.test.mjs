@@ -4,34 +4,48 @@ import { fileURLToPath } from "node:url"
 
 import ts from "typescript"
 
-import { contractSchema, mutationSchema, querySchema } from "../dist/schemas.js"
+import {
+  contractSchema,
+  mutationSchema,
+  queryOptionFields,
+} from "../dist/schemas.js"
 
 test("contract builder hovers show the descriptions from their Zod schemas", () => {
   const filename = fileURLToPath(
     new URL("contract-hovers.fixture.ts", import.meta.url)
   )
   const source = `
-    import { defineContract, defineModule, mutation, query } from "def9"
-    import { defineHandlers } from "def9/server"
+    import { defineContract, defineEntity, defineModule, mutation, query } from "def9"
+    import { defineHandlers, defineModel, page } from "def9/server"
     import { z } from "zod"
 
+    const entity = defineEntity({ schema: { title: z.string() } })
     const contract = defineContract({
+      /*api*/api: { baseSegment: "feedback" },
+      /*entity*/entity,
+      /*identity*/identity: { singular: "entry", plural: "feedback-entries" },
       /*operations*/operations: {
         list: query({
+          /*query-path*/path: "/",
           /*query-auth*/auth: "public",
-          /*collection*/collection: true,
           /*input*/input: z.object({}),
           /*output*/output: z.array(z.string()),
           /*label*/label: "Titles",
           /*description*/description: "List titles.",
         }),
+        paged: query({
+          auth: "public",
+          /*paginate*/paginate: true,
+          input: z.strictObject({ category: z.string() }),
+          output: z.string().array(),
+        }),
         current: query({
           auth: "public",
-          /*singleton*/singleton: true,
           input: z.object({}),
           output: z.string(),
         }),
         update: mutation({
+          /*mutation-path*/path: "/{id}",
           /*mutation-auth*/auth: "public",
           /*method*/method: "PATCH",
           input: z.string(),
@@ -42,7 +56,32 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
 
     const method: "PATCH" = contract.operations.update.method
     const module = defineModule({ id: "feedback", contract })
+    const model = defineModel(module, { columns: { privateNote: z.string() } })
+    const table: "feedback_entries" = model.table
+    const column: "id" = model.primaryKey.column
+    const privateNote: string = model.schema.shape.privateNote.parse("internal")
+    const createdAt: string = model.schema.shape.createdAt.parse("2026-01-01T00:00:00Z")
+    // @ts-expect-error The entity exposes public columns only.
+    entity.shape.privateNote
+    const modelId: string = model.schema.shape.id.parse("000000000000000000001")
+    // @ts-expect-error The storage schema uses the standard ID column.
+    model.schema.shape.entry_id
+    // @ts-expect-error Module identity belongs in the contract.
+    defineModule({ id: "feedback", identity: { plural: "responses" }, contract })
+    const request: z.input<typeof contract.operations.paged.input> = {
+      category: "featured",
+      limit: "2",
+      cursor: "WzIsImFiYyJd",
+    }
     defineHandlers(module, {
+      paged: ({ input }) => {
+        const limit: number = input.pagination.limit
+        const category: string = input.category
+        const cursor: [string | number, string] | undefined = input.pagination.cursor
+        // @ts-expect-error Only raw input has a top-level limit.
+        input.limit
+        return page([category], limit, (id) => [cursor?.[0] ?? 0, id])
+      },
       update: ({ input }) => {
         // @ts-expect-error String input has no vote count field.
         input.votes
@@ -71,15 +110,19 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
   try {
     assert.deepEqual(service.getSemanticDiagnostics(filename), [])
     const fields = {
+      api: contractSchema.shape.api,
+      identity: contractSchema.shape.identity,
+      entity: contractSchema.shape.entity,
       operations: contractSchema.shape.operations,
-      "query-auth": querySchema.shape.auth,
-      collection: querySchema.shape.collection,
-      input: querySchema.shape.input,
-      output: querySchema.shape.output,
-      label: querySchema.shape.label,
-      description: querySchema.shape.description,
-      singleton: querySchema.shape.singleton,
+      "query-auth": queryOptionFields.auth,
+      "query-path": queryOptionFields.path,
+      input: queryOptionFields.input,
+      output: queryOptionFields.output,
+      label: queryOptionFields.label,
+      description: queryOptionFields.description,
+      paginate: queryOptionFields.paginate,
       "mutation-auth": mutationSchema.shape.auth,
+      "mutation-path": mutationSchema.shape.path,
       method: mutationSchema.shape.method,
     }
     for (const [field, schema] of Object.entries(fields)) {

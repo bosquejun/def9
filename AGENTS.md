@@ -14,6 +14,6 @@ Follow the [REST API standards](docs/api-standards.md) for public URLs, resource
 
 Keep database access and business logic in module services. Handlers delegate through `use()` and return the operation's result. Services use Def9’s `model()` to access Zod-typed data. Kysely belongs in the database adapter.
 
-Use NanoID for Def9-generated identifiers. Derive the default collection route and model table from the module ID, with `identity.plural` for explicit collection names and `identity.singular` for explicit singleton names and primary key stems. Keep applied migration statements independent of mutable identity metadata.
+Use NanoID for Def9-generated identifiers. Derive the default collection route and model table from the module ID, with `identity.plural` for explicit collection names and `identity.singular` for explicit singleton names. Use `id` as the primary-key column for default models. A NanoID prefix is part of the stored ID value. Keep applied migration statements independent of mutable identity metadata.
 
 When a change completes a Def9 v0.1 checklist item, update [the milestone tracker](docs/milestones/v0.1.md) in the same change. Check off the item after verifying its acceptance criteria and record the verification. Leave partially completed items open.

@@ -5,6 +5,7 @@ import {
   createId,
   defineConfig,
   defineContract,
+  defineEntity,
   defineModule,
   id,
   mutation,
@@ -50,6 +51,29 @@ test("runs the operation in process with parsed input and projected output", asy
     kind: "success",
     data: [{ title: "Dark mode" }, { title: "CSV export" }],
   })
+})
+
+test("validates paginated query definitions and supplies the standard input defaults", () => {
+  const definition = {
+    auth: "public",
+    paginate: true,
+    output: z.string().array(),
+  }
+  const operation = query(definition)
+  assert.deepEqual(operation.input.parse({}), {
+    pagination: { limit: 20, cursor: undefined },
+  })
+  assert.deepEqual(operation.input.parse({ limit: "100" }), {
+    pagination: { limit: 100, cursor: undefined },
+  })
+  assert.throws(() => operation.input.parse({ limit: true }), ZodError)
+  for (const field of ["limit", "cursor", "pagination"]) {
+    assert.throws(
+      () => query({ ...definition, input: z.object({ [field]: z.string() }) }),
+      ZodError
+    )
+  }
+  assert.throws(() => query({ ...definition, output: z.string() }), ZodError)
 })
 
 test("rejects invalid input before invoking the handler", async () => {
@@ -138,6 +162,28 @@ test("mutations validate definitions and share the operation runner", async () =
 })
 
 test("defineContract validates operation names and definitions immediately", () => {
+  const operations = { getTop }
+  const api = { baseSegment: "auth" }
+  assert.deepEqual(defineContract({ api, operations }).api, api)
+  const identity = {
+    singular: "response",
+    plural: "responses",
+  }
+  assert.deepEqual(defineContract({ identity, operations }).identity, identity)
+  assert.throws(
+    () =>
+      defineContract({
+        identity: { ...identity, idPrefix: "res" },
+        operations,
+      }),
+    ZodError
+  )
+  for (const baseSegment of ["", "Auth", "/auth", "auth/sign-in"]) {
+    assert.throws(
+      () => defineContract({ api: { baseSegment }, operations }),
+      ZodError
+    )
+  }
   assert.throws(
     () => defineContract({ operations: { "a/b": getTop } }),
     ZodError
@@ -153,76 +199,110 @@ test("defineModule validates its identifier and nested contract immediately", ()
   assert.throws(() => defineModule({ ...feedback, id: ".." }), ZodError)
   assert.throws(() => defineModule({ ...feedback, contract: {} }), ZodError)
   const contract = defineContract({
-    operations: { getTop: query({ ...getTop, collection: true }) },
+    operations: { getTop: getTop },
   })
   assert.equal(defineModule({ ...feedback, contract }).id, "feedback")
-  assert.throws(
-    () => query({ ...getTop, collection: true, singleton: true }),
-    ZodError
-  )
+  assert.throws(() => query({ ...getTop, collection: true }), ZodError)
+  for (const path of [
+    "items/top",
+    "//items",
+    "/Items",
+    "/items/",
+    "/:id",
+    "/{slug}",
+    "/foo?limit=2",
+  ]) {
+    assert.throws(() => query({ ...getTop, path }), ZodError)
+    assert.throws(() => mutation({ ...getTop, path }), ZodError)
+  }
 })
 
-test("module identity is optional and validates names and prefixes", () => {
-  assert.equal(feedback.identity, undefined)
+test("identity is optional on the contract and rejected on the module", () => {
+  assert.equal(feedback.contract.identity, undefined)
   const identity = {
     singular: "item",
     plural: "feedback-items",
-    idPrefix: "fbi",
   }
-  assert.deepEqual(defineModule({ ...feedback, identity }).identity, identity)
+  assert.throws(() => defineModule({ ...feedback, identity }), ZodError)
   assert.throws(
     () =>
-      defineModule({
-        ...feedback,
+      defineContract({
+        ...feedback.contract,
         identity: { ...identity, plural: "feedbackItems" },
       }),
     ZodError
   )
-  assert.throws(
-    () =>
-      defineModule({
-        ...feedback,
-        identity: { ...identity, idPrefix: "fbi_" },
-      }),
-    ZodError
+})
+
+test("generated NanoIDs reserve underscores for positions after the first", () => {
+  for (let index = 0; index < 1024; index++) {
+    assert.match(createId(), /^[A-Za-z0-9-][A-Za-z0-9_-]{20}$/)
+    assert.match(createId("fbi"), /^fbi_[A-Za-z0-9-][A-Za-z0-9_-]{20}$/)
+  }
+  assert.equal(
+    id("fbi").parse("fbi__SdxodoDJn6zmj1xOuirx"),
+    "fbi__SdxodoDJn6zmj1xOuirx"
+  )
+  assert.equal(
+    id("fbi").parse("fbi_a_bcdefghijklmnopqrst"),
+    "fbi_a_bcdefghijklmnopqrst"
   )
 })
 
-test("models derive table and key names from module identity and generate NanoIDs", () => {
+test("models use contract table names, a standard id column, and prefixed NanoIDs", () => {
   const module = defineModule({
     ...feedback,
-    identity: {
-      singular: "roadmap-item",
-      plural: "roadmap-items",
-      idPrefix: "fbi",
-    },
+    contract: defineContract({
+      ...feedback.contract,
+      identity: {
+        singular: "roadmap-item",
+        plural: "roadmap-items",
+      },
+    }),
   })
   const schema = z.object({ title: z.string() })
-  const model = defineModel(module, { schema })
+  const model = defineModel(module, { schema, idPrefix: "fbi" })
 
   const key = model.createId()
   assert.equal(model.module, module)
   assert.equal(model.name, "roadmap-items")
   assert.equal(model.table, "roadmap_items")
+  const runner = createModuleRunner(
+    module,
+    defineHandlers(module, { getTop: () => [] })
+  )
+  assert.equal(runner.collectionName, "roadmap-items")
+  assert.equal(runner.singularName, "roadmap-item")
   const defaultModel = defineModel(feedback, { schema })
   assert.equal(defaultModel.table, "feedbacks")
-  assert.equal(defaultModel.primaryKey.column, "feedback_id")
+  assert.equal(defaultModel.primaryKey.column, "id")
   const custom = defineModel(feedback, {
     name: "comments",
     schema: schema.extend({ comment_id: id("comment") }),
     primaryKey: { column: "comment_id", prefix: "comment" },
   })
   assert.equal(custom.table, "feedback__comments")
+  assert.deepEqual(Object.keys(custom.schema.shape), ["title", "comment_id"])
   assert.deepEqual(model.primaryKey, {
-    column: "roadmap_item_id",
+    column: "id",
     prefix: "fbi",
   })
+  const row = {
+    id: key,
+    title: "Example",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-02T00:00:00.000Z",
+  }
+  assert.deepEqual(model.schema.parse(row), row)
+  assert.equal(model.schema.safeParse({ ...row, id: undefined }).success, false)
   assert.equal(
-    model.schema.parse({ roadmap_item_id: key, title: "Example" })
-      .roadmap_item_id,
-    key
+    model.schema.safeParse({ ...row, createdAt: undefined }).success,
+    false
   )
-  assert.equal(model.schema.safeParse({ title: "Example" }).success, false)
+  assert.equal(
+    model.schema.safeParse({ ...row, updatedAt: "yesterday" }).success,
+    false
+  )
   assert.match(key, /^fbi_[A-Za-z0-9_-]{21}$/)
   assert.equal(id("other").safeParse(key).success, false)
   assert.equal(id().safeParse(createId()).success, true)
@@ -235,12 +315,77 @@ test("models derive table and key names from module identity and generate NanoID
       }),
     /Model schema is missing primary key column/
   )
+  for (const name of ["id", "createdAt", "updatedAt"]) {
+    assert.throws(
+      () =>
+        defineModel(module, { schema: schema.extend({ [name]: z.string() }) }),
+      {
+        message: `Model for feedback already declares generated column ${name}`,
+      }
+    )
+  }
+})
+
+test("derives the storage model from the complete public entity", () => {
+  const entity = defineEntity({
+    schema: { title: z.string(), votes: z.int() },
+    idPrefix: "fbi",
+  })
+  const module = defineModule({
+    id: "feedback",
+    contract: defineContract({ entity, operations: {} }),
+  })
+  const model = defineModel(module, { columns: { privateNote: z.string() } })
+  const id = model.createId()
+  assert.match(id, /^fbi_/)
+  assert.equal(model.primaryKey.column, "id")
+  assert.equal(model.schema.shape.id, entity.shape.id)
+
+  const record = {
+    title: "Dark mode",
+    votes: 2,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  }
+  assert.deepEqual(entity.parse({ ...record, id, privateNote: "internal" }), {
+    ...record,
+    id,
+  })
+  assert.deepEqual(
+    model.schema.parse({ ...record, id, privateNote: "internal" }),
+    { ...record, id, privateNote: "internal" }
+  )
+  assert.throws(() =>
+    defineModel(module, { columns: { updatedAt: z.string() } })
+  )
+  assert.throws(() => defineModel(module, { columns: { id: z.string() } }))
   assert.throws(
-    () =>
-      defineModel(module, {
-        schema: schema.extend({ roadmap_item_id: z.string() }),
-      }),
-    /already declares generated column roadmap_item_id/
+    () => defineModel(feedback),
+    /requires an entity or an explicit schema/
+  )
+})
+
+test("validates entity definitions and supports unprefixed IDs", () => {
+  for (const name of ["id", "createdAt", "updatedAt"]) {
+    assert.throws(
+      () => defineEntity({ schema: { [name]: z.string() } }),
+      ZodError
+    )
+  }
+  assert.throws(() => defineEntity({ schema: { title: "string" } }), ZodError)
+  assert.throws(() => defineEntity({ schema: {}, idPrefix: "fbi_" }), ZodError)
+  const entity = defineEntity({ schema: {} })
+  assert.throws(
+    () => defineContract({ entity: z.object({}), operations: {} }),
+    ZodError
+  )
+  const module = defineModule({
+    id: "feedback",
+    contract: defineContract({ entity, operations: {} }),
+  })
+  assert.equal(
+    entity.shape.id.safeParse(defineModel(module).createId()).success,
+    true
   )
 })
 

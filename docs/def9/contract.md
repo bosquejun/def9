@@ -18,15 +18,21 @@ The contract has these parts:
 
 | Part | What it declares |
 | --- | --- |
-| Entity schemas | The public shape of each record, exported next to the contract |
+| `entity` | Optional primary public record schema from `defineEntity()`. The default storage model derives its fields from it. |
 | `config` | The shape of the module's config. Values come from the app. |
 | `permissions` | The permissions operations can require, as a Zod schema. See [Permissions](#permissions). |
+| `api.baseSegment` | Optional REST base segment shared by every operation and installation of the contract |
+| `identity` | Optional defaults for collection, table, and singular resource names |
 | `operations` | Every query, mutation and resource |
 | `errors` | Typed errors operations can return, each with a status and `details` schema. See [http.md](http.md). |
 | `extensionPoints` | The shape of each gap the app can fill. Defaults live on the server. |
 | `events` | Later: events the module publishes |
 
-The module's `id` identifies a mounted instance, so it lives in `defineModule`. That also leaves room for an app to mount the same contract twice, such as two feedback boards.
+The module's `id` identifies a mounted instance and goes in `defineModule()`. Declare shared identity defaults in `defineContract({ identity, operations })`. The `singular` value sets the singular resource name, and `plural` sets the collection and table name.
+
+The feedback sample sets `idPrefix` on `defineEntity()`. The same entity validates public IDs and provides the derived model with its ID schema and optional prefix. [Feedback contract](../../apps/sample/src/modules/feedback/contract.ts) · [Module entry](../../apps/sample/src/modules/feedback/index.ts)
+
+Use `api.baseSegment` in `defineContract()` to override the REST base for all operations. When it is omitted, the REST adapter uses `identity.plural` or the pluralized module ID. Model table and key names follow the contract identity.
 
 ```ts
 export const Item = z.object({
@@ -65,7 +71,7 @@ export const contract = defineContract({
       auth: 'public',
       label: 'List Top Feedback',
       description: 'Most-voted open feedback items',
-      input: z.object({ limit: z.coerce.number().max(50).default(10) }),
+      paginate: true,
       output: z.array(Item),
     }),
     submitVote: mutation({
@@ -96,7 +102,8 @@ export default defineModule({ id: 'feedback', contract })
 ## Rules
 
 - **Operations are nested under `operations`**, so contract-level keys like `errors` or `config` never collide with operation names.
-- **Paths** come from the module identity and the operation key. The sample marks `getTop` as its collection query at `/api/v1/feedbacks`. See the [REST API standards](../api-standards.md) for resource routes and naming.
+- **Paths** use the REST base and the operation path. The sample declares `path: "/"` on `listTopFeedbacks` and `path: "/{id}"` on `getFeedback` in the module contract. See the [REST API standards](../api-standards.md) for resource routes and naming.
+- **Pagination** uses `paginate: true` on an array query. Def9 accepts `limit` and `cursor` as flat query parameters and groups their parsed values under `input.pagination` for the handler. An optional Zod object can declare other inputs such as filters. See [cursor pagination](http.md#pagination).
 - **Resources** can name their owner column with `ownedBy`, which the core fills on `create` and protects with the resource's policy. See [security.md](security.md#ownership-policies).
 - **Resources** derive their schemas with Zod: the create body drops `readOnly` fields, and the update body is `.partial()`. Every resource can provide `getMany(ids)`, which links require.
 - **Naming, enforced by lint:** query names start with `get`, `list`, `search` or `count`. Mutation names are domain verbs such as `submitVote` or `syncRepos`, never HTTP verbs. The core never renames anything.
@@ -183,7 +190,7 @@ Handlers are keyed by contract operations and may be split across files. The cor
 
 ```ts
 export const itemHandlers = defineHandlers(feedback, {
-  getTop: ({ input, use }) => use(itemsService).top(input.limit),
+  getTop: ({ input, use }) => use(itemsService).top(input),
 })
 ```
 

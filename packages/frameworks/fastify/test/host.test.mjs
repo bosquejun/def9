@@ -13,8 +13,8 @@ const feedback = defineModule({
   contract: defineContract({
     operations: {
       getTop: query({
+        path: "/",
         auth: "public",
-        collection: true,
         input: z.object({
           limit: z.coerce.number().int().min(1).max(2).default(2),
         }),
@@ -50,44 +50,117 @@ test("Fastify serves a contract-derived route with the REST success envelope", a
   })
 })
 
-test("Fastify mounts singular, plural, and custom nested routes together", async (t) => {
+test("Fastify mounts collection, item, and custom nested routes together", async (t) => {
   const app = Fastify()
   t.after(() => app.close())
   const operation = { auth: "public", input: z.object({}), output: z.string() }
   const module = defineModule({
     id: "feedback",
-    identity: { singular: "response", plural: "responses" },
     contract: defineContract({
+      identity: { singular: "response", plural: "responses" },
       operations: {
-        list: query({ ...operation, collection: true }),
-        current: query({ ...operation, singleton: true }),
-        recent: query(operation),
+        listResponses: query({ ...operation, path: "/" }),
+        getResponse: query({
+          path: "/{id}",
+          ...operation,
+          input: z.object({ id: z.string() }),
+        }),
+        recent: query({ ...operation, path: "/moderation/recent" }),
       },
     }),
   })
   const runner = createModuleRunner(
     module,
     defineHandlers(module, {
-      list: () => "collection",
-      current: () => "singleton",
+      listResponses: () => "collection",
+      getResponse: ({ input }) => input.id,
       recent: () => "recent",
     })
   )
-  mountFastify(
-    app,
-    createRestAdapter(runner, {
-      operationPaths: { recent: "moderation/recent" },
-    })
-  )
+  mountFastify(app, createRestAdapter(runner))
   for (const [url, data] of [
     ["/api/v1/responses", "collection"],
-    ["/api/v1/response", "singleton"],
+    ["/api/v1/responses/Ab_C", "Ab_C"],
     ["/api/v1/responses/moderation/recent", "recent"],
   ]) {
     const response = await app.inject(url)
     assert.equal(response.statusCode, 200)
     assert.deepEqual(response.json(), { data })
   }
+})
+
+test("CRUD writes use the collection and item paths", async (t) => {
+  const app = Fastify()
+  t.after(() => app.close())
+  const item = z.object({ id: z.string(), title: z.string() })
+  const module = defineModule({
+    id: "feedback",
+    contract: defineContract({
+      operations: {
+        createFeedback: mutation({
+          path: "/",
+          auth: "public",
+          input: item.pick({ title: true }),
+          output: item,
+        }),
+        updateFeedback: mutation({
+          path: "/{id}",
+          auth: "public",
+          method: "PATCH",
+          input: item,
+          output: item.nullable(),
+        }),
+        deleteFeedback: mutation({
+          path: "/{id}",
+          auth: "public",
+          method: "DELETE",
+          input: item.pick({ id: true }),
+          output: item.pick({ id: true }).nullable(),
+        }),
+      },
+    }),
+  })
+  let record
+  const runner = createModuleRunner(
+    module,
+    defineHandlers(module, {
+      createFeedback: ({ input }) => (record = { ...input, id: "Ab_C" }),
+      updateFeedback: ({ input }) => {
+        if (record?.id !== input.id) return null
+        return (record = input)
+      },
+      deleteFeedback: ({ input }) => {
+        if (record?.id !== input.id) return null
+        record = undefined
+        return input
+      },
+    })
+  )
+  mountFastify(app, createRestAdapter(runner))
+  const created = await app.inject({
+    method: "POST",
+    url: "/api/v1/feedbacks",
+    payload: { title: "Dark mode" },
+  })
+  assert.equal(created.statusCode, 201)
+  const url = created.headers.location
+  assert.equal(url, "/api/v1/feedbacks/Ab_C")
+  const update = await app.inject({
+    method: "PATCH",
+    url,
+    payload: { id: "ignored", title: "Dark theme" },
+  })
+  assert.equal(update.statusCode, 200)
+  assert.deepEqual(update.json(), { data: { id: "Ab_C", title: "Dark theme" } })
+  const unsupported = await app.inject(url)
+  assert.equal(unsupported.statusCode, 405)
+  assert.equal(unsupported.headers.allow, "DELETE, PATCH")
+  const deleted = await app.inject({ method: "DELETE", url })
+  assert.equal(deleted.statusCode, 200)
+  assert.deepEqual(deleted.json(), { data: { id: "Ab_C" } })
+  const missing = await app.inject({ method: "DELETE", url })
+  assert.equal(missing.statusCode, 404)
+  assert.equal(missing.json().error.code, "NOT_FOUND")
 })
 
 test("Fastify forwards REST validation errors and request IDs", async (t) => {
@@ -211,17 +284,19 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   })
   const survey = defineModule({
     id: "customer-survey",
-    identity: { singular: "ballot", plural: "ballots" },
     contract: defineContract({
+      identity: { plural: "surveys" },
+      api: { baseSegment: "ballot" },
       operations: {
         current: query({
+          path: "/{id}",
           auth: "public",
-          singleton: true,
           label: "Read Current Ballot",
-          input: z.object({}),
+          input: z.object({ id: z.string() }),
           output: z.string(),
         }),
         vote: mutation({
+          path: "/actions/vote",
           auth: "public",
           method: "PATCH",
           label: "Cast Vote",
@@ -235,7 +310,6 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   const host = fastify({
     port: 0,
     scalar: { routePrefix: "/docs/api", title: "Feedback API", version: "2.0" },
-    rest: { "customer-survey": { operationPaths: { vote: "actions/vote" } } },
   }).create()
   t.after(() => host.close())
   await host.mount([
@@ -273,8 +347,8 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
     { name: "Customer Survey" },
   ])
   assert.deepEqual(Object.keys(document.paths).sort(), [
-    "/api/v1/ballot",
-    "/api/v1/ballots/actions/vote",
+    "/api/v1/ballot/actions/vote",
+    "/api/v1/ballot/{id}",
     "/api/v1/feedbacks",
   ])
   const getTop = document.paths["/api/v1/feedbacks"].get
@@ -286,10 +360,13 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   assert.equal(limit.required, false)
   assert.equal(limit.schema.default, 2)
   assert.equal(
-    document.paths["/api/v1/ballot"].get.summary,
+    document.paths["/api/v1/ballot/{id}"].get.summary,
     "Read Current Ballot"
   )
-  const vote = document.paths["/api/v1/ballots/actions/vote"].patch
+  assert.deepEqual(document.paths["/api/v1/ballot/{id}"].get.parameters, [
+    { name: "id", in: "path", required: true, schema: { type: "string" } },
+  ])
+  const vote = document.paths["/api/v1/ballot/actions/vote"].patch
   assert.equal(vote.operationId, "customer-survey.vote")
   assert.equal(vote.summary, "Cast Vote")
   assert.deepEqual(vote.tags, ["Customer Survey"])
@@ -316,7 +393,7 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   assert.equal(yaml.status, 200)
   assert.match(await yaml.text(), /openapi: 3\.1\.0/)
 
-  const submitted = await fetch(`${address}/api/v1/ballots/actions/vote`, {
+  const submitted = await fetch(`${address}/api/v1/ballot/actions/vote`, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ votes: 1 }),

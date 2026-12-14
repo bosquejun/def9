@@ -4,17 +4,30 @@
 
 Declare each operation in the module's `contract.ts` with Zod input and output schemas and an explicit `auth` requirement. Put server handlers under `server/`. For ordinary operations, `@def9/http` derives the route and owns the response envelope. Fastify mounts those routes.
 
-The current slice serves public queries and mutations. The resource conventions below describe the planned CRUD API.
+The REST adapter serves public queries and mutations, including operations that declare standard CRUD paths.
 
 ## Name paths and resources
 
-- Start module routes with `/api/v1/` followed by the resource name. Use lowercase words joined by single hyphens in static path segments, as in `/api/v1/account-settings`. Keep identifier values opaque and preserve their original case.
+- Start module routes with `/api/v1/` followed by the module's REST segment. Use lowercase words joined by single hyphens in static path segments, as in `/api/v1/account-settings`. Keep identifier values opaque and preserve their original case.
 - Name collections with plural nouns, such as `/api/v1/feedbacks`. Address one record with its ID, such as `/api/v1/feedbacks/{id}`. Use a singular noun to represent a singleton, such as `/api/v1/session` for the caller's current session.
-- The planned `resource()` API covers standard CRUD. Put filters and pagination on the collection URL, as in `/api/v1/feedbacks?status=open&limit=20`.
+- Put collection filters and pagination parameters on the collection URL, as in `/api/v1/feedbacks?status=open&limit=20`.
 - Use a custom operation for a read or command that has its own contract. A custom `query()` derives a `GET` route from its operation name, such as `getTop` at `/api/v1/feedbacks/get-top`. The adapter converts operation names to lowercase hyphenated paths and rejects route collisions at startup.
 - `mutation()` uses `POST` by default and accepts `PUT`, `PATCH`, and `DELETE` when the operation calls for those methods. Send mutation inputs as JSON request bodies. Custom mutations return `200` with the standard success envelope.
-- Use singular PascalCase for entity schemas, such as `Item`, and plural camelCase for collections and models in TypeScript, such as `items` or `passwordResets`. JSON fields and query parameter names follow their contract schemas.
-- Set `collection: true` to serve a query at the plural root (`/api/v1/feedbacks`) or `singleton: true` to serve it at the singular root (`/api/v1/feedback`). Def9 derives both names from `module.id`. Set `identity.plural` or `identity.singular` to use an explicit name. Custom queries can use relative REST path overrides such as `moderation/recent` to add nested routes.
+- Use singular PascalCase and module context for exported entity schemas, such as `FeedbackItem`, and plural camelCase for collections and models in TypeScript, such as `items` or `passwordResets`. JSON fields and query parameter names follow their contract schemas.
+- Set `api.baseSegment` in `defineContract()` to choose the REST base for the module. For example, `api: { baseSegment: "auth" }` gives `/api/v1/auth`. If omitted, Def9 uses `identity.plural` or the pluralized module ID. This override applies to every installation of the contract and leaves model names to the contract identity.
+
+## Declare CRUD paths
+
+Set `path` on the operation in the module contract. The path starts with a slash and is relative to the module’s REST base URL. The operation key still names the handler.
+
+```ts
+listTopFeedbacks: query({ path: "/", auth: "public", input: ListInput, output: FeedbackItem.array() }),
+getFeedback: query({ path: "/{id}", auth: "public", input: FeedbackItem.pick({ id: true }), output: FeedbackItem.nullable() }),
+```
+
+Use `/` for the collection, `/{id}` for an item, or a static path such as `/reports/summary`. Omit `path` to derive it from the operation name. OpenAPI uses the same brace syntax for path variables.
+
+Use queries for `list` and `get`, and mutations with the corresponding HTTP methods for `create`, `update`, and `delete`. Item operations declare `id` in their Zod input object. The URL supplies that value. Return `null` from an item handler when the record is missing and declare a nullable output schema. Create operations return data with a string `id` used to build the `Location` header. Delete operations return the deleted record ID.
 
 ## Use HTTP methods and statuses consistently
 
@@ -32,4 +45,4 @@ Use `GET` for reads and reserve `PUT` for full replacement where the contract pr
 
 - Validate inputs before the handler runs and project results through the output schema. Keep the normal success shape `{ data, meta? }` and error shape `{ error: { code, message, details?, requestId } }`.
 - Use stable uppercase error codes. Return `400` for validation failures, `401` for unauthenticated calls, `403` for authorization failures, `404` for missing resources, and `409` for conflicts. Keep internal exceptions out of the wire response and include the request ID on errors.
-- Paginate collection endpoints with opaque cursors. Default to 20 results and cap `limit` at 100. Return pagination details in `meta` and compute `total` only on opt-in. See the [HTTP contract](def9/http.md).
+- Paginate collection endpoints with opaque cursors. Default to 20 results and cap `limit` at 100. Return pagination details in `meta.pagination` and compute `total` only on opt-in. See the [HTTP contract](def9/http.md).

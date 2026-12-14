@@ -1,10 +1,13 @@
-import type { z } from "zod"
+import { z } from "zod"
+
+import { paginatedInput } from "./pagination.js"
 
 import {
   appConfigSchema,
   contractSchema,
   moduleSchema,
   mutationSchema,
+  queryDefinitionSchema,
   querySchema,
   type AppConfig,
   type Contract,
@@ -14,19 +17,24 @@ import {
   type Query,
 } from "./schemas.js"
 
+export type { Migration, MigrationProvider } from "kysely/migration"
 export type { AppConfig, Contract, Module, Mutation, Operation, Query }
+export { defineEntity } from "./entity.js"
 export type {
   DatabaseConnection,
   DatabaseProvider,
   FrameworkProvider,
 } from "./providers.js"
 export { createId, id } from "./id.js"
+export { addEntityColumns } from "./migration-columns.js"
+export { paginationMetaSchema } from "./pagination.js"
 export type { ModelReadOptions } from "./model-access.js"
 
 interface OperationOptions extends Pick<
   Query,
-  "auth" | "input" | "output" | "label" | "description"
+  "path" | "auth" | "input" | "output" | "label" | "description"
 > {
+  path?: Query["path"]
   auth: Query["auth"]
   input: Query["input"]
   output: Query["output"]
@@ -34,11 +42,22 @@ interface OperationOptions extends Pick<
   description?: Query["description"]
 }
 
-interface QueryOptions
-  extends OperationOptions, Omit<Query, keyof OperationOptions> {
-  collection?: Query["collection"]
-  singleton?: Query["singleton"]
+interface QueryOptions extends OperationOptions {
+  paginate?: undefined
 }
+
+interface PaginatedQueryOptions extends Omit<
+  OperationOptions,
+  "input" | "output"
+> {
+  paginate: true
+  input?: z.ZodObject
+  output: z.ZodArray
+}
+
+type PaginatedInput<Input> = Input extends z.ZodObject
+  ? ReturnType<typeof paginatedInput<Input["shape"], Input["_zod"]["config"]>>
+  : ReturnType<typeof paginatedInput<{}, z.core.$strip>>
 
 type MutationInput = z.input<typeof mutationSchema>
 
@@ -48,22 +67,41 @@ interface MutationOptions
 }
 
 interface ContractOptions extends Contract {
+  api?: Contract["api"]
+  identity?: Contract["identity"]
+  entity?: Contract["entity"]
   operations: Contract["operations"]
 }
 
 /**
  * Declares a read operation with Zod input and output schemas. The REST adapter serves queries over GET.
- * @param definition Access requirement, schemas, and optional collection or singleton routing.
+ * @param definition Access requirement, Zod schemas, and optional endpoint path.
  */
-export function query<const Definition extends Query>(
+export function query<const Definition extends PaginatedQueryOptions>(
+  definition: Definition & PaginatedQueryOptions
+): Omit<Definition, "input"> & {
+  input: PaginatedInput<
+    Definition extends { input: infer Input } ? Input : undefined
+  >
+}
+export function query<const Definition extends QueryOptions>(
   definition: Definition & QueryOptions
-) {
-  return querySchema.parse(definition) as Definition
+): Definition
+export function query(
+  definition: QueryOptions | PaginatedQueryOptions
+): unknown {
+  const parsed = queryDefinitionSchema.parse(definition)
+  if (!parsed.paginate) return querySchema.parse(parsed)
+
+  return querySchema.parse({
+    ...parsed,
+    input: paginatedInput(parsed.input ?? z.object({})),
+  })
 }
 
 /**
  * Declares a write operation with Zod input and output schemas. The REST adapter reads a JSON body.
- * @param definition Access requirement, schemas, and optional HTTP method.
+ * @param definition Access requirement, Zod schemas, and optional endpoint path and HTTP method.
  */
 export function mutation<const Definition extends MutationInput>(
   definition: Definition & MutationOptions
@@ -87,9 +125,10 @@ export function defineContract<const Definition extends Contract>(
   return contractSchema.parse(definition) as Definition
 }
 
-/** Declares a module ID, its contract, and optional naming overrides for routes and models. */
+/** Declares a module ID and its contract. */
 export function defineModule<const Definition extends Module>(
-  definition: Definition
+  definition: Definition &
+    Record<Exclude<keyof Definition, keyof Module>, never>
 ) {
   return moduleSchema.parse(definition) as Definition
 }

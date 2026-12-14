@@ -106,12 +106,23 @@ export function createOpenApiDocument(
       pathname,
       method,
       definition,
+      item,
+      created,
     } of adapter.describeRoutes()) {
       const operationId = `${moduleId}.${name}`
       const input = addSchema(`${operationId}.Input`, definition.input, "input")
+      const output =
+        item && definition.output instanceof z.ZodNullable
+          ? definition.output.unwrap()
+          : definition.output
       const response = addSchema(
         `${operationId}.Response`,
-        successEnvelopeSchema.extend({ data: definition.output.nonoptional() }),
+        successEnvelopeSchema.omit({ meta: true }).extend({
+          data: z.nonoptional(output),
+          ...("paginate" in definition && definition.paginate
+            ? { meta: successEnvelopeSchema.shape.meta.unwrap() }
+            : {}),
+        }),
         "output"
       )
       const path = (paths[pathname] ??= {})
@@ -121,6 +132,32 @@ export function createOpenApiDocument(
       }
 
       const { shape } = input
+      const { id, ...bodyProperties } = shape.properties ?? {}
+      const queryParameters =
+        method === "GET"
+          ? Object.entries(
+              item ? bodyProperties : (shape.properties ?? {})
+            ).map(([name, schema]) => ({
+              name,
+              in: "query",
+              required: shape.required?.includes(name) ?? false,
+              schema,
+            }))
+          : []
+      const parameters = item
+        ? [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: id ?? { type: "string" },
+            },
+            ...queryParameters,
+          ]
+        : queryParameters
+      const bodyRequired = item
+        ? shape.required?.filter((name) => name !== "id")
+        : shape.required
       const tag = titleCase(moduleId)
       tags.add(tag)
       path[verb] = {
@@ -128,34 +165,39 @@ export function createOpenApiDocument(
         tags: [tag],
         summary: definition.label ?? titleCase(name),
         description: definition.description,
-        ...(method === "GET"
+        ...(method === "GET" || item ? { parameters } : {}),
+        ...(method !== "GET" &&
+        (!item || Object.keys(bodyProperties).length > 0)
           ? {
-              parameters: Object.entries(shape.properties ?? {}).map(
-                ([name, schema]) => ({
-                  name,
-                  in: "query",
-                  required: shape.required?.includes(name) ?? false,
-                  schema,
-                })
-              ),
-            }
-          : {
               requestBody: {
                 required:
-                  (shape.required?.length ?? 0) > 0 ||
+                  (bodyRequired?.length ?? 0) > 0 ||
                   (shape.type !== undefined &&
                     (Array.isArray(shape.type)
                       ? !shape.type.includes("object")
                       : shape.type !== "object")),
-                content: jsonContent({ $ref: input.$ref }),
+                content: jsonContent(
+                  item
+                    ? {
+                        ...shape,
+                        properties: bodyProperties,
+                        required: bodyRequired,
+                      }
+                    : { $ref: input.$ref }
+                ),
               },
-            }),
+            }
+          : {}),
         responses: {
-          200: {
+          [created ? 201 : 200]: {
             description: "Successful operation",
+            ...(created
+              ? { headers: { Location: { schema: { type: "string" } } } }
+              : {}),
             content: jsonContent({ $ref: response.$ref }),
           },
           400: errorResponse("Invalid input"),
+          ...(item ? { 404: errorResponse("Resource not found") } : {}),
           ...(method === "GET"
             ? {}
             : { 415: errorResponse("Unsupported media type") }),

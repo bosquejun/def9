@@ -1,6 +1,7 @@
 import { z, ZodType } from "zod"
 
-import { idPrefixSchema } from "./id.js"
+import { entitySchema } from "./entity.js"
+import { paginationFields } from "./pagination.js"
 import {
   appSetupSchema,
   databaseProviderSchema,
@@ -9,7 +10,26 @@ import {
 
 const routeSegment = z.string().regex(/^[A-Za-z0-9_-]+$/)
 const identityName = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+const identitySchema = z.strictObject({
+  singular: identityName
+    .optional()
+    .describe("Override for the module’s singular resource name."),
+  plural: identityName
+    .optional()
+    .describe("Override for the default collection name and model table name."),
+})
+
 const operationFields = {
+  path: z
+    .string()
+    .regex(
+      /^\/(?:\{id\}|[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/,
+      'Expected "/", "/{id}", or a path with lowercase, hyphenated segments'
+    )
+    .optional()
+    .describe(
+      'Endpoint path under the module base URL. Use "/" for the collection or "/{id}" for an item. Defaults to the hyphenated operation name.'
+    ),
   auth: z
     .literal("public")
     .describe(
@@ -36,27 +56,57 @@ const operationFields = {
     .describe("Human-readable summary of what the operation does."),
 }
 
-export const querySchema = z
+const paginate = z
+  .literal(true)
+  .describe(
+    "Adds cursor and limit parameters, groups them under input.pagination, and returns pagination metadata for an array query."
+  )
+const unpaginatedQuerySchema = z.strictObject({
+  ...operationFields,
+  paginate: z.undefined().optional(),
+})
+const paginatedQueryFields = {
+  ...operationFields,
+  paginate,
+  output: z.instanceof(z.ZodArray),
+}
+const paginatedQueryDefinitionSchema = z
   .strictObject({
-    ...operationFields,
-    collection: z
-      .literal(true)
-      .optional()
-      .describe(
-        "Set to true to serve the query at the module's plural URL, such as /api/v1/feedbacks. A regular query uses its operation name in the URL."
-      ),
-    singleton: z
-      .literal(true)
-      .optional()
-      .describe(
-        "Set to true for a single resource in the caller's context, such as /api/v1/session. This uses the module's singular URL and cannot be combined with collection."
-      ),
+    ...paginatedQueryFields,
+    input: z.instanceof(z.ZodObject).optional(),
   })
-  .refine(({ collection, singleton }) => !collection || !singleton, {
-    message: "A query can target a collection or a singleton",
-    path: ["singleton"],
+  .superRefine(({ input }, context) => {
+    for (const field of [...Object.keys(paginationFields), "pagination"]) {
+      if (input && Object.hasOwn(input.shape, field)) {
+        context.addIssue({
+          code: "custom",
+          path: ["input", field],
+          message: "Reserved pagination input field",
+        })
+      }
+    }
   })
+const paginatedQuerySchema = z.strictObject({
+  ...paginatedQueryFields,
+  input: z
+    .instanceof(z.ZodPipe)
+    .refine(
+      (input) =>
+        input.in instanceof z.ZodObject &&
+        input.in.shape.limit === paginationFields.limit &&
+        input.in.shape.cursor === paginationFields.cursor,
+      "Use query() to add pagination input fields"
+    ),
+})
+
+export const queryDefinitionSchema = z.union([
+  unpaginatedQuerySchema,
+  paginatedQueryDefinitionSchema,
+])
+export const querySchema = z
+  .union([unpaginatedQuerySchema, paginatedQuerySchema])
   .describe("Definition of a read operation with input and output validation.")
+export const queryOptionFields = { ...operationFields, paginate }
 
 export const mutationSchema = z
   .strictObject({
@@ -74,6 +124,24 @@ const operationSchema = z
 
 export const contractSchema = z
   .strictObject({
+    api: z
+      .strictObject({
+        baseSegment: identityName.describe(
+          "URL segment after /api/v1 for all operations in this module."
+        ),
+      })
+      .optional()
+      .describe("Optional override for the module's REST base path."),
+    identity: identitySchema
+      .optional()
+      .describe(
+        "Default naming for collections, model tables, and singular resources."
+      ),
+    entity: entitySchema
+      .optional()
+      .describe(
+        "Public record schema used to derive the module's default model."
+      ),
     operations: z
       .record(routeSegment, operationSchema)
       .describe(
@@ -90,28 +158,6 @@ export const moduleSchema = z
       "Stable module identifier. Def9 derives default resource names from it."
     ),
     contract: contractSchema,
-    identity: z
-      .strictObject({
-        singular: identityName
-          .optional()
-          .describe(
-            "Override for the singular REST name and default model key stem."
-          ),
-        plural: identityName
-          .optional()
-          .describe(
-            "Override for the plural REST name and default model table name."
-          ),
-        idPrefix: idPrefixSchema
-          .optional()
-          .describe(
-            "Default prefix for NanoIDs generated by the module's models."
-          ),
-      })
-      .optional()
-      .describe(
-        "Optional overrides for names derived from the module identifier and for generated IDs."
-      ),
   })
   .describe("Def9 module definition shared by the server and its callers.")
 

@@ -6,6 +6,7 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "start:api": "bun run --filter @def9/sample start",
+    "seed:sample": "bun run --filter @def9/sample seed",
     "lint": "turbo lint",
     "format": "turbo format",
     "typecheck": "turbo typecheck"
@@ -23,6 +24,7 @@
   "workspaces": [
     "apps/*",
     "packages/*",
+    "packages/databases/*",
     "packages/frameworks/*"
   ],
   "catalog": {

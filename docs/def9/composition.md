@@ -22,7 +22,7 @@ defineConfig({ modules: [auth, billing], links: [userCustomer] })
 ```
 
 - The core creates and migrates a link table, such as `link__auth_users__billing_customers (fromId, toId, createdAt)`. Cardinality decides its unique constraints.
-- Link migrations are tracked in `def9_migrations` under a `link:` prefix.
+- Link table migrations follow the app’s Kysely migration history.
 - A link only compiles if both modules are installed. The link is the app's declaration that it uses both.
 - Both ends must be models with `get` and `getMany` operations. `resource()` provides them.
 - Links are registered explicitly in config, never loaded from a file by convention, so `def9 describe` and agents can see every one.

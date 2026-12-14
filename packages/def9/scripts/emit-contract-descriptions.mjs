@@ -2,12 +2,16 @@ import { readFile, writeFile } from "node:fs/promises"
 
 import ts from "typescript"
 
-import { contractSchema, mutationSchema, querySchema } from "../dist/schemas.js"
+import {
+  contractSchema,
+  mutationSchema,
+  queryOptionFields,
+} from "../dist/schemas.js"
 
 const optionSchemas = new Map([
   ["ContractOptions", contractSchema],
-  ["OperationOptions", querySchema],
-  ["QueryOptions", querySchema],
+  ["OperationOptions", { shape: queryOptionFields }],
+  ["PaginatedQueryOptions", { shape: queryOptionFields }],
   ["MutationOptions", mutationSchema],
 ])
 

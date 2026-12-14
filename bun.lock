@@ -50,6 +50,18 @@
         "vite": "^8",
       },
     },
+    "packages/databases/sqlite": {
+      "name": "@def9/sqlite",
+      "version": "0.0.1",
+      "dependencies": {
+        "def9": "workspace:*",
+        "kysely": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/node": "^24",
+      },
+    },
     "packages/def9": {
       "name": "def9",
       "version": "0.0.1",
@@ -57,6 +69,7 @@
         "def9": "./bin/def9.mjs",
       },
       "dependencies": {
+        "kysely": "catalog:",
         "nanoid": "catalog:",
         "zod": "catalog:",
       },
@@ -87,18 +100,6 @@
       "dependencies": {
         "def9": "workspace:*",
         "zod": "catalog:",
-      },
-    },
-    "packages/sqlite": {
-      "name": "@def9/sqlite",
-      "version": "0.0.1",
-      "dependencies": {
-        "def9": "workspace:*",
-        "kysely": "catalog:",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@types/node": "^24",
       },
     },
     "packages/ui": {
@@ -216,7 +217,7 @@
 
     "@def9/sample": ["@def9/sample@workspace:apps/sample"],
 
-    "@def9/sqlite": ["@def9/sqlite@workspace:packages/sqlite"],
+    "@def9/sqlite": ["@def9/sqlite@workspace:packages/databases/sqlite"],
 
     "@def9/ui": ["@def9/ui@workspace:packages/ui"],
 

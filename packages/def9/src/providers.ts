@@ -1,3 +1,4 @@
+import type { MigrationProvider } from "kysely/migration"
 import { z } from "zod"
 
 import type { ModelReadOptions } from "./model-access.js"
@@ -20,13 +21,11 @@ export const databaseConnectionSchema = z
     >()
       .optional()
       .describe(
-        "Read selected columns from a model table using the requested ordering and row limit."
+        "Read selected columns from a model table with optional filtering, ordering, and a row limit."
       ),
-    migrate: callback<
-      (moduleId: string, id: string, definition: unknown) => Awaitable<void>
-    >()
+    migrate: callback<(provider: MigrationProvider) => Awaitable<void>>()
       .optional()
-      .describe("Apply an app migration using its namespace and migration ID."),
+      .describe("Apply pending migrations from a Kysely migration provider."),
   })
   .describe("Open database connection and the operations available to Def9.")
 

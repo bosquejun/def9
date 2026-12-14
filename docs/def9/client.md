@@ -15,7 +15,7 @@ api.submitVote.useMutation()
 
 The same word works on the server: `ctx.api(feedback).getTop({ limit: 5 })`. See [composition.md](composition.md).
 
-- **Results** are always `{ data, meta }`, and failures throw a typed `Def9Error`. Lists add `useInfiniteQuery`, which follows `meta.nextCursor`. See [http.md](http.md).
+- **Results** are always `{ data, meta }`, and failures throw a typed `Def9Error`. Lists add `useInfiniteQuery`, which follows `meta.pagination.nextCursor`. See [http.md](http.md).
 - **Query keys** are generated from the module, operation and input.
 - **Invalidation:** resources invalidate their own cache, and custom mutations declare `invalidates`.
 

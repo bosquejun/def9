@@ -2,26 +2,26 @@ import { readdir } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
+import type { Migration } from "kysely/migration"
 import { z } from "zod"
 
 import type { DatabaseConnection } from "./providers.js"
 
 const migrationFilename = /^(\d{4}_[a-z][a-z0-9_]*)\.[cm]?[jt]s$/
-const migrationExports = z
-  .object({
-    moduleId: z
-      .string()
-      .regex(/^[A-Za-z0-9_-]+$/)
-      .default("app")
-      .describe("Namespace for the migration history entry. Defaults to app."),
-    default: z
-      .unknown()
-      .nonoptional()
-      .describe(
-        "Migration definition that is passed to the configured database adapter."
-      ),
-  })
-  .describe("Exports read from a numbered app migration file.")
+const migrationSchema = z.object({
+  up: z.custom<Migration["up"]>((value) => typeof value === "function"),
+  down: z
+    .custom<NonNullable<Migration["down"]>>(
+      (value) => typeof value === "function"
+    )
+    .optional(),
+})
+const migrationExports = z.union([
+  z
+    .object({ default: migrationSchema })
+    .transform(({ default: migration }) => migration),
+  migrationSchema,
+])
 
 export async function migrateApp(
   appRoot: string,
@@ -50,16 +50,19 @@ export async function migrateApp(
     throw new Error("App migrations require a migration-capable database")
   }
 
-  for (const [id, filename] of [...files].sort(([first], [second]) =>
-    first.localeCompare(second, "en")
-  )) {
+  const migrations: Record<string, Migration> = {}
+  for (const [id, filename] of files) {
     try {
-      const { moduleId, default: definition } = migrationExports.parse(
+      migrations[id] = migrationExports.parse(
         await import(pathToFileURL(resolve(directory, filename)).href)
       )
-      await database.migrate(moduleId, id, definition)
     } catch (error) {
-      throw new Error(`Migration ${id} failed`, { cause: error })
+      throw new Error(`Could not load migration ${id}`, { cause: error })
     }
   }
+  await database.migrate({
+    async getMigrations() {
+      return migrations
+    },
+  })
 }

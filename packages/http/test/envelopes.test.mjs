@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import {
+  createOpenApiDocument,
   createRestAdapter,
   errorResponse,
   readQueryRequest,
@@ -10,7 +11,7 @@ import {
   successResponse,
 } from "@def9/http"
 import { defineContract, defineModule, mutation, query } from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
+import { createModuleRunner, defineHandlers, page } from "def9/server"
 import { z } from "zod"
 
 test("normalizes a Fetch query into the request envelope", () => {
@@ -34,8 +35,7 @@ test("derives lowercase hyphenated paths and rejects route collisions", () => {
     collectionName: "account-settings",
     operationNames: ["getAPIKeys"],
     operationMethod: () => "GET",
-    operationCollection: () => undefined,
-    operationSingleton: () => false,
+    operationDefinition: () => undefined,
   }
   assert.deepEqual(createRestAdapter(runner).routes, [
     { method: "GET", path: "/get-api-keys" },
@@ -48,54 +48,59 @@ test("derives lowercase hyphenated paths and rejects route collisions", () => {
   assert.throws(() => createRestAdapter({ ...runner, id: "accountSettings" }))
 })
 
-test("overrides operation paths explicitly and validates the route table", async () => {
+test("uses contract paths and rejects collisions with generated paths", async () => {
+  const operation = {
+    auth: "public",
+    input: z.object({}),
+    output: z.string(),
+  }
   const runner = {
     id: "feedback",
     collectionName: "feedbacks",
     operationNames: ["getTop", "getOther"],
     operationMethod: () => "GET",
-    operationCollection: () => undefined,
-    operationSingleton: () => false,
+    operationDefinition: (name) =>
+      name === "getTop"
+        ? query({ ...operation, path: "/items/top" })
+        : query(operation),
     invoke: async (name) => ({ kind: "success", data: name }),
   }
-  const adapter = createRestAdapter(runner, {
-    operationPaths: { getTop: "items/top" },
-  })
-  const response = await adapter.handle({
+  const response = await createRestAdapter(runner).handle({
     method: "GET",
     url: "/api/v1/feedbacks/items/top",
   })
   assert.deepEqual(await response.json(), { data: "getTop" })
   assert.throws(
     () =>
-      createRestAdapter(runner, { operationPaths: { missing: "items/top" } }),
-    /Unknown REST operation/
-  )
-  assert.throws(() =>
-    createRestAdapter(runner, { operationPaths: { getTop: "/items/top" } })
-  )
-  assert.throws(
-    () =>
-      createRestAdapter(runner, { operationPaths: { getTop: "get-other" } }),
+      createRestAdapter({
+        ...runner,
+        operationDefinition: (name) =>
+          name === "getTop"
+            ? query({ ...operation, path: "/get-other" })
+            : query(operation),
+      }),
     /Duplicate REST route/
   )
 })
 
-test("uses plural and singular identities for the collection and singleton roots", async () => {
+test("uses the contract's plural identity for the collection and item routes", async () => {
   const feedback = defineModule({
     id: "feedback",
-    identity: { singular: "release-note", plural: "release-notes" },
     contract: defineContract({
+      identity: {
+        singular: "release-note",
+        plural: "release-notes",
+      },
       operations: {
         getSingle: query({
+          path: "/{id}",
           auth: "public",
-          singleton: true,
-          input: z.object({}),
+          input: z.object({ id: z.string() }),
           output: z.string(),
         }),
         getTop: query({
+          path: "/",
           auth: "public",
-          collection: true,
           input: z.object({}),
           output: z.string(),
         }),
@@ -106,11 +111,14 @@ test("uses plural and singular identities for the collection and singleton roots
     feedback,
     defineHandlers(feedback, {
       getTop: () => "Release",
-      getSingle: () => "Single release",
+      getSingle: ({ input }) => input.id,
     })
   )
   const adapter = createRestAdapter(runner)
-  assert.deepEqual(adapter.routes, [{ method: "GET", path: "/" }])
+  assert.deepEqual(adapter.routes, [
+    { method: "GET", path: "/:id" },
+    { method: "GET", path: "/" },
+  ])
   const response = await adapter.handle({
     method: "GET",
     url: "/api/v1/release-notes",
@@ -118,9 +126,38 @@ test("uses plural and singular identities for the collection and singleton roots
   assert.deepEqual(await response.json(), { data: "Release" })
   const single = await adapter.handle({
     method: "GET",
-    url: "/api/v1/release-note",
+    url: "/api/v1/release-notes/Ab%5FC?id=query-value",
   })
-  assert.deepEqual(await single.json(), { data: "Single release" })
+  assert.deepEqual(await single.json(), { data: "Ab_C" })
+})
+
+test("uses the contract REST base segment ahead of the contract identity", async () => {
+  const auth = defineModule({
+    id: "auth",
+    contract: defineContract({
+      identity: { plural: "accounts" },
+      api: { baseSegment: "auth" },
+      operations: {
+        signIn: mutation({
+          path: "/sign-in",
+          auth: "public",
+          input: z.object({}),
+          output: z.string(),
+        }),
+      },
+    }),
+  })
+  const runner = createModuleRunner(
+    auth,
+    defineHandlers(auth, { signIn: () => "ok" })
+  )
+  const adapter = createRestAdapter(runner)
+  const response = await adapter.handle({
+    method: "POST",
+    url: "/api/v1/auth/sign-in",
+  })
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), { data: "ok" })
 })
 
 test("mutations dispatch by method and take input from the Fetch JSON body", async () => {
@@ -131,8 +168,12 @@ test("mutations dispatch by method and take input from the Fetch JSON body", asy
     id: "feedback",
     contract: defineContract({
       operations: {
-        getTitle: query(operation),
-        changeTitle: mutation({ ...operation, method: "PATCH" }),
+        getTitle: query({ ...operation, path: "/title" }),
+        changeTitle: mutation({
+          ...operation,
+          method: "PATCH",
+          path: "/title",
+        }),
       },
     }),
   })
@@ -140,9 +181,7 @@ test("mutations dispatch by method and take input from the Fetch JSON body", asy
     getTitle: ({ input }) => input,
     changeTitle: ({ input }) => ({ ...input, private: true }),
   })
-  const adapter = createRestAdapter(createModuleRunner(feedback, handlers), {
-    operationPaths: { getTitle: "title", changeTitle: "title" },
-  })
+  const adapter = createRestAdapter(createModuleRunner(feedback, handlers))
   const url = "http://localhost/api/v1/feedbacks/title?title=query"
   const patched = await adapter.handle(
     new Request(url, {
@@ -166,18 +205,83 @@ test("mutations dispatch by method and take input from the Fetch JSON body", asy
 
 test("serializes success with optional pagination metadata", async () => {
   const response = successResponse([{ title: "Dark mode" }], {
-    nextCursor: null,
-    hasMore: false,
-    total: 1,
+    pagination: { nextCursor: null, hasMore: false, total: 1 },
   })
   assert.equal(response.status, 200)
   assert.deepEqual(responseEnvelopeSchema.parse(await response.json()), {
     data: [{ title: "Dark mode" }],
-    meta: { nextCursor: null, hasMore: false, total: 1 },
+    meta: { pagination: { nextCursor: null, hasMore: false, total: 1 } },
   })
   assert.deepEqual(await successResponse(null).json(), { data: null })
   assert.equal(responseEnvelopeSchema.safeParse({}).success, false)
   assert.throws(() => successResponse(undefined))
+})
+
+test("adds query pagination input and exposes page metadata through REST and OpenAPI", async () => {
+  const listEntries = query({
+    path: "/",
+    auth: "public",
+    input: z.strictObject({ category: z.string() }),
+    output: z.array(z.object({ id: z.string() })),
+    paginate: true,
+  })
+  const module = defineModule({
+    id: "record",
+    contract: defineContract({ operations: { listEntries } }),
+  })
+  const rows = [{ id: "café" }, { id: "other" }]
+  const runner = createModuleRunner(
+    module,
+    defineHandlers(module, {
+      listEntries: ({ input }) => {
+        assert.equal(input.category, "example")
+        const { cursor, limit } = input.pagination
+        const start = cursor
+          ? rows.findIndex(({ id }) => id === cursor[1]) + 1
+          : 0
+        return page(rows.slice(start, start + limit + 1), limit, ({ id }) => [
+          0,
+          id,
+        ])
+      },
+    })
+  )
+  const adapter = createRestAdapter(runner)
+  const url = "/api/v1/records?category=example"
+  const get = (query = "") =>
+    adapter.handle({ method: "GET", url: url + query })
+  const firstResponse = await get("&limit=1")
+  assert.equal(firstResponse.status, 200)
+  const first = await firstResponse.json()
+  assert.deepEqual(first.data, [rows[0]])
+  assert.equal(first.meta.pagination.hasMore, true)
+  assert.equal(typeof first.meta.pagination.nextCursor, "string")
+  const lastResponse = await get(
+    `&limit=1&cursor=${first.meta.pagination.nextCursor}`
+  )
+  assert.deepEqual(await lastResponse.json(), {
+    data: [rows[1]],
+    meta: { pagination: { hasMore: false, nextCursor: null } },
+  })
+  for (const invalid of ["&limit=101", "&cursor=bad", "&cursor=bnVsbA"]) {
+    const response = await get(invalid)
+    assert.equal(response.status, 400)
+    assert.equal((await response.json()).error.code, "VALIDATION_FAILED")
+  }
+
+  const document = createOpenApiDocument([adapter])
+  const { parameters } = document.paths["/api/v1/records"].get
+  assert.deepEqual(
+    parameters.map(({ name, required }) => [name, required]),
+    [
+      ["category", true],
+      ["limit", false],
+      ["cursor", false],
+    ]
+  )
+  const response = document.components.schemas["record.listEntries.Response"]
+  assert.ok(response.required.includes("meta"))
+  assert.ok(response.properties.meta.properties.pagination)
 })
 
 test("serializes errors with their HTTP status and a matching request ID", async () => {

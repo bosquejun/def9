@@ -32,7 +32,7 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 - **Pagination:** cursor-only, `limit` 20 by default and 100 at most, `total` only on opt-in.
 - **Permissions (accepted for now):** declared only with `definePermissions` in the contract. Each permission is `{ label?, description }`, with at most one level of groups, so full names are `feedback:export` or `feedback:items.moderate`. `crud(noun)` spreads the five standard permissions into a group. Operations reference them with `auth: { permission }`. Underneath it's a Zod schema of `z.literal(true)`. The core owns the builders and checks permissions; the auth module grants them through roles only. `can` ownership policies live on the server.
 - **Relations:** `fk()` for real foreign keys inside a module. Across modules, links only.
-- **Migrations:** live in each module, are forward-only, numbered per module, and run in one transaction each. One shared `def9_migrations` table for bookkeeping. Automatic in dev, explicit in production.
+- **Migrations:** numbered app files use Kysely’s `Migration` interface. The database adapter runs pending migrations at startup using Kysely’s history.
 - **Model rules:** entity schemas live in `contract.ts` and models build on them, server-only fields are added in the model with `.extend()`, no transforms or refinements in models, `timestamps: true` set by the core, optional strict write validation in dev, transactions inside one module only.
 - **Links ship right after v0.1**, together with billing, their first real use. v0.1 has extension points with config `bind()` only.
 - **No hard dependencies:** every module works alone. The app connects modules with links and fills extension points with bindings.

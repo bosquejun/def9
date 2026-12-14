@@ -18,9 +18,13 @@ export function id(prefix?: string) {
     .describe(`NanoID with the ${prefix}_ prefix.`)
 }
 
-/** Generates a NanoID that matches the schema from `id()` with the same prefix. */
+/** Generates a NanoID that starts with a character other than an underscore. */
 export function createId(prefix?: string) {
   const namespace =
     prefix === undefined ? "" : `${idPrefixSchema.parse(prefix)}_`
-  return `${namespace}${nanoid()}`
+  let value = nanoid()
+  while (value.startsWith("_")) {
+    value = nanoid()
+  }
+  return `${namespace}${value}`
 }
