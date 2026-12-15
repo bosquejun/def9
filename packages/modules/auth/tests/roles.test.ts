@@ -100,6 +100,17 @@ test("roles grant and withdraw permissions for the users who hold them", async (
     const denied = await server.call("/roles", { headers: member.headers })
     assert.equal(denied.status, 403)
     assert.equal((await server.call("/roles")).status, 401)
+    const { cookie } = await server.call("/sign-in", {
+      method: "POST",
+      body: admin,
+    })
+    const created = await server.call("/roles", {
+      method: "POST",
+      headers: { cookie: cookie ?? "" },
+      body: { name: "editor" },
+    })
+    assert.equal(created.status, 201)
+    assert.equal(created.location, `/api/v1/auth/roles/${created.body.data.id}`)
 
     await manage.setRolePermissions({ id: reader.id, permissions: [] })
     await assert.rejects(read(), failsWith("FORBIDDEN"))

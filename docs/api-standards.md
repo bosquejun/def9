@@ -41,6 +41,8 @@ For hand-written operations, use queries for `list` and `get`, and mutations wit
 | Update selected fields | `PATCH /api/v1/feedbacks/{id}` | `200` |
 | Delete a record | `DELETE /api/v1/feedbacks/{id}` | `200` with the deleted record's ID |
 
+A `POST` answers `201` on the root of a REST base and on a path that lists a `resource()`, so its handler returns the new record with its `id`.
+
 Use `GET` for reads and reserve `PUT` for full replacement where the contract provides it. Unknown paths return `404`. An unsupported method on a known path returns `405` with an `Allow` header. See the [HTTP method semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-9) and [405 requirements](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.6).
 
 ## Return predictable responses

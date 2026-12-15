@@ -38,13 +38,14 @@ export function createRestAdapter(
     secureCookies = restEnv.values().DEF9_SECURE_COOKIES ?? true,
   }: RestAdapterOptions = {}
 ) {
-  const { operations, scopes } = createRouteTable(runner)
+  const table = createRouteTable(runner)
+  const { operations, scopes } = table
   const logger = runner.logger ?? createLogger().child({ moduleId: runner.id })
-  const dispatch = createDispatcher(
-    runner,
-    { operations, scopes },
-    { logger, reportError: onError ?? logRestErrors(logger), secureCookies }
-  )
+  const dispatch = createDispatcher(runner, table, {
+    logger,
+    reportError: onError ?? logRestErrors(logger),
+    secureCookies,
+  })
 
   return {
     /** The routes to mount, by URL prefix. The module's own prefix comes first. */
@@ -69,7 +70,7 @@ export function createRestAdapter(
                 : undefined,
               canForbid: runner.operationCanForbid(name),
               item,
-              created: createsRecord(scopes, pathname, method, name),
+              created: createsRecord(table, pathname, method),
             }
           }
         }

@@ -53,7 +53,7 @@ export async function startApp(
     path: string,
     { method = "GET", body, headers = {} }: RequestOptions = {}
   ) {
-    const base = /^\/(users|roles)\b/.test(path) ? "/api/v1" : "/api/v1/auth"
+    const base = /^\/users\b/.test(path) ? "/api/v1" : "/api/v1/auth"
     const response = await adapter.handle(
       new Request(`https://example.test${base}${path}`, {
         method,
@@ -66,6 +66,7 @@ export async function startApp(
     return {
       status: response.status,
       cookie: response.headers.get("set-cookie"),
+      location: response.headers.get("location"),
       body: JSON.parse(await response.text()),
     }
   }

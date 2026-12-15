@@ -38,7 +38,6 @@ const roleAssignment = z.object({
 })
 
 export const roles = defineContract({
-  api: { baseSegment: "roles" },
   permissions,
   errors: {
     ROLE_NAME_TAKEN: error({
@@ -66,12 +65,11 @@ export const roles = defineContract({
   },
   operations: {
     roles: resource(Role, {
-      path: "/",
       auth: permissions.roles.manage,
       operations: ["list", "get", "getMany", "remove"],
     }),
     createRole: mutation({
-      path: "/",
+      path: "/roles",
       auth: permissions.roles.manage,
       label: "Create Role",
       input: Role.pick({ name: true }),
@@ -79,7 +77,7 @@ export const roles = defineContract({
       errors: ["ROLE_NAME_TAKEN"],
     }),
     renameRole: mutation({
-      path: "/{id}",
+      path: "/roles/{id}",
       method: "PATCH",
       auth: permissions.roles.manage,
       label: "Rename Role",
@@ -88,7 +86,7 @@ export const roles = defineContract({
       errors: ["ROLE_NOT_FOUND", "ROLE_NAME_TAKEN", "ROLE_PROTECTED"],
     }),
     listPermissions: query({
-      path: "/permissions",
+      path: "/roles/permissions",
       auth: permissions.roles.manage,
       label: "List Permissions",
       description: "Every permission the installed modules declare.",
@@ -96,7 +94,7 @@ export const roles = defineContract({
       output: z.array(Permission),
     }),
     getRolePermissions: query({
-      path: "/permissions/{id}",
+      path: "/roles/permissions/{id}",
       auth: permissions.roles.manage,
       label: "Get Role Permissions",
       input: z.object({ id: recordId }),
@@ -104,7 +102,7 @@ export const roles = defineContract({
       errors: ["ROLE_NOT_FOUND"],
     }),
     setRolePermissions: mutation({
-      path: "/permissions/{id}",
+      path: "/roles/permissions/{id}",
       method: "PUT",
       auth: permissions.roles.manage,
       label: "Set Role Permissions",
@@ -114,7 +112,7 @@ export const roles = defineContract({
       errors: ["ROLE_NOT_FOUND", "UNKNOWN_PERMISSION", "ROLE_PROTECTED"],
     }),
     listUserRoles: query({
-      path: "/assignments/{id}",
+      path: "/roles/assignments/{id}",
       auth: permissions.roles.manage,
       label: "List User Roles",
       input: z.object({ id: recordId.describe("ID of the user.") }),
@@ -122,7 +120,7 @@ export const roles = defineContract({
       errors: ["USER_NOT_FOUND"],
     }),
     assignRole: mutation({
-      path: "/assignments",
+      path: "/roles/assignments",
       auth: permissions.roles.manage,
       label: "Assign Role",
       input: roleAssignment,
@@ -130,7 +128,7 @@ export const roles = defineContract({
       errors: ["USER_NOT_FOUND", "ROLE_NOT_FOUND"],
     }),
     removeRole: mutation({
-      path: "/assignments/remove",
+      path: "/roles/assignments/remove",
       auth: permissions.roles.manage,
       label: "Remove Role",
       input: roleAssignment,

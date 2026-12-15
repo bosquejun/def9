@@ -29,13 +29,14 @@ export type RestRequest = Pick<Request, "method" | "url"> & {
 /** Resolves a request to an operation, invokes it, and returns the REST envelope. */
 export function createDispatcher(
   runner: ModuleRunner,
-  { operations, scopes }: RouteTable,
+  table: RouteTable,
   {
     logger,
     reportError,
     secureCookies,
   }: { logger: Logger; reportError: RestErrorReporter; secureCookies: boolean }
 ) {
+  const { operations } = table
   return async function dispatch(request: RestRequest): Promise<Response> {
     const requestId = createId("req")
     const startedAt = performance.now()
@@ -159,7 +160,7 @@ export function createDispatcher(
           )
         case "success": {
           let response: Response
-          if (createsRecord(scopes, url.pathname, request.method, name)) {
+          if (createsRecord(table, url.pathname, request.method)) {
             const { id } = createdResourceSchema.parse(result.data)
             response = successResponse(result.data, result.meta, {
               status: 201,

@@ -83,20 +83,20 @@ Emails are compared in lowercase. `roles` holds the names of the user's roles. A
 
 ### Roles and permissions
 
-A user holds roles, and a role grants permissions. A permission check passes only if one of the user's roles grants it. Every operation below needs `auth:roles.manage`, except `users`, whose operations need the matching `auth:users.*` permission. Users and roles have their own REST bases, `/api/v1/users` and `/api/v1/roles`, beside `/api/v1/auth`.
+A user holds roles, and a role grants permissions. A permission check passes only if one of the user's roles grants it. Every operation below needs `auth:roles.manage`, except `users`, whose operations need the matching `auth:users.*` permission. Users have their own REST base, `/api/v1/users`. Roles are under `/api/v1/auth/roles`.
 
 | Operation            | Route                                      | Result                                                                                                                                                   |
 | -------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`              | `/users`, `/users/{id}`, `/users/get-many` | [Resource](contract.md#resources): list, get, getMany, update and remove. `update` changes the name only. Removing the last system admin is `FORBIDDEN`. |
-| `roles`              | `/roles`, `/roles/{id}`, `/roles/get-many` | Resource: list, get, getMany and remove. Removing a role withdraws it from everyone. The built-in role can't be removed.                                 |
-| `createRole`         | `POST /roles`                              | Takes `{ name }`. Error: `ROLE_NAME_TAKEN`.                                                                                                              |
-| `renameRole`         | `PATCH /roles/{id}`                        | Errors: `ROLE_NAME_TAKEN`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`                                                                                            |
-| `listPermissions`    | `GET /roles/permissions`                         | Every permission the installed modules declare, with its description                                                                                     |
-| `getRolePermissions` | `GET /roles/permissions/{id}`               | `{ id, permissions }`                                                                                                                                    |
-| `setRolePermissions` | `PUT /roles/permissions/{id}`               | Replaces everything the role grants. Errors: `UNKNOWN_PERMISSION`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`.                                                   |
-| `listUserRoles`      | `GET /roles/assignments/{id}`                     | The roles of the user with this ID                                                                                                                       |
-| `assignRole`         | `POST /roles/assignments`                         | Takes `{ userId, roleId }`. Assigning twice is harmless.                                                                                                 |
-| `removeRole`         | `POST /roles/assignments/remove`                  | Takes `{ userId, roleId }`. Error: `LAST_SYSTEM_ADMIN`.                                                                                                  |
+| `roles`              | `/auth/roles`, `/auth/roles/{id}`, `/auth/roles/get-many` | Resource: list, get, getMany and remove. Removing a role withdraws it from everyone. The built-in role can't be removed.                                 |
+| `createRole`         | `POST /auth/roles` | Takes `{ name }`. Error: `ROLE_NAME_TAKEN`.                                                                                                              |
+| `renameRole`         | `PATCH /auth/roles/{id}` | Errors: `ROLE_NAME_TAKEN`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`                                                                                            |
+| `listPermissions`    | `GET /auth/roles/permissions` | Every permission the installed modules declare, with its description                                                                                     |
+| `getRolePermissions` | `GET /auth/roles/permissions/{id}` | `{ id, permissions }`                                                                                                                                    |
+| `setRolePermissions` | `PUT /auth/roles/permissions/{id}` | Replaces everything the role grants. Errors: `UNKNOWN_PERMISSION`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`.                                                   |
+| `listUserRoles`      | `GET /auth/roles/assignments/{id}` | The roles of the user with this ID                                                                                                                       |
+| `assignRole`         | `POST /auth/roles/assignments` | Takes `{ userId, roleId }`. Assigning twice is harmless.                                                                                                 |
+| `removeRole`         | `POST /auth/roles/assignments/remove` | Takes `{ userId, roleId }`. Error: `LAST_SYSTEM_ADMIN`.                                                                                                  |
 
 Anyone with `auth:roles.manage` can grant themselves every other permission, so treat it as full admin access. Grants are read on each check, so a change applies to the next request. The system actor of `app.api(module).asSystem(reason)` runs with the current grants of `system_admin`.
 
@@ -120,7 +120,7 @@ See the [password reset tests](../../packages/modules/auth/tests/password-resets
 
 - **`User`** is the stored sign-in record: an email, a name and a password hash, with roles linked to it.
 - **`authUser`** is the signed-in user making the current request, in handlers and policies. A custom lookup can return any caller.
-- **A profile** (avatar, bio, preferences) belongs in its own module, with its own table linked by user ID. Give it a base path other than `/users` and `/roles`, which the auth module serves.
+- **A profile** (avatar, bio, preferences) belongs in its own module, with its own table linked by user ID. Give it a base path other than `/users`, which the auth module serves.
 - **Identities** are the planned links from a user to other ways of signing in, such as Google.
 
 ### Storage

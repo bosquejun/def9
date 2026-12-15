@@ -58,18 +58,18 @@ export function createRouteTable(runner: ModuleRunner) {
 
 /**
  * Whether a route creates a record, so it answers 201 with a Location: POST on
- * a collection at the root of its prefix, or a resource's create operation.
+ * a collection, which is the root of a prefix or a path that lists a resource.
  */
 export function createsRecord(
-  scopes: RouteTable["scopes"],
+  { operations, scopes }: RouteTable,
   pathname: string,
-  method: string,
-  name: string
+  method: string
 ) {
   return (
     method === "POST" &&
     (scopes.some(({ prefix }) => prefix === pathname) ||
-      name.endsWith(".create"))
+      operations.get(pathname)?.get("GET")?.endsWith(".list") ||
+      operations.get(pathname)?.get("POST")?.endsWith(".create"))
   )
 }
 
