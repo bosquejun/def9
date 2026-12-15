@@ -48,25 +48,25 @@ export async function startApp(
     method?: string
     body?: unknown
     headers?: Record<string, string>
+    ip?: string
   }
   async function call(
     path: string,
-    { method = "GET", body, headers = {} }: RequestOptions = {}
+    { method = "GET", body, headers = {}, ip }: RequestOptions = {}
   ) {
     const base = /^\/users\b/.test(path) ? "/api/v1" : "/api/v1/auth"
-    const response = await adapter.handle(
-      new Request(`https://example.test${base}${path}`, {
-        method,
-        headers: body
-          ? { ...headers, "content-type": "application/json" }
-          : headers,
-        body: body ? JSON.stringify(body) : undefined,
-      })
-    )
+    const response = await adapter.handle({
+      url: `https://example.test${base}${path}`,
+      method,
+      headers: new Headers(headers),
+      body,
+      ip,
+    })
     return {
       status: response.status,
       cookie: response.headers.get("set-cookie"),
       location: response.headers.get("location"),
+      retryAfter: response.headers.get("retry-after"),
       body: JSON.parse(await response.text()),
     }
   }

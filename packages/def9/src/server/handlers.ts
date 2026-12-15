@@ -40,6 +40,8 @@ export type Handler<
     code: Code,
     ...details: ErrorDetails<Definition["contract"]["errors"], Code>
   ): Error
+  /** The IP address the request came from, when the host passes it. */
+  ip: string | undefined
   authUser: "public" extends DefinitionOperation["auth"]
     ? AuthUser | null
     : AuthUser
@@ -135,7 +137,7 @@ export function defineServerModule<
         : DatabaseProvider | undefined
     >
   }
-): ServerModule & { module: Definition } {
+): Omit<ServerModule, "module"> & { module: Definition } {
   const registration = { ...options, module }
   serverModuleSchema.parse(registration)
   return registration

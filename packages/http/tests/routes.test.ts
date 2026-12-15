@@ -20,6 +20,7 @@ test("derives lowercase hyphenated paths and rejects route collisions", () => {
     operationMethod: () => "GET",
     operationDefinition: () => undefined,
     operationBaseSegment: () => undefined,
+    operationRateLimit: () => undefined,
   }
   // @ts-expect-error Exercise routing with a partial runner.
   assert.deepEqual(createRestAdapter(runner).scopes[0].routes, [
@@ -51,6 +52,7 @@ test("uses contract paths and rejects collisions with generated paths", async ()
         ? query({ ...operation, path: "/items/top" })
         : query(operation),
     operationBaseSegment: () => undefined,
+    operationRateLimit: () => undefined,
     invoke: async (name: string) => ({
       kind: "success",
       data: { value: name },

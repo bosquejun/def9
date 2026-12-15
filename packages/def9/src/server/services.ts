@@ -8,6 +8,7 @@ import {
 } from "../contract/errors.ts"
 import type { DatabaseConnection } from "../app/providers.ts"
 import type { Logger } from "../app/logger.ts"
+import type { ServiceRateLimit } from "../rate-limit/limiter.ts"
 import type { UseApi } from "./api.ts"
 import {
   moduleSchema,
@@ -60,6 +61,8 @@ type ServiceContext<
   options: ModuleOptions<Definition>
   /** Creates a declared application error with a message safe to return to callers. */
   appError: ServiceError<Definition>
+  /** Limits how often something can be attempted, such as guessing a password. */
+  rateLimit: ServiceRateLimit
 } & ([Lifetime] extends ["module"]
   ? unknown
   : {
@@ -174,12 +177,14 @@ function createServiceScope(
 export function createServiceResolver(
   module: Module,
   logger: Logger,
+  rateLimit: ServiceRateLimit,
   getDatabase?: () => DatabaseConnection | undefined,
   options?: unknown
 ) {
   const errors = module.contract.errors ?? {}
   const context = {
     logger,
+    rateLimit,
     model: createModelAccess(module, getDatabase),
     options: options as ModuleOptions<Module>,
     appError(code: string, message: string, details?: unknown) {

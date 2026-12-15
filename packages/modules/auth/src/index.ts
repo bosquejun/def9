@@ -1,4 +1,4 @@
-import { defineModule } from "def9"
+import { defineModule, rateLimitSchema } from "def9"
 import type { AuthProvider } from "def9/adapters"
 import { z } from "zod"
 
@@ -71,6 +71,28 @@ const authOptionsSchema = z
       })
       .prefault({})
       .describe("Rules for account passwords, whichever strategy uses them."),
+    signInLimits: z
+      .strictObject({
+        emailAndIp: rateLimitSchema
+          .default({ max: 10, window: "15m" })
+          .describe(
+            "Wrong passwords for one email from one IP address. Defaults to 10 in 15 minutes."
+          ),
+        ip: rateLimitSchema
+          .default({ max: 50, window: "15m" })
+          .describe(
+            "Wrong passwords from one IP address, for any email. Defaults to 50 in 15 minutes."
+          ),
+        email: rateLimitSchema
+          .default({ max: 100, window: "1h" })
+          .describe(
+            "Wrong passwords for one email, from any IP address. Keep it high, since reaching it locks the owner out too. Defaults to 100 an hour."
+          ),
+      })
+      .prefault({})
+      .describe(
+        "How many wrong passwords signIn and basic() accept before refusing with 429 RATE_LIMITED. Only failures count."
+      ),
   })
   .describe("Options for installing the auth module.")
 

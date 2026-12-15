@@ -61,6 +61,26 @@ auth({
 })
 ```
 
+### Sign-in limits
+
+Wrong passwords are limited three ways. `signIn` and `basic()` share the counts.
+
+| `auth({ signInLimits })` | Default | Counts wrong passwords |
+| --- | --- | --- |
+| `emailAndIp` | `{ max: 10, window: '15m' }` | for one email from one IP address |
+| `ip` | `{ max: 50, window: '15m' }` | from one IP address, for any email |
+| `email` | `{ max: 100, window: '1h' }` | for one email, from any IP address |
+
+- **Over a limit**, sign-in answers `429 RATE_LIMITED` without checking the password, and the same way for an email nobody has.
+- **Right passwords don't count**, and clear the first counter.
+- **Existing sessions and API keys keep working** while sign-in is limited.
+- **Keep `email` high.** Reaching it refuses the owner too. Someone blocked by the first two limits can't add to it, so it takes several addresses to reach.
+- **`basic()` checks the password on every request**, so more than 10 simultaneous requests for one email can be refused. Use API keys for scripts.
+
+`signUp` allows 20 requests an hour from one IP address. `completeSetup` and `resetPassword` allow 10 in 15 minutes. Change these with [`security.rateLimit.operations`](security.md#in-the-app). `changePassword` allows 10 wrong passwords in 15 minutes for each user.
+
+Limits by IP address need the real address, so set [`trustProxy`](security.md#behind-a-proxy) behind a proxy.
+
 ### Operations
 
 All paths are under `/api/v1/auth`.
@@ -144,7 +164,7 @@ The tables are module-owned: `defineModule({ migrations })` loads them, and Def9
 - **Session tokens** are 32 random bytes in base64url. Only their SHA-256 digest is stored, so a leaked database doesn't hand out live sessions. An expired session is deleted when it is next presented.
 - **API keys** are `def9_` followed by 32 random bytes in base64url. The prefix lets secret scanners recognize them. Only the digest is stored.
 - **Passwords** are hashed with Node's scrypt using OWASP's N=2^15, r=8, p=3 profile and a random salt. Hashes are stored as `scrypt$N$r$p$salt$key`, or `scrypt@<pepperId>$…` with a pepper, so the pepper and parameters can change later. A correct sign-in rehashes a password whose hash uses an older pepper or cost. Sign-in with an unknown email still runs a hash against a dummy value, so response time doesn't reveal which accounts exist.
-- **Not yet built:** sign-in rate limits, sliding session expiry, and listing your own sessions or API keys.
+- **Not yet built:** sliding session expiry, and listing your own sessions or API keys.
 
 ### Pepper
 
@@ -279,7 +299,7 @@ A successful invocation reports the change as `result.session`: the token and ex
 - **Rehash on sign-in:** when parameters change, old hashes are upgraded the next time the user signs in.
 - **Length 10 to 128 by default.** The upper cap stops very long inputs from being used to tie up the server.
 - **Equal timing:** sign-in with an unknown email still runs a verify against a dummy hash, so response time doesn't reveal which accounts exist.
-- **Rate limits:** sign-in is limited per IP and per email. In v0.1 counters live in memory on each instance; later they move to `ctx.storage` so several instances share them.
+- **Rate limits:** sign-in is limited per IP and per email. See [Sign-in limits](#sign-in-limits).
 
 ## First start: system admin setup
 

@@ -104,6 +104,7 @@ export default defineModule({ id: 'feedback', contract })
 
 ## Rules
 
+- `rateLimit: { max, window, by }` limits how often one caller can call an operation. See [Rate limits](security.md#rate-limits).
 - **Operations are nested under `operations`**, so contract-level keys like `errors` or `config` never collide with operation names.
 - **Paths** use the REST base and the operation path. The sample declares `path: "/"` on `listTopFeedbacks` and `path: "/{id}"` on `getFeedback` in the module contract. See the [REST API standards](../api-standards.md) for resource routes and naming.
 - **Pagination** uses `paginate: true` on an array query. Def9 accepts `limit` and `cursor` as flat query parameters and groups their parsed values under `input.pagination` for the handler. An optional Zod object can declare other inputs such as filters. See [cursor pagination](http.md#pagination).

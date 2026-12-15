@@ -11,8 +11,81 @@ The core enforces security by default, so module authors can't forget it.
 7. **No implicit actors.** Outside a request, every call names its actor. `asSystem(reason)` requires a reason, which is recorded in the operation's logs. The user ID `system` is reserved, so no auth provider can resolve a caller to it.
 8. **Modules are scoped.** Each module is mounted under its own `/api/v1/<id>` prefix, can't remove the core's middleware, and can't reach another module's tables or services.
 9. **Local servers are locked down.** When an app runs on localhost, it binds to `127.0.0.1`, checks the `Host` and `Origin` headers against DNS rebinding and cross-site requests, and requires a session token issued at startup.
-10. **Heavy and agent-facing routes** get rate limits and body size caps.
+10. **Rate limits are on by default.** Sign-in, sign-up, setup and the password routes ship with limits, and any operation can declare one. See [Rate limits](#rate-limits).
 11. **Agents get scoped tokens** and can never act as the system actor. Mutations are exposed to agents only when you opt in, and destructive ones require human confirmation. See [ai-native.md](ai-native.md).
+
+## Rate limits
+
+Rate limiting is part of the core and needs no setup. Only [auth's sign-in, sign-up, setup and password routes](auth.md#sign-in-limits) ship with limits. Other operations have none until you declare one. Over a limit, a caller gets `429 RATE_LIMITED` with a `Retry-After` header.
+
+### On an operation
+
+```ts
+submitVote: mutation({
+  rateLimit: { max: 30, window: '1m' },
+  // ...
+})
+```
+
+- `window` is a number with `s`, `m`, `h` or `d`.
+- `by: 'caller'`, the default, counts per signed-in user, or per IP address for an anonymous caller. `by: 'ip'` always counts per IP address, which suits public operations such as sign-up.
+- Every request counts, whether it succeeds or not. Refused ones don't.
+- Only requests are limited. Calls through `ctx.api()` and `app.api()` aren't.
+
+### In a service
+
+Use `rateLimit.attempt()` to count only failures, or to count by something in the input:
+
+```ts
+export const couponsService = defineService(shop, {
+  setup: ({ rateLimit, appError }) => ({
+    async redeem(userId: string, code: string) {
+      const attempt = await rateLimit.attempt([
+        { name: 'coupon', key: userId, max: 5, window: '1h' },
+      ])
+      const coupon = await find(code)
+      if (!coupon) throw appError('UNKNOWN_COUPON', 'No such coupon.')
+      await attempt.succeeded()
+      return coupon
+    },
+  }),
+})
+```
+
+The attempt is counted before the work, so simultaneous guesses can't slip past. `succeeded()` takes it back. Keys are stored only as hashes. Add `'RATE_LIMITED'` to the operation's `errors` so the API reference shows it.
+
+### In the app
+
+```ts
+defineConfig({
+  security: {
+    rateLimit: {
+      operations: {
+        'auth.signUp': { max: 5, window: '1h', by: 'ip' },
+        'feedback.submitVote': false,
+      },
+    },
+  },
+})
+```
+
+Operation names come from the modules in the config, so the editor suggests them and a wrong one is a type error. They're checked again when the config loads. An entry replaces the limit in the contract, adds one, or removes it with `false`. `security: { rateLimit: false }` turns every limit off. Sign-in has its own setting, [`auth({ signInLimits })`](auth.md#sign-in-limits).
+
+### Where counts are kept
+
+`memoryRateLimit()` is the default and keeps counts in the process. They start over on a restart, and each instance of an app counts on its own, so three instances allow up to three times the limit. Stores shared between instances, in the database and in Redis, are planned.
+
+A store implements `RateLimitProvider` from `def9/adapters`: one atomic `add`, plus `reset`. Pass it as `security: { rateLimit: { store } }`. An adapter should pass the [shared store tests](../../packages/def9/tests/support/rate-limit-store.ts). If a store fails while the app runs, requests go through unlimited and the error is logged, so an outage there doesn't stop the app. A store that can't open stops startup.
+
+### Behind a proxy
+
+Behind a load balancer or reverse proxy, every request arrives from the proxy's address, so all callers would share one limit. Tell Fastify which addresses are your proxies:
+
+```ts
+fastify({ trustProxy: ['10.0.0.0/8'] }) // or DEF9_TRUST_PROXY=10.0.0.0/8
+```
+
+Avoid `trustProxy: true` unless only the proxy can reach the app, because callers could then send a made-up address. IPv6 callers are counted by their /64 network.
 
 ## Permissions and policies
 

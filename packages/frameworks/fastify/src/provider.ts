@@ -36,6 +36,16 @@ export const fastifyEnv = defineEnv({
   DEF9_PORT: envInt({ min: 0, max: 65535 })
     .optional()
     .describe("Port to listen on. Defaults to 39490."),
+  DEF9_TRUST_PROXY: z
+    .string()
+    .min(1)
+    .transform((value) =>
+      value === "true" || value === "false" ? value === "true" : value
+    )
+    .optional()
+    .describe(
+      "Addresses of the proxies in front of the app, separated by commas, so rate limits see the caller's IP. Defaults to false."
+    ),
 })
 
 const fastifyOptionsSchema = z.strictObject({
@@ -56,6 +66,12 @@ const fastifyOptionsSchema = z.strictObject({
     .describe(
       "Always sets the __Host- session cookie with Secure. On by default, or set by DEF9_SECURE_COOKIES. Turn off only for plain-HTTP development in browsers that refuse secure cookies on localhost."
     ),
+  trustProxy: z
+    .union([z.boolean(), z.string().min(1), z.array(z.string().min(1))])
+    .default(() => fastifyEnv.values().DEF9_TRUST_PROXY ?? false)
+    .describe(
+      "Addresses or CIDR ranges of the proxies in front of the app, whose X-Forwarded-* headers to believe, so rate limits see the caller's IP. true believes any sender, which lets callers fake their IP. Defaults to DEF9_TRUST_PROXY, else false."
+    ),
   scalar: z.union([z.boolean(), scalarOptionsSchema]).default(false),
   onError: z
     .custom<RestErrorReporter>((value) => typeof value === "function")
@@ -68,7 +84,7 @@ const fastifyOptionsSchema = z.strictObject({
 export function fastify(
   options: z.input<typeof fastifyOptionsSchema> = {}
 ): FrameworkProvider {
-  const { host, port, scalar, onError, secureCookies } =
+  const { host, port, scalar, onError, secureCookies, trustProxy } =
     fastifyOptionsSchema.parse(options)
 
   return {
@@ -77,6 +93,7 @@ export function fastify(
       const app = Fastify({
         loggerInstance: toFastifyLogger(logger.child({ framework: "fastify" })),
         disableRequestLogging: true,
+        trustProxy,
       })
       return {
         async mount(modules) {

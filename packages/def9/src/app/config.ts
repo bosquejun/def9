@@ -14,6 +14,11 @@ import {
   type AuthProvider,
 } from "./auth.ts"
 import {
+  operationRateLimitSchema,
+  type OperationRateLimit,
+} from "../rate-limit/rules.ts"
+import { rateLimitProviderSchema } from "../rate-limit/store.ts"
+import {
   appSetupSchema,
   databaseProviderSchema,
   frameworkProviderSchema,
@@ -87,18 +92,50 @@ export function configEnvDeclarations(config: {
   env?: EnvDefinition
   framework?: { env?: EnvDefinition }
   database?: { env?: EnvDefinition }
+  security?: { rateLimit?: false | { store?: { env?: EnvDefinition } } }
   modules: readonly (Module | ServerModule)[]
 }) {
+  const rateLimit = config.security?.rateLimit
   return [
     config.env,
     config.framework?.env,
     config.database?.env,
+    rateLimit ? rateLimit.store?.env : undefined,
     ...config.modules.flatMap((entry) => [
       unwrapModule(entry).env,
       "module" in entry ? entry.database?.env : undefined,
     ]),
   ]
 }
+
+const securitySchema = z
+  .strictObject({
+    rateLimit: z
+      .union([
+        z.literal(false),
+        z.strictObject({
+          store: rateLimitProviderSchema
+            .optional()
+            .describe(
+              "Where rate limit counters live. Defaults to memoryRateLimit(), which counts in this process."
+            ),
+          operations: z
+            .record(
+              z.string(),
+              z.union([z.literal(false), operationRateLimitSchema])
+            )
+            .optional()
+            .describe(
+              "Limits to set, replace, or turn off with false, by full operation name such as auth.signUp."
+            ),
+        }),
+      ])
+      .optional()
+      .describe(
+        "Rate limits, which are on by default. Set false to turn all of them off."
+      ),
+  })
+  .describe("App-wide security settings. Every protection is on by default.")
 
 export const appConfigSchema = z
   .strictObject({
@@ -122,6 +159,7 @@ export const appConfigSchema = z
       .describe(
         "Shared database provider used for app migrations and module services."
       ),
+    security: securitySchema.optional(),
     setup: appSetupSchema
       .optional()
       .describe(
@@ -159,6 +197,25 @@ export const appConfigSchema = z
       })
     }
     const { modules } = config
+    const rateLimit = config.security?.rateLimit
+    const limits = rateLimit ? (rateLimit.operations ?? {}) : {}
+    const known = new Set(
+      modules
+        .map(unwrapModule)
+        .flatMap(({ id, contract }) =>
+          flattenOperations(contract.operations).map(
+            ([name]) => `${id}.${name}`
+          )
+        )
+    )
+    for (const name of Object.keys(limits)) {
+      if (known.has(name)) continue
+      context.addIssue({
+        code: "custom",
+        path: ["security", "rateLimit", "operations", name],
+        message: `Unknown operation ${name}. Use a full name such as auth.signUp.`,
+      })
+    }
     const providers: { index: number; id: string }[] = []
     for (const [index, entry] of modules.entries()) {
       try {
@@ -201,18 +258,62 @@ export const appConfigSchema = z
 
 export type AppConfig = z.infer<typeof appConfigSchema>
 
+type OperationNames<Operations> = {
+  [Name in Extract<keyof Operations, string>]: Operations[Name] extends {
+    kind: "resource"
+    operations: infer Generated
+  }
+    ? `${Name}.${Extract<keyof Generated, string>}`
+    : Name
+}[Extract<keyof Operations, string>]
+
+/** The full name of every operation in the installed modules, such as `auth.signUp`. */
+type InstalledOperationName<Entry> = Entry extends { module: infer Definition }
+  ? InstalledOperationName<Definition>
+  : Entry extends {
+        id: infer Id extends string
+        contract: { operations: infer Operations }
+      }
+    ? `${Id}.${OperationNames<Operations>}`
+    : never
+
+type Security = NonNullable<AppConfig["security"]>
+type RateLimitSettings = Exclude<Security["rateLimit"], false | undefined>
+
+/** The security settings, with operations named from the installed modules. */
+type SecurityFor<Modules extends AppConfig["modules"]> = Omit<
+  Security,
+  "rateLimit"
+> & {
+  rateLimit?:
+    | false
+    | (Omit<RateLimitSettings, "operations"> & {
+        operations?: {
+          [Operation in InstalledOperationName<Modules[number]>]?:
+            OperationRateLimit | false
+        }
+      })
+}
+
+type ConfigFor<
+  Modules extends AppConfig["modules"],
+  Database extends DatabaseProvider | undefined,
+> = Omit<AppConfig, "modules" | "database" | "setup" | "security"> & {
+  modules: Modules
+  database?: Database
+  setup?: AppSetup<NoInfer<Database>>
+}
+
 /** Validates the installed modules and the providers used when the application starts. */
 export function defineConfig<
   const Modules extends AppConfig["modules"],
   const Database extends DatabaseProvider | undefined = undefined,
 >(
-  definition: Omit<AppConfig, "modules" | "database" | "setup"> & {
-    modules: Modules
-    database?: Database
-    setup?: AppSetup<NoInfer<Database>>
+  definition: ConfigFor<Modules, Database> & {
+    security?: SecurityFor<NoInfer<Modules>>
   }
-) {
+): ConfigFor<Modules, Database> & { security?: Security } {
   appConfigSchema.parse(definition)
   // Handler groups are attached to module instances by reference.
-  return definition
+  return definition as ConfigFor<Modules, Database> & { security?: Security }
 }

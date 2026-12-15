@@ -68,6 +68,9 @@ export function createRestAdapter(
               errors: definition.errors?.length
                 ? runner.operationErrors(name)
                 : undefined,
+              rateLimited:
+                runner.operationRateLimit(name) !== undefined ||
+                definition.errors?.includes("RATE_LIMITED") === true,
               canForbid: runner.operationCanForbid(name),
               item,
               created: createsRecord(table, pathname, method),

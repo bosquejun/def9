@@ -18,6 +18,7 @@ export const setup = defineContract({
     completeSetup: mutation({
       path: "/setup",
       auth: "public",
+      rateLimit: { max: 10, window: "15m", by: "ip" },
       label: "Complete Setup",
       description:
         "Creates the first system admin with the setup token from the server log or DEF9_AUTH_SETUP_TOKEN, and signs them in. An existing account is promoted when its password matches.",

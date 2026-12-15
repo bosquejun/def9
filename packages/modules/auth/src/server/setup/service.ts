@@ -72,11 +72,10 @@ export const setupService = defineService(auth, {
       },
 
       /** Creates the first system admin, or promotes the account whose password matches. */
-      async complete({
-        token,
-        password,
-        ...input
-      }: NewUser & { token: string }) {
+      async complete(
+        { token, password, ...input }: NewUser & { token: string },
+        ip: string | undefined
+      ) {
         if (await isDone()) {
           throw appError("SETUP_DONE", "This app already has a system admin.")
         }
@@ -86,7 +85,7 @@ export const setupService = defineService(auth, {
         if (!(await isValid(token))) throw invalidToken()
         const existing = await users.findByEmail(input.email)
         if (existing) {
-          if (!(await passwords.check(input.email, password))) {
+          if (!(await passwords.check(input.email, password, ip))) {
             throw appError(
               "EMAIL_TAKEN",
               "An account with this email exists. Use its password to promote it."

@@ -2,6 +2,7 @@ import { z, ZodType } from "zod"
 
 import { paginatedInput, paginationFields } from "../data/pagination.ts"
 import { operationErrorsSchema } from "./errors.ts"
+import { operationRateLimitSchema } from "../rate-limit/rules.ts"
 import {
   operationAuthSchema,
   type defaultOperationAuth,
@@ -35,6 +36,7 @@ const operationFields = {
       'Endpoint path under the module base URL. Use "/" for the collection, "/{id}" for an item, or a path such as "/reports/{id}". Defaults to the hyphenated operation name.'
     ),
   auth: operationAuthSchema,
+  rateLimit: operationRateLimitSchema.optional(),
   input: z
     .instanceof(ZodType)
     .describe("Zod schema that parses the input before invoking the handler."),
@@ -156,10 +158,11 @@ export type Operation = z.infer<typeof operationSchema>
 
 interface OperationOptions extends Pick<
   Query,
-  "path" | "input" | "errors" | "label" | "description"
+  "path" | "input" | "errors" | "label" | "description" | "rateLimit"
 > {
   path?: Query["path"]
   auth?: Query["auth"]
+  rateLimit?: Query["rateLimit"]
   input: Query["input"]
   output?: Query["output"]
   errors?: Query["errors"]

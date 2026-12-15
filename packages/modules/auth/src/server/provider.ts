@@ -70,7 +70,7 @@ function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
         const password = decoded.data.slice(split + 1)
         return strategy.verify
           ? strategy.verify(username, password)
-          : lookups.passwords.check(username, password)
+          : lookups.passwords.check(username, password, credentials.ip)
       }
   }
 }

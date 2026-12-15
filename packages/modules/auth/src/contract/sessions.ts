@@ -29,6 +29,7 @@ export const sessions = defineContract({
     signUp: mutation({
       path: "/sign-up",
       auth: "public",
+      rateLimit: { max: 20, window: "1h", by: "ip" },
       label: "Sign Up",
       description:
         "Creates an account with a password. With session() installed it also starts a cookie session.",
@@ -53,7 +54,12 @@ export const sessions = defineContract({
         "Checks an email and password and starts a cookie session. Needs session().",
       input: z.object({ email, password }),
       output: Session,
-      errors: ["INVALID_CREDENTIALS", "SESSIONS_DISABLED", "SETUP_REQUIRED"],
+      errors: [
+        "INVALID_CREDENTIALS",
+        "SESSIONS_DISABLED",
+        "SETUP_REQUIRED",
+        "RATE_LIMITED",
+      ],
     }),
     getSession: query({
       path: "/session",

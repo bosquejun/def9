@@ -23,6 +23,8 @@ const itemInputSchema = z.record(z.string(), z.json())
 export type RestRequest = Pick<Request, "method" | "url"> & {
   body?: unknown
   headers?: Pick<Headers, "get">
+  /** IP address of the caller, for rate limits. Hosts take it from the connection or a trusted proxy. */
+  ip?: string
   json?: Request["json"]
 }
 
@@ -132,6 +134,7 @@ export function createDispatcher(
             authorization: request.headers?.get("authorization") ?? undefined,
             cookie: request.headers?.get("cookie") ?? undefined,
             secure,
+            ip: request.ip,
           },
         },
         { requestId }
@@ -143,6 +146,16 @@ export function createDispatcher(
           return fail(401, "UNAUTHENTICATED", "Authentication required")
         case "forbidden":
           return fail(403, "FORBIDDEN", "Permission denied")
+        case "rate_limited": {
+          const response = fail(
+            429,
+            "RATE_LIMITED",
+            "Too many requests. Try again later."
+          )
+          const seconds = Math.max(Math.ceil(result.retryAfterMs / 1000), 1)
+          response.headers.set("retry-after", String(seconds))
+          return response
+        }
         case "invalid_input":
           return fail(400, "VALIDATION_FAILED", "Invalid input", {
             issues: result.issues.map(({ code, path, message }) => ({

@@ -22,6 +22,8 @@ import {
 } from "../app/config.ts"
 import type { Module } from "../contract/module.ts"
 import { installedPermissions } from "../contract/permissions.ts"
+import { createRateLimiter } from "../rate-limit/limiter.ts"
+import { memoryRateLimit } from "../rate-limit/store.ts"
 import { deferredAuthProvider, loadAuthProvider } from "./auth-provider.ts"
 import { findHandlerSources, loadModuleHandlers } from "./discovery.ts"
 import { createActorApi } from "./api.ts"
@@ -98,6 +100,17 @@ export function createApp<const Config extends AppConfig>(
   const moduleDatabases = new Map<Module, DatabaseConnection>()
   const getDatabase = (module: Module) =>
     moduleDatabases.get(module) ?? database
+  const rateLimit = config.security?.rateLimit
+  const rateLimiter = createRateLimiter({
+    logger,
+    enabled: rateLimit !== false,
+    operations: rateLimit ? rateLimit.operations : undefined,
+    open: () =>
+      ((rateLimit && rateLimit.store) || memoryRateLimit()).open({
+        logger,
+        database,
+      }),
+  })
   let modules =
     setup || setupModules.length || handlerSources.size
       ? undefined
@@ -107,7 +120,8 @@ export function createApp<const Config extends AppConfig>(
           getDatabase,
           logger,
           auth,
-          getOptions
+          getOptions,
+          rateLimiter
         )
   const databases: DatabaseConnection[] = []
   let framework: FrameworkRuntime | undefined
@@ -116,7 +130,11 @@ export function createApp<const Config extends AppConfig>(
 
   async function closeProviders() {
     const errors: unknown[] = []
-    const providers = framework ? [framework, ...databases] : databases
+    const providers = [
+      ...(framework ? [framework] : []),
+      rateLimiter,
+      ...databases,
+    ]
     for (const provider of providers) {
       try {
         await provider.close()
@@ -185,7 +203,8 @@ export function createApp<const Config extends AppConfig>(
       getDatabase,
       logger,
       auth,
-      getOptions
+      getOptions,
+      rateLimiter
     )
   }
 
@@ -201,6 +220,7 @@ export function createApp<const Config extends AppConfig>(
       await migrateModule(module, getDatabase(module))
     }
     await migrateApp(appRoot, database)
+    await rateLimiter.start()
     const runners = await assembleRunners()
     await startAuth(runners)
     return runners

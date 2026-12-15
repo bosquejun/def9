@@ -9,10 +9,11 @@ export const sessionHandlers: AuthHandlers = {
     if (started) session.set(started.token, { expiresAt: started.expiresAt })
     return use(sessionsService).describe(authUser)
   },
-  async signIn({ input, use, session }) {
+  async signIn({ input, use, session, ip }) {
     const { authUser, session: started } = await use(signInService).signIn(
       input.email,
-      input.password
+      input.password,
+      ip
     )
     if (started) session.set(started.token, { expiresAt: started.expiresAt })
     return use(sessionsService).describe(authUser)

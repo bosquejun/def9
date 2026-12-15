@@ -4,12 +4,13 @@ import auth from "../../index.ts"
 import { usersService } from "../users/service.ts"
 import { sessionsService } from "../sessions/service.ts"
 import { createPasswordHasher, pepperFromEnv } from "./hasher.ts"
+import { signInRules } from "./limits.ts"
 import { resetsService } from "./resets.ts"
 
 /** Checks, changes, and resets account passwords. */
 export const passwordsService = defineService(auth, {
   lifetime: "module",
-  setup: ({ options, appError, use }) => {
+  setup: ({ options, appError, rateLimit, use }) => {
     const hasher = createPasswordHasher(options.pepper ?? pepperFromEnv())
     const users = use(usersService)
     const sessions = use(sessionsService)
@@ -27,14 +28,21 @@ export const passwordsService = defineService(auth, {
       requireStrong,
       hash: hasher.hash,
 
-      /** Returns the caller whose password matches, taking the same time either way. */
-      async check(email: string, password: string) {
+      /**
+       * Returns the caller whose password matches, taking the same time either
+       * way. Refuses with RATE_LIMITED after too many wrong passwords.
+       */
+      async check(email: string, password: string, ip: string | undefined) {
+        const attempt = await rateLimit.attempt(
+          signInRules(options.signInLimits, email, ip)
+        )
         const user = await users.findByEmail(email)
         const { valid, rehash } = await hasher.verify(
           password,
           user?.passwordHash ?? null
         )
         if (!user || !valid) return null
+        await attempt.succeeded()
         const { passwordHash, ...row } = user
         if (rehash && passwordHash) {
           // Moves the hash to the current pepper and cost after a correct password,
@@ -56,11 +64,15 @@ export const passwordsService = defineService(auth, {
         const { id, passwordHash } = await users.getWithHash(userId)
         const wrongPassword = () =>
           appError("WRONG_PASSWORD", "The current password is incorrect.")
+        const attempt = await rateLimit.attempt([
+          { name: "change-password", key: id, max: 10, window: "15m" },
+        ])
         const { valid } = await hasher.verify(
           input.currentPassword,
           passwordHash
         )
         if (!valid || !passwordHash) throw wrongPassword()
+        await attempt.succeeded()
         requireStrong(input.newPassword)
         // Fails if a reset or another change replaced the password meanwhile.
         const changed = await users.setPasswordHash(

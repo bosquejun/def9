@@ -23,6 +23,7 @@ export type InvokeSuccess = {
 export type InvokeResult =
   | InvokeSuccess
   | { readonly kind: "not_found" | "unauthenticated" | "forbidden" }
+  | { readonly kind: "rate_limited"; readonly retryAfterMs: number }
   | {
       readonly kind: "invalid_input"
       readonly issues: z.core.$ZodIssue[]
@@ -47,6 +48,8 @@ export type InvocationContext = {
   readonly requestId?: string
   /** The session token the caller's cookie carried. */
   readonly token?: string
+  /** The IP address the request came from. */
+  readonly ip?: string
 }
 
 export function userContext(authUser: AuthUser | null) {
@@ -174,6 +177,13 @@ function toError(
         code: "FORBIDDEN",
         kind: "forbidden",
         message: "Permission denied",
+        operation,
+      })
+    case "rate_limited":
+      return new Def9Error({
+        code: "RATE_LIMITED",
+        kind: "rate_limited",
+        message: "Too many requests. Try again later.",
         operation,
       })
     case "not_found":

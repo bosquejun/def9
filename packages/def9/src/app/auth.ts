@@ -3,6 +3,11 @@ import { z } from "zod"
 const authCredentialsSchema = z.strictObject({
   authorization: z.string().optional(),
   cookie: z.string().optional(),
+  ip: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("IP address the request came from, for rate limits."),
   secure: z
     .boolean()
     .optional()

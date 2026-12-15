@@ -49,7 +49,7 @@ export const signInService = defineService(auth, {
         }
       },
 
-      async signIn(email: string, password: string) {
+      async signIn(email: string, password: string, ip: string | undefined) {
         // Checked first so the response never reveals whether the password was right.
         if (!sessions.enabled) {
           throw appError(
@@ -58,7 +58,7 @@ export const signInService = defineService(auth, {
           )
         }
         await requireSetup()
-        const authUser = await passwords.check(email, password)
+        const authUser = await passwords.check(email, password, ip)
         if (!authUser) {
           throw appError(
             "INVALID_CREDENTIALS",

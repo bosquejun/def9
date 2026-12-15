@@ -22,4 +22,10 @@ export type {
 } from "./app/providers.ts"
 export type { Conditions } from "./data/conditions.ts"
 export type { ModelReadOptions } from "./data/model-access.ts"
+export type {
+  RateLimitCounter,
+  RateLimitProvider,
+  RateLimitStore,
+  RateLimitStoreContext,
+} from "./rate-limit/store.ts"
 export { paginationMetaSchema } from "./data/pagination.ts"

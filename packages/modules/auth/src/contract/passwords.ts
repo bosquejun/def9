@@ -28,7 +28,12 @@ export const passwords = defineContract({
         "Replaces the signed-in user's password and ends their other sessions. API keys keep working.",
       input: z.object({ currentPassword: password, newPassword: password }),
       output: successOutput,
-      errors: ["WRONG_PASSWORD", "WEAK_PASSWORD", "USER_NOT_FOUND"],
+      errors: [
+        "WRONG_PASSWORD",
+        "WEAK_PASSWORD",
+        "USER_NOT_FOUND",
+        "RATE_LIMITED",
+      ],
     }),
     createResetToken: mutation({
       path: "/password-resets",
@@ -46,6 +51,7 @@ export const passwords = defineContract({
     resetPassword: mutation({
       path: "/reset-password",
       auth: "public",
+      rateLimit: { max: 10, window: "15m", by: "ip" },
       label: "Reset Password",
       description:
         "Sets a new password with a token from createResetToken and ends all of the user's sessions. With session() installed it also starts a new one. API keys keep working.",

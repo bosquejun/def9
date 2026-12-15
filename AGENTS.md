@@ -20,6 +20,8 @@ Declare a module's permissions with `definePermissions()` in its contract file, 
 
 Give a small module one `defineContract()`. Split a larger one by feature into `contract/`, with a `defineContract()` per feature, and join them in `contract.ts` with `combineContracts()`. Keep errors that several features return in `contract/errors.ts`.
 
+Limit how often an operation can be called with `rateLimit: { max, window, by }` in the contract. Count failures, such as wrong passwords, with `rateLimit.attempt()` in a service. Rules live in the core, and a store adapter only keeps counters. App-wide security settings go under `security` in `defineConfig()`. Run `tests/support/rate-limit-store.ts` against every store.
+
 Keep database access and business logic in module services. Handlers delegate through `use()` and return the operation's result. Declare standard CRUD over an entity with `resource()` and register it as `{ model, policy }` in `defineHandlers()` instead of writing handlers for it. Services use Def9’s `model()` to access Zod-typed data. Kysely belongs in the database adapter.
 
 Use NanoID for Def9-generated identifiers. Derive the default collection route and model table from the module ID, with `naming.plural` for explicit collection names and `naming.singular` for explicit singleton names. Use `id` as the primary-key column for default models. A NanoID prefix is part of the stored ID value. Keep applied migration statements independent of mutable naming metadata.

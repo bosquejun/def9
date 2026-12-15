@@ -115,6 +115,10 @@ export const operationErrorsSchema = z
 
 export const builtInOperationErrors = {
   NOT_FOUND: { kind: "not_found", message: "Resource not found" },
+  RATE_LIMITED: {
+    kind: "rate_limited",
+    message: "Too many requests. Try again later.",
+  },
 } satisfies Record<string, ErrorDefinition>
 
 export type BuiltInOperationErrorCode = keyof typeof builtInOperationErrors

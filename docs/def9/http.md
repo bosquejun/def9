@@ -68,7 +68,7 @@ The Scalar reference groups operations by module. A module whose contract comes 
 
 A badge on each operation shows who can call it, read from its `auth`: "Public", "Signed in", or the permission it needs, such as `auth:users.list`. An ownership policy can narrow this further and isn't shown. The document carries badges in Scalar's `x-badges` extension, which other OpenAPI viewers ignore.
 
-The Scalar reference documents the framework responses automatically. All operations show `400 VALIDATION_FAILED` and `500 INTERNAL`. Sign-in-required operations show `401 UNAUTHENTICATED`, and permission-protected operations also show `403 FORBIDDEN`. Routes that accept a body also document `400 INVALID_JSON` and `415 UNSUPPORTED_MEDIA_TYPE`.
+The Scalar reference documents the framework responses automatically. All operations show `400 VALIDATION_FAILED` and `500 INTERNAL`. Sign-in-required operations show `401 UNAUTHENTICATED`, and permission-protected operations also show `403 FORBIDDEN`. Rate-limited operations show `429 RATE_LIMITED` with its `Retry-After` header. Routes that accept a body also document `400 INVALID_JSON` and `415 UNSUPPORTED_MEDIA_TYPE`.
 
 
 These codes are reserved. Module error codes can't reuse them.
@@ -80,7 +80,7 @@ These codes are reserved. Module error codes can't reuse them.
 | `FORBIDDEN` | 403 | The `auth` level or a `can` policy denied the call |
 | `NOT_FOUND` | 404 | Unknown operation, or a handler that raises its declared `NOT_FOUND` error |
 | `METHOD_NOT_ALLOWED` | 405 | The path exists, but the HTTP method is unsupported. `Allow` lists supported methods. |
-| `RATE_LIMITED` | 429 | Too many requests. A `Retry-After` header is set. |
+| `RATE_LIMITED` | 429 | Too many requests. `Retry-After` gives the seconds to wait. See [Rate limits](security.md#rate-limits). |
 | `EXTENSION_FAILED` | 500 | A binding threw. `details` names the extension point and link. |
 | `INTERNAL` | 500 | Anything unexpected. No stack trace or internal message in production. |
 

@@ -23,6 +23,7 @@ export function mountFastify(app: FastifyInstance, adapter: RestAdapter) {
       url: `${request.protocol}://${request.host}${request.url}`,
       body: request.body,
       headers,
+      ip: request.ip,
     })
     return sendResponse(response, reply)
   }

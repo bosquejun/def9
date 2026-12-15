@@ -45,6 +45,8 @@ import {
   type InvokeSuccess,
   type UseApi,
 } from "./api.ts"
+import { createRateLimiter, type RateLimiter } from "../rate-limit/limiter.ts"
+import { RateLimitError } from "../rate-limit/rules.ts"
 import { createServiceResolver } from "./services.ts"
 import { parseHandlers, type Handler, type HandlerGroup } from "./handlers.ts"
 import { createResourceHandlers, PolicyDenied } from "./resources.ts"
@@ -68,7 +70,8 @@ function buildModuleRunner(
   getDatabase?: () => DatabaseConnection | undefined,
   authProvider?: AuthProvider,
   options: unknown = parseModuleOptions(module),
-  getRunners?: () => readonly object[]
+  getRunners?: () => readonly object[],
+  rateLimiter: RateLimiter = createRateLimiter({ logger: appLogger })
 ) {
   const { id, contract } = moduleSchema.parse(module)
   const logger = appLogger.child({ moduleId: id })
@@ -83,6 +86,7 @@ function buildModuleRunner(
   const createServiceContext = createServiceResolver(
     module,
     logger,
+    rateLimiter.forModule(id),
     getDatabase,
     options
   )
@@ -149,6 +153,15 @@ function buildModuleRunner(
     operations.set(name, { definition, ...registration, errors })
   }
 
+  function rateLimited({ retryAfterMs }: RateLimitError) {
+    return { kind: "rate_limited", retryAfterMs } as const
+  }
+
+  function operationRateLimit(name: string) {
+    const declared = definitions.get(name)?.rateLimit
+    return rateLimiter.operationLimit(id, name, declared)
+  }
+
   /** Runs one operation for a resolved caller. Every entry point ends here. */
   async function execute(
     name: string,
@@ -212,11 +225,13 @@ function buildModuleRunner(
         use: createServiceContext(operationLogger, api),
         api,
         actor,
+        ip: context.ip,
         error: (code: string, details?: unknown) =>
           new AppError(code, code, details),
       })
     } catch (failure) {
       if (failure instanceof PolicyDenied) return { kind: "forbidden" } as const
+      if (failure instanceof RateLimitError) return rateLimited(failure)
       if (!(failure instanceof AppError)) throw failure
       const error = operation.errors.get(failure.code)
       if (!error) throw failure
@@ -278,6 +293,8 @@ function buildModuleRunner(
     operationBaseSegment(name: string) {
       return featureOf(name)?.[1].baseSegment ?? contract.api?.baseSegment
     },
+    /** The limit on requests to the operation, with the app's override applied. */
+    operationRateLimit,
     operationErrors(name: string) {
       return operations.get(name)?.errors
     },
@@ -298,17 +315,32 @@ function buildModuleRunner(
       const context = operationCallerSchema.parse(caller)
       const credentials =
         context && "credentials" in context ? context.credentials : undefined
+      const ip = credentials?.ip
+      const limit = credentials && operationRateLimit(name)
       let authUser: AuthUser | null = null
-      if (context && "authUser" in context) {
-        authUser = context.authUser
-      } else if (context && authProvider) {
-        authUser = authUserSchema
-          .nullable()
-          .parse(await authProvider.resolve(context.credentials))
+      try {
+        if (limit?.by === "ip") {
+          // Counted first, so a refused request costs no credential check.
+          await rateLimiter.limitOperation(id, name, limit, { ip, authUser })
+        }
+        if (context && "authUser" in context) {
+          authUser = context.authUser
+        } else if (context && authProvider) {
+          authUser = authUserSchema
+            .nullable()
+            .parse(await authProvider.resolve(context.credentials))
+        }
+        if (limit && limit.by !== "ip") {
+          await rateLimiter.limitOperation(id, name, limit, { ip, authUser })
+        }
+      } catch (failure) {
+        if (failure instanceof RateLimitError) return rateLimited(failure)
+        throw failure
       }
       return execute(name, input, {
         ...userContext(authUser),
         requestId,
+        ip,
         token: readSessionToken(credentials?.cookie, credentials?.secure),
       })
     },
@@ -335,7 +367,8 @@ export function assembleModules(
   getDatabase: (module: Module) => DatabaseConnection | undefined,
   logger: Logger,
   auth?: AuthProvider,
-  getOptions: (module: Module) => unknown = parseModuleOptions
+  getOptions: (module: Module) => unknown = parseModuleOptions,
+  rateLimiter: RateLimiter = createRateLimiter({ logger })
 ) {
   const registrations = new Map<Module, HandlerRegistration[]>()
   for (const module of configuredModules) {
@@ -361,7 +394,8 @@ export function assembleModules(
         () => getDatabase(module),
         auth,
         getOptions(module),
-        () => runners
+        () => runners,
+        rateLimiter
       )
     )
   )

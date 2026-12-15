@@ -16,10 +16,24 @@ const openApiInfoSchema = z.strictObject({
   version: z.string().min(1).default("1.0.0"),
 })
 
-function errorResponse(description: string, schema: JsonSchema) {
+function errorResponse(
+  status: number,
+  description: string,
+  schema: JsonSchema
+) {
   return {
     description,
-    headers: { "x-request-id": { schema: { type: "string" } } },
+    headers: {
+      "x-request-id": { schema: { type: "string" } },
+      ...(status === 429
+        ? {
+            "retry-after": {
+              description: "Seconds until another request is allowed.",
+              schema: { type: "integer" },
+            },
+          }
+        : {}),
+    },
     content: jsonContent(schema),
   }
 }
@@ -106,6 +120,12 @@ export function createOpenApiDocument(
     415,
     "Unsupported media type"
   )
+  const tooManyRequests = describeError(
+    "ErrorEnvelope",
+    "RATE_LIMITED",
+    429,
+    "Too many requests"
+  )
   const internal = describeError(
     "ErrorEnvelope",
     "INTERNAL",
@@ -148,6 +168,7 @@ export function createOpenApiDocument(
       method,
       definition,
       errors,
+      rateLimited,
       canForbid,
       item,
       created,
@@ -203,7 +224,9 @@ export function createOpenApiDocument(
       if (method !== "GET") operationErrors.push(invalidJson, unsupportedMedia)
       if (definition.auth !== "public") operationErrors.push(unauthenticated)
       if (canForbid) operationErrors.push(forbidden)
+      if (rateLimited) operationErrors.push(tooManyRequests)
       for (const [code, error] of errors ?? []) {
+        if (code === "RATE_LIMITED") continue
         operationErrors.push(
           describeError(
             `${operationId}.Error`,
@@ -225,6 +248,7 @@ export function createOpenApiDocument(
         [...errorsByStatus].map(([status, group]) => [
           status,
           errorResponse(
+            status,
             group.map(({ description }) => description).join(" / "),
             group.length === 1
               ? group[0].schema

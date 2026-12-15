@@ -34,6 +34,7 @@ export const contract = defineContract({
       path: "/",
       label: "Create Feedback",
       description: "Add feedback as the signed-in user.",
+      rateLimit: { max: 10, window: "1m" },
       input: z.object({ title: z.string().trim().min(1).max(200) }),
       output: FeedbackItem,
     }),

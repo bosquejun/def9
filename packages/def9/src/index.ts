@@ -47,4 +47,11 @@ export {
   type ResourceDefinition,
   type ResourceOperationName,
 } from "./contract/resource.ts"
+export {
+  ipGroup,
+  rateLimitSchema,
+  type OperationRateLimit,
+  type RateLimit,
+} from "./rate-limit/rules.ts"
+export { memoryRateLimit } from "./rate-limit/store.ts"
 export { createId, id } from "./data/id.ts"
