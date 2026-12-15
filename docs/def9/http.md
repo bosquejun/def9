@@ -66,6 +66,8 @@ The feedback contract declares `FEEDBACK_NOT_FOUND` with `kind: 'not_found'`. A 
 
 The Scalar reference groups operations by module. A module whose contract comes from [`combineContracts()`](contract.md#combining-contracts) gets a section for each feature nested under it, in the order the contracts are listed. A feature with a single operation is listed directly under the module instead. The document is OpenAPI 3.2, whose `parent` tags describe the nesting.
 
+A badge on each operation shows who can call it, read from its `auth`: "Public", "Signed in", or the permission it needs, such as `auth:users.list`. An ownership policy can narrow this further and isn't shown. The document carries badges in Scalar's `x-badges` extension, which other OpenAPI viewers ignore.
+
 The Scalar reference documents the framework responses automatically. All operations show `400 VALIDATION_FAILED` and `500 INTERNAL`. Sign-in-required operations show `401 UNAUTHENTICATED`, and permission-protected operations also show `403 FORBIDDEN`. Routes that accept a body also document `400 INVALID_JSON` and `415 UNSUPPORTED_MEDIA_TYPE`.
 
 

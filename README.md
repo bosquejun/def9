@@ -75,8 +75,10 @@ Custom Zod checks and transforms still run on the server.
 
 The reference groups endpoints by the title-cased module ID. Add a `label` to
 a `query()` or `mutation()` in its contract to set the endpoint name. Def9
-uses the title-cased operation name when the label is omitted. Use
-`description` for details about what the endpoint does.
+uses the title-cased operation name when the label is omitted, and names a
+resource's endpoints like "List Items" and "Get Item". Use `description` for
+details about what the endpoint does. A badge on each endpoint shows who can
+call it: "Public", "Signed in", or the full name of the permission it requires.
 
 ## First sign-in
 

@@ -9,22 +9,12 @@ import {
   rebaseReferences,
   type JsonSchema,
 } from "./json-schema.ts"
+import { accessBadge, operationTitle, titleCase } from "./text.ts"
 
 const openApiInfoSchema = z.strictObject({
   title: z.string().min(1).default("Def9 API"),
   version: z.string().min(1).default("1.0.0"),
 })
-
-function titleCase(name: string) {
-  return (
-    name
-      .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
-      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-      .replace(/[-_.]+/g, " ")
-      .trim()
-      .replace(/\b[a-z]/g, (letter) => letter.toUpperCase()) || name
-  )
-}
 
 function errorResponse(description: string, schema: JsonSchema) {
   return {
@@ -245,8 +235,9 @@ export function createOpenApiDocument(
       path[verb] = {
         operationId,
         tags: [tag],
-        summary: definition.label ?? titleCase(name),
+        summary: definition.label ?? operationTitle(name),
         description: definition.description,
+        "x-badges": [accessBadge(moduleId, definition.auth)],
         ...(method === "GET" || item ? { parameters } : {}),
         ...(method !== "GET" &&
         (!item || Object.keys(bodyProperties).length > 0)

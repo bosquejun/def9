@@ -2,11 +2,13 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { fastify } from "@def9/fastify"
+import { createOpenApiDocument, createRestAdapter } from "@def9/http"
 import { defineContract, defineModule, error, mutation, query } from "def9"
 import { createModuleRunner, defineHandlers } from "def9/server"
 import { z } from "zod"
 
 import { feedback, records } from "./support/feedback.ts"
+import { startShelf } from "./support/shelf.ts"
 
 test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t) => {
   const item = z.object({
@@ -115,6 +117,7 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   assert.equal(vote.summary, "Cast Vote")
   assert.deepEqual(vote.tags, ["Customer Survey"])
   assert.equal(vote.description, "Submit a vote.")
+  assert.equal(vote["x-badges"][0].name, "Public")
   assert.equal(vote.requestBody.required, true)
   function resolve({ $ref }: { $ref: string }) {
     return $ref
@@ -200,4 +203,32 @@ test("Fastify enables the default reference explicitly and validates Scalar opti
     assert.ok(response.body)
     await response.body.cancel()
   }
+})
+
+test("OpenAPI names resource operations and says who can call them", async (t) => {
+  const app = await startShelf()
+  t.after(() => app.close())
+  const { paths } = createOpenApiDocument(
+    app.modules.map((runner) => createRestAdapter(runner))
+  )
+  const operations = Object.values(paths)
+    .flatMap((path) => Object.values(path))
+    .map((operation) => [
+      Reflect.get(operation, "summary"),
+      Reflect.get(operation, "x-badges")[0].name,
+    ])
+  const signedIn = "Signed in"
+  assert.deepEqual(
+    operations.sort(([a], [b]) => a.localeCompare(b)),
+    [
+      ["Create Item", signedIn],
+      ["Create Tag", "shelf:tags.create"],
+      ["Get Item", signedIn],
+      ["Get Many Items", signedIn],
+      ["List Items", signedIn],
+      ["List Tags", "shelf:tags.list"],
+      ["Remove Item", signedIn],
+      ["Update Item", signedIn],
+    ]
+  )
 })

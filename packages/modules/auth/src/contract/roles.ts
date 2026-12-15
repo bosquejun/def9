@@ -122,7 +122,7 @@ export const roles = defineContract({
     assignRole: mutation({
       path: "/roles/assignments",
       auth: permissions.roles.manage,
-      label: "Assign Role",
+      label: "Assign Role to User",
       input: roleAssignment,
       output: successOutput,
       errors: ["USER_NOT_FOUND", "ROLE_NOT_FOUND"],
@@ -130,7 +130,7 @@ export const roles = defineContract({
     removeRole: mutation({
       path: "/roles/assignments/remove",
       auth: permissions.roles.manage,
-      label: "Remove Role",
+      label: "Remove Role from User",
       input: roleAssignment,
       output: successOutput,
       errors: ["LAST_SYSTEM_ADMIN"],

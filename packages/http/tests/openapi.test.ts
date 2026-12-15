@@ -70,3 +70,45 @@ test("OpenAPI groups a combined contract's operations by feature", () => {
   assert.deepEqual(tagsOf("/api/v1/shops/redeem"), ["Shop"])
   assert.deepEqual(tagsOf("/api/v1/statuses/ping"), ["Status"])
 })
+
+test("OpenAPI titles use the singular of a resource's name", () => {
+  const Item = defineEntity({ schema: { title: z.string() } })
+  const item = resource(Item, { auth: "public", operations: ["get"] })
+  const titles = {
+    categories: "Get Category",
+    movies: "Get Movie",
+    boxes: "Get Box",
+    statuses: "Get Status",
+    releases: "Get Release",
+    series: "Get Series",
+    feedback: "Get Feedback",
+    giftCards: "Get Gift Card",
+  }
+  const library = defineModule({
+    id: "library",
+    contract: defineContract({
+      entity: Item,
+      operations: Object.fromEntries(
+        Object.keys(titles).map((name) => [name, item])
+      ),
+    }),
+  })
+  const model = defineModel(library)
+  const { paths } = createOpenApiDocument([
+    createRestAdapter(
+      createModuleRunner(
+        library,
+        defineHandlers(
+          library,
+          Object.fromEntries(
+            Object.keys(titles).map((name) => [name, { model }])
+          )
+        )
+      )
+    ),
+  ])
+  assert.deepEqual(
+    Object.values(paths).map(({ get }) => Reflect.get(get, "summary")),
+    Object.values(titles)
+  )
+})
