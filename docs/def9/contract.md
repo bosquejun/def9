@@ -126,6 +126,7 @@ export default defineModule({ id: 'feedback', contract })
 | --- | --- | --- |
 | `operations` | all six | Which operations to generate |
 | `auth` | `'authenticated'` | One access level for every operation. A permission group gives each operation its own permission. |
+| `rateLimit` | none | Limit for each generated operation, counted separately. `false` skips the app's default. See [Rate limits](security.md#rate-limits). |
 | `readOnly` | none | Entity fields callers can't set. `id`, `createdAt`, `updatedAt` and the owner field always are. |
 | `ownedBy` | none | Entity field that `create` fills with the caller's user ID |
 | `path` | the hyphenated name | Collection path under the module base. `'/'` serves the resource at the base itself. |

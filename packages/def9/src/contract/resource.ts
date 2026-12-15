@@ -2,6 +2,10 @@ import { z, type ZodObject, type ZodType } from "zod"
 
 import { entitySchema, entityTimestampFields } from "./entity.ts"
 import {
+  declaredRateLimitSchema,
+  type DeclaredRateLimit,
+} from "../rate-limit/rules.ts"
+import {
   mutation,
   mutationSchema,
   operationSchema,
@@ -43,6 +47,11 @@ export const resourceOptionsSchema = z.strictObject({
       'Collection path under the module base URL. Use "/" to serve the resource at the base itself. Defaults to the hyphenated resource name.'
     ),
   auth: resourceAuthSchema,
+  rateLimit: declaredRateLimitSchema
+    .optional()
+    .describe(
+      "Limit for each generated operation, which is counted separately. Set false to skip the app's default limit. The app config can override it."
+    ),
   readOnly: z
     .array(z.string())
     .readonly()
@@ -121,6 +130,7 @@ type FieldName<Entity extends ZodObject> = Extract<
 interface ResourceOptions<Field extends string> {
   path?: string
   auth?: z.input<typeof resourceAuthSchema>
+  rateLimit?: DeclaredRateLimit
   readOnly?: readonly Field[]
   ownedBy?: Field
   operations?: readonly [ResourceOperationName, ...ResourceOperationName[]]
@@ -275,7 +285,7 @@ export function resource<
     GroupCoverage<NoInfer<Options>>
 ): ResourceDefinition<Entity, Options>
 export function resource(entity: ZodObject, options: unknown = {}): unknown {
-  const { path, auth, readOnly, ownedBy, operations } =
+  const { path, auth, rateLimit, readOnly, ownedBy, operations } =
     resourceOptionsSchema.parse(options)
   const { shape } = entitySchema.parse(entity)
   const locked = new Set([
@@ -354,7 +364,7 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
         .filter(([name]) => names.has(name))
         .map(([name, operation]) => [
           name,
-          { ...operation, auth: resourceOperationAuth(auth, name) },
+          { ...operation, auth: resourceOperationAuth(auth, name), rateLimit },
         ])
     ),
   })

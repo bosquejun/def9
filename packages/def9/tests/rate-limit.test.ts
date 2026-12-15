@@ -24,6 +24,8 @@ import {
 import ts from "typescript"
 import { z } from "zod"
 
+import { flattenOperations } from "../dist/contract/resource.js"
+import { createRateLimiter } from "../dist/rate-limit/limiter.js"
 import { testRateLimitStore } from "./support/rate-limit-store.ts"
 
 const output = z.object({ ok: z.boolean() })
@@ -211,6 +213,82 @@ test("an app can change limits or turn them off", async () => {
       output,
     })
   )
+})
+
+test("the most specific limit wins, and the app's default is the fallback", async () => {
+  const Book = defineEntity({ schema: { title: z.string() } })
+  const limit = (max: number) => ({ max, window: "1m" }) as const
+  const open = { auth: "public", input: z.object({}), output } as const
+  const library = defineModule({
+    id: "library",
+    contract: defineContract({
+      entity: Book,
+      operations: {
+        plain: query(open),
+        declared: query({ ...open, rateLimit: limit(3) }),
+        unlimited: query({ ...open, rateLimit: false }),
+        books: resource(Book, { auth: "public", rateLimit: limit(2) }),
+        drafts: resource(Book, { auth: "public", path: "/drafts" }),
+      },
+    }),
+  })
+  const { logger } = (await startDoor()).app
+  function limits(
+    settings: Omit<Parameters<typeof createRateLimiter>[0], "logger"> = {}
+  ) {
+    const limiter = createRateLimiter({ logger, ...settings })
+    return Object.fromEntries(
+      flattenOperations(library.contract.operations).map(
+        ([name, { rateLimit }]) => [
+          name,
+          limiter.operationLimit("library", name, rateLimit)?.max,
+        ]
+      )
+    )
+  }
+  const declared = limits()
+  assert.equal(declared.plain, undefined)
+  assert.equal(declared.declared, 3)
+  assert.equal(declared.unlimited, undefined)
+  assert.equal(declared["books.list"], 2)
+  assert.equal(declared["books.remove"], 2)
+  assert.equal(declared["drafts.list"], undefined)
+
+  const configured = limits({
+    default: limit(9),
+    operations: {
+      "library.declared": limit(5),
+      "library.books.create": limit(1),
+      "library.books.list": false,
+      "library.unlimited": limit(7),
+    },
+  })
+  assert.equal(configured.plain, 9)
+  assert.equal(configured["drafts.list"], 9)
+  assert.equal(configured.declared, 5)
+  assert.equal(configured.unlimited, 7)
+  assert.equal(configured["books.create"], 1)
+  assert.equal(configured["books.list"], undefined)
+  assert.equal(configured["books.get"], 2)
+  assert.equal(limits({ default: limit(9) }).unlimited, undefined)
+  assert.deepEqual(
+    Object.values(limits({ enabled: false, default: limit(9) })).filter(
+      (max) => max !== undefined
+    ),
+    []
+  )
+})
+
+test("the app's default limits requests, counting each operation separately", async () => {
+  const { app, call } = await startDoor({ default: { max: 1, window: "1m" } })
+  const guess = { input: { code: "right" }, ip: "192.0.2.1" }
+  assert.equal(await call("guess", guess), "success")
+  assert.equal(await call("guess", guess), "rate_limited")
+  // The contract's own limit of 2 still applies here.
+  assert.equal(await call("knock", { ip: guess.ip }), "success")
+  assert.equal(await call("knock", { ip: guess.ip }), "success")
+  assert.equal(await call("knock", { ip: guess.ip }), "rate_limited")
+  await app.close()
 })
 
 test("limits name the operations of the installed modules", () => {

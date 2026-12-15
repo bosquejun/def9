@@ -31,6 +31,14 @@ export const operationRateLimitSchema = rateLimitSchema
   )
 export type OperationRateLimit = z.infer<typeof operationRateLimitSchema>
 
+/** What a contract declares: a limit, or false to skip the app's default. */
+export const declaredRateLimitSchema = z
+  .union([operationRateLimitSchema, z.literal(false)])
+  .describe(
+    "How often one caller can send requests to the operation. Further requests get 429 RATE_LIMITED. In-process calls are not limited. Set false to skip the app's default limit. The app config can override it."
+  )
+export type DeclaredRateLimit = z.infer<typeof declaredRateLimitSchema>
+
 export function windowMs(window: RateLimit["window"]) {
   const unit = window.slice(-1) as WindowUnit
   return Number(window.slice(0, -1)) * unitMs[unit]

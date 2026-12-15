@@ -16,7 +16,7 @@ The core enforces security by default, so module authors can't forget it.
 
 ## Rate limits
 
-Rate limiting is part of the core and needs no setup. Only [auth's sign-in, sign-up, setup and password routes](auth.md#sign-in-limits) ship with limits. Other operations have none until you declare one. Over a limit, a caller gets `429 RATE_LIMITED` with a `Retry-After` header.
+Rate limiting is part of the core and needs no setup. Only [auth's sign-in, sign-up, setup and password routes](auth.md#sign-in-limits) ship with limits. Other operations have none until you declare one or set an app-wide `default`. Over a limit, a caller gets `429 RATE_LIMITED` with a `Retry-After` header.
 
 ### On an operation
 
@@ -31,6 +31,8 @@ submitVote: mutation({
 - `by: 'caller'`, the default, counts per signed-in user, or per IP address for an anonymous caller. `by: 'ip'` always counts per IP address, which suits public operations such as sign-up.
 - Every request counts, whether it succeeds or not. Refused ones don't.
 - Only requests are limited. Calls through `ctx.api()` and `app.api()` aren't.
+
+A `resource()` takes `rateLimit` too. The limit applies to each generated operation, counted separately, so listing items doesn't use up the limit for creating them.
 
 ### In a service
 
@@ -60,6 +62,7 @@ The attempt is counted before the work, so simultaneous guesses can't slip past.
 defineConfig({
   security: {
     rateLimit: {
+      default: { max: 300, window: '1m' },
       operations: {
         'auth.signUp': { max: 5, window: '1h', by: 'ip' },
         'feedback.submitVote': false,
@@ -69,7 +72,18 @@ defineConfig({
 })
 ```
 
-Operation names come from the modules in the config, so the editor suggests them and a wrong one is a type error. They're checked again when the config loads. An entry replaces the limit in the contract, adds one, or removes it with `false`. `security: { rateLimit: false }` turns every limit off. Sign-in has its own setting, [`auth({ signInLimits })`](auth.md#sign-in-limits).
+Operation names come from the modules in the config, so the editor suggests them and a wrong one is a type error. They're checked again when the config loads. An entry replaces the whole limit in the contract, adds one, or removes it with `false`.
+
+The most specific limit wins:
+
+1. `operations` in the app config, for one operation in this app
+2. `rateLimit` on the operation in the contract
+3. `rateLimit` on its `resource()`
+4. `default` in the app config, which is off unless you set it
+
+`default` covers every operation that has no limit of its own, and counts each one separately. An operation or resource can skip it with `rateLimit: false`. The config comes before the contract so an app can change the limits of a module it installs.
+
+`security: { rateLimit: false }` turns every limit off. Sign-in has its own setting, [`auth({ signInLimits })`](auth.md#sign-in-limits).
 
 ### Where counts are kept
 

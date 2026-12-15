@@ -119,6 +119,11 @@ const securitySchema = z
             .describe(
               "Where rate limit counters live. Defaults to memoryRateLimit(), which counts in this process."
             ),
+          default: operationRateLimitSchema
+            .optional()
+            .describe(
+              "Limit for every operation that doesn't have its own. Each operation is counted separately. Off unless set."
+            ),
           operations: z
             .record(
               z.string(),
@@ -126,7 +131,7 @@ const securitySchema = z
             )
             .optional()
             .describe(
-              "Limits to set, replace, or turn off with false, by full operation name such as auth.signUp."
+              "Limits to set, replace, or turn off with false, by full operation name such as auth.signUp. They win over the contract and the default."
             ),
         }),
       ])

@@ -104,6 +104,7 @@ export function createApp<const Config extends AppConfig>(
   const rateLimiter = createRateLimiter({
     logger,
     enabled: rateLimit !== false,
+    default: rateLimit ? rateLimit.default : undefined,
     operations: rateLimit ? rateLimit.operations : undefined,
     open: () =>
       ((rateLimit && rateLimit.store) || memoryRateLimit()).open({

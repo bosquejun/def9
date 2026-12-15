@@ -6,6 +6,7 @@ import {
   ipGroup,
   RateLimitError,
   windowMs,
+  type DeclaredRateLimit,
   type OperationRateLimit,
   type RateLimit,
 } from "./rules.ts"
@@ -43,11 +44,13 @@ type Overrides = Readonly<Record<string, OperationRateLimit | false>>
 export function createRateLimiter({
   logger,
   enabled = true,
+  default: fallback,
   operations = {},
   open = () => memoryRateLimit().open({ logger, database: undefined }),
 }: {
   logger: Logger
   enabled?: boolean
+  default?: OperationRateLimit
   operations?: Overrides
   open?: () => RateLimitStore | Promise<RateLimitStore>
 }) {
@@ -122,16 +125,16 @@ export function createRateLimiter({
       const opened = await opening?.catch(() => undefined)
       await opened?.close?.()
     },
-    /** The limit of an operation, with the app's override applied. */
+    /** The app's limit for the operation, else the contract's, else the app's default. */
     operationLimit(
       moduleId: string,
       operation: string,
-      declared: OperationRateLimit | undefined
+      declared: DeclaredRateLimit | undefined
     ) {
       if (!enabled) return undefined
       const id = `${moduleId}.${operation}`
       const limit = Object.hasOwn(operations, id) ? operations[id] : declared
-      return limit || undefined
+      return (limit ?? fallback) || undefined
     },
     /** Counts one request to an operation. */
     async limitOperation(
