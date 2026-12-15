@@ -25,7 +25,7 @@ export const passwords = defineContract({
       path: "/change-password",
       label: "Change Password",
       description:
-        "Replaces the signed-in user's password and ends their other sessions. API tokens keep working.",
+        "Replaces the signed-in user's password and ends their other sessions. API keys keep working.",
       input: z.object({ currentPassword: password, newPassword: password }),
       output: successOutput,
       errors: ["WRONG_PASSWORD", "WEAK_PASSWORD", "USER_NOT_FOUND"],
@@ -48,7 +48,7 @@ export const passwords = defineContract({
       auth: "public",
       label: "Reset Password",
       description:
-        "Sets a new password with a token from createResetToken and ends all of the user's sessions. With session() installed it also starts a new one. API tokens keep working.",
+        "Sets a new password with a token from createResetToken and ends all of the user's sessions. With session() installed it also starts a new one. API keys keep working.",
       input: z.object({ token: z.string().min(1).max(512), password }),
       output: Session,
       errors: ["INVALID_TOKEN", "WEAK_PASSWORD"],

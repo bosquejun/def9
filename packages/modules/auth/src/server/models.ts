@@ -24,14 +24,14 @@ export const sessionsModel = defineModel(auth, {
   }),
 })
 
-export const tokensModel = defineModel(auth, {
-  name: "tokens",
-  primaryKey: { column: "id", prefix: "tok" },
+export const apiKeysModel = defineModel(auth, {
+  name: "api-keys",
+  primaryKey: { column: "id", prefix: "key" },
   schema: z.object({
-    id: id("tok"),
+    id: id("key"),
     userId: z.string(),
     name: z.string(),
-    tokenHash: z.string().describe("SHA-256 hex digest of the bearer token."),
+    keyHash: z.string().describe("SHA-256 hex digest of the key."),
     expiresAt: timestamp,
     createdAt: timestamp,
   }),

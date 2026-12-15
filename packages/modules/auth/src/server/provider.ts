@@ -8,17 +8,17 @@ import { storedSessionSchema } from "../strategies.ts"
 import { isExpired } from "./expiry.ts"
 import { passwordsService } from "./passwords/service.ts"
 import { rolesService } from "./roles/service.ts"
-import { bearerTokenPrefix, hashToken } from "./secrets.ts"
+import { apiKeyPrefix, hashToken } from "./secrets.ts"
 import { sessionsService } from "./sessions/service.ts"
 import { setupService } from "./setup/service.ts"
-import { tokensService } from "./tokens/service.ts"
+import { apiKeysService } from "./api-keys/service.ts"
 
 type Resolve = AuthProvider["resolve"]
 /** The services behind the strategies' default lookups. */
 type Lookups = {
   passwords: ReturnType<typeof passwordsService.setup>
   sessions: ReturnType<typeof sessionsService.setup>
-  tokens: ReturnType<typeof tokensService.setup>
+  apiKeys: ReturnType<typeof apiKeysService.setup>
 }
 
 /** Splits an Authorization header into its scheme and credentials. */
@@ -57,8 +57,8 @@ function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
         const token = authorization(credentials, "bearer")
         if (!token) return null
         if (strategy.verify) return strategy.verify(token)
-        if (!token.startsWith(bearerTokenPrefix)) return null
-        return lookups.tokens.findUser(token)
+        if (!token.startsWith(apiKeyPrefix)) return null
+        return lookups.apiKeys.findUser(token)
       }
     case "basic":
       return async (credentials) => {
@@ -85,7 +85,7 @@ const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
     const lookups = {
       passwords: use(passwordsService),
       sessions: use(sessionsService),
-      tokens: use(tokensService),
+      apiKeys: use(apiKeysService),
     }
     const resolvers = options.strategies.map((strategy) =>
       resolver(strategy, lookups)

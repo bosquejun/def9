@@ -31,7 +31,7 @@ test("session({ ttlDays }) sets when a cookie session expires", async () => {
   }
 })
 
-test("API tokens expire, default to bearer({ ttlDays }), and can't outlive it", async (t) => {
+test("API keys expire, default to bearer({ ttlDays }), and can't outlive it", async (t) => {
   const app = await startApp(
     auth({ strategies: [session(), bearer({ ttlDays: 30 })] })
   )
@@ -43,7 +43,7 @@ test("API tokens expire, default to bearer({ ttlDays }), and can't outlive it", 
     assert.ok(cookie)
     const headers = { cookie: cookie.split(";")[0] }
     const create = (body: { name: string; expiresInDays?: number }) =>
-      app.call("/tokens", { method: "POST", body, headers })
+      app.call("/api-keys", { method: "POST", body, headers })
 
     const defaulted = await create({ name: "CI" })
     const lifetime =
@@ -53,18 +53,18 @@ test("API tokens expire, default to bearer({ ttlDays }), and can't outlive it", 
 
     const tooLong = await create({ name: "Forever", expiresInDays: 31 })
     assert.equal(tooLong.status, 400)
-    assert.equal(tooLong.body.error.code, "TOKEN_TTL_TOO_LONG")
+    assert.equal(tooLong.body.error.code, "API_KEY_TTL_TOO_LONG")
     assert.deepEqual(tooLong.body.error.details, { maxDays: 30 })
 
     const short = await create({ name: "Deploy", expiresInDays: 1 })
-    const authorization = `Bearer ${short.body.data.token}`
+    const authorization = `Bearer ${short.body.data.key}`
     const check = () => app.call("/session", { headers: { authorization } })
     assert.equal((await check()).status, 200)
 
     t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 2 * dayMs })
     assert.equal((await check()).status, 401)
-    // The longer-lived token still works.
-    const ci = `Bearer ${defaulted.body.data.token}`
+    // The longer-lived key still works.
+    const ci = `Bearer ${defaulted.body.data.key}`
     assert.equal(
       (await app.call("/session", { headers: { authorization: ci } })).status,
       200
@@ -95,8 +95,8 @@ test("without session(), sign-up creates the account but nobody signs in by cook
       assert.equal(signIn.cookie, null)
     }
 
-    // Basic credentials can still create an API token.
-    const created = await app.call("/tokens", {
+    // Basic credentials can still create an API key.
+    const created = await app.call("/api-keys", {
       method: "POST",
       body: { name: "CLI" },
       headers: { authorization: basicHeader(user) },
@@ -107,7 +107,7 @@ test("without session(), sign-up creates the account but nobody signs in by cook
   }
 })
 
-test("without bearer(), createToken refuses to issue tokens nothing accepts", async () => {
+test("without bearer(), createApiKey refuses to issue keys nothing accepts", async () => {
   const app = await startApp(auth())
   try {
     const { cookie } = await app.call("/sign-up", {
@@ -115,13 +115,13 @@ test("without bearer(), createToken refuses to issue tokens nothing accepts", as
       body: user,
     })
     assert.ok(cookie)
-    const created = await app.call("/tokens", {
+    const created = await app.call("/api-keys", {
       method: "POST",
       body: { name: "CI" },
       headers: { cookie: cookie.split(";")[0] },
     })
     assert.equal(created.status, 403)
-    assert.equal(created.body.error.code, "TOKENS_DISABLED")
+    assert.equal(created.body.error.code, "API_KEYS_DISABLED")
   } finally {
     await app.close()
   }

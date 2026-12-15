@@ -99,7 +99,7 @@ test("an admin's reset token sets a new password once and ends every session", a
   try {
     const email = "ada@example.test"
     const ada = await signUp(server, email)
-    const apiToken = await server.call("/tokens", {
+    const apiKey = await server.call("/api-keys", {
       method: "POST",
       body: { name: "ci" },
       headers: ada.headers,
@@ -139,7 +139,7 @@ test("an admin's reset token sets a new password once and ends every session", a
     assert.equal(await sessionStatus(cookieOf(done)), 200)
     assert.equal(
       await sessionStatus({
-        authorization: `Bearer ${apiToken.body.data.token}`,
+        authorization: `Bearer ${apiKey.body.data.key}`,
       }),
       200
     )

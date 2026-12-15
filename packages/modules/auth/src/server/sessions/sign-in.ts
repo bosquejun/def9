@@ -54,7 +54,7 @@ export const signInService = defineService(auth, {
         if (!sessions.enabled) {
           throw appError(
             "SESSIONS_DISABLED",
-            "Cookie sessions are turned off for this app. Use an API token or Basic credentials."
+            "Cookie sessions are turned off for this app. Use an API key or Basic credentials."
           )
         }
         await requireSetup()

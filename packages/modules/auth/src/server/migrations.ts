@@ -134,6 +134,32 @@ const migrations: Record<string, Migration> = {
         .execute()
     },
   },
+  "0005_api_keys": {
+    async up(db) {
+      await db.schema
+        .alterTable("auth__tokens")
+        .renameTo("auth__api_keys")
+        .execute()
+      await db.schema
+        .alterTable("auth__api_keys")
+        .renameColumn("tokenHash", "keyHash")
+        .execute()
+      // IDs change prefix from tok_ to key_. The keys themselves keep working.
+      await db
+        .updateTable("auth__api_keys")
+        .set((eb) => ({
+          id: eb.cast<string>(
+            eb(
+              eb.val("key_"),
+              "||",
+              eb.fn<string>("substr", ["id", eb.val(5)])
+            ),
+            "text"
+          ),
+        }))
+        .execute()
+    },
+  },
 }
 
 export default migrations

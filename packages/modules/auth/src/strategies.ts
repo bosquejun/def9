@@ -43,18 +43,18 @@ const bearerStrategySchema = z
       .int()
       .min(1)
       .max(400)
-      .default(() => authEnv.values().DEF9_AUTH_TOKEN_TTL_DAYS ?? 90)
+      .default(() => authEnv.values().DEF9_AUTH_API_KEY_TTL_DAYS ?? 90)
       .describe(
-        "Longest lifetime of an API token, in days, and the default for new ones. Defaults to DEF9_AUTH_TOKEN_TTL_DAYS, else 90."
+        "Longest lifetime of an API key, in days, and the default for new ones. Defaults to DEF9_AUTH_API_KEY_TTL_DAYS, else 90."
       ),
     verify: callback<(token: string) => Awaitable<AuthUser | null>>()
       .optional()
       .describe(
-        "Resolves the caller for an Authorization: Bearer token. Defaults to the API tokens createToken issues."
+        "Resolves the caller for an Authorization: Bearer token. Defaults to the API keys createApiKey issues."
       ),
   })
   .describe(
-    "API tokens in the Authorization: Bearer header. They are opaque keys createToken issues, not JWTs; pass verify to accept other tokens."
+    "API keys in the Authorization: Bearer header. They are opaque keys createApiKey issues, not JWTs; pass verify to accept other tokens."
   )
 
 const basicStrategySchema = z
@@ -96,7 +96,7 @@ export function session(
   return sessionStrategySchema.parse({ ...options, kind: "session" })
 }
 
-/** API tokens sent as bearer credentials. With no options they are tokens the module issues. */
+/** API keys sent as bearer credentials. With no options they are keys the module issues. */
 export function bearer(
   options: Omit<z.input<typeof bearerStrategySchema>, "kind"> = {}
 ) {

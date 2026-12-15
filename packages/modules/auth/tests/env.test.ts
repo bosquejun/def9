@@ -9,7 +9,7 @@ const variables = [
   "DEF9_AUTH_ALLOW_SIGN_UP",
   "DEF9_AUTH_SESSION_TTL_DAYS",
   "DEF9_AUTH_PASSWORD_MIN_LENGTH",
-  "DEF9_AUTH_TOKEN_TTL_DAYS",
+  "DEF9_AUTH_API_KEY_TTL_DAYS",
 ]
 
 test("auth settings default to their environment variables, and the config wins", (t) => {
@@ -20,17 +20,17 @@ test("auth settings default to their environment variables, and the config wins"
     signUp: true,
     minLength: 10,
     sessionDays: 30,
-    tokenDays: 90,
+    keyDays: 90,
   })
   process.env.DEF9_AUTH_ALLOW_SIGN_UP = "false"
   process.env.DEF9_AUTH_SESSION_TTL_DAYS = "7"
   process.env.DEF9_AUTH_PASSWORD_MIN_LENGTH = "12"
-  process.env.DEF9_AUTH_TOKEN_TTL_DAYS = "30"
+  process.env.DEF9_AUTH_API_KEY_TTL_DAYS = "30"
   assert.deepEqual(settings(install()), {
     signUp: false,
     minLength: 12,
     sessionDays: 7,
-    tokenDays: 30,
+    keyDays: 30,
   })
   assert.deepEqual(
     settings(
@@ -40,7 +40,7 @@ test("auth settings default to their environment variables, and the config wins"
         strategies: [session({ ttlDays: 1 }), bearer({ ttlDays: 2 })],
       })
     ),
-    { signUp: true, minLength: 8, sessionDays: 1, tokenDays: 2 }
+    { signUp: true, minLength: 8, sessionDays: 1, keyDays: 2 }
   )
 })
 
@@ -82,6 +82,6 @@ function settings({ options }: ReturnType<typeof auth>) {
     signUp: options.signUp,
     minLength: options.passwords.minLength,
     sessionDays: ttl("session"),
-    tokenDays: ttl("bearer"),
+    keyDays: ttl("bearer"),
   }
 }

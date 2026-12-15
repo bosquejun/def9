@@ -24,9 +24,9 @@ export const authEnv = defineEnv({
     .describe(
       "Days a cookie session lasts after sign-in, for session(). Defaults to 30."
     ),
-  DEF9_AUTH_TOKEN_TTL_DAYS: envInt({ min: 1, max: 400 })
+  DEF9_AUTH_API_KEY_TTL_DAYS: envInt({ min: 1, max: 400 })
     .optional()
-    .describe("Longest API token lifetime, in days. Defaults to 90."),
+    .describe("Longest API key lifetime, in days. Defaults to 90."),
   DEF9_AUTH_PASSWORD_MIN_LENGTH: envInt({ min: 8, max: 128 })
     .optional()
     .describe("Shortest password signUp accepts. Defaults to 10."),

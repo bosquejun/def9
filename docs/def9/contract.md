@@ -160,20 +160,20 @@ The model must belong to the module, use `id` as its primary key, and have a col
 A small module keeps one `defineContract()`. A larger one can give each feature its own contract and join them with `combineContracts()`:
 
 ```ts
-// contract/tokens.ts
-export const tokens = defineContract({
+// contract/api-keys.ts
+export const apiKeys = defineContract({
   errors: {
-    TOKEN_NOT_FOUND: error({ kind: 'not_found', message: 'No API token with this ID.' }),
+    API_KEY_NOT_FOUND: error({ kind: 'not_found', message: 'No API key with this ID.' }),
     USER_NOT_FOUND: sharedErrors.USER_NOT_FOUND,
   },
-  operations: { revokeToken: mutation({ /* ... */ }) },
+  operations: { revokeApiKey: mutation({ /* ... */ }) },
 })
 
 // contract.ts
 export const contract = combineContracts({
   api: { baseSegment: 'auth' },
   entity: User,
-  contracts: { sessions, tokens, users, roles },
+  contracts: { sessions, apiKeys, users, roles },
 })
 ```
 

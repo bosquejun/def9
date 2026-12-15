@@ -6,7 +6,7 @@ import { passwordHandlers } from "./passwords/handlers.ts"
 import { roleHandlers } from "./roles/handlers.ts"
 import { sessionHandlers } from "./sessions/handlers.ts"
 import { setupHandlers } from "./setup/handlers.ts"
-import { tokenHandlers } from "./tokens/handlers.ts"
+import { apiKeyHandlers } from "./api-keys/handlers.ts"
 import type { AuthHandlerGroup } from "./types.ts"
 
 const handlers: AuthHandlerGroup = defineHandlers(auth, {
@@ -14,7 +14,7 @@ const handlers: AuthHandlerGroup = defineHandlers(auth, {
   ...userHandlers,
   ...sessionHandlers,
   ...passwordHandlers,
-  ...tokenHandlers,
+  ...apiKeyHandlers,
   ...roleHandlers,
 })
 

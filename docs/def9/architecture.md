@@ -53,7 +53,7 @@ An installed module supplies the app's `AuthProvider`, such as `modules: [auth()
 
 Public handlers receive `authUser: AuthUser | null`. Every other handler, whether its operation omits `auth`, sets `auth: 'authenticated'` or requires a permission, receives an authenticated `AuthUser`. Server code that has already resolved a user calls operations with [`app.api(module).as(user)`](composition.md#app-level-calls), which enforces the same permission check. Transport adapters use the untyped runners in `app.modules`.
 
-The core declares permissions and checks them. The auth module owns sign-in, sessions and API tokens, and will own grants.
+The core declares permissions and checks them. The auth module owns sign-in, sessions and API keys, and will own grants.
 
 ## Module migrations
 

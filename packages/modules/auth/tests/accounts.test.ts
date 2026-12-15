@@ -100,7 +100,7 @@ test("auth() signs users up, in, and out with cookie sessions in its own tables"
   }
 })
 
-test("bearer() and basic() add API tokens and email-password credentials", async () => {
+test("bearer() and basic() add API keys and email-password credentials", async () => {
   const app = await startApp(
     auth({ strategies: [session(), bearer(), basic()], signUp: true })
   )
@@ -112,17 +112,17 @@ test("bearer() and basic() add API tokens and email-password credentials", async
     assert.ok(cookie)
     const headers = { cookie: cookie.split(";")[0] }
 
-    const created = await app.call("/tokens", {
+    const created = await app.call("/api-keys", {
       method: "POST",
       body: { name: "CI" },
       headers,
     })
     assert.equal(created.status, 200)
-    assert.match(created.body.data.token, /^def9_[\w-]{43}$/)
-    assert.match(created.body.data.id, /^tok_/)
-    const authorization = `Bearer ${created.body.data.token}`
-    const viaToken = await app.call("/session", { headers: { authorization } })
-    assert.equal(viaToken.body.data.user.email, "ada@example.test")
+    assert.match(created.body.data.key, /^def9_[\w-]{43}$/)
+    assert.match(created.body.data.id, /^key_/)
+    const authorization = `Bearer ${created.body.data.key}`
+    const viaKey = await app.call("/session", { headers: { authorization } })
+    assert.equal(viaKey.body.data.user.email, "ada@example.test")
     assert.equal(
       (
         await app.call("/session", {
@@ -151,7 +151,7 @@ test("bearer() and basic() add API tokens and email-password credentials", async
       401
     )
 
-    const revoked = await app.call("/tokens/revoke", {
+    const revoked = await app.call("/api-keys/revoke", {
       method: "POST",
       body: { id: created.body.data.id },
       headers: { authorization },
@@ -162,12 +162,12 @@ test("bearer() and basic() add API tokens and email-password credentials", async
       (await app.call("/session", { headers: { authorization } })).status,
       401
     )
-    const again = await app.call("/tokens/revoke", {
+    const again = await app.call("/api-keys/revoke", {
       method: "POST",
       body: { id: created.body.data.id },
       headers,
     })
-    assert.equal(again.body.error.code, "TOKEN_NOT_FOUND")
+    assert.equal(again.body.error.code, "API_KEY_NOT_FOUND")
   } finally {
     await app.close()
   }

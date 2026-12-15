@@ -29,17 +29,17 @@ The module supplies the app's auth provider, so the config has no separate `auth
 | Strategy    | Reads                                          | Default lookup                                             | Lifetime                                                                                                              | Custom lookup                                                                        |
 | ----------- | ---------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `session()` | the session cookie                             | `auth__sessions`, by the SHA-256 digest of the token       | `session({ ttlDays })`, default `DEF9_AUTH_SESSION_TTL_DAYS`, else 30                                                 | `session({ findSession(tokenHash) })` returns `{ user, roles, expiresAt }` or `null` |
-| `bearer()`  | `Authorization: Bearer <token>`                | API tokens from `createToken`, stored as SHA-256 digests   | `bearer({ ttlDays })`, the longest a token may last and the default for new ones: `DEF9_AUTH_TOKEN_TTL_DAYS`, else 90 | `bearer({ verify(token) })` returns the user or `null`                               |
+| `bearer()`  | `Authorization: Bearer <token>`                | API keys from `createApiKey`, stored as SHA-256 digests   | `bearer({ ttlDays })`, the longest a key may last and the default for new ones: `DEF9_AUTH_API_KEY_TTL_DAYS`, else 90 | `bearer({ verify(token) })` returns the user or `null`                               |
 | `basic()`   | `Authorization: Basic <base64 email:password>` | a user's email and password hash, checked on every request | none: nothing is stored                                                                                               | `basic({ verify(username, password) })` returns the user or `null`                   |
 
 `ttlDays` runs from 1 to 400 for both. A custom lookup returns a user shaped like the `User` entity, with an ID that has the `usr_` prefix.
 
-`bearer()` tokens are API keys, not JWTs: opaque random strings with a `def9_` prefix, so secret scanners can spot them, that carry no claims and are looked up on each request. Each one is revocable on its own and expires. To accept JWTs from your own identity provider, check them in `bearer({ verify })`.
+API keys are not JWTs. They are opaque random strings with a `def9_` prefix, so secret scanners can spot them, that carry no claims and are looked up on each request. Each one is revocable on its own and expires. A key acts as the user who created it, with all of their current roles. To accept JWTs from your own identity provider, check them in `bearer({ verify })`.
 
 Each operation needs the strategy that uses what it creates:
 
 - **Without `session()`**, `signUp` creates the account without signing in, and `signIn` returns `403 SESSIONS_DISABLED`, even for a wrong password.
-- **Without `bearer()`**, `createToken` returns `403 TOKENS_DISABLED`, so nobody holds a key the app won't accept. `auth({ provider })` replaces the strategies with any `AuthProvider`.
+- **Without `bearer()`**, `createApiKey` returns `403 API_KEYS_DISABLED`, so nobody holds a key the app won't accept. `auth({ provider })` replaces the strategies with any `AuthProvider`.
 
 ### Other options
 
@@ -71,8 +71,8 @@ All paths are under `/api/v1/auth`.
 | `signUp`      | `POST /sign-up`       | public        | Creates the account. With `session()`, also starts a session and sets the cookie. Errors: `EMAIL_TAKEN`, `WEAK_PASSWORD`, `SIGN_UP_DISABLED`.                                                                                                                                                       |
 | `signIn`      | `POST /sign-in`       | public        | Starts a session and sets the cookie. Errors: `INVALID_CREDENTIALS`, the same for an unknown email and a wrong password; `SESSIONS_DISABLED` without `session()`.                                                                                                                                   |
 | `signOut`     | `POST /sign-out`      | authenticated | Deletes the current cookie session, clears the cookie and returns `{ success: true }`                                                                                                                                                                                                               |
-| `createToken` | `POST /tokens`        | authenticated | Takes `{ name, expiresInDays? }` and returns `{ id, name, createdAt, expiresAt, token }`. The token appears only in this response. `expiresInDays` defaults to, and can't exceed, `bearer({ ttlDays })`. Errors: `TOKEN_TTL_TOO_LONG` with `details.maxDays`, `TOKENS_DISABLED` without `bearer()`. |
-| `revokeToken` | `POST /tokens/revoke` | authenticated | Deletes one of the caller's tokens and returns `{ success: true }`. Error: `TOKEN_NOT_FOUND`.                                                                                                                                                                                                       |
+| `createApiKey` | `POST /api-keys`        | authenticated | Takes `{ name, expiresInDays? }` and returns `{ id, name, createdAt, expiresAt, key }`. The key appears only in this response. Send it as `Authorization: Bearer <key>`. `expiresInDays` defaults to, and can't exceed, `bearer({ ttlDays })`. Errors: `API_KEY_TTL_TOO_LONG` with `details.maxDays`, `API_KEYS_DISABLED` without `bearer()`. |
+| `revokeApiKey` | `POST /api-keys/revoke` | authenticated | Deletes one of the caller's API keys and returns `{ success: true }`. Error: `API_KEY_NOT_FOUND`.                                                                                                                                                                                                       |
 
 | `completeSetup` | `POST /setup` | public | Creates the first system admin and signs them in. See [First start](#first-start-system-admin-setup). Errors: `INVALID_TOKEN`, `SETUP_DONE`, `EMAIL_TAKEN`, `WEAK_PASSWORD`. |
 | `changePassword` | `POST /change-password` | authenticated | Takes `{ currentPassword, newPassword }`, ends the caller's other sessions and returns `{ success: true }`. Errors: `WRONG_PASSWORD`, `WEAK_PASSWORD`, `USER_NOT_FOUND` for a caller without an account in this module. |
@@ -111,7 +111,7 @@ There's no email yet, so an admin starts each reset:
 - **A reset can't raise anyone's access.** Whoever holds the token can take over the account, so the issuer must hold every permission the user has, or `auth:roles.manage`. This is checked when the token is issued and again when it is used.
 - **With your own `hasPermission`**, Def9 can't compare permissions. Anyone you grant `auth:users.update` can then reset any user's password, admins included.
 - **A token works once.** Only its digest is stored. Issuing another replaces it, and changing the password withdraws it.
-- **API tokens keep working** after a password change or reset. If an account may be compromised, its API tokens need revoking too. Only their owner can do that today, with `revokeToken`.
+- **API keys keep working** after a password change or reset. If an account may be compromised, its API keys need revoking too. Only their owner can do that today, with `revokeApiKey`.
 - **If the only system admin forgets their password**, server code can issue the token: `app.api(auth).asSystem("recover admin").createResetToken({ userId })`.
 
 See the [password reset tests](../../packages/modules/auth/tests/password-resets.test.ts).
@@ -128,7 +128,7 @@ See the [password reset tests](../../packages/modules/auth/tests/password-resets
 ```
 auth__users     id (usr_), email (unique), name?, passwordHash?, createdAt, updatedAt
 auth__sessions  id = sha256(token), userId → users (cascade), expiresAt, createdAt
-auth__tokens    id (tok_), userId → users (cascade), name, tokenHash (unique), expiresAt, createdAt
+auth__api_keys  id (key_), userId → users (cascade), name, keyHash (unique), expiresAt, createdAt
 auth__roles     id (rol_), name (unique), createdAt, updatedAt
 auth__permissions       name, firstSeenAt
 auth__role_permissions  id = roleId:permission, roleId → roles (cascade), permission
@@ -142,9 +142,9 @@ The tables are module-owned: `defineModule({ migrations })` loads them, and Def9
 ### Secrets
 
 - **Session tokens** are 32 random bytes in base64url. Only their SHA-256 digest is stored, so a leaked database doesn't hand out live sessions. An expired session is deleted when it is next presented.
-- **Bearer tokens** are `def9_` followed by 32 random bytes in base64url. The prefix lets secret scanners recognize them. Only the digest is stored.
+- **API keys** are `def9_` followed by 32 random bytes in base64url. The prefix lets secret scanners recognize them. Only the digest is stored.
 - **Passwords** are hashed with Node's scrypt using OWASP's N=2^15, r=8, p=3 profile and a random salt. Hashes are stored as `scrypt$N$r$p$salt$key`, or `scrypt@<pepperId>$…` with a pepper, so the pepper and parameters can change later. A correct sign-in rehashes a password whose hash uses an older pepper or cost. Sign-in with an unknown email still runs a hash against a dummy value, so response time doesn't reveal which accounts exist.
-- **Not yet built:** sign-in rate limits, sliding session expiry, and listing your own sessions or tokens.
+- **Not yet built:** sign-in rate limits, sliding session expiry, and listing your own sessions or API keys.
 
 ### Pepper
 
@@ -244,8 +244,8 @@ export const permissions = definePermissions({
 | `RESET_NOT_ALLOWED`   | 403    | `createResetToken` for a user with permissions the caller lacks                                   |
 | `SIGN_UP_DISABLED`    | 403    | `signUp` is off                                                                                   |
 | `SESSIONS_DISABLED`   | 403    | `signIn` without the `session()` strategy                                                         |
-| `TOKENS_DISABLED`     | 403    | `createToken` without the `bearer()` strategy                                                     |
-| `TOKEN_TTL_TOO_LONG`  | 400    | `expiresInDays` beyond `bearer({ ttlDays })`                                                      |
+| `API_KEYS_DISABLED`     | 403    | `createApiKey` without the `bearer()` strategy                                                     |
+| `API_KEY_TTL_TOO_LONG`  | 400    | `expiresInDays` beyond `bearer({ ttlDays })`                                                      |
 | `SETUP_REQUIRED`      | 403    | Sign-up or sign-in before the first system admin exists                                           |
 | `SETUP_DONE`          | 404    | The setup route after a system admin exists                                                       |
 
@@ -306,7 +306,7 @@ A setup page is planned: a plain HTML form served as a raw route, with a link in
 
 ### Safety
 
-- **Nobody can register before the owner does.** `signUp` and `signIn` return `SETUP_REQUIRED` until setup is done. Existing sessions and API tokens keep working.
+- **Nobody can register before the owner does.** `signUp` and `signIn` return `SETUP_REQUIRED` until setup is done. Existing sessions and API keys keep working.
 - **The token is single-use.** Only its hash is stored, and every start without a system admin replaces it. If several instances share a database, the last one to start holds the valid token.
 - **Logs can be shared**, so production can set the token instead. With `DEF9_AUTH_SETUP_TOKEN` in the environment, auth uses it without logging it, and it stays valid until setup is done.
 - **A wrong token reveals nothing else.** The token is checked before the email and password.

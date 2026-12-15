@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto"
 
-/** SHA-256 hex digest used to store and look up session and bearer tokens. */
+/** SHA-256 hex digest used to store and look up session tokens, API keys and other secrets. */
 export function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex")
 }
@@ -11,10 +11,10 @@ export function createSessionToken() {
   return { token, tokenHash: hashToken(token) }
 }
 
-/** Bearer tokens carry a prefix so secret scanners can recognize them. */
-export const bearerTokenPrefix = "def9_"
+/** API keys carry a prefix so secret scanners can recognize them. */
+export const apiKeyPrefix = "def9_"
 
-export function createBearerToken() {
-  const token = `${bearerTokenPrefix}${randomBytes(32).toString("base64url")}`
-  return { token, tokenHash: hashToken(token) }
+export function createKey() {
+  const key = `${apiKeyPrefix}${randomBytes(32).toString("base64url")}`
+  return { key, keyHash: hashToken(key) }
 }

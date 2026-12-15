@@ -4,28 +4,28 @@ import auth from "../../index.ts"
 import { findStrategy } from "../../strategies.ts"
 import { usersService } from "../users/service.ts"
 import { daysFromNow, isExpired } from "../expiry.ts"
-import { tokensModel } from "../models.ts"
-import { createBearerToken, hashToken } from "../secrets.ts"
+import { apiKeysModel } from "../models.ts"
+import { createKey, hashToken } from "../secrets.ts"
 
-/** Issues, resolves, and revokes API tokens. */
-export const tokensService = defineService(auth, {
+/** Issues, resolves, and revokes API keys. */
+export const apiKeysService = defineService(auth, {
   lifetime: "module",
   setup: ({ model, options, appError, use }) => {
-    const tokens = model(tokensModel)
+    const apiKeys = model(apiKeysModel)
     const users = use(usersService)
     const strategy = findStrategy(options.strategies, "bearer")
 
     return {
-      /** Resolves the owner of an unexpired API token. */
-      async findUser(token: string) {
-        const [row] = await tokens.findMany({
+      /** Resolves the owner of an unexpired API key. */
+      async findUser(key: string) {
+        const [row] = await apiKeys.findMany({
           select: ["id", "userId", "expiresAt"],
-          where: ["tokenHash", hashToken(token)],
+          where: ["keyHash", hashToken(key)],
           limit: 1,
         })
         if (!row) return null
         if (isExpired(row.expiresAt)) {
-          await tokens.delete(row.id)
+          await apiKeys.delete(row.id)
           return null
         }
         return users.findAuthUser(row.userId)
@@ -37,38 +37,38 @@ export const tokensService = defineService(auth, {
       ) {
         if (!strategy) {
           throw appError(
-            "TOKENS_DISABLED",
-            "API tokens are turned off for this app."
+            "API_KEYS_DISABLED",
+            "API keys are turned off for this app."
           )
         }
         const maxDays = strategy.ttlDays
         const days = input.expiresInDays ?? maxDays
         if (days > maxDays) {
           throw appError(
-            "TOKEN_TTL_TOO_LONG",
-            `API tokens can last at most ${maxDays} days.`,
+            "API_KEY_TTL_TOO_LONG",
+            `API keys can last at most ${maxDays} days.`,
             { maxDays }
           )
         }
-        const { token, tokenHash } = createBearerToken()
-        const { id, createdAt, expiresAt } = await tokens.create({
+        const { key, keyHash } = createKey()
+        const { id, createdAt, expiresAt } = await apiKeys.create({
           userId,
           name: input.name,
-          tokenHash,
+          keyHash,
           expiresAt: daysFromNow(days),
         })
-        return { id, name: input.name, createdAt, expiresAt, token }
+        return { id, name: input.name, createdAt, expiresAt, key }
       },
 
       async revoke(userId: string, id: string) {
-        const key = tokensModel.schema.shape.id.safeParse(id)
-        const row = key.success
-          ? await tokens.findById(key.data, { select: ["id", "userId"] })
+        const parsed = apiKeysModel.schema.shape.id.safeParse(id)
+        const row = parsed.success
+          ? await apiKeys.findById(parsed.data, { select: ["id", "userId"] })
           : null
         if (!row || row.userId !== userId) {
-          throw appError("TOKEN_NOT_FOUND", `No API token with ID ${id}`)
+          throw appError("API_KEY_NOT_FOUND", `No API key with ID ${id}`)
         }
-        await tokens.delete(row.id)
+        await apiKeys.delete(row.id)
       },
     }
   },

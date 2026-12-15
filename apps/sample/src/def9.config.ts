@@ -8,6 +8,6 @@ import feedback from "./modules/feedback/index.ts"
 export default defineConfig({
   framework: fastify({ scalar: { title: "Def9 Sample API" } }),
   database: sqlite(),
-  // Cookie sessions for browsers, plus API tokens from POST /api/v1/auth/tokens.
+  // Cookie sessions for browsers, plus API keys from POST /api/v1/auth/api-keys.
   modules: [auth({ strategies: [session(), bearer()] }), feedback()],
 })
