@@ -3,9 +3,6 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "bin": {
-    "def9": "./bin/def9.mjs"
-  },
   "exports": {
     ".": "./dist/index.js",
     "./adapters": "./dist/adapters.js",
