@@ -1,6 +1,7 @@
+import type { Conditions } from "def9/adapters"
 import { sql, type Kysely } from "kysely"
 
-type Where = readonly [string, string | number]
+import { writeFilter } from "./conditions.ts"
 
 // Def9 has already checked these identifiers and values against the model schema.
 
@@ -18,11 +19,11 @@ export async function insertRow<Database>(
   )
 }
 
-/** Updates the given columns of the rows matching one column value. */
+/** Updates the given columns of the rows meeting every condition. */
 export async function updateRows<Database>(
   db: Kysely<Database>,
   table: string,
-  [column, value]: Where,
+  where: Conditions,
   values: Record<string, unknown>
 ) {
   const assignments = Object.entries(values).map(
@@ -31,18 +32,18 @@ export async function updateRows<Database>(
   if (!assignments.length) return 0
   const result = await sql`update ${sql.id(table)} set ${sql.join(
     assignments
-  )} where ${sql.id(column)} = ${value}`.execute(db)
+  )} where ${writeFilter(where)}`.execute(db)
   return Number(result.numAffectedRows ?? 0)
 }
 
-/** Deletes the rows matching one column value. */
+/** Deletes the rows meeting every condition. */
 export async function deleteRows<Database>(
   db: Kysely<Database>,
   table: string,
-  [column, value]: Where
+  where: Conditions
 ) {
   const result =
-    await sql`delete from ${sql.id(table)} where ${sql.id(column)} = ${value}`.execute(
+    await sql`delete from ${sql.id(table)} where ${writeFilter(where)}`.execute(
       db
     )
   return Number(result.numAffectedRows ?? 0)

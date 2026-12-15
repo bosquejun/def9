@@ -5,7 +5,7 @@ import auth, { basic, bearer, session } from "@def9/auth"
 
 import { startApp } from "./support/app.ts"
 
-const account = { email: "ada@example.test", password: "correct horse" }
+const user = { email: "ada@example.test", password: "correct horse" }
 const dayMs = 24 * 60 * 60 * 1000
 
 function basicHeader({ email, password }: { email: string; password: string }) {
@@ -18,7 +18,7 @@ test("session({ ttlDays }) sets when a cookie session expires", async () => {
     const before = Date.now()
     const { cookie } = await app.call("/sign-up", {
       method: "POST",
-      body: account,
+      body: user,
     })
     assert.ok(cookie)
     const expiry = /Expires=([^;]+)/.exec(cookie)
@@ -38,7 +38,7 @@ test("API tokens expire, default to bearer({ ttlDays }), and can't outlive it", 
   try {
     const { cookie } = await app.call("/sign-up", {
       method: "POST",
-      body: account,
+      body: user,
     })
     assert.ok(cookie)
     const headers = { cookie: cookie.split(";")[0] }
@@ -80,15 +80,15 @@ test("without session(), sign-up creates the account but nobody signs in by cook
   try {
     const signUp = await app.call("/sign-up", {
       method: "POST",
-      body: account,
+      body: user,
     })
     assert.equal(signUp.status, 200)
     assert.equal(signUp.cookie, null)
 
-    for (const password of [account.password, "wrong password"]) {
+    for (const password of [user.password, "wrong password"]) {
       const signIn = await app.call("/sign-in", {
         method: "POST",
-        body: { ...account, password },
+        body: { ...user, password },
       })
       assert.equal(signIn.status, 403)
       assert.equal(signIn.body.error.code, "SESSIONS_DISABLED")
@@ -99,7 +99,7 @@ test("without session(), sign-up creates the account but nobody signs in by cook
     const created = await app.call("/tokens", {
       method: "POST",
       body: { name: "CLI" },
-      headers: { authorization: basicHeader(account) },
+      headers: { authorization: basicHeader(user) },
     })
     assert.equal(created.status, 200)
   } finally {
@@ -112,7 +112,7 @@ test("without bearer(), createToken refuses to issue tokens nothing accepts", as
   try {
     const { cookie } = await app.call("/sign-up", {
       method: "POST",
-      body: account,
+      body: user,
     })
     assert.ok(cookie)
     const created = await app.call("/tokens", {

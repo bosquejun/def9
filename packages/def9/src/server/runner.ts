@@ -33,8 +33,21 @@ import {
   type Module,
 } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
-import { createServiceResolver, type UseService } from "./services.ts"
-import { handlersSchema, type Handler, type HandlerGroup } from "./handlers.ts"
+import { flattenOperations } from "../contract/resource.ts"
+import {
+  actorLogFields,
+  createModuleApi,
+  internalsOf,
+  registerRunner,
+  userContext,
+  type InvocationContext,
+  type InvokeResult,
+  type InvokeSuccess,
+  type UseApi,
+} from "./api.ts"
+import { createServiceResolver } from "./services.ts"
+import { parseHandlers, type Handler, type HandlerGroup } from "./handlers.ts"
+import { createResourceHandlers, PolicyDenied } from "./resources.ts"
 
 const invocationOptionsSchema = z.strictObject({
   requestId: z.string().min(1).optional(),
@@ -54,31 +67,60 @@ function buildModuleRunner(
   appLogger: Logger,
   getDatabase?: () => DatabaseConnection | undefined,
   authProvider?: AuthProvider,
-  options: unknown = parseModuleOptions(module)
+  options: unknown = parseModuleOptions(module),
+  getRunners?: () => readonly object[]
 ) {
   const { id, contract } = moduleSchema.parse(module)
   const logger = appLogger.child({ moduleId: id })
-  const collectionName = contract.identity?.plural ?? pluralName(id)
+  const collectionName = contract.naming?.plural ?? pluralName(id)
+
+  function featureOf(operation: string) {
+    const [key] = operation.split(".")
+    return Object.entries(contract.features ?? {}).find(([, { operations }]) =>
+      operations.includes(key)
+    )
+  }
   const createServiceContext = createServiceResolver(
     module,
     logger,
     getDatabase,
     options
   )
-  const groupSchema = handlersSchema(contract.operations)
-  const handlers = new Map<string, Handler<Operation>>()
+  const definitions = new Map(flattenOperations(contract.operations))
+  const registered = new Set<string>()
+  const handlers = new Map<
+    string,
+    { handler: Handler<Operation>; policyCanDeny?: boolean }
+  >()
+
+  async function isPermitted(user: AuthUser | null, permission: string) {
+    if (!user || !authProvider) return false
+    const name = `${id}:${permission}` as const
+    return (await authProvider.hasPermission(user, name)) === true
+  }
 
   for (const group of groups) {
     if (group.module !== module) {
       throw new Error(`Expected handlers defined for module ${id}`)
     }
-    for (const [name, handler] of Object.entries(
-      groupSchema.parse(group.handlers)
-    )) {
-      if (handlers.has(name)) {
+    for (const [name, entry] of parseHandlers(module, group.handlers)) {
+      if (registered.has(name)) {
         throw new Error(`Duplicate handler for ${id}.${name}`)
       }
-      handlers.set(name, handler)
+      registered.add(name)
+      if (entry.kind === "operation") {
+        handlers.set(name, { handler: entry.handler })
+        continue
+      }
+      for (const [operation, handler] of createResourceHandlers(
+        module,
+        name,
+        entry.resource,
+        isPermitted,
+        logger
+      )) {
+        handlers.set(operation, handler)
+      }
     }
   }
 
@@ -87,15 +129,16 @@ function buildModuleRunner(
     {
       definition: Operation
       handler: Handler<Operation>
+      policyCanDeny?: boolean
       errors: ReadonlyMap<string, ErrorDefinition>
     }
   >()
-  for (const [name, definition] of Object.entries(contract.operations)) {
+  for (const [name, definition] of definitions) {
     if (definition.auth !== "public" && !authProvider) {
       throw new Error(missingAuthProviderMessage(`${id}.${name}`))
     }
-    const handler = handlers.get(name)
-    if (!handler) {
+    const registration = handlers.get(name)
+    if (!registration) {
       throw new Error(`Missing handler for ${id}.${name}`)
     }
     const errors = new Map<string, ErrorDefinition>()
@@ -103,27 +146,143 @@ function buildModuleRunner(
       const error = getErrorDefinition(code, contract.errors)
       if (error) errors.set(code, error)
     }
-    operations.set(name, { definition, handler, errors })
+    operations.set(name, { definition, ...registration, errors })
+  }
+
+  /** Runs one operation for a resolved caller. Every entry point ends here. */
+  async function execute(
+    name: string,
+    input: unknown,
+    context: InvocationContext
+  ): Promise<InvokeResult> {
+    const operation = operations.get(name)
+    if (!operation) return { kind: "not_found" }
+
+    const { definition, handler } = operation
+    const { authUser, actor, requestId } = context
+    const operationLogger = logger.child({
+      operation: name,
+      ...(requestId === undefined ? {} : { requestId }),
+      ...actorLogFields(actor),
+    })
+    const parsed = await definition.input.safeParseAsync(input)
+    if (!parsed.success) {
+      return { kind: "invalid_input", issues: parsed.error.issues } as const
+    }
+
+    const access = definition.auth
+    if (access !== "public" && !authUser) {
+      return { kind: "unauthenticated" } as const
+    }
+    if (
+      typeof access !== "string" &&
+      !(await isPermitted(authUser, access.name))
+    ) {
+      return { kind: "forbidden" } as const
+    }
+    let effect: { session: SessionEffect } | undefined
+    const session = Object.freeze({
+      token: context.token,
+      set(token: string, options: { expiresAt: string }) {
+        effect = {
+          session: sessionEffectSchema.parse({ token, ...options }),
+        }
+      },
+      clear() {
+        effect = { session: null }
+      },
+    })
+    // A nested call's session change reaches this operation's transport.
+    const api: UseApi = (target) =>
+      createModuleApi(
+        target,
+        getRunners?.() ?? [runner],
+        context,
+        (session) => {
+          effect = { session }
+        }
+      )
+    let result: unknown
+    try {
+      result = await handler({
+        authUser,
+        input: parsed.data,
+        logger: operationLogger,
+        session,
+        use: createServiceContext(operationLogger, api),
+        api,
+        actor,
+        error: (code: string, details?: unknown) =>
+          new AppError(code, code, details),
+      })
+    } catch (failure) {
+      if (failure instanceof PolicyDenied) return { kind: "forbidden" } as const
+      if (!(failure instanceof AppError)) throw failure
+      const error = operation.errors.get(failure.code)
+      if (!error) throw failure
+
+      const details = await (error.details ?? z.undefined()).parseAsync(
+        failure.details
+      )
+      return {
+        kind: "operation_error",
+        code: failure.code,
+        message:
+          failure instanceof PublicAppError ? failure.message : error.message,
+        errorKind: error.kind,
+        ...(details === undefined ? {} : { details }),
+      } as const
+    }
+    if ("paginate" in definition && definition.paginate) {
+      if (!(result instanceof Page)) {
+        throw new Error(`Paginated operation ${id}.${name} must return page()`)
+      }
+      return {
+        kind: "success",
+        data: await definition.output.parseAsync(result.data),
+        meta: { pagination: result.pagination },
+        ...effect,
+      } as InvokeSuccess
+    }
+    return {
+      kind: "success",
+      data: await definition.output.parseAsync(result),
+      ...effect,
+    } as InvokeSuccess
   }
 
   const runner = {
     id,
     logger,
     collectionName,
-    singularName: contract.identity?.singular ?? id,
+    singularName: contract.naming?.singular ?? id,
     apiBaseSegment: contract.api?.baseSegment,
     authEnabled: authProvider !== undefined,
     operationNames: Object.freeze([...operations.keys()]),
     operationDefinition(name: string): Operation | undefined {
-      return Object.hasOwn(contract.operations, name)
-        ? contract.operations[name]
-        : undefined
+      return definitions.get(name)
+    },
+    /** Whether the operation can answer FORBIDDEN, by permission or by policy. */
+    operationCanForbid(name: string) {
+      const operation = operations.get(name)
+      return (
+        typeof operation?.definition.auth === "object" ||
+        operation?.policyCanDeny === true
+      )
+    },
+    /** The feature that declares the operation, in a contract from combineContracts(). */
+    operationFeature(name: string) {
+      return featureOf(name)?.[0]
+    },
+    /** The REST base of the operation, when its feature or the contract sets one. */
+    operationBaseSegment(name: string) {
+      return featureOf(name)?.[1].baseSegment ?? contract.api?.baseSegment
     },
     operationErrors(name: string) {
       return operations.get(name)?.errors
     },
     operationMethod(name: string) {
-      const operation = contract.operations[name]
+      const operation = definitions.get(name)
       return operation && "method" in operation
         ? operation.method
         : ("GET" as const)
@@ -134,123 +293,37 @@ function buildModuleRunner(
       caller?: z.input<typeof operationCallerSchema>,
       options?: z.input<typeof invocationOptionsSchema>
     ) {
-      const operation = operations.get(name)
-      if (!operation) {
-        return { kind: "not_found" } as const
-      }
-
-      const { definition, handler } = operation
+      if (!operations.has(name)) return { kind: "not_found" } as const
       const { requestId } = invocationOptionsSchema.parse(options ?? {})
-      const operationLogger = logger.child({
-        operation: name,
-        ...(requestId === undefined ? {} : { requestId }),
-      })
       const context = operationCallerSchema.parse(caller)
       const credentials =
         context && "credentials" in context ? context.credentials : undefined
-      let user: AuthUser | null = null
-      if (context && "user" in context) {
-        user = context.user
+      let authUser: AuthUser | null = null
+      if (context && "authUser" in context) {
+        authUser = context.authUser
       } else if (context && authProvider) {
-        user = authUserSchema
+        authUser = authUserSchema
           .nullable()
           .parse(await authProvider.resolve(context.credentials))
       }
-      const parsed = await definition.input.safeParseAsync(input)
-      if (!parsed.success) {
-        return { kind: "invalid_input", issues: parsed.error.issues } as const
-      }
-
-      const access = definition.auth
-      if (access !== "public" && !user) {
-        return { kind: "unauthenticated" } as const
-      }
-      if (typeof access !== "string" && user) {
-        const allowed = await authProvider?.hasPermission(
-          user,
-          `${id}:${access.permission}`
-        )
-        if (allowed !== true) return { kind: "forbidden" } as const
-      }
-      let effect: { session: SessionEffect } | undefined
-      const session = Object.freeze({
+      return execute(name, input, {
+        ...userContext(authUser),
+        requestId,
         token: readSessionToken(credentials?.cookie, credentials?.secure),
-        set(token: string, options: { expiresAt: string }) {
-          effect = {
-            session: sessionEffectSchema.parse({ token, ...options }),
-          }
-        },
-        clear() {
-          effect = { session: null }
-        },
       })
-      let result: unknown
-      try {
-        result = await handler({
-          user,
-          input: parsed.data,
-          logger: operationLogger,
-          session,
-          use: createServiceContext(operationLogger),
-          error: (code: string, details?: unknown) =>
-            new AppError(code, code, details),
-        })
-      } catch (failure) {
-        if (!(failure instanceof AppError)) throw failure
-        const error = operation.errors.get(failure.code)
-        if (!error) throw failure
-
-        const details = await (error.details ?? z.undefined()).parseAsync(
-          failure.details
-        )
-        return {
-          kind: "operation_error",
-          code: failure.code,
-          message:
-            failure instanceof PublicAppError ? failure.message : error.message,
-          errorKind: error.kind,
-          ...(details === undefined ? {} : { details }),
-        } as const
-      }
-      if ("paginate" in definition && definition.paginate) {
-        if (!(result instanceof Page)) {
-          throw new Error(
-            `Paginated operation ${id}.${name} must return page()`
-          )
-        }
-        return {
-          kind: "success",
-          data: await definition.output.parseAsync(result.data),
-          meta: { pagination: result.pagination },
-          ...effect,
-        } as InvokeSuccess
-      }
-      return {
-        kind: "success",
-        data: await definition.output.parseAsync(result),
-        ...effect,
-      } as InvokeSuccess
     },
   }
-  moduleServiceScopes.set(runner, createServiceContext.module)
+  registerRunner(runner, {
+    module,
+    services: createServiceContext.module,
+    execute,
+  })
   return runner
 }
 
-/** A successful invocation, with any session cookie change the handler requested. */
-type InvokeSuccess = {
-  readonly kind: "success"
-  readonly data: unknown
-  readonly meta?: { readonly pagination: Page<unknown[]>["pagination"] }
-  readonly session?: SessionEffect
-}
-
-const moduleServiceScopes = new WeakMap<object, UseService<Module, "module">>()
-
 /** The module-lifetime service scope of a runner that assembleModules built. */
 export function moduleServices(runner: object) {
-  const use = moduleServiceScopes.get(runner)
-  if (!use) throw new Error("Expected a module runner built by Def9")
-  return use
+  return internalsOf(runner).services
 }
 
 export type ModuleRunner = ReturnType<typeof createModuleRunner>
@@ -279,7 +352,7 @@ export function assembleModules(
     moduleGroups.push(group)
   }
 
-  return Object.freeze(
+  const runners: readonly ModuleRunner[] = Object.freeze(
     Array.from(registrations, ([module, moduleGroups]) =>
       buildModuleRunner(
         module,
@@ -287,8 +360,10 @@ export function assembleModules(
         logger,
         () => getDatabase(module),
         auth,
-        getOptions(module)
+        getOptions(module),
+        () => runners
       )
     )
   )
+  return runners
 }

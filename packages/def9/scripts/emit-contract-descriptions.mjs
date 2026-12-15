@@ -2,15 +2,21 @@ import { readFile, writeFile } from "node:fs/promises"
 
 import ts from "typescript"
 
+import { combinedContractOptionsSchema } from "../dist/contract/combine.js"
 import { contractSchema } from "../dist/contract/contract.js"
 import {
   mutationSchema,
   queryOptionFields,
 } from "../dist/contract/operations.js"
+import { resourceOptionsSchema } from "../dist/contract/resource.js"
 
 // Declaration files and the option interfaces whose fields take their JSDoc
 // from the matching Zod schema descriptions.
 const declarations = new Map([
+  [
+    "contract/combine.d.ts",
+    new Map([["CombinedContractOptions", combinedContractOptionsSchema]]),
+  ],
   ["contract/contract.d.ts", new Map([["ContractOptions", contractSchema]])],
   [
     "contract/operations.d.ts",
@@ -19,6 +25,10 @@ const declarations = new Map([
       ["PaginatedQueryOptions", { shape: queryOptionFields }],
       ["MutationOptions", mutationSchema],
     ]),
+  ],
+  [
+    "contract/resource.d.ts",
+    new Map([["ResourceOptions", resourceOptionsSchema]]),
   ],
 ])
 

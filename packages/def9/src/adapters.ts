@@ -20,5 +20,6 @@ export type {
   FrameworkProvider,
   FrameworkContext,
 } from "./app/providers.ts"
+export type { Conditions } from "./data/conditions.ts"
 export type { ModelReadOptions } from "./data/model-access.ts"
 export { paginationMetaSchema } from "./data/pagination.ts"

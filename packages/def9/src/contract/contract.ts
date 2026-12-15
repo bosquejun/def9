@@ -13,18 +13,23 @@ import {
   type WithDefaultAuth,
 } from "./operations.ts"
 import {
-  hasDeclaredPermission,
+  declaresPermission,
   permissionsSchema,
-  type PermissionPath,
+  type DeclaredPermission,
 } from "./permissions.ts"
+import {
+  flattenOperations,
+  resourceDraftSchema,
+  resourceSchema,
+} from "./resource.ts"
 
 export const routeSegment = z.string().regex(/^[A-Za-z0-9_-]+$/)
-const identityName = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-const identitySchema = z.strictObject({
-  singular: identityName
+const resourceName = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+const namingSchema = z.strictObject({
+  singular: resourceName
     .optional()
     .describe("Override for the module’s singular resource name."),
-  plural: identityName
+  plural: resourceName
     .optional()
     .describe("Override for the default collection name and model table name."),
 })
@@ -33,13 +38,13 @@ const contractShapeSchema = z
   .strictObject({
     api: z
       .strictObject({
-        baseSegment: identityName.describe(
+        baseSegment: resourceName.describe(
           "URL segment after /api/v1 for all operations in this module."
         ),
       })
       .optional()
       .describe("Optional override for the module's REST base path."),
-    identity: identitySchema
+    naming: namingSchema
       .optional()
       .describe(
         "Default naming for collections, model tables, and singular resources."
@@ -57,12 +62,12 @@ const contractShapeSchema = z
     permissions: permissionsSchema
       .optional()
       .describe(
-        "Named permissions that operations in this module can require."
+        "Permissions from definePermissions() that operations in this module can require."
       ),
     operations: z
-      .record(routeSegment, operationSchema)
+      .record(routeSegment, z.union([operationSchema, resourceSchema]))
       .describe(
-        "Queries and mutations exposed by this module. An operation is a named action callers can invoke. The key also names its server handler."
+        "Queries, mutations, and resources exposed by this module. An operation is a named action callers can invoke. The key also names its server handler."
       ),
   })
   .describe(
@@ -73,13 +78,13 @@ export const contractDefinitionSchema = contractShapeSchema
   .extend({
     operations: z.record(
       routeSegment,
-      z.union([queryDraftSchema, mutationSchema])
+      z.union([queryDraftSchema, mutationSchema, resourceDraftSchema])
     ),
   })
   .superRefine(({ entity, operations }, context) => {
     if (entity) return
     for (const [name, operation] of Object.entries(operations)) {
-      if (operation.output !== undefined) continue
+      if ("kind" in operation || operation.output !== undefined) continue
       context.addIssue({
         code: "custom",
         path: ["operations", name, "output"],
@@ -88,18 +93,29 @@ export const contractDefinitionSchema = contractShapeSchema
     }
   })
 
-export const contractSchema = contractShapeSchema.superRefine(
-  ({ permissions, errors, operations }, context) => {
-    for (const [name, operation] of Object.entries(operations)) {
+export const contractSchema = contractShapeSchema
+  .extend({
+    features: z
+      .record(
+        routeSegment,
+        z.strictObject({
+          operations: z.array(z.string()),
+          baseSegment: resourceName.optional(),
+        })
+      )
+      .optional()
+      .describe(
+        "Operation names and REST base by feature, set by combineContracts(). Adapters use it to route and to group their documentation."
+      ),
+  })
+  .superRefine(({ permissions, errors, operations }, context) => {
+    for (const [name, operation] of flattenOperations(operations)) {
       const { auth } = operation
-      if (
-        typeof auth === "object" &&
-        !hasDeclaredPermission(permissions, auth.permission)
-      ) {
+      if (typeof auth === "object" && !declaresPermission(permissions, auth)) {
         context.addIssue({
           code: "custom",
-          path: ["operations", name, "auth", "permission"],
-          message: `Unknown module permission "${auth.permission}"`,
+          path: ["operations", name, "auth"],
+          message: `Unknown module permission "${auth.name}"`,
         })
       }
       for (const [index, code] of (operation.errors ?? []).entries()) {
@@ -111,31 +127,34 @@ export const contractSchema = contractShapeSchema.superRefine(
         })
       }
     }
-  }
-)
+  })
 
 export type Contract = z.infer<typeof contractSchema>
 export type ContractDefinition = z.input<typeof contractDefinitionSchema>
 
 interface ContractOptions extends ContractDefinition {
   api?: Contract["api"]
-  identity?: Contract["identity"]
+  naming?: Contract["naming"]
   entity?: Contract["entity"]
   permissions?: Contract["permissions"]
   errors?: Contract["errors"]
   operations: ContractDefinition["operations"]
 }
 
+/** The names of the permissions an operation, or a resource's group, requires. */
+type RequiredNames<Auth> = Auth extends { name: infer Name extends string }
+  ? Name
+  : Auth extends string | undefined
+    ? never
+    : RequiredNames<Auth[keyof Auth]>
+
 type PermissionReferences<Definition extends ContractDefinition> = {
-  [
-    Name in keyof Definition["operations"]
-  ]: Definition["operations"][Name]["auth"] extends {
-    permission: infer Permission
-  }
-    ? Permission extends PermissionPath<NonNullable<Definition["permissions"]>>
-      ? unknown
-      : { auth: { permission: never } }
-    : unknown
+  [Name in keyof Definition["operations"]]: Exclude<
+    RequiredNames<Definition["operations"][Name]["auth"]>,
+    DeclaredPermission<NonNullable<Definition["permissions"]>>["name"]
+  > extends never
+    ? unknown
+    : { auth: never }
 }
 
 type ErrorReferences<Definition extends ContractDefinition> = {
@@ -156,7 +175,15 @@ type ErrorReferences<Definition extends ContractDefinition> = {
 type OutputRequirements<Definition extends ContractDefinition> =
   Definition extends { entity: z.ZodObject }
     ? unknown
-    : { [Name in keyof Definition["operations"]]: { output: z.ZodType } }
+    : {
+        [
+          Name in keyof Definition["operations"]
+        ]: Definition["operations"][Name] extends {
+          kind: "resource"
+        }
+          ? unknown
+          : { output: z.ZodType }
+      }
 
 type ResolvedQuery<Operation, Entity extends z.ZodObject> = WithDefaultAuth<
   ResolvedOutput<Operation, Entity>
@@ -180,10 +207,50 @@ type ResolvedContract<Definition extends ContractDefinition> = Omit<
   "operations"
 > & {
   operations: {
-    [Name in keyof Definition["operations"]]: ResolvedQuery<
-      Definition["operations"][Name],
-      NonNullable<Definition["entity"]>
-    >
+    [
+      Name in keyof Definition["operations"]
+    ]: Definition["operations"][Name] extends {
+      kind: "resource"
+    }
+      ? Definition["operations"][Name]
+      : ResolvedQuery<
+          Definition["operations"][Name],
+          NonNullable<Definition["entity"]>
+        >
+  }
+}
+
+function resourcePath(name: string) {
+  const segment = name
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replaceAll("_", "-")
+    .toLowerCase()
+  return `/${segment}`
+}
+
+/** Gives a resource's operations their paths. */
+function resolveResource(
+  name: string,
+  resource: z.output<typeof resourceDraftSchema>
+) {
+  const collection = resource.path ?? resourcePath(name)
+  const base = collection === "/" ? "" : collection
+  const paths: Record<string, string> = {
+    list: collection,
+    create: collection,
+    getMany: `${base}/get-many`,
+  }
+  return {
+    ...resource,
+    operations: Object.fromEntries(
+      Object.entries(resource.operations).map(([operation, definition]) => [
+        operation,
+        {
+          ...definition,
+          path: paths[operation] ?? `${base}/{id}`,
+        },
+      ])
+    ),
   }
 }
 
@@ -201,22 +268,17 @@ export function defineContract<const Definition extends ContractDefinition>(
 ): ResolvedContract<Definition> {
   const parsed = contractDefinitionSchema.parse(definition)
   const { entity, operations } = parsed
-  const resolvedOperations = entity
-    ? Object.fromEntries(
-        Object.entries(operations).map(([name, operation]) => [
-          name,
-          operation.output === undefined
-            ? {
-                ...operation,
-                output:
-                  "paginate" in operation && operation.paginate
-                    ? entity.array()
-                    : entity,
-              }
-            : operation,
-        ])
-      )
-    : operations
+  const resolvedOperations = Object.fromEntries(
+    Object.entries(operations).map(([name, operation]) => {
+      if ("kind" in operation) {
+        return [name, resolveResource(name, operation)]
+      }
+      if (operation.output !== undefined || !entity) return [name, operation]
+      const output =
+        "paginate" in operation && operation.paginate ? entity.array() : entity
+      return [name, { ...operation, output }]
+    })
+  )
 
   return contractSchema.parse({
     ...parsed,

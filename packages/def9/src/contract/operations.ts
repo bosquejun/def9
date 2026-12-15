@@ -27,12 +27,12 @@ const operationFields = {
   path: z
     .string()
     .regex(
-      /^\/(?:\{id\}|[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/,
-      'Expected "/", "/{id}", or a path with lowercase, hyphenated segments'
+      /^\/(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*(?:\{id\}|[a-z0-9]+(?:-[a-z0-9]+)*))?$/,
+      'Expected "/", "/{id}", or a path with lowercase, hyphenated segments that may end in "/{id}"'
     )
     .optional()
     .describe(
-      'Endpoint path under the module base URL. Use "/" for the collection or "/{id}" for an item. Defaults to the hyphenated operation name.'
+      'Endpoint path under the module base URL. Use "/" for the collection, "/{id}" for an item, or a path such as "/reports/{id}". Defaults to the hyphenated operation name.'
     ),
   auth: operationAuthSchema,
   input: z

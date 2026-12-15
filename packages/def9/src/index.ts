@@ -11,9 +11,11 @@ export {
   type EnvDefinition,
   type EnvIssue,
 } from "./app/env.ts"
+export { combineContracts, type CombinedContract } from "./contract/combine.ts"
 export { defineContract, type Contract } from "./contract/contract.ts"
 export { defineEntity } from "./contract/entity.ts"
 export {
+  Def9Error,
   error,
   type ErrorDefinition,
   type ErrorKind,
@@ -33,5 +35,16 @@ export {
   type Operation,
   type Query,
 } from "./contract/operations.ts"
-export { definePermissions } from "./contract/permissions.ts"
+export {
+  crud,
+  definePermissions,
+  type ModulePermissions,
+  type Permission,
+} from "./contract/permissions.ts"
+export {
+  resource,
+  type Resource,
+  type ResourceDefinition,
+  type ResourceOperationName,
+} from "./contract/resource.ts"
 export { createId, id } from "./data/id.ts"

@@ -2,7 +2,13 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { createRestAdapter } from "@def9/http"
-import { defineContract, defineModule, mutation, query } from "def9"
+import {
+  combineContracts,
+  defineContract,
+  defineModule,
+  mutation,
+  query,
+} from "def9"
 import { createModuleRunner, defineHandlers } from "def9/server"
 import { z } from "zod"
 
@@ -13,9 +19,10 @@ test("derives lowercase hyphenated paths and rejects route collisions", () => {
     operationNames: ["getAPIKeys"],
     operationMethod: () => "GET",
     operationDefinition: () => undefined,
+    operationBaseSegment: () => undefined,
   }
   // @ts-expect-error Exercise routing with a partial runner.
-  assert.deepEqual(createRestAdapter(runner).routes, [
+  assert.deepEqual(createRestAdapter(runner).scopes[0].routes, [
     { method: "GET", path: "/get-api-keys" },
   ])
   assert.throws(
@@ -43,6 +50,7 @@ test("uses contract paths and rejects collisions with generated paths", async ()
       name === "getTop"
         ? query({ ...operation, path: "/items/top" })
         : query(operation),
+    operationBaseSegment: () => undefined,
     invoke: async (name: string) => ({
       kind: "success",
       data: { value: name },
@@ -72,11 +80,11 @@ test("uses contract paths and rejects collisions with generated paths", async ()
   )
 })
 
-test("uses the contract's plural identity for the collection and item routes", async () => {
+test("uses the contract's plural name for the collection and item routes", async () => {
   const feedback = defineModule({
     id: "feedback",
     contract: defineContract({
-      identity: {
+      naming: {
         singular: "release-note",
         plural: "release-notes",
       },
@@ -104,7 +112,7 @@ test("uses the contract's plural identity for the collection and item routes", a
     })
   )
   const adapter = createRestAdapter(runner)
-  assert.deepEqual(adapter.routes, [
+  assert.deepEqual(adapter.scopes[0].routes, [
     { method: "GET", path: "/:id" },
     { method: "GET", path: "/" },
   ])
@@ -128,11 +136,11 @@ test("uses the contract's plural identity for the collection and item routes", a
   })
 })
 
-test("uses the contract REST base segment ahead of the contract identity", async () => {
+test("uses the contract REST base segment ahead of the contract naming", async () => {
   const auth = defineModule({
     id: "auth",
     contract: defineContract({
-      identity: { plural: "accounts" },
+      naming: { plural: "accounts" },
       api: { baseSegment: "auth" },
       operations: {
         signIn: mutation({
@@ -210,4 +218,76 @@ test("mutations dispatch by method and take input from the Fetch JSON body", asy
   )
   assert.equal(malformed.status, 400)
   assert.equal((await malformed.json()).error.code, "INVALID_JSON")
+})
+
+test("a feature's base segment routes its operations beside the module's", async () => {
+  const Person = z.object({ id: z.string() })
+  const directory = defineModule({
+    id: "directory",
+    contract: combineContracts({
+      api: { baseSegment: "directory" },
+      contracts: {
+        status: defineContract({
+          operations: {
+            ping: query({
+              auth: "public",
+              input: z.object({}),
+              output: z.object({ ok: z.boolean() }),
+            }),
+          },
+        }),
+        people: defineContract({
+          api: { baseSegment: "people" },
+          operations: {
+            getPerson: query({
+              path: "/{id}",
+              auth: "public",
+              input: Person,
+              output: Person,
+            }),
+            addPerson: mutation({
+              path: "/",
+              auth: "public",
+              input: Person,
+              output: Person,
+            }),
+          },
+        }),
+      },
+    }),
+  })
+  const adapter = createRestAdapter(
+    createModuleRunner(
+      directory,
+      defineHandlers(directory, {
+        ping: () => ({ ok: true }),
+        getPerson: ({ input }) => input,
+        addPerson: ({ input }) => input,
+      })
+    )
+  )
+  assert.deepEqual(adapter.scopes, [
+    { prefix: "/api/v1/directory", routes: [{ method: "GET", path: "/ping" }] },
+    {
+      prefix: "/api/v1/people",
+      routes: [
+        { method: "GET", path: "/:id" },
+        { method: "POST", path: "/" },
+      ],
+    },
+  ])
+  const call = (path: string, init?: RequestInit) =>
+    adapter.handle(new Request(`https://example.test/api/v1${path}`, init))
+  assert.equal((await call("/directory/ping")).status, 200)
+  assert.equal((await call("/people/ping")).status, 200)
+  assert.equal((await call("/directory/ada")).status, 404)
+  const found = await call("/people/ada")
+  assert.deepEqual((await found.json()).data, { id: "ada" })
+  const created = await call("/people", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: "grace" }),
+  })
+  assert.equal(created.status, 201)
+  assert.equal(created.headers.get("location"), "/api/v1/people/grace")
 })

@@ -1,0 +1,110 @@
+import { defineService } from "def9/server"
+
+import { authEnv } from "../../env.ts"
+import auth from "../../index.ts"
+import { systemAdminRole } from "../../roles.ts"
+import { usersService, type NewUser } from "../users/service.ts"
+import { hoursFromNow, isExpired } from "../expiry.ts"
+import { setupModel } from "../models.ts"
+import { passwordsService } from "../passwords/service.ts"
+import { rolesService } from "../roles/service.ts"
+import { createSessionToken, hashToken } from "../secrets.ts"
+import { sessionsService } from "../sessions/service.ts"
+
+const setupId = "setup"
+
+/** Creates the first system admin, and tells whether one exists yet. */
+export const setupService = defineService(auth, {
+  lifetime: "module",
+  setup: ({ model, options, use, logger, appError }) => {
+    const pending = model(setupModel)
+    const users = use(usersService)
+    const passwords = use(passwordsService)
+    const roles = use(rolesService)
+    const sessions = use(sessionsService)
+    // An app that answers permission checks itself has no system admin to set up.
+    const usesRoles = !options.provider && !options.hasPermission
+    let done = !usesRoles
+
+    async function isDone() {
+      // Once seen, setup stays done, so later calls skip the lookup.
+      return (done ||= await roles.hasSystemAdmin())
+    }
+
+    async function isValid(token: string) {
+      const row = await pending.findById(setupId, {
+        select: ["tokenHash", "expiresAt"],
+      })
+      return (
+        row?.tokenHash === hashToken(token) &&
+        (row.expiresAt === null || !isExpired(row.expiresAt))
+      )
+    }
+
+    /** Uses the token up. Only one of several concurrent callers succeeds. */
+    function consume(token: string) {
+      return pending.delete(setupId, {
+        where: ["tokenHash", hashToken(token)],
+      })
+    }
+
+    return {
+      isDone,
+
+      /** Issues the setup token on a start without a system admin. Only its digest is stored. */
+      async start() {
+        if (!usesRoles) return
+        await pending.delete(setupId)
+        if (await isDone()) return
+        const configured =
+          options.setupToken ?? authEnv.values().DEF9_AUTH_SETUP_TOKEN
+        const token = configured ?? createSessionToken().token
+        await pending.create({
+          id: setupId,
+          tokenHash: hashToken(token),
+          expiresAt: configured ? null : hoursFromNow(1),
+        })
+        logger.warn(
+          configured
+            ? "Create your system admin account: POST /api/v1/auth/setup with your email, password, and the configured setup token. Sign-up and sign-in are off until then."
+            : `Create your system admin account: POST /api/v1/auth/setup with your email, password, and this token within an hour. Sign-up and sign-in are off until then. Setup token: ${token}`
+        )
+      },
+
+      /** Creates the first system admin, or promotes the account whose password matches. */
+      async complete({
+        token,
+        password,
+        ...input
+      }: NewUser & { token: string }) {
+        if (await isDone()) {
+          throw appError("SETUP_DONE", "This app already has a system admin.")
+        }
+        const invalidToken = () =>
+          appError("INVALID_TOKEN", "The token is unknown, used or expired.")
+        // Checked first, so a caller without the token learns nothing else.
+        if (!(await isValid(token))) throw invalidToken()
+        const existing = await users.findByEmail(input.email)
+        if (existing) {
+          if (!(await passwords.check(input.email, password))) {
+            throw appError(
+              "EMAIL_TAKEN",
+              "An account with this email exists. Use its password to promote it."
+            )
+          }
+        } else passwords.requireStrong(password)
+        if (!(await consume(token))) throw invalidToken()
+        const { id } =
+          existing ??
+          (await users.create({
+            ...input,
+            passwordHash: await passwords.hash(password),
+          }))
+        await roles.assign(id, systemAdminRole.id)
+        const authUser = await users.findAuthUser(id)
+        if (!authUser) throw new Error("The new system admin was removed")
+        return { authUser, session: await sessions.start(id) }
+      },
+    }
+  },
+})

@@ -1,0 +1,34 @@
+import { defineContract, error, mutation } from "def9"
+import { z } from "zod"
+
+import { sharedErrors } from "./errors.ts"
+import { Session, email, password } from "./schemas.ts"
+
+export const setup = defineContract({
+  errors: {
+    INVALID_TOKEN: sharedErrors.INVALID_TOKEN,
+    SETUP_DONE: error({
+      kind: "not_found",
+      message: "This app already has a system admin.",
+    }),
+    EMAIL_TAKEN: sharedErrors.EMAIL_TAKEN,
+    WEAK_PASSWORD: sharedErrors.WEAK_PASSWORD,
+  },
+  operations: {
+    completeSetup: mutation({
+      path: "/setup",
+      auth: "public",
+      label: "Complete Setup",
+      description:
+        "Creates the first system admin with the setup token from the server log or DEF9_AUTH_SETUP_TOKEN, and signs them in. An existing account is promoted when its password matches.",
+      input: z.object({
+        token: z.string().min(1).max(512),
+        email,
+        password,
+        name: z.string().trim().min(1).max(100).optional(),
+      }),
+      output: Session,
+      errors: ["INVALID_TOKEN", "SETUP_DONE", "EMAIL_TAKEN", "WEAK_PASSWORD"],
+    }),
+  },
+})

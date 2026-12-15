@@ -64,6 +64,8 @@ The feedback contract declares `FEEDBACK_NOT_FOUND` with `kind: 'not_found'`. A 
 
 ### Core errors
 
+The Scalar reference groups operations by module. A module whose contract comes from [`combineContracts()`](contract.md#combining-contracts) gets a section for each feature nested under it, in the order the contracts are listed. A feature with a single operation is listed directly under the module instead. The document is OpenAPI 3.2, whose `parent` tags describe the nesting.
+
 The Scalar reference documents the framework responses automatically. All operations show `400 VALIDATION_FAILED` and `500 INTERNAL`. Sign-in-required operations show `401 UNAUTHENTICATED`, and permission-protected operations also show `403 FORBIDDEN`. Routes that accept a body also document `400 INVALID_JSON` and `415 UNSUPPORTED_MEDIA_TYPE`.
 
 

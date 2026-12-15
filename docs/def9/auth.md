@@ -45,12 +45,13 @@ Each operation needs the strategy that uses what it creates:
 
 These apply to accounts, whichever strategies are installed. Each setting except `hasPermission` can also come from an [environment variable](environment.md). A value in the config wins.
 
-| Option                              | Default                                    | Meaning                                                                                                                               |
-| ----------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `signUp`                            | `DEF9_AUTH_ALLOW_SIGN_UP`, else `true`     | Whether `signUp` creates accounts.                                                                                                    |
-| `passwords.minLength`               | `DEF9_AUTH_PASSWORD_MIN_LENGTH`, else `10` | Shortest password `signUp` accepts, from 8 to 128. Existing passwords keep working when it rises. The maximum password length is 128. |
-| `pepper`                            | `DEF9_AUTH_PEPPER`                         | A server-side secret mixed into password hashes. See [Pepper](#pepper).                                                               |
-| `hasPermission(userId, permission)` | none                                       | Checks a qualified permission such as `report:read`. Until roles ship, every permission check fails without it.                       |
+| Option                              | Default                                    | Meaning                                                                                                                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `signUp`                            | `DEF9_AUTH_ALLOW_SIGN_UP`, else `true`     | Whether `signUp` creates accounts.                                                                                                                                                                                                        |
+| `passwords.minLength`               | `DEF9_AUTH_PASSWORD_MIN_LENGTH`, else `10` | Shortest password `signUp` accepts, from 8 to 128. Existing passwords keep working when it rises. The maximum password length is 128.                                                                                                     |
+| `pepper`                            | `DEF9_AUTH_PEPPER`                         | A server-side secret mixed into password hashes. See [Pepper](#pepper).                                                                                                                                                                   |
+| `hasPermission(userId, permission)` | none                                       | Checks a qualified permission such as `report:read` in place of the stored [roles](#roles-and-permissions). Setting it also turns off [first-admin setup](#first-start-system-admin-setup). `asSystem()` calls pass the user ID `system`. |
+| `setupToken`                        | `DEF9_AUTH_SETUP_TOKEN`, else generated    | The token `completeSetup` expects, at least 32 characters. Def9 logs a generated token and never a configured one.                                                                                                                        |
 
 ```ts
 auth({
@@ -73,14 +74,67 @@ All paths are under `/api/v1/auth`.
 | `createToken` | `POST /tokens`        | authenticated | Takes `{ name, expiresInDays? }` and returns `{ id, name, createdAt, expiresAt, token }`. The token appears only in this response. `expiresInDays` defaults to, and can't exceed, `bearer({ ttlDays })`. Errors: `TOKEN_TTL_TOO_LONG` with `details.maxDays`, `TOKENS_DISABLED` without `bearer()`. |
 | `revokeToken` | `POST /tokens/revoke` | authenticated | Deletes one of the caller's tokens and returns `{ success: true }`. Error: `TOKEN_NOT_FOUND`.                                                                                                                                                                                                       |
 
-Emails are compared in lowercase. Roles are always `[]` until the role store ships.
+| `completeSetup` | `POST /setup` | public | Creates the first system admin and signs them in. See [First start](#first-start-system-admin-setup). Errors: `INVALID_TOKEN`, `SETUP_DONE`, `EMAIL_TAKEN`, `WEAK_PASSWORD`. |
+| `changePassword` | `POST /change-password` | authenticated | Takes `{ currentPassword, newPassword }`, ends the caller's other sessions and returns `{ success: true }`. Errors: `WRONG_PASSWORD`, `WEAK_PASSWORD`, `USER_NOT_FOUND` for a caller without an account in this module. |
+| `createResetToken` | `POST /password-resets` | `auth:users.update` | Takes `{ userId }` and returns `{ token, expiresAt }`. See [Password resets](#password-resets). Errors: `USER_NOT_FOUND`, `RESET_NOT_ALLOWED`. |
+| `resetPassword` | `POST /reset-password` | public | Takes `{ token, password }` and ends all of the user's sessions. With `session()`, also starts a new one. Errors: `INVALID_TOKEN`, `WEAK_PASSWORD`. |
+
+Emails are compared in lowercase. `roles` holds the names of the user's roles. A user without a name has `name: null`. Until the first system admin exists, `signUp` and `signIn` return `403 SETUP_REQUIRED`.
+
+### Roles and permissions
+
+A user holds roles, and a role grants permissions. A permission check passes only if one of the user's roles grants it. Every operation below needs `auth:roles.manage`, except `users`, whose operations need the matching `auth:users.*` permission. Users and roles have their own REST bases, `/api/v1/users` and `/api/v1/roles`, beside `/api/v1/auth`.
+
+| Operation            | Route                                      | Result                                                                                                                                                   |
+| -------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`              | `/users`, `/users/{id}`, `/users/get-many` | [Resource](contract.md#resources): list, get, getMany, update and remove. `update` changes the name only. Removing the last system admin is `FORBIDDEN`. |
+| `roles`              | `/roles`, `/roles/{id}`, `/roles/get-many` | Resource: list, get, getMany and remove. Removing a role withdraws it from everyone. The built-in role can't be removed.                                 |
+| `createRole`         | `POST /roles`                              | Takes `{ name }`. Error: `ROLE_NAME_TAKEN`.                                                                                                              |
+| `renameRole`         | `PATCH /roles/{id}`                        | Errors: `ROLE_NAME_TAKEN`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`                                                                                            |
+| `listPermissions`    | `GET /roles/permissions`                         | Every permission the installed modules declare, with its description                                                                                     |
+| `getRolePermissions` | `GET /roles/permissions/{id}`               | `{ id, permissions }`                                                                                                                                    |
+| `setRolePermissions` | `PUT /roles/permissions/{id}`               | Replaces everything the role grants. Errors: `UNKNOWN_PERMISSION`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`.                                                   |
+| `listUserRoles`      | `GET /roles/assignments/{id}`                     | The roles of the user with this ID                                                                                                                       |
+| `assignRole`         | `POST /roles/assignments`                         | Takes `{ userId, roleId }`. Assigning twice is harmless.                                                                                                 |
+| `removeRole`         | `POST /roles/assignments/remove`                  | Takes `{ userId, roleId }`. Error: `LAST_SYSTEM_ADMIN`.                                                                                                  |
+
+Anyone with `auth:roles.manage` can grant themselves every other permission, so treat it as full admin access. Grants are read on each check, so a change applies to the next request. The system actor of `app.api(module).asSystem(reason)` runs with the current grants of `system_admin`.
+
+### Password resets
+
+There's no email yet, so an admin starts each reset:
+
+1. A caller with `auth:users.update` calls `createResetToken` for a user and gets a token valid for an hour.
+2. They pass it to the user, for example in a link to the app's own reset page. Def9 ships no page for it.
+3. The user calls `resetPassword` with the token and a new password.
+
+- **A reset can't raise anyone's access.** Whoever holds the token can take over the account, so the issuer must hold every permission the user has, or `auth:roles.manage`. This is checked when the token is issued and again when it is used.
+- **With your own `hasPermission`**, Def9 can't compare permissions. Anyone you grant `auth:users.update` can then reset any user's password, admins included.
+- **A token works once.** Only its digest is stored. Issuing another replaces it, and changing the password withdraws it.
+- **API tokens keep working** after a password change or reset. If an account may be compromised, its API tokens need revoking too. Only their owner can do that today, with `revokeToken`.
+- **If the only system admin forgets their password**, server code can issue the token: `app.api(auth).asSystem("recover admin").createResetToken({ userId })`.
+
+See the [password reset tests](../../packages/modules/auth/tests/password-resets.test.ts).
+
+### Users, profiles and identities
+
+- **`User`** is the stored sign-in record: an email, a name and a password hash, with roles linked to it.
+- **`authUser`** is the signed-in user making the current request, in handlers and policies. A custom lookup can return any caller.
+- **A profile** (avatar, bio, preferences) belongs in its own module, with its own table linked by user ID. Give it a base path other than `/users` and `/roles`, which the auth module serves.
+- **Identities** are the planned links from a user to other ways of signing in, such as Google.
 
 ### Storage
 
 ```
 auth__users     id (usr_), email (unique), name?, passwordHash?, createdAt, updatedAt
 auth__sessions  id = sha256(token), userId → users (cascade), expiresAt, createdAt
-auth__tokens    id (tok_), userId → users (cascade), name, tokenHash (unique), createdAt
+auth__tokens    id (tok_), userId → users (cascade), name, tokenHash (unique), expiresAt, createdAt
+auth__roles     id (rol_), name (unique), createdAt, updatedAt
+auth__permissions       name, firstSeenAt
+auth__role_permissions  id = roleId:permission, roleId → roles (cascade), permission
+auth__user_roles        id = userId:roleId, userId → users (cascade), roleId → roles (cascade), createdAt
+auth__setup             one row while setup is pending: tokenHash, expiresAt?
+auth__password_resets   id = userId → users (cascade), tokenHash (unique), issuedBy, expiresAt
 ```
 
 The tables are module-owned: `defineModule({ migrations })` loads them, and Def9 records them in the `def9_module_auth_migrations` ledger, separate from the app's migrations.
@@ -111,14 +165,14 @@ Handlers set and clear the cookie through the core's [session effect](#signing-i
 
 An operation that omits `auth`, or sets `auth: 'authenticated'`, accepts any caller a strategy identifies from a secret credential: a session cookie, a bearer token or Basic credentials. A publishable key, which ships in browser code, identifies an app rather than a caller, so it never makes a request authenticated. Operations that only need it stay `auth: 'public'`. See the [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet).
 
-Roles, admin setup, password changes and resets are upcoming. The sections below describe the v0.1 design.
+Ending every session at once and listing your own sessions are upcoming. The sections below describe the v0.1 design.
 
 ## Scope of v0.1
 
 - Sign-up, sign-in, sign-out and "sign out everywhere"
 - Opaque cookie sessions with sliding expiry, a list of your own sessions, and revoking any of them
 - Changing your password
-- Admin-initiated password reset links
+- Admin-initiated password resets
 - Roles and permissions, with a built-in `system_admin` role
 - A one-time setup link that creates the first system admin account
 - Headless only: no pages or widgets
@@ -130,8 +184,8 @@ users            id, email (unique, lowercased), name?, createdAt, updatedAt
                  + passwordHash (server-only, added in the model)
 sessions         id = sha256(token), userId → users (cascade), expiresAt, lastSeenAt, userAgent?, createdAt
 identities       id, userId → users (cascade), provider, providerUserId      unique (provider, providerUserId)
-tokens           id = sha256(token), userId → users (cascade), purpose: 'reset', expiresAt, usedAt?
-roles            id, name (unique), builtIn                                  'system_admin' is built in
+password_resets  id = userId → users (cascade), tokenHash, issuedBy, expiresAt
+roles            id, name (unique)                                           'system_admin' is built in, with a fixed ID
 permissions      name (unique), firstSeenAt                                  registry of every permission ever seen
 role_permissions roleId → roles (cascade), permission                        unique (roleId, permission)
 user_roles       userId → users (cascade), roleId → roles (cascade)          unique (userId, roleId)
@@ -139,34 +193,36 @@ user_roles       userId → users (cascade), roleId → roles (cascade)         
 
 - `passwordHash` is added with `.extend()` in the model, so it never exists in the contract and can't reach an output schema.
 - `identities` has one `local` row per user in v0.1. It exists now so delegated strategies (OIDC, Clerk) can be added later without a breaking migration.
-- `tokens.purpose` only has `reset` in v0.1. `verify` joins it once email exists.
+- `password_resets` holds at most one pending reset per user. Email verification gets its own storage once email exists.
 
 ## Contract
 
 ### Operations
 
-| Operation                  | Auth           | Notes                                                                                                 |
-| -------------------------- | -------------- | ----------------------------------------------------------------------------------------------------- |
-| `getSession`               | authenticated  | `{ user, roles }`. Anonymous callers get `401 UNAUTHENTICATED`.                                       |
-| `signUp`                   | public         | Creates the user and signs them in. Refused when `signUp` is off.                                     |
-| `signIn`                   | public         | Signs the user in                                                                                     |
-| `signOut`                  | user           | Ends the current session                                                                              |
-| `signOutEverywhere`        | user           | Ends every session of the current user                                                                |
-| `listMySessions`           | user           | Scoped to your own sessions by policy                                                                 |
-| `revokeSession`            | user           | Scoped to your own sessions by policy                                                                 |
-| `changePassword`           | user           | Needs the current password; ends your other sessions                                                  |
-| `createResetLink`          | `users.update` | Returns a single-use link, valid for one hour, for the admin to pass on                               |
-| `resetPassword`            | public         | Takes the token and a new password; ends every session of that user                                   |
-| `completeSetup`            | public         | Takes the setup token, email and password; creates the first user as `system_admin` and signs them in |
-| `users`                    | `users` group  | Resource: list, get, getMany, update, remove                                                          |
-| `roles`                    | `roles.manage` | Resource: list, get, getMany, create, update, remove                                                  |
-| `assignRole`, `removeRole` | `roles.manage` |                                                                                                       |
+| Operation                  | Auth           | Notes                                                                                                           |
+| -------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `getSession`               | authenticated  | `{ user, roles }`. Anonymous callers get `401 UNAUTHENTICATED`.                                                 |
+| `signUp`                   | public         | Creates the user and signs them in. Refused when `signUp` is off.                                               |
+| `signIn`                   | public         | Signs the user in                                                                                               |
+| `signOut`                  | user           | Ends the current session                                                                                        |
+| `signOutEverywhere`        | user           | Ends every session of the current user                                                                          |
+| `listMySessions`           | user           | Scoped to your own sessions by policy                                                                           |
+| `revokeSession`            | user           | Scoped to your own sessions by policy                                                                           |
+| `changePassword`           | user           | Needs the current password; ends your other sessions                                                            |
+| `createResetToken`         | `users.update` | Returns a single-use token, valid for one hour, for the admin to pass on                                        |
+| `resetPassword`            | public         | Takes the token and a new password; ends every session of that user                                             |
+| `completeSetup`            | public         | Takes the setup token, email and password; creates the first user as `system_admin` and signs them in           |
+| `users`                    | `users` group  | Resource: list, get, getMany, update, remove                                                                    |
+| `roles`                    | `roles.manage` | Resource: list, get, getMany, remove. Custom operations create and rename. See [Roles](#roles-and-permissions). |
+| `assignRole`, `removeRole` | `roles.manage` |                                                                                                                 |
 
 ### Permissions
 
 ```ts
-definePermissions({
-  users: crud("users"),
+const { create: _, ...users } = crud("users")
+
+export const permissions = definePermissions({
+  users,
   roles: {
     manage: {
       description:
@@ -178,18 +234,20 @@ definePermissions({
 
 ### Errors
 
-| Code                  | Status | When                                                             |
-| --------------------- | ------ | ---------------------------------------------------------------- |
-| `INVALID_CREDENTIALS` | 401    | Wrong email or password. Never says which one.                   |
-| `EMAIL_TAKEN`         | 409    | Sign-up with an email that already exists                        |
-| `WEAK_PASSWORD`       | 400    | Shorter than `passwords.minLength` or longer than 128 characters |
-| `INVALID_TOKEN`       | 400    | A reset or setup token that's unknown, used or expired           |
-| `SIGN_UP_DISABLED`    | 403    | `signUp` is off                                                  |
-| `SESSIONS_DISABLED`   | 403    | `signIn` without the `session()` strategy                        |
-| `TOKENS_DISABLED`     | 403    | `createToken` without the `bearer()` strategy                    |
-| `TOKEN_TTL_TOO_LONG`  | 400    | `expiresInDays` beyond `bearer({ ttlDays })`                     |
-| `SETUP_REQUIRED`      | 403    | Sign-up or sign-in before the first system admin exists          |
-| `SETUP_DONE`          | 404    | The setup route after a system admin exists                      |
+| Code                  | Status | When                                                                                              |
+| --------------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| `INVALID_CREDENTIALS` | 401    | Wrong email or password. Never says which one.                                                    |
+| `EMAIL_TAKEN`         | 409    | Sign-up with an email that already exists                                                         |
+| `WEAK_PASSWORD`       | 400    | Shorter than `passwords.minLength` or longer than 128 characters                                  |
+| `INVALID_TOKEN`       | 400    | A reset or setup token that's unknown, used or expired                                            |
+| `WRONG_PASSWORD`      | 400    | `changePassword` with the wrong current password. Not a 401, since the caller is still signed in. |
+| `RESET_NOT_ALLOWED`   | 403    | `createResetToken` for a user with permissions the caller lacks                                   |
+| `SIGN_UP_DISABLED`    | 403    | `signUp` is off                                                                                   |
+| `SESSIONS_DISABLED`   | 403    | `signIn` without the `session()` strategy                                                         |
+| `TOKENS_DISABLED`     | 403    | `createToken` without the `bearer()` strategy                                                     |
+| `TOKEN_TTL_TOO_LONG`  | 400    | `expiresInDays` beyond `bearer({ ttlDays })`                                                      |
+| `SETUP_REQUIRED`      | 403    | Sign-up or sign-in before the first system admin exists                                           |
+| `SETUP_DONE`          | 404    | The setup route after a system admin exists                                                       |
 
 ### Config
 
@@ -205,7 +263,7 @@ session.clear() // after signOut
 session.token // the token the caller's cookie carried
 ```
 
-A successful invocation reports the change as `result.session`: the token and expiry to set, or `null` to clear. The HTTP adapter turns it into a `Set-Cookie` header. The MCP adapter ignores it, because agents use tokens.
+A successful invocation reports the change as `result.session`: the token and expiry to set, or `null` to clear. The HTTP adapter turns it into a `Set-Cookie` header. The MCP adapter ignores it, because agents use tokens. A change made by an operation called through `ctx.api()` carries over to the calling operation.
 
 ## Sessions
 
@@ -223,16 +281,6 @@ A successful invocation reports the change as `result.session`: the token and ex
 - **Equal timing:** sign-in with an unknown email still runs a verify against a dummy hash, so response time doesn't reveal which accounts exist.
 - **Rate limits:** sign-in is limited per IP and per email. In v0.1 counters live in memory on each instance; later they move to `ctx.storage` so several instances share them.
 
-## Password reset in v0.1
-
-There's no email yet, so resets are started by an admin:
-
-1. An admin calls `createResetLink(userId)` and gets a single-use link, valid for one hour.
-2. The admin passes it to the user however they like.
-3. The user calls `resetPassword` with the token and a new password, which ends all their sessions.
-
-The link is only ever returned to the admin, never to the person asking for a reset, so nobody can reset someone else's password.
-
 ## First start: system admin setup
 
 ### The `system_admin` role
@@ -240,25 +288,28 @@ The link is only ever returned to the admin, never to the person asking for a re
 - **Built in**, created by auth's first migration.
 - **A normal role with seeded grants.** It goes through the same checks as every other role: there is no bypass anywhere. Its power comes only from the grant rows auth seeds for it.
 - **Seeded once per permission.** Auth keeps a `permissions` registry (`name, firstSeenAt`). On startup, any permission it has never seen before is recorded and granted to `system_admin` once. A grant a system admin later removes on purpose stays removed.
-- **Can't be deleted or renamed**, and the last user holding it can't lose it. Apps create their own editable roles (an "editor", say) next to it.
+- **Can't be deleted or renamed**, always keeps `auth:roles.manage`, and the last user holding it can't lose it. Apps create their own editable roles (an "editor", say) next to it.
 
 ### The setup flow
 
-1. **On first start**, while no user holds `system_admin`, auth generates a setup token and prints a link:
+1. **On each start without a system admin**, auth stores the digest of a setup token and logs how to use it. A generated token appears in the log and lasts an hour.
+2. **`POST /api/v1/auth/setup`** takes the token with an email, a password and an optional name. It creates the user, grants `system_admin` and signs them in through the session effect:
+   ```sh
+   curl http://127.0.0.1:39490/api/v1/auth/setup -H 'content-type: application/json' \
+     -d '{"token":"…","email":"you@example.com","password":"…"}'
    ```
-   def9 auth: set up your system admin account (link valid 1 hour):
-   http://localhost:3000/api/v1/auth/setup?token=…
-   ```
-   In dev (`def9 dev`), the link also opens in the browser. In production it's only printed, since servers have no browser.
-2. **The link opens a minimal setup page**: a plain HTML form (email, password, optional name) served by auth as a raw route. It's the one piece of HTML auth ships in v0.1, so a headless app can still be set up.
-3. **Submitting it calls `completeSetup`**, which creates the user with a `local` identity, grants `system_admin` and signs them in through the session effect.
-4. **After that, the setup route answers `SETUP_DONE` (404) forever.**
+3. **After that, the operation answers `SETUP_DONE` (404).**
+
+An app that already had users before roles existed goes through setup too. Sending an existing account's email and password promotes that account.
+
+A setup page is planned: a plain HTML form served as a raw route, with a link in the log. It waits for raw routes in the core.
 
 ### Safety
 
-- **Nothing else works before setup.** `signUp` and `signIn` return `SETUP_REQUIRED`, so nobody can register before the owner does.
-- **The token is single-use and expires after an hour.** Only its hash is stored, and a new one is printed on the next start if setup still hasn't happened.
-- **Logs can be shared**, so production can set the token instead: with `DEF9_SETUP_TOKEN` in the environment, auth uses it and prints the link without the token.
+- **Nobody can register before the owner does.** `signUp` and `signIn` return `SETUP_REQUIRED` until setup is done. Existing sessions and API tokens keep working.
+- **The token is single-use.** Only its hash is stored, and every start without a system admin replaces it. If several instances share a database, the last one to start holds the valid token.
+- **Logs can be shared**, so production can set the token instead. With `DEF9_AUTH_SETUP_TOKEN` in the environment, auth uses it without logging it, and it stays valid until setup is done.
+- **A wrong token reveals nothing else.** The token is checked before the email and password.
 
 ## The auth provider
 
@@ -269,7 +320,7 @@ resolve(credentials) // delegates to the strategy
 hasPermission(user, name) // checks grants by user ID
 ```
 
-With the planned role store, a permission passes only if one of the user's roles has a grant row for it. This also applies to `system_admin`.
+A permission passes only if one of the user's roles has a grant row for it. This also applies to `system_admin`.
 
 ## Later
 

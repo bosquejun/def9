@@ -1,9 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { mountFastify } from "@def9/fastify"
+import { fastify, mountFastify } from "@def9/fastify"
 import { createRestAdapter, responseEnvelopeSchema } from "@def9/http"
-import { defineContract, defineModule, mutation, query } from "def9"
+import {
+  combineContracts,
+  defineContract,
+  defineModule,
+  mutation,
+  query,
+} from "def9"
 import { createModuleRunner, defineHandlers } from "def9/server"
 import Fastify from "fastify"
 import { z } from "zod"
@@ -33,7 +39,7 @@ test("Fastify mounts collection, item, and custom nested routes together", async
   const module = defineModule({
     id: "feedback",
     contract: defineContract({
-      identity: { singular: "response", plural: "responses" },
+      naming: { singular: "response", plural: "responses" },
       operations: {
         listResponses: query({ ...operation, path: "/" }),
         getResponse: query({
@@ -218,4 +224,58 @@ test("Fastify serves a mutation and returns Def9 errors for invalid bodies", asy
     )
   }
   assert.equal(total, 2)
+})
+
+test("Fastify mounts a feature's own base and rejects two modules on one base", async () => {
+  const ping = query({
+    auth: "public",
+    input: z.object({}),
+    output: z.object({ ok: z.boolean() }),
+  })
+  const directory = defineModule({
+    id: "directory",
+    contract: combineContracts({
+      contracts: {
+        people: defineContract({
+          api: { baseSegment: "people" },
+          operations: { ping },
+        }),
+      },
+    }),
+  })
+  const people = defineModule({
+    id: "people",
+    contract: defineContract({
+      api: { baseSegment: "people" },
+      operations: { ping },
+    }),
+  })
+  const runners = [
+    createModuleRunner(
+      directory,
+      defineHandlers(directory, { ping: () => ({ ok: true }) })
+    ),
+    createModuleRunner(
+      people,
+      defineHandlers(people, { ping: () => ({ ok: true }) })
+    ),
+  ]
+  const host = fastify({ port: 0 }).create()
+  try {
+    await host.mount([runners[0]])
+    const address = await host.start()
+    const response = await fetch(`${address}/api/v1/people/ping`)
+    assert.equal(response.status, 200)
+  } finally {
+    await host.close()
+  }
+  const clash = fastify({ port: 0 }).create()
+  try {
+    await assert.rejects(
+      async () => clash.mount(runners),
+      /Modules directory and people both serve \/api\/v1\/people/
+    )
+  } finally {
+    await clash.close()
+  }
 })

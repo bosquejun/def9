@@ -34,7 +34,7 @@ const authOptionsSchema = z
       >((value) => typeof value === "function")
       .optional()
       .describe(
-        "Checks a qualified permission such as report:read for a user ID. Until roles ship, every permission is denied without it."
+        "Checks a qualified permission such as report:read for a user ID, in place of the module's roles. Setting it also turns off first-admin setup."
       ),
     provider: z
       .custom<AuthProvider>(
@@ -43,6 +43,13 @@ const authOptionsSchema = z
       .optional()
       .describe(
         "Replaces the module's provider entirely, ignoring strategies and hasPermission."
+      ),
+    setupToken: z
+      .string()
+      .min(32)
+      .optional()
+      .describe(
+        "Token completeSetup expects when creating the first system admin. Defaults to DEF9_AUTH_SETUP_TOKEN, else a generated token that Def9 logs."
       ),
     pepper: pepperSchema.optional(),
     signUp: z

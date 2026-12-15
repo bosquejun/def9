@@ -130,7 +130,9 @@ test("a module's authProvider loader builds the app's provider from its options 
   assert.doesNotThrow(() => defineConfig({ modules: [identity()] }))
   const app = createApp(
     defineConfig({ modules: [identity({ key: "secret" })] }),
-    defineHandlers(identity, { whoami: ({ user }) => ({ id: user.id }) })
+    defineHandlers(identity, {
+      whoami: ({ authUser }) => ({ id: authUser.id }),
+    })
   )
   assert.deepEqual(loads, [])
   await app.start()
@@ -153,7 +155,9 @@ test("a module's authProvider loader builds the app's provider from its options 
   })
   const broken = createApp(
     defineConfig({ modules: [impostor] }),
-    defineHandlers(impostor, { whoami: ({ user }) => ({ id: user.id }) })
+    defineHandlers(impostor, {
+      whoami: ({ authUser }) => ({ id: authUser.id }),
+    })
   )
   await assert.rejects(broken.start(), {
     message: "Failed to load the auth provider of impostor",

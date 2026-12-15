@@ -1,0 +1,141 @@
+import {
+  defineContract,
+  defineEntity,
+  error,
+  mutation,
+  query,
+  resource,
+  successOutput,
+} from "def9"
+import { z } from "zod"
+
+import { sharedErrors } from "./errors.ts"
+import { permissions } from "./permissions.ts"
+import { recordId } from "./schemas.ts"
+
+export const Role = defineEntity({
+  schema: { name: z.string().trim().min(1).max(64) },
+  idPrefix: "rol",
+})
+
+const permissionNames = z
+  .array(z.string().min(1))
+  .max(1000)
+  .describe("Full permission names, such as feedback:items.create.")
+export const RolePermissions = z.object({
+  id: z.string().describe("ID of the role."),
+  permissions: permissionNames,
+})
+export const Permission = z.object({
+  name: z.string(),
+  description: z.string(),
+  label: z.string().optional(),
+})
+
+const roleAssignment = z.object({
+  userId: z.string().min(1),
+  roleId: z.string().min(1),
+})
+
+export const roles = defineContract({
+  api: { baseSegment: "roles" },
+  permissions,
+  errors: {
+    ROLE_NAME_TAKEN: error({
+      kind: "conflict",
+      message: "A role with this name already exists.",
+    }),
+    ROLE_NOT_FOUND: error({
+      kind: "not_found",
+      message: "No role with this ID.",
+    }),
+    ROLE_PROTECTED: error({
+      kind: "forbidden",
+      message: "The built-in system_admin role does not allow this change.",
+    }),
+    UNKNOWN_PERMISSION: error({
+      kind: "bad_request",
+      message: "No installed module declares this permission.",
+      details: z.object({ permissions: z.array(z.string()) }),
+    }),
+    USER_NOT_FOUND: sharedErrors.USER_NOT_FOUND,
+    LAST_SYSTEM_ADMIN: error({
+      kind: "conflict",
+      message: "The last system admin must keep the role.",
+    }),
+  },
+  operations: {
+    roles: resource(Role, {
+      path: "/",
+      auth: permissions.roles.manage,
+      operations: ["list", "get", "getMany", "remove"],
+    }),
+    createRole: mutation({
+      path: "/",
+      auth: permissions.roles.manage,
+      label: "Create Role",
+      input: Role.pick({ name: true }),
+      output: Role,
+      errors: ["ROLE_NAME_TAKEN"],
+    }),
+    renameRole: mutation({
+      path: "/{id}",
+      method: "PATCH",
+      auth: permissions.roles.manage,
+      label: "Rename Role",
+      input: Role.pick({ name: true }).extend({ id: recordId }),
+      output: Role,
+      errors: ["ROLE_NOT_FOUND", "ROLE_NAME_TAKEN", "ROLE_PROTECTED"],
+    }),
+    listPermissions: query({
+      path: "/permissions",
+      auth: permissions.roles.manage,
+      label: "List Permissions",
+      description: "Every permission the installed modules declare.",
+      input: z.object({}),
+      output: z.array(Permission),
+    }),
+    getRolePermissions: query({
+      path: "/permissions/{id}",
+      auth: permissions.roles.manage,
+      label: "Get Role Permissions",
+      input: z.object({ id: recordId }),
+      output: RolePermissions,
+      errors: ["ROLE_NOT_FOUND"],
+    }),
+    setRolePermissions: mutation({
+      path: "/permissions/{id}",
+      method: "PUT",
+      auth: permissions.roles.manage,
+      label: "Set Role Permissions",
+      description: "Replaces everything the role grants.",
+      input: RolePermissions.extend({ id: recordId }),
+      output: RolePermissions,
+      errors: ["ROLE_NOT_FOUND", "UNKNOWN_PERMISSION", "ROLE_PROTECTED"],
+    }),
+    listUserRoles: query({
+      path: "/assignments/{id}",
+      auth: permissions.roles.manage,
+      label: "List User Roles",
+      input: z.object({ id: recordId.describe("ID of the user.") }),
+      output: z.array(Role),
+      errors: ["USER_NOT_FOUND"],
+    }),
+    assignRole: mutation({
+      path: "/assignments",
+      auth: permissions.roles.manage,
+      label: "Assign Role",
+      input: roleAssignment,
+      output: successOutput,
+      errors: ["USER_NOT_FOUND", "ROLE_NOT_FOUND"],
+    }),
+    removeRole: mutation({
+      path: "/assignments/remove",
+      auth: permissions.roles.manage,
+      label: "Remove Role",
+      input: roleAssignment,
+      output: successOutput,
+      errors: ["LAST_SYSTEM_ADMIN"],
+    }),
+  },
+})

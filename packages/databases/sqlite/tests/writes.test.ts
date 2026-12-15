@@ -22,7 +22,10 @@ import {
 } from "def9/server"
 import { z } from "zod"
 
-const Note = defineEntity({ schema: { body: z.string() }, idPrefix: "nte" })
+const Note = defineEntity({
+  schema: { body: z.string(), stars: z.number().int().default(0) },
+  idPrefix: "nte",
+})
 const notes = defineModule({
   id: "notes",
   contract: defineContract({
@@ -43,6 +46,7 @@ const notes = defineModule({
             .createTable("notes")
             .$call(addEntityColumns)
             .addColumn("body", "text", (column) => column.notNull())
+            .addColumn("stars", "integer", (column) => column.notNull())
             .execute()
         },
       } satisfies Migration,
@@ -61,10 +65,18 @@ test("module migrations run in their own ledger and model writes create, update,
   const handlers = defineHandlers(notes, {
     async write({ use }) {
       const rows = use(notesService)
-      const created = await rows.create({ body: "first" })
+      const created = await rows.create({ body: "first", stars: 3 })
+      assert.equal(
+        await rows.update(
+          created.id,
+          { body: "no" },
+          { where: ["body", "other"] }
+        ),
+        false
+      )
       const updated = await rows.update(created.id, { body: "edited" })
       const read = await rows.findById(created.id, {
-        select: ["body", "updatedAt"],
+        select: ["body", "stars", "updatedAt"],
       })
       const deleted = await rows.delete(created.id)
       const again = await rows.delete(created.id)
@@ -76,6 +88,8 @@ test("module migrations run in their own ledger and model writes create, update,
         [true, true, false, false]
       )
       assert.equal(read?.body, "edited")
+      // An update leaves a column with a default alone unless it is given.
+      assert.equal(read?.stars, 3)
       // @ts-expect-error Runtime validation also rejects attempts to change the ID.
       await assert.rejects(rows.update(created.id, { id: "nte_x" }))
       // @ts-expect-error Runtime validation also rejects a number in the body column.

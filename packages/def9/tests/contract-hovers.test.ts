@@ -24,17 +24,22 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
       items: { read: { description: "Read items" } },
     })
     const protectedQuery = query({
-      auth: { permission: "items.read" },
+      auth: permissions.items./*permission*/read,
       input: z.object({}),
       output: z.object({ title: z.string() }),
     })
-    const misspelledQuery = query({
-      auth: { permission: "items.reed" },
+    const otherPermissions = definePermissions({
+      items: { write: { description: "Write items" } },
+    })
+    // @ts-expect-error Only declared permissions exist.
+    permissions.items.reed
+    const foreignQuery = query({
+      auth: otherPermissions.items.write,
       input: z.object({}),
       output: z.object({ title: z.string() }),
     })
-    // @ts-expect-error Only declared permission paths are valid.
-    defineContract({ permissions, operations: { misspelledQuery } })
+    // @ts-expect-error The permission must be one the contract declares.
+    defineContract({ permissions, operations: { foreignQuery } })
     const unknownErrorQuery = query({
       auth: "public",
       input: z.object({}),
@@ -49,7 +54,7 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
     const contract = defineContract({
       /*api*/api: { baseSegment: "feedback" },
       /*entity*/entity,
-      /*identity*/identity: { singular: "entry", plural: "feedback-entries" },
+      /*naming*/naming: { singular: "entry", plural: "feedback-entries" },
       /*permissions*/permissions,
       /*module-errors*/errors: {
         LOCKED: error({ kind: "conflict", message: "Locked", details: z.object({ id: z.string() }) }),
@@ -112,8 +117,8 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
     const modelId: string = model.schema.shape.id.parse("000000000000000000001")
     // @ts-expect-error The storage schema uses the standard ID column.
     model.schema.shape.entry_id
-    // @ts-expect-error Module identity belongs in the contract.
-    defineModule({ id: "feedback", identity: { plural: "responses" }, contract })
+    // @ts-expect-error Module naming belongs in the contract.
+    defineModule({ id: "feedback", naming: { plural: "responses" }, contract })
     const request: z.input<typeof contract.operations.paged.input> = {
       category: "featured",
       limit: "2",
@@ -144,12 +149,12 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
         error("INTERNAL")
         return []
       },
-      protectedQuery: ({ user }) => ({ title: user.id }),
-      signedIn: ({ user }) => ({ title: user.id }),
-      signedInWrite: ({ user }) => ({ title: user.id }),
-      current: ({ user }) => {
+      protectedQuery: ({ authUser }) => ({ title: authUser.id }),
+      signedIn: ({ authUser }) => ({ title: authUser.id }),
+      signedInWrite: ({ authUser }) => ({ title: authUser.id }),
+      current: ({ authUser }) => {
         // @ts-expect-error A public call can have no user.
-        return { title: user.id }
+        return { title: authUser.id }
       },
       paged: ({ input }) => {
         const limit: number = input.pagination.limit
@@ -191,9 +196,19 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
     const codePosition = source.indexOf(marker) + marker.length + 1
     const codes = service.getCompletionsAtPosition(filename, codePosition, {})
     assert.ok(codes?.entries.some(({ name }) => name === "LOCKED"))
+    const permissionMarker = "/*permission*/"
+    const permissions = service.getCompletionsAtPosition(
+      filename,
+      source.indexOf(permissionMarker) + permissionMarker.length,
+      {}
+    )
+    assert.deepEqual(
+      permissions?.entries.map(({ name }) => name),
+      ["read"]
+    )
     const fields = {
       api: contractSchema.shape.api,
-      identity: contractSchema.shape.identity,
+      naming: contractSchema.shape.naming,
       entity: contractSchema.shape.entity,
       operations: contractSchema.shape.operations,
       permissions: contractSchema.shape.permissions,

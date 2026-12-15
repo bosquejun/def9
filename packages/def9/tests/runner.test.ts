@@ -144,9 +144,9 @@ test("an operation without auth rejects anonymous callers and serves identified 
       ],
     }),
     defineHandlers(module, {
-      whoami: ({ user }) => {
+      whoami: ({ authUser }) => {
         calls++
-        return { id: user.id }
+        return { id: authUser.id }
       },
     })
   )
@@ -172,7 +172,7 @@ test("an operation without auth rejects anonymous callers and serves identified 
     { kind: "success", data: { id: "service" } }
   )
   assert.deepEqual(
-    await runner.invoke("whoami", {}, { user: { id: "person" } }),
+    await runner.invoke("whoami", {}, { authUser: { id: "person" } }),
     {
       kind: "success",
       data: { id: "person" },

@@ -7,6 +7,7 @@ import {
   type Module,
   type ModuleOptions,
 } from "../contract/module.ts"
+import type { InstalledPermission } from "../contract/permissions.ts"
 import type { UseService } from "./services.ts"
 
 type AuthProviderFactory<Definition extends Module> = (context: {
@@ -14,6 +15,8 @@ type AuthProviderFactory<Definition extends Module> = (context: {
   logger: Logger
   /** The options the app installed the module with. */
   options: ModuleOptions<Definition>
+  /** Every permission the installed modules declare, by full name. */
+  permissions: readonly InstalledPermission[]
   /** Resolves the module's own module-lifetime services. */
   use: UseService<Definition, "module">
 }) => AuthProvider | Promise<AuthProvider>
@@ -42,7 +45,8 @@ export async function loadAuthProvider(
   module: Module,
   options: unknown,
   use: UseService<Module, "module">,
-  logger: Logger
+  logger: Logger,
+  permissions: readonly InstalledPermission[]
 ) {
   try {
     const loaded = z
@@ -62,6 +66,7 @@ export async function loadAuthProvider(
       await loaded.default.create({
         logger,
         options: options as ModuleOptions<Module>,
+        permissions,
         use,
       })
     )

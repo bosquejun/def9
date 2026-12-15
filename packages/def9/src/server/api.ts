@@ -1,0 +1,258 @@
+import { z } from "zod"
+
+import { authUserSchema, systemUserId, type AuthUser } from "../app/auth.ts"
+import type { Logger } from "../app/logger.ts"
+import type { SessionEffect } from "../app/session.ts"
+import { Def9Error, type ErrorKind } from "../contract/errors.ts"
+import type { Module } from "../contract/module.ts"
+import type { Operation } from "../contract/operations.ts"
+import { isResource } from "../contract/resource.ts"
+import type { Page } from "../data/pagination.ts"
+import type { UseService } from "./services.ts"
+
+type PageMeta = { readonly pagination: Page<unknown[]>["pagination"] }
+
+/** A successful invocation, with any session cookie change the handler requested. */
+export type InvokeSuccess = {
+  readonly kind: "success"
+  readonly data: unknown
+  readonly meta?: PageMeta
+  readonly session?: SessionEffect
+}
+
+export type InvokeResult =
+  | InvokeSuccess
+  | { readonly kind: "not_found" | "unauthenticated" | "forbidden" }
+  | {
+      readonly kind: "invalid_input"
+      readonly issues: z.core.$ZodIssue[]
+    }
+  | {
+      readonly kind: "operation_error"
+      readonly code: string
+      readonly message: string
+      readonly errorKind: ErrorKind
+      readonly details?: unknown
+    }
+
+/** Who an operation runs as. The system actor carries the reason the app gave for acting. */
+export type Actor =
+  | { readonly kind: "user"; readonly id: string }
+  | { readonly kind: "system"; readonly reason: string }
+
+/** A resolved caller and the request it belongs to, passed on to nested calls. */
+export type InvocationContext = {
+  readonly authUser: AuthUser | null
+  readonly actor: Actor | null
+  readonly requestId?: string
+  /** The session token the caller's cookie carried. */
+  readonly token?: string
+}
+
+export function userContext(authUser: AuthUser | null) {
+  return {
+    authUser,
+    actor: authUser
+      ? Object.freeze({ kind: "user" as const, id: authUser.id })
+      : null,
+  } satisfies InvocationContext
+}
+
+const systemReasonSchema = z
+  .string()
+  .trim()
+  .min(1, "Expected a reason for acting as the system")
+
+function systemContext(reason: string): InvocationContext {
+  return {
+    authUser: { id: systemUserId },
+    actor: Object.freeze({
+      kind: "system",
+      reason: systemReasonSchema.parse(reason),
+    }),
+  }
+}
+
+/** Runner capabilities that stay inside the core. */
+type RunnerInternals = {
+  readonly module: Module
+  readonly services: UseService<Module, "module">
+  execute(
+    name: string,
+    input: unknown,
+    context: InvocationContext
+  ): Promise<InvokeResult>
+}
+
+const runnerInternals = new WeakMap<object, RunnerInternals>()
+
+export function registerRunner(runner: object, internals: RunnerInternals) {
+  runnerInternals.set(runner, internals)
+}
+
+export function internalsOf(runner: object) {
+  const internals = runnerInternals.get(runner)
+  if (!internals) throw new Error("Expected a module runner built by Def9")
+  return internals
+}
+
+type OperationResult<Definition extends Operation> = {
+  readonly data: z.output<Definition["output"]>
+  readonly meta: Definition extends { paginate: true } ? PageMeta : null
+}
+
+type OperationCall<Definition extends Operation> = (
+  ...input: {} extends z.input<Definition["input"]>
+    ? [input?: z.input<Definition["input"]>]
+    : [input: z.input<Definition["input"]>]
+) => Promise<OperationResult<Definition>>
+
+/**
+ * A module's operations, called in process. Each call checks access, validates
+ * input and output, and throws a `Def9Error` when the operation fails.
+ */
+export type ModuleApi<Definition extends Module> = {
+  readonly [Name in keyof Definition["contract"]["operations"]]: EntryApi<
+    Definition["contract"]["operations"][Name]
+  >
+}
+
+type EntryApi<Entry> = Entry extends {
+  kind: "resource"
+  operations: infer Calls
+}
+  ? {
+      readonly [Name in keyof Calls]: Calls[Name] extends Operation
+        ? OperationCall<Calls[Name]>
+        : never
+    }
+  : Entry extends Operation
+    ? OperationCall<Entry>
+    : never
+
+/** Returns another installed module's operations, called as the current actor. */
+export type UseApi = <Definition extends Module>(
+  module: Definition
+) => ModuleApi<Definition>
+
+/** Selects who calls a module's operations outside a request. */
+export type ActorApi<Definition extends Module> = {
+  /** Calls operations as a user that trusted server code has already resolved. */
+  as(user: AuthUser): ModuleApi<Definition>
+  /** Calls operations as the app itself. Permission checks still apply, to the user ID `system`. */
+  asSystem(reason: string): ModuleApi<Definition>
+}
+
+function toError(
+  operation: string,
+  result: Exclude<InvokeResult, InvokeSuccess>
+) {
+  switch (result.kind) {
+    case "invalid_input":
+      return new Def9Error({
+        code: "VALIDATION_FAILED",
+        kind: "bad_request",
+        message: "Invalid input",
+        details: {
+          issues: result.issues.map(({ code, path, message }) => ({
+            code,
+            path,
+            message,
+          })),
+        },
+        operation,
+      })
+    case "unauthenticated":
+      return new Def9Error({
+        code: "UNAUTHENTICATED",
+        kind: "unauthenticated",
+        message: "Authentication required",
+        operation,
+      })
+    case "forbidden":
+      return new Def9Error({
+        code: "FORBIDDEN",
+        kind: "forbidden",
+        message: "Permission denied",
+        operation,
+      })
+    case "not_found":
+      return new Error(`Unknown operation ${operation}`)
+    case "operation_error":
+      return new Def9Error({
+        code: result.code,
+        kind: result.errorKind,
+        message: result.message,
+        details: result.details,
+        operation,
+      })
+  }
+}
+
+/** Binds a module's operations to a caller. */
+export function createModuleApi<Definition extends Module>(
+  module: Definition,
+  runners: Iterable<object>,
+  context: InvocationContext,
+  onSession?: (effect: SessionEffect) => void
+): ModuleApi<Definition> {
+  let internals: RunnerInternals | undefined
+  for (const runner of runners) {
+    const candidate = internalsOf(runner)
+    if (candidate.module === module) internals = candidate
+  }
+  if (!internals) {
+    throw new Error(`Module ${module.id} is missing from the app config`)
+  }
+  const { execute } = internals
+
+  const call =
+    (name: string) =>
+    async (input: unknown = {}) => {
+      const result = await execute(name, input, context)
+      if (result.kind !== "success") {
+        throw toError(`${module.id}.${name}`, result)
+      }
+      if (result.session !== undefined) onSession?.(result.session)
+      return { data: result.data, meta: result.meta ?? null }
+    }
+  const calls = Object.entries(module.contract.operations).map(
+    ([name, entry]) => [
+      name,
+      isResource(entry)
+        ? Object.freeze(
+            Object.fromEntries(
+              Object.keys(entry.operations).map((operation) => [
+                operation,
+                call(`${name}.${operation}`),
+              ])
+            )
+          )
+        : call(name),
+    ]
+  )
+  // Each operation's schemas establish the specific call signature.
+  return Object.freeze(Object.fromEntries(calls)) as ModuleApi<Definition>
+}
+
+/** Offers a module's operations outside a request, where the caller must name an actor. */
+export function createActorApi<Definition extends Module>(
+  module: Definition,
+  runners: Iterable<object>
+): ActorApi<Definition> {
+  return Object.freeze({
+    as: (user: AuthUser) =>
+      createModuleApi(module, runners, userContext(authUserSchema.parse(user))),
+    asSystem: (reason: string) =>
+      createModuleApi(module, runners, systemContext(reason)),
+  })
+}
+
+/** Log fields that record why the system acted. */
+export function actorLogFields(
+  actor: Actor | null
+): Parameters<Logger["child"]>[0] {
+  return actor?.kind === "system"
+    ? { actor: "system", reason: actor.reason }
+    : {}
+}

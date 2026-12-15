@@ -3,13 +3,20 @@ export { createLogger, type Logger } from "../app/logger.ts"
 export { page } from "../data/pagination.ts"
 export { defineService } from "./services.ts"
 export { createApp } from "./app.ts"
+export type { Actor, ActorApi, InvokeResult, ModuleApi } from "./api.ts"
 export {
   defineAuthProvider,
   type AuthProviderDefinition,
 } from "./auth-provider.ts"
 export { defineHandlers, defineServerModule } from "./handlers.ts"
 export type { ServerModule } from "../app/config.ts"
+export type { InstalledPermission } from "../contract/permissions.ts"
 export { defineModel } from "./model.ts"
+export {
+  defineResourcePolicy,
+  type PolicyRules,
+  type ResourcePolicy,
+} from "./resources.ts"
 export {
   createModuleRunner,
   type ModuleRunner,

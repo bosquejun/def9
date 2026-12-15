@@ -6,7 +6,7 @@ Every app built on Def9 can be reached by AI agents automatically, because each 
 
 - **MCP adapter:** turns each operation into an MCP tool, converting its Zod schemas with Zod's built-in `z.toJSONSchema()`. Installing a module adds its tools.
 - **Per-operation control:** `agent: { expose: true }` opts an operation in. Queries are safe by default. Mutations need explicit opt-in, and destructive ones add `confirm: true` for human approval.
-- **Same auth for agents:** agents use scoped tokens, written as operation names (`feedback.getTop`) or module wildcards (`feedback.read`). Handlers see the usual `user` plus `actor.kind === 'agent'` for audit logs.
+- **Same auth for agents:** agents use scoped tokens, written as operation names (`feedback.getTop`) or module wildcards (`feedback.read`). Handlers see the usual `authUser` plus `actor.kind === 'agent'` for audit logs.
 - **No escalation:** agents can never become the system actor.
 - **In-app assistants:** `defineAgent(module, { tools })` reuses contract operations with the same validation and auth. An `assistant` module can be one of the installable building blocks.
 

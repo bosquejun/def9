@@ -11,7 +11,7 @@ The Def9 build uses Zod `.describe()` metadata to generate the TypeScript hover 
 | In the contract (fixed by the module author) | Outside it (decided per app) |
 | --- | --- |
 | Schemas, error codes and statuses | Config values and secrets |
-| `auth: 'public'`, `auth: { permission: 'export' }` | Who holds which permission (grants) |
+| `auth: 'public'`, `auth: permissions.export` | Who holds which permission (grants) |
 | Operation names, labels, descriptions, `invalidates` | The module `id` |
 
 The contract has these parts:
@@ -22,17 +22,17 @@ The contract has these parts:
 | `config` | The shape of the module's config. Values come from the app. |
 | `permissions` | Validated permission declarations that operations can require. See [Permissions](#permissions). |
 | `api.baseSegment` | Optional REST base segment shared by every operation and installation of the contract |
-| `identity` | Optional defaults for collection, table, and singular resource names |
+| `naming` | Optional defaults for collection, table, and singular resource names |
 | `operations` | Every query, mutation and resource |
 | `errors` | Module-specific errors with a kind, default public message, and optional details schema. See [http.md](http.md). |
 | `extensionPoints` | The shape of each gap the app can fill. Defaults live on the server. |
 | `events` | Later: events the module publishes |
 
-The module's `id` identifies a mounted instance and goes in `defineModule()`. Declare shared identity defaults in `defineContract({ identity, operations })`. The `singular` value sets the singular resource name, and `plural` sets the collection and table name.
+The module's `id` identifies a mounted instance and goes in `defineModule()`. Declare shared naming defaults in `defineContract({ naming, operations })`. The `singular` value sets the singular resource name, and `plural` sets the collection and table name.
 
 The feedback sample sets `idPrefix` on `defineEntity()`. The same entity validates public IDs and provides the derived model with its ID schema and optional prefix. [Feedback contract](../../apps/sample/src/modules/feedback/contract.ts) · [Module entry](../../apps/sample/src/modules/feedback/index.ts)
 
-Use `api.baseSegment` in `defineContract()` to override the REST base for all operations. When it is omitted, the REST adapter uses `identity.plural` or the pluralized module ID. Model table and key names follow the contract identity.
+Use `api.baseSegment` in `defineContract()` to override the REST base for all operations. When it is omitted, the REST adapter uses `naming.plural` or the pluralized module ID. Model table and key names follow the contract's `naming`.
 
 ```ts
 export const Item = defineEntity({
@@ -45,28 +45,30 @@ export const Item = defineEntity({
 export const VoteInput = z.object({ itemId: z.string() })
 export const Vote = z.object({ itemId: z.string(), votes: z.number().int() })
 
+export const permissions = definePermissions({
+  export: { description: 'Export all feedback as CSV' },
+  items: {
+    ...crud('feedback items'),
+    moderate: { label: 'Moderate', description: 'Hide, merge or delete feedback items' },
+  },
+})
+
 export const contract = defineContract({
   entity: Item,
   config: z.object({
     maxVotesPerUser: z.number().int().default(10),
     slackWebhook: z.string().meta({ secret: true }).nullable(),
   }),
-  permissions: definePermissions({
-    export: { description: 'Export all feedback as CSV' },
-    items: {
-      ...crud('feedback items'),
-      moderate: { label: 'Moderate', description: 'Hide, merge or delete feedback items' },
-    },
-  }),
+  permissions,
   operations: {
     hideItem: mutation({
-      auth: { permission: 'items.moderate' },
+      auth: permissions.items.moderate,
       input: z.object({ itemId: z.string() }),
       output: Item,
     }),
     items: resource(Item, {
-      auth: { permission: 'items' },
-      readOnly: ['id', 'votes', 'createdAt', 'updatedAt'],
+      auth: permissions.items,
+      readOnly: ['votes'],
       operations: ['list', 'get', 'getMany', 'create', 'update'],
     }),
     getTop: query({
@@ -105,8 +107,8 @@ export default defineModule({ id: 'feedback', contract })
 - **Operations are nested under `operations`**, so contract-level keys like `errors` or `config` never collide with operation names.
 - **Paths** use the REST base and the operation path. The sample declares `path: "/"` on `listTopFeedbacks` and `path: "/{id}"` on `getFeedback` in the module contract. See the [REST API standards](../api-standards.md) for resource routes and naming.
 - **Pagination** uses `paginate: true` on an array query. Def9 accepts `limit` and `cursor` as flat query parameters and groups their parsed values under `input.pagination` for the handler. An optional Zod object can declare other inputs such as filters. See [cursor pagination](http.md#pagination).
+- **Resources** generate `list`, `get`, `getMany`, `create`, `update` and `remove` over one entity. See [Resources](#resources).
 - **Resources** can name their owner column with `ownedBy`, which the core fills on `create` and protects with the resource's policy. See [security.md](security.md#ownership-policies).
-- **Resources** derive their schemas with Zod: the create body drops `readOnly` fields, and the update body is `.partial()`. Every resource can provide `getMany(ids)`, which links require.
 - **Naming, enforced by lint:** query names start with `get`, `list`, `search` or `count`. Mutation names are domain verbs such as `submitVote` or `syncRepos`, never HTTP verbs. The core never renames anything.
 - **Expected operation errors** go in the operation’s `errors` list. Use built-in codes such as `NOT_FOUND` or declare module-specific codes under `defineContract({ errors })`. See [HTTP errors](http.md#errors).
 - **Every operation declares `auth`.** Mutations declare `output`. A query can omit `output` when its contract declares an entity. Def9 uses that entity for an ordinary query and `entity.array()` for a paginated query. An explicit `output` always takes precedence. See [security.md](security.md).
@@ -115,16 +117,86 @@ export default defineModule({ id: 'feedback', contract })
 - **Config is shape only.** Values come from the app's config, and fields marked `secret` are hidden in logs and `describe`. The Vite plugin strips `config` from client builds so secret field names never ship.
 - **Large contracts** can be split into a `contract/` folder whose `index.ts` exports the whole contract. It's still one contract.
 
+## Resources
+
+`resource(entity, options)` declares the standard operations over an entity from `defineEntity()`. A contract can hold several, each with its own entity. Callers reach them by group: `app.api(feedback).as(user).items.create({ title })`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `operations` | all six | Which operations to generate |
+| `auth` | `'authenticated'` | One access level for every operation. A permission group gives each operation its own permission. |
+| `readOnly` | none | Entity fields callers can't set. `id`, `createdAt`, `updatedAt` and the owner field always are. |
+| `ownedBy` | none | Entity field that `create` fills with the caller's user ID |
+| `path` | the hyphenated name | Collection path under the module base. `'/'` serves the resource at the base itself. |
+
+| Operation | Route | Input | Output |
+| --- | --- | --- | --- |
+| `list` | `GET /items` | `limit`, `cursor` | A page of records, newest first |
+| `get` | `GET /items/{id}` | `id` | The record |
+| `getMany` | `GET /items/get-many?ids=a,b` | `ids`, at most 100 | The records found, in the order requested. Missing ones are left out. |
+| `create` | `POST /items` | The writable fields | The record |
+| `update` | `PATCH /items/{id}` | `id` and any writable fields | The record |
+| `remove` | `DELETE /items/{id}` | `id` | `{ id }` |
+
+- **Inputs are strict.** Sending a read-only or unknown field fails validation instead of being ignored.
+- **Updates change only the fields sent.** An entity field's default applies on `create` and never on `update`.
+- **A read-only field needs a default** when the resource generates `create`, because no caller can supply it.
+- **A missing record** is `NOT_FOUND`, and so is an ID in the wrong format.
+- `list` has no filters yet. Declare a paginated `query()` for a filtered or differently sorted list.
+
+Each resource needs its model registered in `defineHandlers()`, and takes an optional [ownership policy](security.md#resource-operations). Def9 generates the handlers.
+
+```ts
+export default defineHandlers(feedback, {
+  items: { model: itemsModel, policy: itemPolicy },
+  getTop: ({ input, use }) => use(itemsService).top(input),
+})
+```
+
+The model must belong to the module, use `id` as its primary key, and have a column for every entity field. Server-only columns are never read by generated operations, and need a default if the resource creates records.
+
+## Combining contracts
+
+A small module keeps one `defineContract()`. A larger one can give each feature its own contract and join them with `combineContracts()`:
+
+```ts
+// contract/tokens.ts
+export const tokens = defineContract({
+  errors: {
+    TOKEN_NOT_FOUND: error({ kind: 'not_found', message: 'No API token with this ID.' }),
+    USER_NOT_FOUND: sharedErrors.USER_NOT_FOUND,
+  },
+  operations: { revokeToken: mutation({ /* ... */ }) },
+})
+
+// contract.ts
+export const contract = combineContracts({
+  api: { baseSegment: 'auth' },
+  entity: User,
+  contracts: { sessions, tokens, users, roles },
+})
+```
+
+- **The key names the feature.** The API reference lists the operations under it, inside the module's group.
+- **Each feature is checked on its own.** It declares every error and permission its operations use, so a mistake is reported in the feature's file. Its `entity` is the default output of its own queries.
+- **Operation names are unique** across the features. A repeated one fails type-checking and throws.
+- **Errors and permissions can repeat** when the definitions match, and throw when they differ. Keep errors that several features return in one file, such as `contract/errors.ts`, so the features don't import each other.
+- **A feature can set its own `api.baseSegment`** to serve its operations beside the module's base. The auth module signs in under `/api/v1/auth` and manages users under `/api/v1/users`. Two modules can't serve the same base, so the app fails at startup if they do.
+- **`naming` goes in `combineContracts()` only**, since it describes the whole module. So does the `entity` behind the module's default model.
+- **The result is an ordinary contract** for `defineModule()`, handlers and adapters.
+
+See the [auth contract](../../packages/modules/auth/src/contract.ts).
+
 ## Permissions
 
 There's one place to declare permissions and one way to reference them. Full names are always `module:group.permission` or `module:permission`.
 
 ### Declaring
 
-Declare them only in the contract's `permissions`, with `definePermissions`:
+Each module declares its own with `definePermissions` in `contract.ts`, then passes them to the contract:
 
 ```ts
-permissions: definePermissions({
+export const permissions = definePermissions({
   export: { description: 'Export all feedback as CSV' },
   items: {
     ...crud('feedback items'),
@@ -133,7 +205,9 @@ permissions: definePermissions({
   comments: {
     moderate: { description: 'Hide or delete comments' },
   },
-}),
+})
+
+export const contract = defineContract({ permissions, /* ... */ })
 ```
 
 ```
@@ -148,21 +222,22 @@ feedback:comments.moderate
 - **One level of grouping at most:** module → group → permission. Groups can't contain groups.
 - **Keys are camelCase** with no dots or colons. Def9 validates keys and descriptions when it builds the contract.
 - **`crud(noun)`** returns the five standard permissions (`list`, `get`, `create`, `update`, `remove`) with labels and descriptions built from the noun ("Create feedback items"). Spread it into a group, add to it, or leave keys out with normal JavaScript.
-- **Permission declarations** retain their metadata and names for TypeScript inference. The contract validates each operation’s reference against those declarations.
-- **The module prefix comes from `defineModule`.** Inside the module you reference `'items.moderate'`; everywhere else (roles, tokens, app config) the full name is `feedback:items.moderate`.
+- **`definePermissions` returns the permissions themselves**, each with its `name`, `description` and `label`. `permissions.items.moderate` has the name `items.moderate`. The contract accepts only permissions made this way.
+- **The module prefix comes from `defineModule`.** Inside the module you use `permissions.items.moderate`; everywhere else (roles, tokens, app config) the full name is `feedback:items.moderate`.
 
 ### Referencing
 
-Every operation references permissions the same way, with `auth: { permission }`:
+An operation's `auth` takes the permission itself, not its name. Policies do the same with `can(permissions.items.moderate)`:
 
 ```ts
-exportCsv: query({ auth: { permission: 'export' }, /* ... */ })
-hideItem: mutation({ auth: { permission: 'items.moderate' }, /* ... */ })
-items: resource(Item, { auth: { permission: 'items' } })
+exportCsv: query({ auth: permissions.export, /* ... */ })
+hideItem: mutation({ auth: permissions.items.moderate, /* ... */ })
+items: resource(Item, { auth: permissions.items })
 ```
 
-- **References are typed paths** into the permissions, so they autocomplete and a typo fails type-checking.
-- **A resource pointing at a group** uses one permission per operation: its `create` requires `items.create`, and so on. `getMany` uses `get`.
+- **References are values**, so they autocomplete, a typo fails type-checking, and renaming or finding usages works in the editor. `defineContract` also refuses a permission that this contract doesn't declare, such as another module's.
+- **A resource can take a whole group**, and each operation then requires the permission with its name: `create` requires `permissions.items.create`, and so on. `getMany` uses `get`. A group without a permission for one of the generated operations fails type-checking and throws. A resource can also take a single permission for all of its operations.
+- **Without `auth`**, an operation requires a signed-in caller and no permission.
 
 ### Grants go through roles
 
@@ -174,7 +249,7 @@ role_permissions: roleId, permission     ('feedback:items.moderate')
 user_roles:       userId, roleId
 ```
 
-`hasPermission` is a set lookup over the user's roles, cached per request.
+`hasPermission` looks up the grants of the user's roles on each check. See [Roles and permissions](auth.md#roles-and-permissions).
 
 Two things are deliberately not permissions: "only their own items" is a `can` policy on the server, and limits like "3 projects on the free plan" belong to billing, later.
 

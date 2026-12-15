@@ -30,8 +30,8 @@ defineConfig({ modules: [auth(), billing()], links: [userCustomer] })
 ### Reading across a link
 
 ```ts
-const customerIds = await userCustomer.toFor(user.id)
-const customers   = await ctx.api(billing).customers.getMany(customerIds)
+const customerIds = await userCustomer.toFor(authUser.id)
+const customers   = (await ctx.api(billing).customers.getMany({ ids: customerIds })).data
 ```
 
 What comes back is shaped by the target operation's `output` schema, never raw rows. Calls are batched and deduplicated per request.
@@ -104,8 +104,8 @@ Rule of thumb: if the module can't finish without the answer, it's an extension 
 When links exist, a link can fill an extension point too. Billing's `resolveCustomer` is the planned first case:
 
 ```ts
-userCustomer.bind(billing.resolveCustomer, async ({ user, link }) =>
-  link.toFor(user.id, {
+userCustomer.bind(billing.resolveCustomer, async ({ authUser, link }) =>
+  link.toFor(authUser.id, {
     onMissing: 'create',
     from: (u) => ({ email: u.email, name: u.name }),
   }))
@@ -116,13 +116,21 @@ userCustomer.bind(billing.resolveCustomer, async ({ user, link }) =>
 ## App-level calls
 
 ```ts
-// inside a request: the actor comes from the request
-await ctx.api(billing).getMySubscription()
+// inside a request, in a handler or a context service: the actor comes from the request
+const { data } = await api(billing).getMySubscription()
 
 // outside a request: the actor is required
-await app.api(billing).as(user).subscriptions.list()
-await app.api(billing).asSystem('seed').plans.create(plan)
+await app.api(billing).as(user).cancelSubscription({ reason })
+await app.api(billing).asSystem('seed').createPlan(plan)
 ```
+
+Handlers and context services receive `api` in their context. Module services outlive any one request and have no actor, so they don't. These docs write `ctx.api()` for this function. Start the app before using `app.api()`.
+
+- **Results** are `{ data, meta }`. `meta.pagination` is present for paginated queries, and `meta` is `null` otherwise.
+- **Failures throw a `Def9Error`**, exported from `def9`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED` or `FORBIDDEN`.
+- **A nested failure is not the outer operation's error.** If a handler or service lets a `Def9Error` escape, the REST adapter answers `500 INTERNAL`. Catch it and throw one of your own declared errors to tell the caller more.
+- **Nested calls keep the request:** the actor, the request ID in logs, the session token, and any session change the called operation makes. Calls through `app.api()` have no transport, so a session change there has no effect on a cookie.
+- **Only installed modules can be called.** Passing another module to `app.api()` is a type error, and both forms throw at runtime.
 
 - `ctx.api(module)` returns that module's public operations, called in-process through the full pipeline. It never exposes services, models or config.
 - Outside a request there is no default actor. Forgetting `.as()` is a type error.
@@ -130,9 +138,10 @@ await app.api(billing).asSystem('seed').plans.create(plan)
 
 ## Actors
 
-Every call carries `{ actor, onBehalfOf? }`, and `actor.kind` is `user`, `agent` or `system`.
+Handlers receive `actor`: `{ kind: 'user', id }`, `{ kind: 'system', reason }`, or `null` for an anonymous caller of a public operation. The `agent` kind arrives with agent tokens, and `onBehalfOf` with links.
 
-- `asSystem(reason)` requires a reason, which goes into the audit log.
-- **The system actor gets no bypass.** It runs with the grants of the `system_admin` role and goes through the same permission checks and `can` policies as everyone else.
+- `asSystem(reason)` requires a reason. Today it is attached to the operation's log fields as `actor` and `reason`. It will also go into the audit log once there is one.
+- The system actor's `authUser.id` is `system`. That ID is reserved: `.as()` and auth providers can't supply it. It is not a stored user, so don't write it to a foreign key.
+- **The system actor gets no bypass.** `AuthProvider.hasPermission` receives the user ID `system` and must grant each permission. `@def9/auth` gives it the grants of the `system_admin` role. It goes through the same permission checks and `can` policies as everyone else.
 - Agents can never become the system actor. No token scope grants it.
-- When a link binding creates a record, it runs as `asSystem('link:userCustomer')` with `onBehalfOf: user.id`, so the log shows both who triggered it and what did it.
+- When a link binding creates a record, it runs as `asSystem('link:userCustomer')` with `onBehalfOf: authUser.id`, so the log shows both who triggered it and what did it.

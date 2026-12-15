@@ -7,7 +7,7 @@ import { test } from "node:test"
 import auth from "@def9/auth"
 import { sqlite, sqliteDb } from "@def9/sqlite"
 
-import { startApp } from "./support/app.ts"
+import { admin, startApp } from "./support/app.ts"
 
 const secretA = "a".repeat(32)
 const secretB = "b".repeat(32)
@@ -24,6 +24,7 @@ async function storedHashes(directory: string) {
     }>(connection)
       .selectFrom("auth__users")
       .select(["email", "passwordHash"])
+      .where("email", "!=", admin.email)
       .orderBy("email")
       .execute()
     return Object.fromEntries(
@@ -49,17 +50,17 @@ async function withApp(
 
 const signIn = (
   app: Awaited<ReturnType<typeof startApp>>,
-  account: { email: string; password: string }
-) => app.call("/sign-in", { method: "POST", body: account })
+  user: { email: string; password: string }
+) => app.call("/sign-in", { method: "POST", body: user })
 
 test("a pepper is added to old hashes, rotated, and required to verify", async () => {
   const directory = mkdtempSync(join(tmpdir(), "def9-pepper-"))
   try {
     await withApp(directory, {}, async (app) => {
-      for (const account of [ada, bob]) {
+      for (const user of [ada, bob]) {
         const response = await app.call("/sign-up", {
           method: "POST",
-          body: account,
+          body: user,
         })
         assert.equal(response.status, 200)
       }

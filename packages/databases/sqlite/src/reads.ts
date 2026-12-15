@@ -1,6 +1,8 @@
 import type { ModelReadOptions } from "def9/adapters"
 import { sql, type Kysely } from "kysely"
 
+import { conditionFilters } from "./conditions.ts"
+
 /** Reads model rows with the columns, filter, ordering, cursor, and limit Def9 resolved. */
 export async function findRows<Database>(
   db: Kysely<Database>,
@@ -14,10 +16,7 @@ export async function findRows<Database>(
       sql`${sql.id(column)} ${direction === "asc" ? sql`asc` : sql`desc`}`
   )
   const ordering = order?.length ? sql` order by ${sql.join(order)}` : sql``
-  const filters = []
-  if (where) {
-    filters.push(sql`${sql.id(where[0])} = ${where[1]}`)
-  }
+  const filters = conditionFilters(where ?? [])
   if (after && orderBy) {
     // A tie on one column compares the next column in its own direction.
     const cursorFilter = orderBy.reduceRight<

@@ -1,4 +1,5 @@
 import { defineEnv, envBoolean, envInt } from "def9"
+import { z } from "zod"
 
 import { pepperSchema } from "./pepper.ts"
 
@@ -7,6 +8,14 @@ import { pepperSchema } from "./pepper.ts"
  * win over them. They live on the module, never in the public contract.
  */
 export const authEnv = defineEnv({
+  DEF9_AUTH_SETUP_TOKEN: z
+    .string()
+    .min(32)
+    .optional()
+    .meta({ secret: true })
+    .describe(
+      "Setup token that creates the first system admin, at least 32 characters. Without it, Def9 generates one and logs it."
+    ),
   DEF9_AUTH_ALLOW_SIGN_UP: envBoolean
     .optional()
     .describe("Whether signUp creates accounts. Defaults to true."),

@@ -8,6 +8,8 @@ Def9 development progress is tracked in the [v0.1 milestone](docs/milestones/v0.
 
 Run the example from the repo root with Node 24 or newer. Fastify listens at `http://127.0.0.1:39490` by default. The SQLite database defaults to `apps/sample/.data/app.sqlite`. Set `DEF9_SQLITE_PATH` to use another file. Copy `apps/sample/.env.example` to `apps/sample/.env` to set this and the other [environment variables](docs/def9/environment.md).
 
+For development with automatic API refresh, run `bun run dev --filter=@def9/sample` from the repo root. Restarting the API uses the same SQLite file.
+
 The sample uses one Kysely migration to create an empty feedback table. To add demo feedback, run `bun run seed:sample` from the repo root. The seed command applies pending migrations and can be rerun without duplicating rows or overwriting edits. If your sample database was created with the earlier statement format, set `DEF9_SQLITE_PATH` to a fresh file for the Kysely baseline. The earlier `apps/sample/.data/def9.sqlite` database remains available as a separate file.
 
 ```sh
@@ -75,6 +77,28 @@ The reference groups endpoints by the title-cased module ID. Add a `label` to
 a `query()` or `mutation()` in its contract to set the endpoint name. Def9
 uses the title-cased operation name when the label is omitted. Use
 `description` for details about what the endpoint does.
+
+## First sign-in
+
+The feedback endpoints need a signed-in user. On its first start, the sample logs a setup token that lasts an hour. Use it to create the system admin account. Sign-up and sign-in stay off until then, and a restart issues a new token.
+
+```sh
+curl http://127.0.0.1:39490/api/v1/auth/setup -c cookies.txt \
+  -H 'content-type: application/json' \
+  -d '{"token":"TOKEN_FROM_LOG","email":"you@example.com","password":"a long password"}'
+```
+
+See [First start](docs/def9/auth.md#first-start-system-admin-setup) to set the token yourself.
+
+## Running the CLI
+
+From the repository root, run `bun run cli` for the interactive menu or `bun run cli --help` for command help. Commands use the current directory. After building the sample, run `./node_modules/.bin/def9 tui` from `apps/sample` to work on that app.
+
+The CLI displays the Blueprint Def9 logo in Unicode half-blocks. Narrow terminals get a compact mark with `def9.` in plain text.
+
+Run `def9 develop` from a Def9 app directory to start its API and watch `src/`, `migrations/`, `.env`, `package.json`, and TypeScript configs. Def9 compiles the app, prepares the server entry, and restarts the API after a successful rebuild. A failed build leaves the current process running while Def9 waits for the next change.
+
+Run `def9 build` for production. Both commands use the app's `build:source` script to emit compiled files. The sample maps its `build` script to `def9 build`, so `bun run build --filter=@def9/sample` produces the deployable server entry at `dist/server.js`. For apps with an existing standalone `build` script, Def9 can also use that script to compile the app.
 
 ## Adding components
 

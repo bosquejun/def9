@@ -1,0 +1,109 @@
+import { defineService } from "def9/server"
+
+import auth from "../../index.ts"
+import { usersService } from "../users/service.ts"
+import { sessionsService } from "../sessions/service.ts"
+import { createPasswordHasher, pepperFromEnv } from "./hasher.ts"
+import { resetsService } from "./resets.ts"
+
+/** Checks, changes, and resets account passwords. */
+export const passwordsService = defineService(auth, {
+  lifetime: "module",
+  setup: ({ options, appError, use }) => {
+    const hasher = createPasswordHasher(options.pepper ?? pepperFromEnv())
+    const users = use(usersService)
+    const sessions = use(sessionsService)
+    const resets = use(resetsService)
+
+    function requireStrong(password: string) {
+      const { minLength } = options.passwords
+      if (password.length >= minLength) return
+      throw appError("WEAK_PASSWORD", `Use at least ${minLength} characters.`, {
+        minLength,
+      })
+    }
+
+    return {
+      requireStrong,
+      hash: hasher.hash,
+
+      /** Returns the caller whose password matches, taking the same time either way. */
+      async check(email: string, password: string) {
+        const user = await users.findByEmail(email)
+        const { valid, rehash } = await hasher.verify(
+          password,
+          user?.passwordHash ?? null
+        )
+        if (!user || !valid) return null
+        const { passwordHash, ...row } = user
+        if (rehash && passwordHash) {
+          // Moves the hash to the current pepper and cost after a correct password,
+          // unless the password changed in the meantime.
+          await users.setPasswordHash(
+            user.id,
+            await hasher.hash(password),
+            passwordHash
+          )
+        }
+        return users.toAuthUser(row)
+      },
+
+      async change(
+        userId: string,
+        input: { currentPassword: string; newPassword: string },
+        sessionToken: string | undefined
+      ) {
+        const { id, passwordHash } = await users.getWithHash(userId)
+        const wrongPassword = () =>
+          appError("WRONG_PASSWORD", "The current password is incorrect.")
+        const { valid } = await hasher.verify(
+          input.currentPassword,
+          passwordHash
+        )
+        if (!valid || !passwordHash) throw wrongPassword()
+        requireStrong(input.newPassword)
+        // Fails if a reset or another change replaced the password meanwhile.
+        const changed = await users.setPasswordHash(
+          id,
+          await hasher.hash(input.newPassword),
+          passwordHash
+        )
+        if (!changed) throw wrongPassword()
+        await resets.cancel(id)
+        await sessions.endAll(id, sessionToken)
+      },
+
+      async createResetToken(issuerId: string, userId: string) {
+        const { id } = await users.getWithHash(userId)
+        if (!(await resets.canReset(issuerId, id))) {
+          throw appError(
+            "RESET_NOT_ALLOWED",
+            "This user has permissions you don't have."
+          )
+        }
+        return resets.issue(id, issuerId)
+      },
+
+      async reset(token: string, password: string) {
+        const invalidToken = () =>
+          appError("INVALID_TOKEN", "The token is unknown, used or expired.")
+        const reset = await resets.find(token)
+        // Checked again, since either user's roles may have changed since.
+        if (!reset || !(await resets.canReset(reset.issuedBy, reset.userId))) {
+          throw invalidToken()
+        }
+        requireStrong(password)
+        const passwordHash = await hasher.hash(password)
+        if (!(await resets.consume(reset.userId, token))) throw invalidToken()
+        const { id } = await users.getWithHash(reset.userId)
+        await users.setPasswordHash(id, passwordHash)
+        await sessions.endAll(id)
+        const { passwordHash: _, ...user } = await users.getWithHash(id)
+        return {
+          authUser: await users.toAuthUser(user),
+          session: await sessions.start(id),
+        }
+      },
+    }
+  },
+})

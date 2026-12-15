@@ -4,6 +4,9 @@ import { z } from "zod"
 const apiPrefix = "/api/v1"
 const pathSegmentSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 
+/** The last segment of an item route in Fastify's syntax. */
+export const itemSegment = "/:id"
+
 function generatedOperationPath(name: string) {
   return pathSegmentSchema.parse(
     name
@@ -17,20 +20,25 @@ function generatedOperationPath(name: string) {
 export type RestMethod = ReturnType<ModuleRunner["operationMethod"]>
 export type RestRoute = { method: RestMethod; path: string }
 
-/** Maps each operation to its REST pathname and method under the module prefix. */
+/**
+ * Maps each operation to its REST pathname and method. A feature with its own
+ * base segment gets a prefix beside the module's.
+ */
 export function createRouteTable(runner: ModuleRunner) {
   pathSegmentSchema.parse(runner.id)
-  const segment = runner.apiBaseSegment ?? runner.collectionName
-  const prefix = `${apiPrefix}/${pathSegmentSchema.parse(segment)}`
+  const prefixOf = (segment = runner.collectionName) =>
+    `${apiPrefix}/${pathSegmentSchema.parse(segment)}`
+  const scopes = new Map<string, RestRoute[]>([
+    [prefixOf(runner.apiBaseSegment), []],
+  ])
   const operations = new Map<string, Map<string, string>>()
-  const routes: RestRoute[] = []
   for (const name of runner.operationNames) {
     const method = runner.operationMethod(name)
+    const prefix = prefixOf(runner.operationBaseSegment(name))
     const declaredPath = runner.operationDefinition(name)?.path
     const path =
-      declaredPath === "/{id}"
-        ? "/:id"
-        : (declaredPath ?? `/${generatedOperationPath(name)}`)
+      declaredPath?.replace(/\/\{id\}$/, itemSegment) ??
+      `/${generatedOperationPath(name)}`
     const pathname = path === "/" ? prefix : `${prefix}${path}`
     const methods = operations.get(pathname) ?? new Map<string, string>()
     if (methods.has(method)) {
@@ -38,10 +46,31 @@ export function createRouteTable(runner: ModuleRunner) {
     }
     methods.set(method, name)
     operations.set(pathname, methods)
+    const routes = scopes.get(prefix) ?? []
+    scopes.set(prefix, routes)
     routes.push({ method, path })
   }
-  const itemPath = `${prefix}/:id`
-  return { prefix, itemPath, operations, routes }
+  return {
+    operations,
+    scopes: Array.from(scopes, ([prefix, routes]) => ({ prefix, routes })),
+  }
+}
+
+/**
+ * Whether a route creates a record, so it answers 201 with a Location: POST on
+ * a collection at the root of its prefix, or a resource's create operation.
+ */
+export function createsRecord(
+  scopes: RouteTable["scopes"],
+  pathname: string,
+  method: string,
+  name: string
+) {
+  return (
+    method === "POST" &&
+    (scopes.some(({ prefix }) => prefix === pathname) ||
+      name.endsWith(".create"))
+  )
 }
 
 export type RouteTable = ReturnType<typeof createRouteTable>

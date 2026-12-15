@@ -63,6 +63,33 @@ export class AppError extends Error {
   }
 }
 
+/**
+ * The failure of an operation call. `code` is an error the operation declares,
+ * or `VALIDATION_FAILED`, `UNAUTHENTICATED` or `FORBIDDEN` from Def9 itself.
+ */
+export class Def9Error extends Error {
+  readonly code: string
+  readonly kind: ErrorKind
+  readonly details: unknown
+  /** The operation that failed, such as `feedback.submitVote`. */
+  readonly operation: string
+
+  constructor(failure: {
+    code: string
+    kind: ErrorKind
+    message: string
+    details?: unknown
+    operation: string
+  }) {
+    super(failure.message)
+    this.name = "Def9Error"
+    this.code = failure.code
+    this.kind = failure.kind
+    this.details = failure.details
+    this.operation = failure.operation
+  }
+}
+
 export class PublicAppError extends AppError {
   constructor(code: string, message: string, details?: unknown) {
     super(code, errorMessageSchema.parse(message), details)

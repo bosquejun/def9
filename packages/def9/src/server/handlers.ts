@@ -8,6 +8,9 @@ import type { AppSetup, DatabaseProvider } from "../app/providers.ts"
 import { serverModuleSchema, type ServerModule } from "../app/config.ts"
 import { moduleSchema, type Module } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
+import { isResource } from "../contract/resource.ts"
+import type { Actor, UseApi } from "./api.ts"
+import { parseResourceHandler, type ResourceHandler } from "./resources.ts"
 import type { UseService } from "./services.ts"
 
 type HandlerResult<Definition extends Operation> = Definition extends {
@@ -29,11 +32,15 @@ export type Handler<
   /** Structured logger scoped to this operation and its request, when available. */
   logger: Logger
   use: UseService<Definition>
+  /** Calls another installed module's operations as this operation's actor. */
+  api: UseApi
+  /** Who the operation runs as, or null for an anonymous caller. */
+  actor: "public" extends DefinitionOperation["auth"] ? Actor | null : Actor
   error<Code extends DeclaredErrorCode<DefinitionOperation>>(
     code: Code,
     ...details: ErrorDetails<Definition["contract"]["errors"], Code>
   ): Error
-  user: "public" extends DefinitionOperation["auth"]
+  authUser: "public" extends DefinitionOperation["auth"]
     ? AuthUser | null
     : AuthUser
   /** The caller's session cookie, and the transport-neutral way to set or clear it. */
@@ -50,10 +57,15 @@ export type Handler<
   | Promise<HandlerResult<DefinitionOperation>>
 
 export type Handlers<Definition extends Module> = {
-  [Name in keyof Definition["contract"]["operations"]]?: Handler<
-    Definition["contract"]["operations"][Name],
-    Definition
-  >
+  [
+    Name in keyof Definition["contract"]["operations"]
+  ]?: Definition["contract"]["operations"][Name] extends infer Entry
+    ? Entry extends { kind: "resource" }
+      ? ResourceHandler<Definition, Extract<Name, string>>
+      : Entry extends Operation
+        ? Handler<Entry, Definition>
+        : never
+    : never
 }
 
 const handlerSchema = z
@@ -63,7 +75,7 @@ const handlerSchema = z
   )
   .describe("Server function that implements one declared operation.")
 
-export function handlersSchema(operations: Module["contract"]["operations"]) {
+function handlersSchema(operations: Module["contract"]["operations"]) {
   const operationName = z
     .string()
     .refine(
@@ -71,10 +83,29 @@ export function handlersSchema(operations: Module["contract"]["operations"]) {
       "Expected a declared operation name"
     )
   return z
-    .record(operationName, handlerSchema)
+    .record(operationName, z.unknown())
     .describe(
-      "Server handlers keyed by the operation names in the module contract."
+      "Server handlers and resource models keyed by the operation names in the module contract."
     )
+}
+
+export type HandlerEntry =
+  | { kind: "operation"; handler: Handler<Operation> }
+  | { kind: "resource"; resource: ResourceHandler<Module, string> }
+
+/** Checks each handler against its contract entry: a function, or a resource's model and policy. */
+export function parseHandlers(module: Module, handlers: unknown) {
+  const { operations } = module.contract
+  const entries = Object.entries(handlersSchema(operations).parse(handlers))
+  return entries.map(([name, value]): [string, HandlerEntry] => [
+    name,
+    isResource(operations[name])
+      ? {
+          kind: "resource",
+          resource: parseResourceHandler(module, name, value),
+        }
+      : { kind: "operation", handler: handlerSchema.parse(value) },
+  ])
 }
 
 /** Implements declared operations with handler input and return types inferred from their Zod schemas. */
@@ -82,12 +113,11 @@ export function defineHandlers<const Definition extends Module>(
   module: Definition,
   handlers: Handlers<NoInfer<Definition>>
 ) {
-  const { contract } = moduleSchema.parse(module)
-  const parsed = handlersSchema(contract.operations).parse(handlers)
-
-  // The record schema checks operation names and callability. Each operation's
-  // input and output schemas establish its specific handler signature.
-  return { module, handlers: parsed as unknown as Handlers<Definition> }
+  moduleSchema.parse(module)
+  // This checks operation names, callability, and resource models. Each
+  // operation's schemas establish its specific handler signature.
+  parseHandlers(module, handlers)
+  return { module, handlers: { ...handlers } as Handlers<Definition> }
 }
 
 /** Installs a module with server options: the auth provider it supplies, a database override, or custom handler setup. */

@@ -1,0 +1,282 @@
+import { defineService, type InstalledPermission } from "def9/server"
+import type { z } from "zod"
+
+import auth from "../../index.ts"
+import { manageRolesPermission, systemAdminRole } from "../../roles.ts"
+import {
+  permissionsModel,
+  rolePermissionsModel,
+  rolesModel,
+  userRolesModel,
+  usersModel,
+} from "../models.ts"
+
+const roleFields = ["id", "name", "createdAt", "updatedAt"] as const
+/** The user ID Def9 gives the system actor. */
+const systemUserId = "system"
+
+/** Stores roles, the permissions they grant, and who holds them. */
+export const rolesService = defineService(auth, {
+  lifetime: "module",
+  setup: ({ model, appError }) => {
+    const users = model(usersModel)
+    const roles = model(rolesModel)
+    const registry = model(permissionsModel)
+    const grants = model(rolePermissionsModel)
+    const assignments = model(userRolesModel)
+    let installed: readonly InstalledPermission[] = []
+
+    /** Inserts a row unless it exists, including when another instance adds it first. */
+    async function ensure(
+      exists: () => Promise<unknown>,
+      create: () => Promise<unknown>
+    ) {
+      if (await exists()) return
+      try {
+        await create()
+      } catch (error) {
+        if (!(await exists())) throw error
+      }
+    }
+
+    async function findRole(id: string) {
+      const key = rolesModel.schema.shape.id.safeParse(id)
+      const role = key.success
+        ? await roles.findById(key.data, { select: roleFields })
+        : null
+      if (!role) throw appError("ROLE_NOT_FOUND", `No role with ID ${id}`)
+      return role
+    }
+
+    async function requireUser(id: string) {
+      const key = usersModel.schema.shape.id.safeParse(id)
+      const user = key.success
+        ? await users.findById(key.data, { select: ["id"] })
+        : null
+      if (!user) throw appError("USER_NOT_FOUND", `No user with ID ${id}`)
+    }
+
+    async function requireFreeName(name: string, ownId?: string) {
+      const [taken] = await roles.findMany({
+        select: ["id"],
+        where: ["name", name],
+        limit: 1,
+      })
+      if (taken && taken.id !== ownId) {
+        throw appError(
+          "ROLE_NAME_TAKEN",
+          `A role named ${name} already exists.`
+        )
+      }
+    }
+
+    function grant(roleId: string, permission: string) {
+      const id = `${roleId}:${permission}`
+      return ensure(
+        () => grants.findById(id, { select: ["id"] }),
+        () => grants.create({ id, roleId, permission })
+      )
+    }
+
+    async function assign(userId: string, roleId: string) {
+      const id = `${userId}:${roleId}`
+      await ensure(
+        () => assignments.findById(id, { select: ["id"] }),
+        () => assignments.create({ id, userId, roleId })
+      )
+    }
+
+    async function roleIds(userId: string): Promise<string[]> {
+      // The system actor runs with the grants of system_admin and no others.
+      if (userId === systemUserId) return [systemAdminRole.id]
+      const rows = await assignments.findMany({
+        select: ["roleId"],
+        where: ["userId", userId],
+      })
+      return rows.map(({ roleId }) => roleId)
+    }
+
+    async function rolesOf(userId: string) {
+      const ids = (await roleIds(userId)) as z.output<
+        typeof rolesModel.schema.shape.id
+      >[]
+      if (!ids.length) return []
+      return roles.findMany({
+        select: roleFields,
+        where: ["id", ids],
+        orderBy: [["name", "asc"]],
+      })
+    }
+
+    async function permissionsOf(roleId: string) {
+      const rows = await grants.findMany({
+        select: ["permission"],
+        where: ["roleId", roleId],
+        orderBy: [["permission", "asc"]],
+      })
+      return rows.map(({ permission }) => permission)
+    }
+
+    async function grantedTo(userId: string) {
+      const ids = await roleIds(userId)
+      if (!ids.length) return new Set<string>()
+      const rows = await grants.findMany({
+        select: ["permission"],
+        where: ["roleId", ids],
+      })
+      return new Set(rows.map(({ permission }) => permission))
+    }
+
+    /** Whether the user is the only one left holding system_admin. */
+    async function isLastSystemAdmin(userId: string) {
+      const holders = await assignments.findMany({
+        select: ["userId"],
+        where: ["roleId", systemAdminRole.id],
+        limit: 2,
+      })
+      return holders.length === 1 && holders[0].userId === userId
+    }
+
+    return {
+      assign,
+      rolesOf,
+      isLastSystemAdmin,
+
+      /**
+       * Records permissions seen for the first time and grants each to
+       * system_admin once, so a grant an admin removes later stays removed.
+       */
+      async registerPermissions(permissions: readonly InstalledPermission[]) {
+        installed = permissions
+        const seen = new Set(
+          (await registry.findMany({ select: ["name"] })).map(
+            ({ name }) => name
+          )
+        )
+        for (const { name } of permissions) {
+          if (seen.has(name)) continue
+          // Granted first, so an interrupted start repeats it.
+          await grant(systemAdminRole.id, name)
+          await ensure(
+            () => registry.findById(name, { select: ["name"] }),
+            () =>
+              registry.create({ name, firstSeenAt: new Date().toISOString() })
+          )
+        }
+      },
+
+      /** Whether the holder has every permission the other user has, or could grant them to themselves. */
+      async coversPermissions(holderId: string, userId: string) {
+        const held = await grantedTo(holderId)
+        if (held.has(manageRolesPermission)) return true
+        return [...(await grantedTo(userId))].every((name) => held.has(name))
+      },
+
+      listPermissions: () => [...installed],
+
+      async hasSystemAdmin() {
+        const holders = await assignments.findMany({
+          select: ["id"],
+          where: ["roleId", systemAdminRole.id],
+          limit: 1,
+        })
+        return holders.length > 0
+      },
+
+      async hasPermission(userId: string, permission: string) {
+        const ids = await roleIds(userId)
+        if (!ids.length) return false
+        const found = await grants.findMany({
+          select: ["id"],
+          where: [
+            ["roleId", ids],
+            ["permission", permission],
+          ],
+          limit: 1,
+        })
+        return found.length > 0
+      },
+
+      async create(name: string) {
+        await requireFreeName(name)
+        return roles.create({ name })
+      },
+
+      async rename(id: string, name: string) {
+        const role = await findRole(id)
+        if (role.id === systemAdminRole.id) {
+          throw appError(
+            "ROLE_PROTECTED",
+            `The ${systemAdminRole.name} role can't be renamed.`
+          )
+        }
+        await requireFreeName(name, role.id)
+        await roles.update(role.id, { name })
+        return findRole(id)
+      },
+
+      async getPermissions(id: string) {
+        const role = await findRole(id)
+        return { id: role.id, permissions: await permissionsOf(role.id) }
+      },
+
+      async setPermissions(id: string, permissions: readonly string[]) {
+        const role = await findRole(id)
+        const current = new Set(await permissionsOf(role.id))
+        const next = new Set(permissions)
+        const known = new Set<string>(installed.map(({ name }) => name))
+        // A grant for a module that is no longer installed may stay.
+        const unknown = [...next].filter(
+          (name) => !known.has(name) && !current.has(name)
+        )
+        if (unknown.length) {
+          throw appError(
+            "UNKNOWN_PERMISSION",
+            `No installed module declares ${unknown.join(", ")}.`,
+            { permissions: unknown }
+          )
+        }
+        if (
+          role.id === systemAdminRole.id &&
+          !next.has(manageRolesPermission)
+        ) {
+          throw appError(
+            "ROLE_PROTECTED",
+            `The ${systemAdminRole.name} role must keep ${manageRolesPermission}.`
+          )
+        }
+        for (const name of next) {
+          if (!current.has(name)) await grant(role.id, name)
+        }
+        for (const name of current) {
+          if (!next.has(name)) await grants.delete(`${role.id}:${name}`)
+        }
+        return { id: role.id, permissions: await permissionsOf(role.id) }
+      },
+
+      async listUserRoles(userId: string) {
+        await requireUser(userId)
+        return rolesOf(userId)
+      },
+
+      async assignRole(userId: string, roleId: string) {
+        await requireUser(userId)
+        await findRole(roleId)
+        await assign(userId, roleId)
+      },
+
+      async removeRole(userId: string, roleId: string) {
+        if (
+          roleId === systemAdminRole.id &&
+          (await isLastSystemAdmin(userId))
+        ) {
+          throw appError(
+            "LAST_SYSTEM_ADMIN",
+            `Give another user the ${systemAdminRole.name} role first.`
+          )
+        }
+        await assignments.delete(`${userId}:${roleId}`)
+      },
+    }
+  },
+})

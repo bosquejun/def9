@@ -5,6 +5,7 @@ import {
   parseModuleOptions,
   type Module,
 } from "../contract/module.ts"
+import { flattenOperations } from "../contract/resource.ts"
 import { checkEnv, envDefinitionSchema, type EnvDefinition } from "./env.ts"
 import { loggerAdapterSchema } from "./logger.ts"
 import {
@@ -113,7 +114,9 @@ export const appConfigSchema = z
       ),
     logger: loggerAdapterSchema
       .optional()
-      .describe("Destination for structured app logs. Defaults to the console."),
+      .describe(
+        "Destination for structured app logs. Defaults to the console."
+      ),
     database: databaseProviderSchema
       .optional()
       .describe(
@@ -184,7 +187,7 @@ export const appConfigSchema = z
     }
     if (providers.length) return
     for (const { id, contract } of modules.map(unwrapModule)) {
-      for (const [name, operation] of Object.entries(contract.operations)) {
+      for (const [name, operation] of flattenOperations(contract.operations)) {
         if (operation.auth === "public") continue
         context.addIssue({
           code: "custom",

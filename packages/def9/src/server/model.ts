@@ -82,10 +82,10 @@ type SnakeCase<Name extends string> =
 type ContractPlural<
   Contract extends Module["contract"],
   Default extends string,
-> = Contract extends { identity: { plural: infer Name extends string } }
+> = Contract extends { naming: { plural: infer Name extends string } }
   ? Name
-  : "identity" extends keyof Contract
-    ? Extract<NonNullable<Contract["identity"]>["plural"], string> | Default
+  : "naming" extends keyof Contract
+    ? Extract<NonNullable<Contract["naming"]>["plural"], string> | Default
     : Default
 type ModelName<Definition extends Module> = ContractPlural<
   Definition["contract"],
@@ -147,7 +147,7 @@ export function defineModel<
 export function defineModel(module: Module, model?: unknown) {
   const {
     id: moduleId,
-    contract: { entity, identity },
+    contract: { entity, naming },
   } = moduleSchema.parse(module)
   const options = modelOptionsSchema.parse(model)
   let parsed: ModelOptions
@@ -172,7 +172,7 @@ export function defineModel(module: Module, model?: unknown) {
       schema = extendModelSchema(moduleId, entity, options.columns ?? {})
     }
     parsed = modelSchema.parse({
-      name: identity?.plural ?? pluralName(moduleId),
+      name: naming?.plural ?? pluralName(moduleId),
       primaryKey: { column: "id", prefix },
       schema,
     })

@@ -61,14 +61,17 @@ test("a custom session lookup reads opaque cookie sessions and hasPermission enf
       return granted && userId === user.id && permission === "report:read"
     },
   })
+  const permissions = definePermissions({
+    read: { description: "Read reports" },
+  })
   const reports = defineModule({
     id: "report",
     contract: defineContract({
-      permissions: definePermissions({ read: { description: "Read reports" } }),
+      permissions,
       operations: {
         read: query({
           path: "/",
-          auth: { permission: "read" },
+          auth: permissions.read,
           input: z.object({}),
           output: z.object({ userId: z.string() }),
         }),
@@ -81,7 +84,9 @@ test("a custom session lookup reads opaque cookie sessions and hasPermission enf
       database: sqlite({ filename: join(directory, "app.sqlite") }),
       modules: [authModule, reports],
     }),
-    defineHandlers(reports, { read: ({ user }) => ({ userId: user.id }) })
+    defineHandlers(reports, {
+      read: ({ authUser }) => ({ userId: authUser.id }),
+    })
   )
   try {
     await app.start()

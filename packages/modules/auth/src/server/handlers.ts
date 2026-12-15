@@ -1,39 +1,21 @@
 import { defineHandlers } from "def9/server"
 
 import auth from "../index.ts"
-import { accountsService } from "./services.ts"
+import { userHandlers } from "./users/handlers.ts"
+import { passwordHandlers } from "./passwords/handlers.ts"
+import { roleHandlers } from "./roles/handlers.ts"
+import { sessionHandlers } from "./sessions/handlers.ts"
+import { setupHandlers } from "./setup/handlers.ts"
+import { tokenHandlers } from "./tokens/handlers.ts"
+import type { AuthHandlerGroup } from "./types.ts"
 
-const handlers: ReturnType<typeof defineHandlers<typeof auth>> = defineHandlers(
-  auth,
-  {
-    getSession: ({ user, use }) => use(accountsService).describe(user),
-    async signUp({ input, use, session }) {
-      const accounts = use(accountsService)
-      const { user, session: started } = await accounts.signUp(input)
-      if (started) session.set(started.token, { expiresAt: started.expiresAt })
-      return accounts.describe(user)
-    },
-    async signIn({ input, use, session }) {
-      const accounts = use(accountsService)
-      const { user, session: started } = await accounts.signIn(
-        input.email,
-        input.password
-      )
-      if (started) session.set(started.token, { expiresAt: started.expiresAt })
-      return accounts.describe(user)
-    },
-    async signOut({ use, session }) {
-      await use(accountsService).signOut(session.token)
-      session.clear()
-      return { success: true as const }
-    },
-    createToken: ({ input, user, use }) =>
-      use(accountsService).createToken(user.id, input),
-    async revokeToken({ input, user, use }) {
-      await use(accountsService).revokeToken(user.id, input.id)
-      return { success: true as const }
-    },
-  }
-)
+const handlers: AuthHandlerGroup = defineHandlers(auth, {
+  ...setupHandlers,
+  ...userHandlers,
+  ...sessionHandlers,
+  ...passwordHandlers,
+  ...tokenHandlers,
+  ...roleHandlers,
+})
 
 export default handlers

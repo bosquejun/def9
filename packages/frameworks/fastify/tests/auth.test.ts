@@ -15,16 +15,17 @@ import Fastify from "fastify"
 import { z } from "zod"
 
 test("HTTP and in-process calls enforce the same module permission", async (t) => {
+  const permissions = definePermissions({
+    entries: { read: { description: "Read report entries" } },
+  })
   const module = defineModule({
     id: "report",
     contract: defineContract({
-      permissions: definePermissions({
-        entries: { read: { description: "Read report entries" } },
-      }),
+      permissions,
       operations: {
         readEntry: query({
           path: "/",
-          auth: { permission: "entries.read" },
+          auth: permissions.entries.read,
           input: z.object({ title: z.string().trim().min(1) }),
           output: z.object({ title: z.string(), userId: z.string() }),
         }),
@@ -54,9 +55,9 @@ test("HTTP and in-process calls enforce the same module permission", async (t) =
   const app = createApp(
     config,
     defineHandlers(module, {
-      readEntry: ({ input, user }) => {
+      readEntry: ({ input, authUser }) => {
         calls++
-        return { ...input, userId: user.id, internal: true }
+        return { ...input, userId: authUser.id, internal: true }
       },
     })
   )
@@ -102,12 +103,17 @@ test("HTTP and in-process calls enforce the same module permission", async (t) =
     "unauthenticated"
   )
   assert.equal(
-    (await runner.invoke("readEntry", { title: "summary" }, { user: guest }))
-      .kind,
+    (
+      await runner.invoke(
+        "readEntry",
+        { title: "summary" },
+        { authUser: guest }
+      )
+    ).kind,
     "forbidden"
   )
   assert.equal(
-    (await runner.invoke("readEntry", {}, { user: owner })).kind,
+    (await runner.invoke("readEntry", {}, { authUser: owner })).kind,
     "invalid_input"
   )
   assert.equal(calls, 0)
@@ -115,7 +121,7 @@ test("HTTP and in-process calls enforce the same module permission", async (t) =
   const internal = await runner.invoke(
     "readEntry",
     { title: " summary " },
-    { user: owner }
+    { authUser: owner }
   )
   assert.equal(allowed.statusCode, 200)
   assert.deepEqual(allowed.json(), {

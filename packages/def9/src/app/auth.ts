@@ -10,7 +10,18 @@ const authCredentialsSchema = z.strictObject({
       "Whether the request arrived over HTTPS. Selects the __Host- session cookie. Treated as true when omitted."
     ),
 })
-export const authUserSchema = z.looseObject({ id: z.string().min(1) })
+/** The user ID of the system actor. No caller or auth provider can claim it. */
+export const systemUserId = "system"
+
+export const authUserSchema = z.looseObject({
+  id: z
+    .string()
+    .min(1)
+    .refine(
+      (id) => id !== systemUserId,
+      `The user ID "${systemUserId}" is reserved for the system actor`
+    ),
+})
 
 export type AuthCredentials = z.infer<typeof authCredentialsSchema>
 export type AuthUser = z.infer<typeof authUserSchema>
@@ -29,7 +40,7 @@ export type AuthProvider = z.infer<typeof authProviderSchema>
 export const operationCallerSchema = z
   .union([
     z.strictObject({ credentials: authCredentialsSchema }),
-    z.strictObject({ user: authUserSchema }),
+    z.strictObject({ authUser: authUserSchema }),
   ])
   .optional()
 

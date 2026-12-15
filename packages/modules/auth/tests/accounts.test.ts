@@ -6,7 +6,7 @@ import { createId } from "def9"
 
 import { startApp } from "./support/app.ts"
 
-const account = {
+const user = {
   email: "Ada@Example.test",
   password: "correct horse",
   name: "Ada",
@@ -17,7 +17,7 @@ test("auth() signs users up, in, and out with cookie sessions in its own tables"
   try {
     const signedUp = await app.call("/sign-up", {
       method: "POST",
-      body: account,
+      body: user,
     })
     assert.equal(signedUp.status, 200)
     assert.equal(signedUp.body.data.user.email, "ada@example.test")
@@ -34,7 +34,7 @@ test("auth() signs users up, in, and out with cookie sessions in its own tables"
     assert.deepEqual(current.body.data, signedUp.body.data)
     assert.equal((await app.call("/session")).status, 401)
 
-    const taken = await app.call("/sign-up", { method: "POST", body: account })
+    const taken = await app.call("/sign-up", { method: "POST", body: user })
     assert.equal(taken.status, 409)
     assert.equal(taken.body.error.code, "EMAIL_TAKEN")
     const weak = await app.call("/sign-up", {
@@ -46,7 +46,7 @@ test("auth() signs users up, in, and out with cookie sessions in its own tables"
 
     const wrong = await app.call("/sign-in", {
       method: "POST",
-      body: { email: account.email, password: "wrong password" },
+      body: { email: user.email, password: "wrong password" },
     })
     assert.equal(wrong.status, 401)
     assert.equal(wrong.body.error.code, "INVALID_CREDENTIALS")
@@ -58,7 +58,7 @@ test("auth() signs users up, in, and out with cookie sessions in its own tables"
 
     const signedIn = await app.call("/sign-in", {
       method: "POST",
-      body: { email: "ADA@example.test", password: account.password },
+      body: { email: "ADA@example.test", password: user.password },
     })
     assert.equal(signedIn.status, 200)
     assert.ok(signedIn.cookie)
@@ -89,7 +89,7 @@ test("auth() signs users up, in, and out with cookie sessions in its own tables"
     )
 
     // Only cookie sessions are on by default.
-    const basicHeader = `Basic ${Buffer.from(`${account.email}:${account.password}`).toString("base64")}`
+    const basicHeader = `Basic ${Buffer.from(`${user.email}:${user.password}`).toString("base64")}`
     assert.equal(
       (await app.call("/session", { headers: { authorization: basicHeader } }))
         .status,
@@ -107,7 +107,7 @@ test("bearer() and basic() add API tokens and email-password credentials", async
   try {
     const { cookie } = await app.call("/sign-up", {
       method: "POST",
-      body: account,
+      body: user,
     })
     assert.ok(cookie)
     const headers = { cookie: cookie.split(";")[0] }
@@ -133,11 +133,11 @@ test("bearer() and basic() add API tokens and email-password credentials", async
     )
 
     const basicHeader = (password: string) =>
-      `Basic ${Buffer.from(`${account.email}:${password}`).toString("base64")}`
+      `Basic ${Buffer.from(`${user.email}:${password}`).toString("base64")}`
     assert.equal(
       (
         await app.call("/session", {
-          headers: { authorization: basicHeader(account.password) },
+          headers: { authorization: basicHeader(user.password) },
         })
       ).body.data.user.email,
       "ada@example.test"
@@ -174,7 +174,7 @@ test("bearer() and basic() add API tokens and email-password credentials", async
 })
 
 test("custom verify functions replace the built-in lookups", async () => {
-  const user = {
+  const caller = {
     id: createId("usr"),
     email: "service@example.test",
     createdAt: new Date().toISOString(),
@@ -183,10 +183,12 @@ test("custom verify functions replace the built-in lookups", async () => {
   const app = await startApp(
     auth({
       strategies: [
-        bearer({ verify: (token) => (token === "service-key" ? user : null) }),
+        bearer({
+          verify: (token) => (token === "service-key" ? caller : null),
+        }),
         basic({
           verify: (name, password) =>
-            name === "robot" && password === "secret" ? user : null,
+            name === "robot" && password === "secret" ? caller : null,
         }),
       ],
       signUp: false,
@@ -196,16 +198,16 @@ test("custom verify functions replace the built-in lookups", async () => {
     const bearerSession = await app.call("/session", {
       headers: { authorization: "Bearer service-key" },
     })
-    assert.equal(bearerSession.body.data.user.id, user.id)
+    assert.equal(bearerSession.body.data.user.id, caller.id)
     const basicSession = await app.call("/session", {
       headers: {
         authorization: `Basic ${Buffer.from("robot:secret").toString("base64")}`,
       },
     })
-    assert.equal(basicSession.body.data.user.id, user.id)
+    assert.equal(basicSession.body.data.user.id, caller.id)
     const disabled = await app.call("/sign-up", {
       method: "POST",
-      body: account,
+      body: user,
     })
     assert.equal(disabled.status, 403)
     assert.equal(disabled.body.error.code, "SIGN_UP_DISABLED")

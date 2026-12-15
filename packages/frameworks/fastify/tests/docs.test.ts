@@ -18,7 +18,7 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   const survey = defineModule({
     id: "customer-survey",
     contract: defineContract({
-      identity: { plural: "surveys" },
+      naming: { plural: "surveys" },
       api: { baseSegment: "ballot" },
       errors: {
         BALLOT_NOT_FOUND: error({
@@ -84,7 +84,7 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   const response = await fetch(`${address}/docs/api/openapi.json`)
   assert.equal(response.status, 200)
   const document = JSON.parse(await response.text())
-  assert.equal(document.openapi, "3.1.0")
+  assert.equal(document.openapi, "3.2.0")
   assert.deepEqual(document.info, { title: "Feedback API", version: "2.0" })
   assert.deepEqual(document.tags, [
     { name: "Feedback" },
@@ -170,7 +170,7 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
 
   const yaml = await fetch(`${address}/docs/api/openapi.yaml`)
   assert.equal(yaml.status, 200)
-  assert.match(await yaml.text(), /openapi: 3\.1\.0/)
+  assert.match(await yaml.text(), /openapi: 3\.2\.0/)
 
   const submitted = await fetch(`${address}/api/v1/ballot/actions/vote`, {
     method: "PATCH",

@@ -3,7 +3,7 @@ import { createLogger, type ModuleRunner } from "def9/server"
 
 import { createDispatcher, type RestRequest } from "./dispatch.ts"
 import { logRestErrors, type RestErrorReporter } from "./errors.ts"
-import { createRouteTable } from "./routes.ts"
+import { createRouteTable, createsRecord, itemSegment } from "./routes.ts"
 
 /** Environment variables the REST adapter reads. Hosts include them in their own declaration. */
 export const restEnv = defineEnv({
@@ -38,34 +38,38 @@ export function createRestAdapter(
     secureCookies = restEnv.values().DEF9_SECURE_COOKIES ?? true,
   }: RestAdapterOptions = {}
 ) {
-  const { prefix, itemPath, operations, routes } = createRouteTable(runner)
+  const { operations, scopes } = createRouteTable(runner)
   const logger = runner.logger ?? createLogger().child({ moduleId: runner.id })
   const dispatch = createDispatcher(
     runner,
-    { prefix, itemPath, operations },
+    { operations, scopes },
     { logger, reportError: onError ?? logRestErrors(logger), secureCookies }
   )
 
   return {
-    prefix,
-    routes,
-    scopes: [{ prefix, routes }],
+    /** The routes to mount, by URL prefix. The module's own prefix comes first. */
+    scopes,
     *describeRoutes() {
       for (const [pathname, methods] of operations) {
         for (const [method, name] of methods) {
           const definition = runner.operationDefinition(name)
+          const item = pathname.endsWith(itemSegment)
           if (definition) {
             yield {
               moduleId: runner.id,
+              feature: runner.operationFeature(name),
               name,
-              pathname: pathname === itemPath ? `${prefix}/{id}` : pathname,
+              pathname: item
+                ? `${pathname.slice(0, -itemSegment.length)}/{id}`
+                : pathname,
               method,
               definition,
               errors: definition.errors?.length
                 ? runner.operationErrors(name)
                 : undefined,
-              item: pathname === itemPath,
-              created: pathname === prefix && method === "POST",
+              canForbid: runner.operationCanForbid(name),
+              item,
+              created: createsRecord(scopes, pathname, method, name),
             }
           }
         }

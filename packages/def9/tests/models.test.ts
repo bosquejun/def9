@@ -27,7 +27,7 @@ test("models use contract table names, a standard id column, and prefixed NanoID
     ...feedback,
     contract: defineContract({
       ...feedback.contract,
-      identity: {
+      naming: {
         singular: "roadmap-item",
         plural: "roadmap-items",
       },

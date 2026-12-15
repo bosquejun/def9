@@ -6,6 +6,7 @@ import {
   defineContract,
   defineEntity,
   defineModule,
+  definePermissions,
   error,
   mutation,
   query,
@@ -45,16 +46,40 @@ test("validates paginated query definitions and supplies the standard input defa
 })
 
 test("rejects undeclared permissions and requires a provider for protected operations", () => {
+  const permissions = definePermissions({
+    items: { read: { description: "Read an item" } },
+  })
   const read = query({
-    auth: { permission: "items.read" },
+    auth: permissions.items.read,
     input: z.object({}),
     output: z.object({ secret: z.string() }),
   })
-  const permissions = { items: { read: { description: "Read an item" } } }
   assert.throws(
     // @ts-expect-error The permission is deliberately absent from the contract.
     () => defineContract({ operations: { read } }),
     /Unknown module permission/
+  )
+  // Another module's permission is refused even when the name matches.
+  const others = definePermissions({
+    items: { read: { description: "Read another module's item" } },
+  })
+  assert.throws(
+    () => defineContract({ permissions: others, operations: { read } }),
+    /Unknown module permission/
+  )
+  assert.throws(
+    () =>
+      defineContract({
+        // @ts-expect-error Permissions come from definePermissions().
+        permissions: { items: { read: { description: "Read an item" } } },
+        operations: {},
+      }),
+    /Declare permissions with definePermissions/
+  )
+  assert.throws(
+    // @ts-expect-error Access is a permission, not its name.
+    () => query({ ...read, auth: "items.read" }),
+    ZodError
   )
   const module = defineModule({
     id: "record",
@@ -174,15 +199,15 @@ test("defineContract validates operation names and definitions immediately", () 
   const operations = { getTop }
   const api = { baseSegment: "auth" }
   assert.deepEqual(defineContract({ api, operations }).api, api)
-  const identity = {
+  const naming = {
     singular: "response",
     plural: "responses",
   }
-  assert.deepEqual(defineContract({ identity, operations }).identity, identity)
+  assert.deepEqual(defineContract({ naming, operations }).naming, naming)
   assert.throws(
     () =>
       defineContract({
-        identity: { ...identity, idPrefix: "res" },
+        naming: { ...naming, idPrefix: "res" },
         operations,
       }),
     ZodError
@@ -228,19 +253,19 @@ test("defineModule validates its identifier and nested contract immediately", ()
   }
 })
 
-test("identity is optional on the contract and rejected on the module", () => {
-  assert.equal(Object.hasOwn(feedback.contract, "identity"), false)
-  const identity = {
+test("naming is optional on the contract and rejected on the module", () => {
+  assert.equal(Object.hasOwn(feedback.contract, "naming"), false)
+  const naming = {
     singular: "item",
     plural: "feedback-items",
   }
-  // @ts-expect-error Identity belongs to the contract.
-  assert.throws(() => defineModule({ ...feedback, identity }), ZodError)
+  // @ts-expect-error Naming belongs to the contract.
+  assert.throws(() => defineModule({ ...feedback, naming }), ZodError)
   assert.throws(
     () =>
       defineContract({
         ...feedback.contract,
-        identity: { ...identity, plural: "feedbackItems" },
+        naming: { ...naming, plural: "feedbackItems" },
       }),
     ZodError
   )

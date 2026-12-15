@@ -6,57 +6,193 @@ const permissionInfo = z.strictObject({
   description: permissionText,
   label: permissionText.optional(),
 })
-const permissionGroup = z.record(permissionKey, permissionInfo)
-export const permissionsSchema = z.record(
+const permissionDefinitions = z.record(
   permissionKey,
-  z.union([permissionInfo, permissionGroup])
+  z.union([permissionInfo, z.record(permissionKey, permissionInfo)])
 )
 
-type Permissions = z.infer<typeof permissionsSchema>
-type PermissionKey<Definition> = Extract<keyof Definition, string>
-export type PermissionPath<Definition> = {
-  [Name in PermissionKey<Definition>]: Definition[Name] extends {
+export const permissionSchema = permissionInfo
+  .extend({
+    name: z
+      .string()
+      .regex(/^[a-z][a-zA-Z0-9]*(?:\.[a-z][a-zA-Z0-9]*)?$/)
+      .describe(
+        "Where definePermissions() declares the permission, such as items.create."
+      ),
+  })
+  .readonly()
+  .describe("A permission declared with definePermissions().")
+const permissionGroupSchema = z
+  .record(permissionKey, permissionSchema)
+  .readonly()
+
+export const permissionsSchema = z
+  .record(
+    permissionKey,
+    z.union([permissionSchema, permissionGroupSchema], {
+      error: "Declare permissions with definePermissions()",
+    })
+  )
+  .superRefine((permissions, context) => {
+    for (const [path, { name }] of permissionEntries(permissions)) {
+      if (name === path) continue
+      context.addIssue({
+        code: "custom",
+        path: path.split("."),
+        message: `Expected the permission to be named "${path}". Declare permissions with definePermissions()`,
+      })
+    }
+  })
+
+type PermissionDefinitions = z.infer<typeof permissionDefinitions>
+type PermissionGroup = z.infer<typeof permissionGroupSchema>
+type Permissions = Readonly<Record<string, Permission | PermissionGroup>>
+
+/** A permission a module declares. Operations and policies take it as a value. */
+export type Permission<Name extends string = string> = Readonly<
+  Omit<z.infer<typeof permissionSchema>, "name"> & { name: Name }
+>
+
+type Key<Definition> = Extract<keyof Definition, string>
+
+/** The permissions and groups definePermissions() returns, each named by its path. */
+export type ModulePermissions<Definition> = {
+  readonly [Name in Key<Definition>]: Definition[Name] extends {
     description: string
   }
-    ? Name
-    : `${Name}.${PermissionKey<Definition[Name]>}`
-}[PermissionKey<Definition>]
+    ? Permission<Name>
+    : {
+        readonly [
+          Member in Key<Definition[Name]>
+        ]: Permission<`${Name}.${Member}`>
+      }
+}
 
-/** Declares the permissions and permission groups available to a module. */
-export function definePermissions<const Definition extends Permissions>(
-  definition: Definition
-) {
-  return permissionsSchema.parse(definition) as Definition
+/** Any one permission out of those a module declares. */
+export type DeclaredPermission<Declared> = {
+  [Name in keyof Declared]: Declared[Name] extends Permission
+    ? Declared[Name]
+    : Extract<Declared[Name][keyof Declared[Name]], Permission>
+}[keyof Declared]
+
+/**
+ * Returns the list, get, create, update, and remove permissions a resource
+ * uses, described with the given plural noun. Spread it into a group.
+ */
+export function crud(noun: string) {
+  const name = permissionText.parse(noun)
+  return {
+    list: { label: "List", description: `List ${name}` },
+    get: { label: "View", description: `View ${name}` },
+    create: { label: "Create", description: `Create ${name}` },
+    update: { label: "Update", description: `Update ${name}` },
+    remove: { label: "Remove", description: `Remove ${name}` },
+  }
+}
+
+/**
+ * Declares the permissions and permission groups of a module. Pass the result
+ * to the contract, and its members to the operations that require them, as in
+ * `auth: permissions.items.moderate`.
+ */
+export function definePermissions<
+  const Definition extends PermissionDefinitions,
+>(definition: Definition): ModulePermissions<Definition> {
+  const named = Object.entries(permissionDefinitions.parse(definition)).map(
+    ([name, entry]) => {
+      const single = permissionInfo.safeParse(entry)
+      if (single.success) return [name, { name, ...single.data }]
+      const members = Object.entries(entry).map(([member, info]) => [
+        member,
+        { name: `${name}.${member}`, ...info },
+      ])
+      return [name, Object.fromEntries(members)]
+    }
+  )
+  return permissionsSchema.parse(
+    Object.fromEntries(named)
+  ) as ModulePermissions<Definition>
 }
 
 /** Access level an operation gets when its definition omits `auth`. */
 export const defaultOperationAuth = "authenticated"
 
+const accessLevels = [
+  z.literal("public"),
+  z.literal("authenticated"),
+  permissionSchema,
+] as const
+
 export const operationAuthSchema = z
-  .union([
-    z.literal("public"),
-    z.literal("authenticated"),
-    z.strictObject({
-      permission: z
-        .string()
-        .regex(/^[a-z][a-zA-Z0-9]*(?:\.[a-z][a-zA-Z0-9]*)?$/),
-    }),
-  ])
+  .union(accessLevels)
   .default(defaultOperationAuth)
   .describe(
-    'Who can call the operation. "public" allows anyone. "authenticated" requires a caller the auth provider identifies from a secret credential such as a session or API key. { permission } also requires a declared module permission. Defaults to "authenticated".'
+    'Who can call the operation. "public" allows anyone. "authenticated" requires a caller the auth provider identifies from a secret credential such as a session or API key. A permission from definePermissions(), such as permissions.items.create, also requires the caller to hold it. Defaults to "authenticated".'
   )
 
-export function hasDeclaredPermission(
-  permissions: Permissions | undefined,
-  path: string
-) {
-  const [name, member] = path.split(".")
-  if (!permissions || !Object.hasOwn(permissions, name)) return false
+export const resourceAuthSchema = z
+  .union([...accessLevels, permissionGroupSchema])
+  .default(defaultOperationAuth)
+  .describe(
+    'Who can call the operations. One permission covers all of them. A permission group, such as permissions.items, gives each operation the permission with its name; getMany uses get. Defaults to "authenticated".'
+  )
 
-  const entry = permissions[name]
-  const isGroup = !permissionInfo.safeParse(entry).success
-  return member === undefined
-    ? !isGroup
-    : isGroup && Object.hasOwn(entry, member)
+/** A permission an installed module declares, under its full name. */
+export type InstalledPermission = Permission<`${string}:${string}`>
+
+export function isPermission(
+  entry: Permission | PermissionGroup
+): entry is Permission {
+  return permissionSchema.safeParse(entry).success
+}
+
+function permissionEntries(
+  permissions: Permissions
+): [path: string, permission: Permission][] {
+  return Object.entries(permissions).flatMap(([name, entry]) =>
+    isPermission(entry)
+      ? [[name, entry] satisfies [string, Permission]]
+      : Object.entries(entry).map(
+          ([member, permission]): [string, Permission] => [
+            `${name}.${member}`,
+            permission,
+          ]
+        )
+  )
+}
+
+/** Lists a module's permissions by full name, such as `feedback:items.create`. */
+export function installedPermissions(
+  moduleId: string,
+  permissions: Permissions = {}
+): InstalledPermission[] {
+  return permissionEntries(permissions).map(([path, permission]) => ({
+    ...permission,
+    name: `${moduleId}:${path}`,
+  }))
+}
+
+/** Whether the module declares this permission, not just another with its name. */
+export function declaresPermission(
+  permissions: Permissions | undefined,
+  { name, description }: Permission
+) {
+  return permissionEntries(permissions ?? {}).some(
+    ([path, declared]) => path === name && declared.description === description
+  )
+}
+
+/** The permission one resource operation needs, given the resource's `auth`. */
+export function resourceOperationAuth(
+  auth: z.output<typeof resourceAuthSchema>,
+  operation: string
+): z.output<typeof operationAuthSchema> {
+  if (typeof auth === "string" || isPermission(auth)) return auth
+  const name = operation === "getMany" ? "get" : operation
+  if (!Object.hasOwn(auth, name)) {
+    throw new Error(
+      `The resource's ${operation} operation needs a "${name}" permission in its permission group`
+    )
+  }
+  return auth[name]
 }

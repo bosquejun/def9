@@ -21,8 +21,10 @@ import {
   type ServerModule,
 } from "../app/config.ts"
 import type { Module } from "../contract/module.ts"
+import { installedPermissions } from "../contract/permissions.ts"
 import { deferredAuthProvider, loadAuthProvider } from "./auth-provider.ts"
 import { findHandlerSources, loadModuleHandlers } from "./discovery.ts"
+import { createActorApi } from "./api.ts"
 import type { HandlerGroup } from "./handlers.ts"
 import {
   assembleModules,
@@ -37,6 +39,13 @@ type ConfiguredHandlerGroup<Entry> = Entry extends {
   ? HandlerGroup<Definition>
   : Entry extends Module
     ? HandlerGroup<Entry>
+    : never
+
+type InstalledIn<Config extends AppConfig> =
+  Config["modules"][number] extends infer Entry
+    ? Entry extends { module: infer Definition extends Module }
+      ? Definition
+      : Extract<Entry, Module>
     : never
 
 type AppHandlerGroup<Config extends AppConfig> = ConfiguredHandlerGroup<
@@ -135,7 +144,10 @@ export function createApp<const Config extends AppConfig>(
       module,
       options,
       moduleServices(runner),
-      runner.logger
+      runner.logger,
+      configuredModules.flatMap(({ id, contract }) =>
+        installedPermissions(id, contract.permissions)
+      )
     )
   }
 
@@ -151,7 +163,10 @@ export function createApp<const Config extends AppConfig>(
       const connection = getDatabase(module)
       const setupModule = setup as ModuleSetup
       const moduleLogger = logger.child({ moduleId: module.id })
-      for (const handlers of await setupModule({ database: connection, logger: moduleLogger })) {
+      for (const handlers of await setupModule({
+        database: connection,
+        logger: moduleLogger,
+      })) {
         if (handlers.module !== module) {
           throw new Error(
             `Server setup for ${module.id} returned handlers for another module`
@@ -217,13 +232,24 @@ export function createApp<const Config extends AppConfig>(
     }
   }
 
+  function startedModules() {
+    if (!modules) {
+      throw new Error("Start the app before accessing its configured modules")
+    }
+    return modules
+  }
+
   return {
     logger,
     get modules() {
-      if (!modules) {
-        throw new Error("Start the app before accessing its configured modules")
-      }
-      return modules
+      return startedModules()
+    },
+    /**
+     * Calls an installed module's operations outside a request. Name the actor
+     * first, with `.as(user)` or `.asSystem(reason)`.
+     */
+    api<Definition extends InstalledIn<Config>>(module: Definition) {
+      return createActorApi(module, startedModules())
     },
     start() {
       if (shutdown) {

@@ -1,6 +1,6 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite"
 
-import type { ModelReadOptions } from "def9/adapters"
+import type { Conditions, ModelReadOptions } from "def9/adapters"
 import type { MigrationProvider } from "def9/migrations"
 import { Kysely, SqliteDialect } from "kysely"
 import { z } from "zod"
@@ -42,14 +42,10 @@ export function openSqlite<Database>(filename: string) {
     insert(table: string, row: Record<string, unknown>) {
       return insertRow(db, table, row)
     },
-    update(
-      table: string,
-      where: readonly [string, string | number],
-      values: Record<string, unknown>
-    ) {
+    update(table: string, where: Conditions, values: Record<string, unknown>) {
       return updateRows(db, table, where, values)
     },
-    delete(table: string, where: readonly [string, string | number]) {
+    delete(table: string, where: Conditions) {
       return deleteRows(db, table, where)
     },
     migrate(provider: MigrationProvider, tables?: MigrationTables) {

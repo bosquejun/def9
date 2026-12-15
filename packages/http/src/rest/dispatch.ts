@@ -10,7 +10,7 @@ import {
 } from "../envelopes.ts"
 import { statusByErrorKind } from "./error-status.ts"
 import type { RestErrorReporter } from "./errors.ts"
-import type { RouteTable } from "./routes.ts"
+import { createsRecord, itemSegment, type RouteTable } from "./routes.ts"
 
 const createdResourceSchema = z.object({
   id: z
@@ -29,7 +29,7 @@ export type RestRequest = Pick<Request, "method" | "url"> & {
 /** Resolves a request to an operation, invokes it, and returns the REST envelope. */
 export function createDispatcher(
   runner: ModuleRunner,
-  { prefix, itemPath, operations }: Omit<RouteTable, "routes">,
+  { operations, scopes }: RouteTable,
   {
     logger,
     reportError,
@@ -66,22 +66,20 @@ export function createDispatcher(
     try {
       const url = new URL(request.url, "http://localhost")
       path = url.pathname
-      let methods =
-        url.pathname === itemPath ? undefined : operations.get(url.pathname)
+      let methods = url.pathname.endsWith(itemSegment)
+        ? undefined
+        : operations.get(url.pathname)
       let itemId: string | undefined
-      if (!methods && url.pathname.startsWith(`${prefix}/`)) {
-        const segment = url.pathname.slice(prefix.length + 1)
-        if (segment && !segment.includes("/")) {
-          methods = operations.get(itemPath)
+      if (!methods) {
+        const split = url.pathname.lastIndexOf("/")
+        const segment = url.pathname.slice(split + 1)
+        if (segment) {
+          methods = operations.get(url.pathname.slice(0, split) + itemSegment)
           if (methods) {
             try {
               itemId = decodeURIComponent(segment)
             } catch {
-              return fail(
-                400,
-                "VALIDATION_FAILED",
-                "Invalid resource ID"
-              )
+              return fail(400, "VALIDATION_FAILED", "Invalid resource ID")
             }
           }
         }
@@ -92,11 +90,7 @@ export function createDispatcher(
       const name = methods.get(request.method)
       operation = name
       if (name === undefined) {
-        const response = fail(
-          405,
-          "METHOD_NOT_ALLOWED",
-          "Method not allowed"
-        )
+        const response = fail(405, "METHOD_NOT_ALLOWED", "Method not allowed")
         response.headers.set("allow", [...methods.keys()].sort().join(", "))
         return response
       }
@@ -116,11 +110,7 @@ export function createDispatcher(
       if (itemId !== undefined) {
         const fields = itemInputSchema.safeParse(input)
         if (!fields.success) {
-          return fail(
-            400,
-            "VALIDATION_FAILED",
-            "Expected an object input"
-          )
+          return fail(400, "VALIDATION_FAILED", "Expected an object input")
         }
         input = { ...fields.data, id: itemId }
       }
@@ -149,11 +139,7 @@ export function createDispatcher(
         case "not_found":
           return fail(404, "NOT_FOUND", "Operation not found")
         case "unauthenticated":
-          return fail(
-            401,
-            "UNAUTHENTICATED",
-            "Authentication required"
-          )
+          return fail(401, "UNAUTHENTICATED", "Authentication required")
         case "forbidden":
           return fail(403, "FORBIDDEN", "Permission denied")
         case "invalid_input":
@@ -173,11 +159,13 @@ export function createDispatcher(
           )
         case "success": {
           let response: Response
-          if (url.pathname === prefix && request.method === "POST") {
+          if (createsRecord(scopes, url.pathname, request.method, name)) {
             const { id } = createdResourceSchema.parse(result.data)
             response = successResponse(result.data, result.meta, {
               status: 201,
-              headers: { location: `${prefix}/${encodeURIComponent(id)}` },
+              headers: {
+                location: `${url.pathname}/${encodeURIComponent(id)}`,
+              },
             })
           } else {
             response = successResponse(result.data, result.meta)

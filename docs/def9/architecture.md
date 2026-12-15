@@ -16,7 +16,7 @@ export const latest   = def9.widget(feedback, { title: 'Latest feedback', compon
 
 Named exports (`defineModule`, `defineModel`, ...) stay available for people who prefer them and for better tree-shaking.
 
-- **The module is the root of the type graph.** The browser-safe `index.ts` default-exports `defineModule({ id, contract })`. Models and adapters use the contract's optional `identity.singular` and `identity.plural` names. Entity-backed models inherit their ID prefix from `defineEntity()`.
+- **The module is the root of the type graph.** The browser-safe `index.ts` default-exports `defineModule({ id, contract })`. Models and adapters use the contract's optional `naming.singular` and `naming.plural` names. Entity-backed models inherit their ID prefix from `defineEntity()`.
 - **Dependents link by import.** Models, services and widgets import the module. At runtime they reach each other through a typed `use()`.
 - **`use()`** accepts service definitions from the same module. It creates a service on first use, caches it for the declared lifetime, and detects circular dependencies.
 
@@ -38,9 +38,9 @@ Each package exports `./contract`, `./server` and `./client` as separate subpath
 
 Every operation call runs the same steps, whether it arrives over HTTP, from an agent, or in-process through `ctx.api()`:
 
-1. **Resolve the caller.** For HTTP, the configured auth provider resolves the user from the request credentials. In-process callers can supply a user already resolved by trusted server code.
+1. **Resolve the caller.** For HTTP, the configured auth provider resolves the user from the request credentials. In-process calls name their actor with `app.api(module).as(user)` or `.asSystem(reason)`, or inherit it through `ctx.api()`.
 2. **Validate input** against the operation's Zod schema.
-3. **Check the `auth` level** (`public`, `user` or `{ permission }`). Nothing skips this step: not a role, not the system actor.
+3. **Check the `auth` level** (`public`, `authenticated` or a declared permission). Nothing skips this step: not a role, not the system actor.
 4. **Apply the ownership policy**: a resource's `scope` filters the query and its `can` rules decide per row. Custom operations check ownership in their service. See [security.md](security.md#ownership-policies).
 5. **Run the handler.**
 6. **Serialize the output** through the `output` schema, dropping undeclared fields.
@@ -49,9 +49,9 @@ In-process calls skip only what belongs to HTTP: routing, rate limits and body s
 
 ## The auth provider
 
-An installed module supplies the app's `AuthProvider`, such as `modules: [auth()]` from `@def9/auth`. A module does this with a lazy `authProvider: () => import("./server/provider.ts")` loader in `defineModule()`. That file default-exports `defineAuthProvider(module, ({ options, use }) => provider)` from `def9/server`. Def9 calls it at startup, after migrations, with the module's parsed options and its module-lifetime services, so the provider can read the module's own tables. A custom provider can be attached to any module with `defineServerModule(module, { auth })`. At most one module may supply one. HTTP passes the authorization and cookie headers as credential strings. The provider resolves a user with a string ID or returns `null`. For permission-protected operations, the runner calls `hasPermission(user, name)` with a qualified name such as `feedback:items.read`.
+An installed module supplies the app's `AuthProvider`, such as `modules: [auth()]` from `@def9/auth`. A module does this with a lazy `authProvider: () => import("./server/provider.ts")` loader in `defineModule()`. That file default-exports `defineAuthProvider(module, ({ options, use }) => provider)` from `def9/server`. Def9 calls it at startup, after migrations, with the module's parsed options, its module-lifetime services and the `permissions` every installed module declares, so the provider can read the module's own tables. A custom provider can be attached to any module with `defineServerModule(module, { auth })`. At most one module may supply one. HTTP passes the authorization and cookie headers as credential strings. The provider resolves a user with a string ID or returns `null`. For permission-protected operations, the runner calls `hasPermission(user, name)` with a qualified name such as `feedback:items.read`.
 
-Public handlers receive `user: AuthUser | null`. Every other handler, whether its operation omits `auth`, sets `auth: 'authenticated'` or sets `auth: { permission }`, receives an authenticated `AuthUser`. For server code that has already resolved a user, `app.modules` exposes operation runners that accept `invoke(name, input, { user })` and enforce the same permission check.
+Public handlers receive `authUser: AuthUser | null`. Every other handler, whether its operation omits `auth`, sets `auth: 'authenticated'` or requires a permission, receives an authenticated `AuthUser`. Server code that has already resolved a user calls operations with [`app.api(module).as(user)`](composition.md#app-level-calls), which enforces the same permission check. Transport adapters use the untyped runners in `app.modules`.
 
 The core declares permissions and checks them. The auth module owns sign-in, sessions and API tokens, and will own grants.
 
@@ -76,7 +76,7 @@ The core refuses to start when:
 
 Module operations run in the core without an HTTP request. The app config selects the framework, shared database provider, and installed modules. Start the app from its root. `createApp(config).start()` applies numbered files in `migrations/` to the database, then loads the default handler export from `dist/modules/<module-id>/server/handlers.js` for each local module. A module that sets `server` loads its handlers through that loader instead, which is how installed module packages bring theirs. Explicit handler registrations are available for modules with a different layout.
 
-After TypeScript compilation, `def9 generate-server` writes the default `createApp(config)` entry to `dist/server.js` when `src/server.ts` is absent. An app with a custom `src/server.ts` uses its compiled entry at the same location.
+`def9 develop` and `def9 build` run the app's `build:source` script and prepare the server entry after compilation. Def9 writes the default `createApp(config)` entry to `dist/server.js` when `src/server.ts` is absent. An app with a custom `src/server.ts` uses its compiled entry at the same location.
 
 ```mermaid
 flowchart TB

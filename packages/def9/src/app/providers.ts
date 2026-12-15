@@ -1,6 +1,7 @@
 import type { MigrationProvider } from "kysely/migration"
 import { z } from "zod"
 
+import type { Conditions } from "../data/conditions.ts"
 import type { ModelReadOptions } from "../data/model-access.ts"
 import { envDefinitionSchema } from "./env.ts"
 import type { Logger } from "./logger.ts"
@@ -33,23 +34,18 @@ export const databaseConnectionSchema = z
     update: callback<
       (
         table: string,
-        where: readonly [string, string | number],
+        where: Conditions,
         values: Record<string, unknown>
       ) => Awaitable<number>
     >()
       .optional()
       .describe(
-        "Update the given columns of the rows matching a column value. Returns the number of rows changed."
+        "Update the given columns of the rows meeting every condition. Returns the number of rows changed."
       ),
-    delete: callback<
-      (
-        table: string,
-        where: readonly [string, string | number]
-      ) => Awaitable<number>
-    >()
+    delete: callback<(table: string, where: Conditions) => Awaitable<number>>()
       .optional()
       .describe(
-        "Delete the rows matching a column value. Returns the number of rows deleted."
+        "Delete the rows meeting every condition. Returns the number of rows deleted."
       ),
     migrate: callback<
       (
@@ -100,9 +96,9 @@ export type FrameworkContext = { logger: Logger }
 
 export const frameworkProviderSchema = z
   .strictObject({
-    create: callback<(context?: FrameworkContext) => FrameworkRuntime>().describe(
-      "Construct a host runtime with access to the app logger."
-    ),
+    create: callback<
+      (context?: FrameworkContext) => FrameworkRuntime
+    >().describe("Construct a host runtime with access to the app logger."),
     env: envDefinitionSchema.optional(),
   })
   .describe("Adapter that creates a host framework runtime.")

@@ -5,11 +5,21 @@ import { z } from "zod"
 
 import auth, { type AuthStrategy } from "../index.ts"
 import { storedSessionSchema } from "../strategies.ts"
-import { accountsService } from "./services.ts"
+import { isExpired } from "./expiry.ts"
+import { passwordsService } from "./passwords/service.ts"
+import { rolesService } from "./roles/service.ts"
 import { bearerTokenPrefix, hashToken } from "./secrets.ts"
+import { sessionsService } from "./sessions/service.ts"
+import { setupService } from "./setup/service.ts"
+import { tokensService } from "./tokens/service.ts"
 
 type Resolve = AuthProvider["resolve"]
-type Accounts = ReturnType<typeof accountsService.setup>
+/** The services behind the strategies' default lookups. */
+type Lookups = {
+  passwords: ReturnType<typeof passwordsService.setup>
+  sessions: ReturnType<typeof sessionsService.setup>
+  tokens: ReturnType<typeof tokensService.setup>
+}
 
 /** Splits an Authorization header into its scheme and credentials. */
 function authorization(credentials: AuthCredentials, scheme: string) {
@@ -25,19 +35,19 @@ const basicCredentials = z
   .transform((value) => Buffer.from(value, "base64").toString("utf8"))
   .pipe(z.string().regex(/^[^:]+:.+$/s))
 
-function resolver(strategy: AuthStrategy, accounts: Accounts): Resolve {
+function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
   switch (strategy.kind) {
     case "session":
       return async (credentials) => {
         const token = readSessionToken(credentials.cookie, credentials.secure)
         if (!token) return null
         if (!strategy.findSession) {
-          return accounts.findSessionUser(hashToken(token))
+          return lookups.sessions.findUser(hashToken(token))
         }
         const session = storedSessionSchema
           .nullable()
           .parse(await strategy.findSession(hashToken(token)))
-        if (!session || !(Date.parse(session.expiresAt) > Date.now())) {
+        if (!session || isExpired(session.expiresAt)) {
           return null
         }
         return { ...session.user, roles: session.roles }
@@ -48,7 +58,7 @@ function resolver(strategy: AuthStrategy, accounts: Accounts): Resolve {
         if (!token) return null
         if (strategy.verify) return strategy.verify(token)
         if (!token.startsWith(bearerTokenPrefix)) return null
-        return accounts.findTokenUser(token)
+        return lookups.tokens.findUser(token)
       }
     case "basic":
       return async (credentials) => {
@@ -60,18 +70,25 @@ function resolver(strategy: AuthStrategy, accounts: Accounts): Resolve {
         const password = decoded.data.slice(split + 1)
         return strategy.verify
           ? strategy.verify(username, password)
-          : accounts.checkPassword(username, password)
+          : lookups.passwords.check(username, password)
       }
   }
 }
 
-/** Tries the installed strategies in order and checks permissions through the app. */
+/** Tries the installed strategies in order and checks permissions against stored roles. */
 const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
-  defineAuthProvider(auth, ({ options, use }) => {
+  defineAuthProvider(auth, async ({ options, permissions, use }) => {
+    const roles = use(rolesService)
+    await roles.registerPermissions(permissions)
+    await use(setupService).start()
     if (options.provider) return options.provider
-    const accounts = use(accountsService)
+    const lookups = {
+      passwords: use(passwordsService),
+      sessions: use(sessionsService),
+      tokens: use(tokensService),
+    }
     const resolvers = options.strategies.map((strategy) =>
-      resolver(strategy, accounts)
+      resolver(strategy, lookups)
     )
     return {
       async resolve(credentials) {
@@ -82,7 +99,9 @@ const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
         return null
       },
       hasPermission: async (user, name) =>
-        (await options.hasPermission?.(user.id, name)) === true,
+        options.hasPermission
+          ? (await options.hasPermission(user.id, name)) === true
+          : roles.hasPermission(user.id, name),
     }
   })
 

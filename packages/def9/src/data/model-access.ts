@@ -1,6 +1,11 @@
 import { z, ZodObject } from "zod"
 
 import {
+  conditionsSchema,
+  modelConditions,
+  type Condition,
+} from "./conditions.ts"
+import {
   cursorPositionSchema,
   cursorValueSchema,
   page,
@@ -24,11 +29,11 @@ const readOptionsSchema = z
       .describe(
         "Columns and sort directions in the order they should be applied."
       ),
-    where: z
-      .tuple([z.string(), z.union([z.string(), z.number()])])
-      .readonly()
+    where: conditionsSchema
       .optional()
-      .describe("Column and value to match by equality."),
+      .describe(
+        "Conditions every row must meet. An array value matches any of its members."
+      ),
     after: z
       .array(cursorValueSchema)
       .nonempty()
@@ -70,12 +75,9 @@ type KeyValue<Schema extends ZodObject, Key extends string> = Extract<
   z.output<Schema>[Key & keyof z.output<Schema>],
   string | number
 >
-type Equality<Schema extends ZodObject> = {
-  [Name in Column<Schema>]: readonly [
-    Name,
-    Extract<z.output<Schema>[Name], string | number>,
-  ]
-}[Column<Schema>]
+/** One condition, or several that must all hold. */
+type Where<Schema extends ZodObject> =
+  Condition<Schema> | readonly Condition<Schema>[]
 type SortColumn<Schema extends ZodObject> = {
   [Name in Column<Schema>]: z.output<Schema>[Name] extends string | number
     ? Name
@@ -87,7 +89,7 @@ type FindOptions<Schema extends ZodObject, Selection> = Omit<
 > & {
   select: Selection
   orderBy?: readonly (readonly [Column<Schema>, "asc" | "desc"])[]
-  where?: Equality<Schema>
+  where?: Where<Schema>
   pagination?: never
 }
 
@@ -122,7 +124,7 @@ export type ModelAccess<Owner extends Module> = <
       z.output<Schema>[Key & keyof z.output<Schema>],
       string | number
     >,
-    options: { select: Fields }
+    options: { select: Fields; where?: Where<Schema> }
   ): Promise<Selected<Schema, Fields> | null>
   findMany<const Fields extends Selection<Schema>>(
     options: PageOptions<Schema, Fields>
@@ -135,10 +137,14 @@ export type ModelAccess<Owner extends Module> = <
   /** Updates the given columns of a row and refreshes updatedAt. Resolves to whether the row existed. */
   update(
     id: KeyValue<Schema, Key>,
-    values: Partial<Omit<z.input<Schema>, Key>>
+    values: Partial<Omit<z.input<Schema>, Key>>,
+    options?: { where?: Where<Schema> }
   ): Promise<boolean>
   /** Deletes a row by its primary key. Resolves to whether the row existed. */
-  delete(id: KeyValue<Schema, Key>): Promise<boolean>
+  delete(
+    id: KeyValue<Schema, Key>,
+    options?: { where?: Where<Schema> }
+  ): Promise<boolean>
 }
 
 const modelReferenceSchema = z
@@ -173,17 +179,11 @@ export function createModelAccess(
         message: `Expected a column declared by model ${table}`,
       })
     const sort = z.tuple([column, z.enum(["asc", "desc"])]).readonly()
+    const conditions = modelConditions(schema)
     const optionsSchema = readOptionsSchema.extend({
       select: z.array(column).nonempty().readonly(),
       orderBy: z.array(sort).readonly().optional(),
-      where: z
-        .tuple([column, cursorValueSchema])
-        .readonly()
-        .refine(
-          ([name, value]) => schema.shape[name]?.safeParse(value).success,
-          { message: "Expected a value matching the model column schema" }
-        )
-        .optional(),
+      where: conditions.optional(),
     })
     const findOptionsSchema = z.union([
       optionsSchema.refine(
@@ -258,12 +258,12 @@ export function createModelAccess(
 
     async function findById<const Fields extends Selection<Schema>>(
       id: string | number,
-      { select }: { select: Fields }
+      { select, where = [] }: { select: Fields; where?: Where<Schema> }
     ) {
       const [row] = await read(
         optionsSchema.parse({
           select,
-          where: [primaryKey.column, id],
+          where: [[primaryKey.column, id], ...conditions.parse(where)],
           limit: 1,
         })
       )
@@ -296,9 +296,23 @@ export function createModelAccess(
       return row as z.output<Schema>
     }
 
-    async function update(id: string | number, values: object) {
-      const key = keySchema.parse(id)
-      const changes = await z
+    function keyConditions(id: string | number, where: unknown = []) {
+      const key = cursorValueSchema.parse(keySchema.parse(id))
+      return [[primaryKey.column, key] as const, ...conditions.parse(where)]
+    }
+
+    async function update(
+      id: string | number,
+      values: object,
+      options?: { where?: Where<Schema> }
+    ) {
+      const supplied = {
+        ...(hasColumn("updatedAt")
+          ? { updatedAt: new Date().toISOString() }
+          : {}),
+        ...values,
+      }
+      const parsed = await z
         .strictObject(
           Object.fromEntries(
             Object.entries(schema.shape)
@@ -306,25 +320,30 @@ export function createModelAccess(
               .map(([name, field]) => [name, field.optional()])
           )
         )
-        .parseAsync({
-          ...(hasColumn("updatedAt")
-            ? { updatedAt: new Date().toISOString() }
-            : {}),
-          ...values,
-        })
+        .parseAsync(supplied)
+      // Zod fills in column defaults for absent fields, which an update must not write.
+      const changes = Object.fromEntries(
+        Object.entries(parsed).filter(
+          ([name, value]) =>
+            Object.hasOwn(supplied, name) && value !== undefined
+        )
+      )
       const count = await writableDatabase().update(
         table,
-        [primaryKey.column, key],
+        keyConditions(id, options?.where),
         changes
       )
       return count > 0
     }
 
-    async function remove(id: string | number) {
-      const count = await writableDatabase().delete(table, [
-        primaryKey.column,
-        keySchema.parse(id),
-      ])
+    async function remove(
+      id: string | number,
+      options?: { where?: Where<Schema> }
+    ) {
+      const count = await writableDatabase().delete(
+        table,
+        keyConditions(id, options?.where)
+      )
       return count > 0
     }
 

@@ -20,7 +20,7 @@ function titleCase(name: string) {
     name
       .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
       .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-      .replace(/[-_]+/g, " ")
+      .replace(/[-_.]+/g, " ")
       .trim()
       .replace(/\b[a-z]/g, (letter) => letter.toUpperCase()) || name
   )
@@ -124,18 +124,44 @@ export function createOpenApiDocument(
   )
 
   const paths: Record<string, Record<string, object>> = {}
-  const tags = new Set<string>()
+  const tags = new Map<
+    string,
+    { name: string; "x-displayName"?: string; parent?: string }
+  >()
+
+  /** Tags an operation by module, or by feature nested under the module's tag. */
+  function addTag(moduleId: string, feature?: string) {
+    const module = titleCase(moduleId)
+    tags.set(module, { name: module })
+    if (!feature) return module
+    const title = titleCase(feature)
+    // Tag names are unique across the document, so the module's name is part of it.
+    const name = `${module}: ${title}`
+    tags.set(name, { name, "x-displayName": title, parent: module })
+    return name
+  }
+
   for (const adapter of adapters) {
+    const routes = [...adapter.describeRoutes()]
+    // A feature with one operation sits directly under the module. Scalar only
+    // lets readers collapse a module that has an operation of its own.
+    const sections = new Set(
+      routes
+        .map(({ feature }) => feature)
+        .filter((feature, index, all) => all.indexOf(feature) !== index)
+    )
     for (const {
       moduleId,
+      feature,
       name,
       pathname,
       method,
       definition,
       errors,
+      canForbid,
       item,
       created,
-    } of adapter.describeRoutes()) {
+    } of routes) {
       const operationId = `${moduleId}.${name}`
       const input = addSchema(`${operationId}.Input`, definition.input, "input")
       const response = addSchema(
@@ -182,12 +208,11 @@ export function createOpenApiDocument(
       const bodyRequired = item
         ? shape.required?.filter((name) => name !== "id")
         : shape.required
-      const tag = titleCase(moduleId)
-      tags.add(tag)
+      const tag = addTag(moduleId, sections.has(feature) ? feature : undefined)
       const operationErrors = [invalidInput, internal]
       if (method !== "GET") operationErrors.push(invalidJson, unsupportedMedia)
       if (definition.auth !== "public") operationErrors.push(unauthenticated)
-      if (typeof definition.auth === "object") operationErrors.push(forbidden)
+      if (canForbid) operationErrors.push(forbidden)
       for (const [code, error] of errors ?? []) {
         operationErrors.push(
           describeError(
@@ -260,10 +285,10 @@ export function createOpenApiDocument(
   }
 
   return {
-    openapi: "3.1.0",
+    openapi: "3.2.0",
     info,
     servers: [{ url: "/" }],
-    tags: Array.from(tags, (name) => ({ name })),
+    tags: [...tags.values()],
     paths,
     components: { schemas },
   }

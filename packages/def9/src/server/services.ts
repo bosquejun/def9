@@ -8,6 +8,7 @@ import {
 } from "../contract/errors.ts"
 import type { DatabaseConnection } from "../app/providers.ts"
 import type { Logger } from "../app/logger.ts"
+import type { UseApi } from "./api.ts"
 import {
   moduleSchema,
   type Module,
@@ -59,7 +60,12 @@ type ServiceContext<
   options: ModuleOptions<Definition>
   /** Creates a declared application error with a message safe to return to callers. */
   appError: ServiceError<Definition>
-}
+} & ([Lifetime] extends ["module"]
+  ? unknown
+  : {
+      /** Calls another installed module's operations as the current operation's actor. */
+      api: UseApi
+    })
 
 const serviceSchema = z
   .strictObject({
@@ -125,7 +131,7 @@ export function defineService(
 function createServiceScope(
   module: Module,
   lifetime: ServiceLifetime,
-  context: Omit<ServiceContext<Module>, "use">,
+  context: Omit<ServiceContext<Module, "module">, "use"> & { api?: UseApi },
   useModule?: UseService<Module>
 ): UseService<Module> {
   type Definition = ServiceDefinition<Module, ServiceLifetime, ServiceInstance>
@@ -155,7 +161,7 @@ function createServiceScope(
       const setup = service.setup as (
         context: ServiceContext<Module>
       ) => ReturnType<typeof service.setup>
-      const instance = setup({ ...context, use })
+      const instance = setup({ ...context, use } as ServiceContext<Module>)
       serviceInstanceSchema.parse(instance)
       instances.set(service, instance)
       return instance
@@ -185,8 +191,13 @@ export function createServiceResolver(
   }
   const useModule = createServiceScope(module, "module", context)
   return Object.assign(
-    (logger: Logger) =>
-      createServiceScope(module, "context", { ...context, logger }, useModule),
+    (logger: Logger, api: UseApi) =>
+      createServiceScope(
+        module,
+        "context",
+        { ...context, logger, api },
+        useModule
+      ),
     { module: useModule }
   )
 }

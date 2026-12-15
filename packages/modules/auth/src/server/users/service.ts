@@ -1,0 +1,93 @@
+import type { AuthUser } from "def9"
+import { defineService } from "def9/server"
+import type { z } from "zod"
+
+import type { User } from "../../contract.ts"
+import auth from "../../index.ts"
+import { usersModel } from "../models.ts"
+import { rolesService } from "../roles/service.ts"
+
+const userFields = ["id", "email", "name", "createdAt", "updatedAt"] as const
+const credentialFields = [...userFields, "passwordHash"] as const
+
+type UserRow = z.output<typeof User>
+
+export type NewUser = { email: string; password: string; name?: string }
+
+/** Reads and writes stored users. The other services share it. */
+export const usersService = defineService(auth, {
+  lifetime: "module",
+  setup: ({ model, appError, use }) => {
+    const users = model(usersModel)
+    const roles = use(rolesService)
+
+    /** The caller Def9 sees for a stored user, with the names of their roles. */
+    async function toAuthUser(user: UserRow): Promise<AuthUser> {
+      const held = await roles.rolesOf(user.id)
+      return { ...user, roles: held.map(({ name }) => name) }
+    }
+
+    return {
+      toAuthUser,
+
+      /** Finds the caller for a user ID, or null when the user is gone. */
+      async findAuthUser(id: string) {
+        const key = usersModel.schema.shape.id.safeParse(id)
+        const user = key.success
+          ? await users.findById(key.data, { select: userFields })
+          : null
+        return user ? toAuthUser(user) : null
+      },
+
+      /** Finds a user with their password hash, or throws USER_NOT_FOUND. */
+      async getWithHash(id: string) {
+        const key = usersModel.schema.shape.id.safeParse(id)
+        const user = key.success
+          ? await users.findById(key.data, { select: credentialFields })
+          : null
+        if (!user) throw appError("USER_NOT_FOUND", `No user with ID ${id}`)
+        return user
+      },
+
+      async findByEmail(email: string) {
+        const [user] = await users.findMany({
+          select: credentialFields,
+          where: ["email", email.toLowerCase()],
+          limit: 1,
+        })
+        return user
+      },
+
+      async create(input: {
+        email: string
+        name?: string
+        passwordHash: string
+      }) {
+        const { passwordHash: _, ...user } = await users.create({
+          email: input.email.toLowerCase(),
+          name: input.name ?? null,
+          passwordHash: input.passwordHash,
+        })
+        return user
+      },
+
+      /**
+       * Stores a new password hash. With `replaces`, only while that hash is
+       * still the stored one, so a concurrent change is never overwritten.
+       */
+      setPasswordHash(
+        id: UserRow["id"],
+        passwordHash: string,
+        replaces?: string
+      ) {
+        return users.update(
+          id,
+          { passwordHash },
+          replaces === undefined
+            ? undefined
+            : { where: ["passwordHash", replaces] }
+        )
+      },
+    }
+  },
+})

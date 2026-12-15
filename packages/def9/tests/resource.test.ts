@@ -1,0 +1,258 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import {
+  crud,
+  defineConfig,
+  defineContract,
+  defineEntity,
+  defineLogger,
+  defineModule,
+  definePermissions,
+  query,
+  resource,
+} from "def9"
+import {
+  createApp,
+  defineHandlers,
+  defineModel,
+  defineResourcePolicy,
+  defineServerModule,
+} from "def9/server"
+import { z } from "zod"
+
+const Item = defineEntity({
+  schema: {
+    title: z.string().describe("Short title."),
+    status: z.enum(["open", "done"]).default("open"),
+    votes: z.number().int().default(0),
+    ownerId: z.string(),
+  },
+  idPrefix: "itm",
+})
+
+test("resource() derives its operations, inputs, and outputs from the entity", () => {
+  const { operations } = resource(Item, {
+    readOnly: ["votes"],
+    ownedBy: "ownerId",
+  })
+  assert.deepEqual(Object.keys(operations), [
+    "list",
+    "get",
+    "getMany",
+    "create",
+    "update",
+    "remove",
+  ])
+  const created: { title: string; status: "open" | "done" } =
+    operations.create.input.parse({ title: "Dark mode" })
+  assert.deepEqual(created, { title: "Dark mode", status: "open" })
+  // Read-only, owner, and generated fields are rejected, not ignored.
+  for (const field of ["votes", "ownerId", "id", "createdAt", "unknown"]) {
+    const input = { title: "Dark mode", [field]: "x" }
+    assert.equal(operations.create.input.safeParse(input).success, false)
+  }
+  // An update never fills in a default for a field the caller left out.
+  const changes = operations.update.input.parse({ id: "itm_1", title: "New" })
+  assert.deepEqual(changes, { id: "itm_1", title: "New" })
+  // @ts-expect-error Read-only fields are absent from the update input.
+  assert.equal(operations.update.input.shape.votes, undefined)
+  assert.equal(
+    operations.update.input.shape.title.unwrap().description,
+    "Short title."
+  )
+  assert.deepEqual(operations.getMany.input.parse({ ids: "a,b" }), {
+    ids: ["a", "b"],
+  })
+  const tooMany = { ids: Array.from({ length: 101 }, String) }
+  assert.equal(operations.getMany.input.safeParse(tooMany).success, false)
+  assert.equal(operations.getMany.input.safeParse({ ids: [] }).success, false)
+
+  const readable = resource(Item, { operations: ["list", "get"] }).operations
+  assert.deepEqual(Object.keys(readable), ["list", "get"])
+  // @ts-expect-error The resource does not generate this operation.
+  assert.equal(readable.create, undefined)
+})
+
+test("resource() rejects options that could not work", () => {
+  // @ts-expect-error The entity has no such field.
+  assert.throws(() => resource(Item, { readOnly: ["missing"] }), /missing/)
+  assert.throws(
+    () => resource(Item, { readOnly: ["title"] }),
+    /Read-only field title needs a default/
+  )
+  assert.doesNotThrow(() =>
+    resource(Item, { readOnly: ["title"], operations: ["list", "update"] })
+  )
+  assert.throws(
+    () => resource(Item, { auth: "public", ownedBy: "ownerId" }),
+    /public resource has no caller/
+  )
+  assert.throws(() => resource(Item, { ownedBy: "id" }), /Def9 sets id/)
+  assert.throws(
+    () => resource(Item, { operations: ["list", "list"] }),
+    /must be unique/
+  )
+  assert.throws(
+    // @ts-expect-error The entity must come from defineEntity().
+    () => resource(z.string()),
+    z.ZodError
+  )
+})
+
+const permissions = definePermissions({
+  manage: { description: "Manage items" },
+  items: crud("items"),
+  readers: { list: { description: "List items" } },
+})
+
+test("a resource takes one permission, or one per operation from a group", () => {
+  const { operations } = defineContract({
+    permissions,
+    operations: {
+      items: resource(Item, { auth: permissions.items }),
+      archivedItems: resource(Item, {
+        auth: permissions.manage,
+        operations: ["list", "remove"],
+      }),
+      root: resource(Item, { path: "/", operations: ["list", "get"] }),
+    },
+  })
+  const summary = (entry: { operations: object }) =>
+    Object.entries(entry.operations).map(([name, { path, auth }]) => [
+      name,
+      path,
+      auth.name ?? auth,
+    ])
+  assert.deepEqual(summary(operations.items), [
+    ["list", "/items", "items.list"],
+    ["get", "/items/{id}", "items.get"],
+    ["getMany", "/items/get-many", "items.get"],
+    ["create", "/items", "items.create"],
+    ["update", "/items/{id}", "items.update"],
+    ["remove", "/items/{id}", "items.remove"],
+  ])
+  assert.deepEqual(summary(operations.archivedItems), [
+    ["list", "/archived-items", "manage"],
+    ["remove", "/archived-items/{id}", "manage"],
+  ])
+  assert.deepEqual(summary(operations.root), [
+    ["list", "/", "authenticated"],
+    ["get", "/{id}", "authenticated"],
+  ])
+
+  const create: "items.create" = operations.items.operations.create.auth.name
+  assert.equal(create, "items.create")
+  const { nope } = definePermissions({ nope: { description: "Undeclared" } })
+  const missing = resource(Item, { auth: nope })
+  assert.throws(
+    // @ts-expect-error The contract does not declare this permission.
+    () => defineContract({ permissions, operations: { missing } }),
+    /Unknown module permission/
+  )
+  assert.throws(
+    // @ts-expect-error The group has no permission for get and the rest.
+    () => resource(Item, { auth: permissions.readers }),
+    /get operation needs a "get" permission/
+  )
+  assert.doesNotThrow(() =>
+    resource(Item, { auth: permissions.readers, operations: ["list"] })
+  )
+  assert.throws(
+    () =>
+      query({
+        // @ts-expect-error Only a resource can require a whole group.
+        auth: permissions.items,
+        input: z.object({}),
+        output: Item,
+      }),
+    z.ZodError
+  )
+})
+
+const shelf = defineModule({
+  id: "shelf",
+  contract: defineContract({
+    entity: Item,
+    operations: { items: resource(Item) },
+  }),
+})
+const other = defineModule({ ...shelf, id: "other" })
+const model = defineModel(shelf)
+
+test("defineHandlers() checks a resource's model and policy", () => {
+  assert.doesNotThrow(() => defineHandlers(shelf, { items: { model } }))
+  assert.throws(
+    // @ts-expect-error A resource takes a model, not a handler function.
+    () => defineHandlers(shelf, { items: () => [] }),
+    /Expected \{ model, policy\? \}/
+  )
+  const foreign = defineModel(other)
+  assert.throws(
+    // @ts-expect-error The model belongs to another module.
+    () => defineHandlers(shelf, { items: { model: foreign } }),
+    /belongs to another module/
+  )
+  const partial = defineModel(shelf, {
+    schema: z.object({ title: z.string() }),
+  })
+  assert.throws(
+    // @ts-expect-error The model lacks columns the entity declares.
+    () => defineHandlers(shelf, { items: { model: partial } }),
+    /has no status column/
+  )
+  assert.throws(
+    // @ts-expect-error The module has no resource with this name.
+    () => defineResourcePolicy(shelf, "missing", {}),
+    /has no resource named missing/
+  )
+  const policy = defineResourcePolicy(other, "items", {})
+  assert.throws(
+    // @ts-expect-error The policy belongs to another module.
+    () => defineHandlers(shelf, { items: { model, policy } }),
+    /belongs to another resource/
+  )
+})
+
+test("startup requires a resource's model and warns when any user can change any row", () => {
+  const logs: string[] = []
+  const config = defineConfig({
+    logger: defineLogger({ write: ({ message }) => void logs.push(message) }),
+    modules: [
+      defineServerModule(shelf, {
+        auth: { resolve: () => null, hasPermission: () => false },
+      }),
+    ],
+  })
+  assert.throws(
+    () => createApp(config, defineHandlers(shelf, {})),
+    /Missing handler for shelf.items.list/
+  )
+  createApp(config, defineHandlers(shelf, { items: { model } }))
+  assert.equal(logs.length, 1)
+  assert.match(logs[0], /every signed-in user can change every row/)
+  const policy = defineResourcePolicy(shelf, "items", { scope: () => true })
+  createApp(config, defineHandlers(shelf, { items: { model, policy } }))
+  assert.equal(logs.length, 1)
+})
+
+test("a scope with a missing or empty filter fails instead of allowing every row", async () => {
+  const scopes = [{}, { ownerId: undefined }]
+  for (const scope of scopes) {
+    const policy = defineResourcePolicy(shelf, "items", { scope: () => scope })
+    const app = createApp(
+      defineConfig({
+        modules: [
+          defineServerModule(shelf, {
+            auth: { resolve: () => null, hasPermission: () => false },
+          }),
+        ],
+      }),
+      defineHandlers(shelf, { items: { model, policy } })
+    )
+    await assert.rejects(
+      app.api(shelf).as({ id: "ann" }).items.list(),
+      /has no fields|Invalid input/
+    )
+  }
+})

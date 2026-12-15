@@ -8,8 +8,8 @@ import {
 
 import { z } from "zod"
 
-import { authEnv } from "../env.ts"
-import { type Pepper } from "../pepper.ts"
+import { authEnv } from "../../env.ts"
+import { type Pepper } from "../../pepper.ts"
 
 // OWASP's scrypt profile: N=2^15, r=8, p=3, about 32 MiB per hash.
 const cost = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }

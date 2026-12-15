@@ -1,4 +1,4 @@
-import type { Migration } from "def9/migrations"
+import { addEntityColumns, type Migration } from "def9/migrations"
 
 const migrations: Record<string, Migration> = {
   "0001_init": {
@@ -47,6 +47,90 @@ const migrations: Record<string, Migration> = {
           expiresAt: new Date(Date.now() + 90 * 86_400_000).toISOString(),
         })
         .where("expiresAt", "is", null)
+        .execute()
+    },
+  },
+  "0003_roles": {
+    async up(db) {
+      await db.schema
+        .createTable("auth__roles")
+        .$call(addEntityColumns)
+        .addColumn("name", "text", (column) => column.notNull().unique())
+        .execute()
+      await db.schema
+        .createTable("auth__permissions")
+        .addColumn("name", "text", (column) => column.primaryKey())
+        .addColumn("firstSeenAt", "text", (column) => column.notNull())
+        .execute()
+      await db.schema
+        .createTable("auth__role_permissions")
+        .addColumn("id", "text", (column) => column.primaryKey())
+        .addColumn("roleId", "text", (column) =>
+          column.notNull().references("auth__roles.id").onDelete("cascade")
+        )
+        .addColumn("permission", "text", (column) => column.notNull())
+        .execute()
+      await db.schema
+        .createIndex("auth__role_permissions_role")
+        .on("auth__role_permissions")
+        .column("roleId")
+        .execute()
+      await db.schema
+        .createTable("auth__user_roles")
+        .addColumn("id", "text", (column) => column.primaryKey())
+        .addColumn("userId", "text", (column) =>
+          column.notNull().references("auth__users.id").onDelete("cascade")
+        )
+        .addColumn("roleId", "text", (column) =>
+          column.notNull().references("auth__roles.id").onDelete("cascade")
+        )
+        .addColumn("createdAt", "text", (column) => column.notNull())
+        .execute()
+      for (const column of ["userId", "roleId"]) {
+        await db.schema
+          .createIndex(`auth__user_roles_${column}`)
+          .on("auth__user_roles")
+          .column(column)
+          .execute()
+      }
+      await db.schema
+        .createTable("auth__setup")
+        .addColumn("id", "text", (column) => column.primaryKey())
+        .addColumn("tokenHash", "text", (column) => column.notNull())
+        .addColumn("expiresAt", "text")
+        .execute()
+      const now = new Date().toISOString()
+      // Literal values, so an applied migration never changes with the code.
+      await db
+        .insertInto("auth__roles")
+        .values({
+          id: "rol_system_admin-built-in",
+          name: "system_admin",
+          createdAt: now,
+          updatedAt: now,
+        })
+        .execute()
+    },
+  },
+  "0004_password_resets": {
+    async up(db) {
+      await db.schema
+        .createTable("auth__password_resets")
+        .addColumn("id", "text", (column) =>
+          column
+            .primaryKey()
+            .notNull()
+            .references("auth__users.id")
+            .onDelete("cascade")
+        )
+        .addColumn("tokenHash", "text", (column) => column.notNull().unique())
+        .addColumn("issuedBy", "text", (column) => column.notNull())
+        .addColumn("expiresAt", "text", (column) => column.notNull())
+        .execute()
+      await db.schema
+        .createIndex("auth__sessions_user")
+        .on("auth__sessions")
+        .column("userId")
         .execute()
     },
   },

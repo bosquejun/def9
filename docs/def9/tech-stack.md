@@ -38,7 +38,7 @@ Bun runs installs and scripts. It never becomes something users depend on.
 - **No Bun-only APIs in published code.** A lint rule forbids `Bun.*` and `bun:*` imports outside dev tooling, the Bun server adapter and the SQLite adapter's Bun driver.
 - **Tests run on Node in CI**, because `bun test` can't prove Node compatibility.
 - **At least one example app runs on Node locally**, not just in CI.
-- **The CLI works with both** `npx def9` and `bunx def9`, and `npm create def9` never needs Bun installed.
+- **The CLI runs on Node.** The `@def9/cli` workspace provides the `def9` executable.
 - **The isolated linker** makes undeclared dependencies fail locally instead of in users' installs.
 - **A Bun server adapter comes almost free:** the Fetch-based core runs directly on `Bun.serve`.
 
