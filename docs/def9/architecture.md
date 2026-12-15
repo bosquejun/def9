@@ -57,7 +57,7 @@ The core declares permissions and checks them. The auth module owns sign-in, ses
 
 ## Module migrations
 
-A module that owns tables ships its migrations with a lazy loader, `migrations: () => import("./server/migrations.ts")`. That file default-exports a record from migration names such as `0001_init` to Kysely migrations. At startup Def9 applies each module's migrations in config order, before the app's own `migrations/` folder, so app migrations can reference module tables. Each module's history lives in its own ledger table, `def9_module_<id>_migrations`, so module and app migrations never interleave. A module with migrations needs a migration-capable database.
+A module that owns tables ships its migrations with a lazy loader, `migrations: () => import("./server/migrations.ts")`. That file default-exports a record from migration names such as `0001_init` to Kysely migrations. Def9 applies each module's migrations in config order, before the app's own `migrations/` folder, so app migrations can reference module tables. Each module's history lives in its own ledger table, `def9_module_<id>_migrations`, so module and app migrations never interleave. A module with migrations needs a migration-capable database. Development applies them at startup, and production with [`def9 migrate`](data-layer.md#applying-migrations).
 
 ## Startup checks
 
@@ -69,6 +69,7 @@ The core refuses to start when:
 - a module's `server` loader fails, or returns handlers for a different module instance
 - a link points at a module that isn't installed, or at a model without `get` and `getMany`
 - an extension point has more than one binding
+- a migration is pending in production, unless the app applies them at startup
 - an applied migration is missing or the migration history is out of order
 - a module's supported core version range (`peerDependencies`) doesn't match
 

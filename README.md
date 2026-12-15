@@ -102,6 +102,8 @@ Run `def9 develop` from a Def9 app directory to start its API and watch `src/`, 
 
 Run `def9 build` for production. Both commands use the app's `build:source` script to emit compiled files. The sample maps its `build` script to `def9 build`, so `bun run build --filter=@def9/sample` produces the deployable server entry at `dist/server.js`. For apps with an existing standalone `build` script, Def9 can also use that script to compile the app.
 
+Run `def9 migrate` after the build to apply pending migrations, or `def9 migrate status` to list them. With `NODE_ENV=production`, the app refuses to start while any are pending. See [Applying migrations](docs/def9/data-layer.md#applying-migrations).
+
 ## Adding components
 
 To add components to your app, run the following command at the root of your `web` app:

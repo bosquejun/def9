@@ -6,7 +6,12 @@ import {
   type Module,
 } from "../contract/module.ts"
 import { flattenOperations } from "../contract/resource.ts"
-import { checkEnv, envDefinitionSchema, type EnvDefinition } from "./env.ts"
+import {
+  checkEnv,
+  envDefinitionSchema,
+  type EnvDefinition,
+  databaseEnv,
+} from "./env.ts"
 import { loggerAdapterSchema } from "./logger.ts"
 import {
   authProviderSchema,
@@ -97,6 +102,7 @@ export function configEnvDeclarations(config: {
 }) {
   const rateLimit = config.security?.rateLimit
   return [
+    databaseEnv,
     config.env,
     config.framework?.env,
     config.database?.env,
@@ -163,6 +169,12 @@ export const appConfigSchema = z
       .optional()
       .describe(
         "Shared database provider used for app migrations and module services."
+      ),
+    migrations: z
+      .enum(["apply", "check"])
+      .optional()
+      .describe(
+        'What startup does with pending migrations: "apply" runs them, "check" refuses to start until "def9 migrate" has. Defaults to DEF9_DATABASE_MIGRATIONS, else "check" when NODE_ENV is production and "apply" otherwise.'
       ),
     security: securitySchema.optional(),
     setup: appSetupSchema

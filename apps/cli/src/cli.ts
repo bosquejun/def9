@@ -20,6 +20,14 @@ const commands = [
       await build()
     },
   },
+  {
+    name: "migrate",
+    description: "Apply pending migrations without starting the app",
+    async run() {
+      const { migrate } = await import("./commands/migrate.ts")
+      await migrate()
+    },
+  },
 ]
 
 export async function run(argv: string[], version: string) {
@@ -79,6 +87,15 @@ export async function run(argv: string[], version: string) {
         await command.run()
       })
   }
+  program.commands
+    .find((command) => command.name() === "migrate")
+    ?.command("status")
+    .description("List pending migrations, and exit with 1 if there are any")
+    .action(async () => {
+      showBanner()
+      const { migrateStatus } = await import("./commands/migrate.ts")
+      await migrateStatus()
+    })
   program
     .command("tui")
     .description("Open the interactive command menu")

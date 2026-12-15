@@ -132,3 +132,13 @@ export function undeclaredEnv(
     .filter((name) => name.startsWith("DEF9_") && !declared.has(name))
     .sort()
 }
+
+/** Variables the core reads about the app's database. */
+export const databaseEnv = defineEnv({
+  DEF9_DATABASE_MIGRATIONS: z
+    .enum(["apply", "check"])
+    .optional()
+    .describe(
+      "What startup does with pending migrations: apply them, or check and refuse to start. Defaults to check when NODE_ENV is production, else apply."
+    ),
+})

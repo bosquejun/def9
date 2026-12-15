@@ -3,6 +3,8 @@ export { createLogger, type Logger } from "../app/logger.ts"
 export { page } from "../data/pagination.ts"
 export { defineService } from "./services.ts"
 export { createApp } from "./app.ts"
+export { applyPendingMigrations, pendingMigrations } from "./migrate.ts"
+export type { MigrationName } from "../app/migrations.ts"
 export type { Actor, ActorApi, InvokeResult, ModuleApi } from "./api.ts"
 export {
   defineAuthProvider,

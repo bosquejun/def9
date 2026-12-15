@@ -1,12 +1,11 @@
 import type { AuthProvider } from "../app/auth.ts"
 import { undeclaredEnv } from "../app/env.ts"
 import { createLogger } from "../app/logger.ts"
-import { migrateApp, migrateModule } from "../app/migrations.ts"
+import { createDatabases } from "../app/databases.ts"
+import { findMigrations, migrateAtStartup } from "../app/migrations.ts"
 import {
-  databaseConnectionSchema,
   frameworkRuntimeSchema,
   type AppSetup,
-  type DatabaseConnection,
   type DatabaseProvider,
   type FrameworkRuntime,
   type HandlerRegistration,
@@ -54,7 +53,7 @@ type AppHandlerGroup<Config extends AppConfig> = ConfiguredHandlerGroup<
   Config["modules"][number]
 >
 
-/** Creates an app whose startup applies migrations, loads module handlers, and starts the configured host. */
+/** Creates an app whose startup applies or checks migrations, loads module handlers, and starts the configured host. */
 export function createApp<const Config extends AppConfig>(
   config: Config,
   ...groups: AppHandlerGroup<NoInfer<Config>>[]
@@ -68,7 +67,7 @@ export function createApp<const Config extends AppConfig>(
     )
   }
   const appRoot = process.cwd()
-  const { database: databaseProvider, framework: frameworkProvider } = config
+  const { framework: frameworkProvider } = config
   const authSource = findAuthSource(config.modules)
   // A module's authProvider loader runs at startup, once its services exist.
   let loadedAuth: AuthProvider | undefined
@@ -96,10 +95,8 @@ export function createApp<const Config extends AppConfig>(
   // The config builder types setup from this database provider's open result.
   const setup = config.setup as
     AppSetup<DatabaseProvider | undefined> | undefined
-  let database: DatabaseConnection | undefined
-  const moduleDatabases = new Map<Module, DatabaseConnection>()
-  const getDatabase = (module: Module) =>
-    moduleDatabases.get(module) ?? database
+  const databases = createDatabases(config)
+  const getDatabase = databases.forModule
   const rateLimit = config.security?.rateLimit
   const rateLimiter = createRateLimiter({
     logger,
@@ -109,7 +106,7 @@ export function createApp<const Config extends AppConfig>(
     open: () =>
       ((rateLimit && rateLimit.store) || memoryRateLimit()).open({
         logger,
-        database,
+        database: databases.shared,
       }),
   })
   let modules =
@@ -124,7 +121,6 @@ export function createApp<const Config extends AppConfig>(
           getOptions,
           rateLimiter
         )
-  const databases: DatabaseConnection[] = []
   let framework: FrameworkRuntime | undefined
   let startup: Promise<string | undefined> | undefined
   let shutdown: Promise<void> | undefined
@@ -134,7 +130,7 @@ export function createApp<const Config extends AppConfig>(
     const providers = [
       ...(framework ? [framework] : []),
       rateLimiter,
-      ...databases,
+      ...databases.opened.map(({ connection }) => connection).reverse(),
     ]
     for (const provider of providers) {
       try {
@@ -144,14 +140,6 @@ export function createApp<const Config extends AppConfig>(
       }
     }
     if (errors.length) throw new AggregateError(errors, "App shutdown failed")
-  }
-
-  async function openDatabase(provider?: DatabaseProvider) {
-    if (!provider) return undefined
-    const connection = await provider.open()
-    databaseConnectionSchema.parse(connection)
-    databases.unshift(connection)
-    return connection
   }
 
   async function startAuth(runners: readonly ModuleRunner[]) {
@@ -175,7 +163,7 @@ export function createApp<const Config extends AppConfig>(
 
     const registrations: HandlerRegistration[] = [
       ...groups,
-      ...((await setup?.({ database, logger })) ?? []),
+      ...((await setup?.({ database: databases.shared, logger })) ?? []),
     ]
     for (const { module, setup } of serverModules) {
       if (!setup) continue
@@ -210,17 +198,11 @@ export function createApp<const Config extends AppConfig>(
   }
 
   async function prepareModules() {
-    database = await openDatabase(databaseProvider)
-    for (const { module, database: provider } of serverModules) {
-      if (!provider) continue
-      const connection = await openDatabase(provider)
-      if (connection) moduleDatabases.set(module, connection)
-    }
-    // Module tables exist before app migrations, which may reference them.
-    for (const module of configuredModules) {
-      await migrateModule(module, getDatabase(module))
-    }
-    await migrateApp(appRoot, database)
+    await databases.open()
+    await migrateAtStartup(
+      config,
+      await findMigrations(appRoot, config, databases)
+    )
     await rateLimiter.start()
     const runners = await assembleRunners()
     await startAuth(runners)

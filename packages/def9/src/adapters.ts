@@ -17,6 +17,7 @@ export {
 export type {
   DatabaseConnection,
   DatabaseProvider,
+  MigrationLedger,
   FrameworkProvider,
   FrameworkContext,
 } from "./app/providers.ts"

@@ -37,7 +37,10 @@ const sqliteOptionsSchema = z.strictObject({
         "getMigrations" in value &&
         typeof value.getMigrations === "function"
     )
-    .optional(),
+    .optional()
+    .describe(
+      "Kysely migration provider that Def9 runs before any module's migrations, in a ledger of its own."
+    ),
 })
 
 export function sqliteDatabase<Database = unknown>(
@@ -46,21 +49,10 @@ export function sqliteDatabase<Database = unknown>(
   const { filename, migrations } = sqliteOptionsSchema.parse(options)
   return {
     env: sqliteEnv,
+    ...(migrations && { migrations }),
     async open() {
       mkdirSync(dirname(filename), { recursive: true })
-      const storage = openSqlite<Database>(filename)
-      if (!migrations) return storage
-
-      try {
-        await storage.migrate(migrations, {
-          migrationTableName: "kysely_config_migration",
-          migrationLockTableName: "kysely_config_migration_lock",
-        })
-      } catch (error) {
-        await storage.close()
-        throw error
-      }
-      return storage
+      return openSqlite<Database>(filename)
     },
   }
 }

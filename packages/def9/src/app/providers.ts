@@ -14,6 +14,12 @@ function callback<Callback>() {
   return z.custom<Callback>((value) => typeof value === "function")
 }
 
+/** The tables that record which migrations have run. */
+export type MigrationLedger = {
+  migrationTableName: string
+  migrationLockTableName: string
+}
+
 export const databaseConnectionSchema = z
   .looseObject({
     close: callback<() => Awaitable<void>>().describe(
@@ -48,17 +54,21 @@ export const databaseConnectionSchema = z
         "Delete the rows meeting every condition. Returns the number of rows deleted."
       ),
     migrate: callback<
-      (
-        provider: MigrationProvider,
-        ledger?: {
-          migrationTableName: string
-          migrationLockTableName: string
-        }
-      ) => Awaitable<void>
+      (provider: MigrationProvider, ledger?: MigrationLedger) => Awaitable<void>
     >()
       .optional()
       .describe(
         "Apply pending migrations from a Kysely migration provider, recording them in the given ledger tables when supplied."
+      ),
+    pendingMigrations: callback<
+      (
+        provider: MigrationProvider,
+        ledger?: MigrationLedger
+      ) => Awaitable<readonly string[]>
+    >()
+      .optional()
+      .describe(
+        "List the provider's migrations that the ledger doesn't record, in order, without changing the database."
       ),
   })
   .describe("Open database connection and the operations available to Def9.")
@@ -70,6 +80,18 @@ export const databaseProviderSchema = z
     open: callback<() => Awaitable<DatabaseConnection>>().describe(
       "Open the database connection at app startup."
     ),
+    migrations: z
+      .custom<MigrationProvider>(
+        (value) =>
+          typeof value === "object" &&
+          value !== null &&
+          "getMigrations" in value &&
+          typeof value.getMigrations === "function"
+      )
+      .optional()
+      .describe(
+        "Kysely migration provider that Def9 runs before any module's migrations."
+      ),
     env: envDefinitionSchema.optional(),
   })
   .describe("Adapter that provides a database connection to the application.")

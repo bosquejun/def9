@@ -169,11 +169,35 @@ export default {
 
 Use Kysely’s schema builder, queries, or dialect-specific SQL inside `up(db)`. The file may also export `up` and optional `down` as named functions. Schema features and raw SQL depend on the target dialect. See the [sample migration](../../apps/sample/migrations/0001_init.ts).
 
-Kysely runs migrations in filename order and records applied names in `kysely_migration`. Keep applied files immutable. Kysely checks their presence and order, and does not checksum their contents. SQLite reserves the writer and applies the pending batch in one transaction. If an app also supplies a Kysely migration provider in SQLite configuration, that provider runs at connection startup with its own history.
+Kysely runs migrations in filename order and records applied names in `kysely_migration`. Keep applied files immutable. Kysely checks their presence and order, and does not checksum their contents. SQLite reserves the writer and applies the pending batch in one transaction. If an app also supplies a Kysely migration provider in SQLite configuration, that provider runs before any module's migrations, with its own history.
 
 Run `bun run seed:sample` from the repo root to insert optional demo feedback separately from schema changes. Data backfills required by a schema change still belong in the migration.
 
-Migration generation from snapshots, drift checks, and an explicit production migration command are planned. Def9 currently applies pending app migrations at startup.
+### Applying migrations
+
+| Where | What startup does with pending migrations |
+| --- | --- |
+| Development | Applies them |
+| Production, when `NODE_ENV=production` | Refuses to start, and lists them |
+
+In production, run `def9 migrate` before starting the new version:
+
+```bash
+def9 build
+def9 migrate
+NODE_ENV=production node dist/server.js
+```
+
+- **`def9 migrate`** applies every pending migration, from the modules and the app, and prints each one. It doesn't start the app.
+- **`def9 migrate status`** lists pending migrations without changing anything, and exits with 1 if there are any.
+- Both read the compiled `dist/def9.config.js` and the app's `.env`, so run `def9 build` first, from the app's root.
+- Without the CLI in production, call `applyPendingMigrations(config)` or `pendingMigrations(config)` from `def9/server`.
+
+Choose the startup behavior yourself with `migrations: 'apply'` or `migrations: 'check'` in `defineConfig()`, or with [`DEF9_DATABASE_MIGRATIONS`](environment.md). Applying at startup suits an app that runs as a single instance. Def9 only treats the app as production when `NODE_ENV` says so, so set it, or set `check`, on your server.
+
+Migrations are named by their source: `auth/0005_api_keys` for a module, `app/0001_init` for the app, and `database/…` for ones passed to the database provider.
+
+Migration generation from snapshots and drift checks are planned.
 
 ## Not in v1
 

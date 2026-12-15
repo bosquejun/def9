@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { openSqlite, sqliteDatabase } from "@def9/sqlite"
+import { openSqlite } from "@def9/sqlite"
 
 import { baseline, baselineProvider } from "./support/migrations.ts"
 
@@ -13,23 +13,26 @@ type FixtureDatabase = {
   kysely_migration: { name: string }
 }
 
-test("configured Kysely migrations run before the database provider returns the connection", async () => {
-  const provider = sqliteDatabase<FixtureDatabase>({
-    filename: ":memory:",
-    migrations: baselineProvider,
-  })
-  const connection = await provider.open()
+test("pendingMigrations() lists what hasn't run, without writing to the database", async () => {
+  const store = openSqlite<FixtureDatabase>(":memory:")
+  const tables = () =>
+    store.db.introspection.getTables({ withInternalKyselyTables: true })
   try {
-    const rows = await connection.db
-      .selectFrom("feedback__items")
-      .selectAll()
-      .execute()
+    const names = Object.keys(await baselineProvider.getMigrations())
+    assert.deepEqual(await store.pendingMigrations(baselineProvider), names)
+    assert.deepEqual(await tables(), [])
+    await store.migrate(baselineProvider)
+    assert.deepEqual(await store.pendingMigrations(baselineProvider), [])
+    // Each ledger keeps its own history.
     assert.deepEqual(
-      rows.map(({ title }) => title),
-      ["Submitted"]
+      await store.pendingMigrations(baselineProvider, {
+        migrationTableName: "other",
+        migrationLockTableName: "other_lock",
+      }),
+      names
     )
   } finally {
-    await connection.close()
+    await store.close()
   }
 })
 

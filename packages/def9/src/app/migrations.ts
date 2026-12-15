@@ -2,11 +2,14 @@ import { readdir } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
-import type { Migration } from "kysely/migration"
+import type { Migration, MigrationProvider } from "kysely/migration"
 import { z } from "zod"
 
 import type { Module } from "../contract/module.ts"
-import type { DatabaseConnection } from "./providers.ts"
+import { unwrapModule, type AppConfig } from "./config.ts"
+import type { Databases } from "./databases.ts"
+import { databaseEnv } from "./env.ts"
+import type { DatabaseConnection, MigrationLedger } from "./providers.ts"
 
 const migrationFilename = /^(\d{4}_[a-z][a-z0-9_]*)\.[cm]?[jt]s$/
 const migrationSchema = z.object({
@@ -24,10 +27,29 @@ const migrationExports = z.union([
   migrationSchema,
 ])
 
-export async function migrateApp(
-  appRoot: string,
-  database: DatabaseConnection | undefined
+/** Migrations from one source, with the database and ledger that record them. */
+export type MigrationSet = {
+  /** A module's ID, `app`, or `database` for ones passed to the database provider. */
+  source: string
+  database: DatabaseConnection
+  provider: MigrationProvider
+  ledger?: MigrationLedger
+}
+
+/** A migration and where it comes from. */
+export type MigrationName = { source: string; name: string }
+
+type Migrations = Record<string, Migration>
+
+function migrationCapable(
+  database: DatabaseConnection | undefined,
+  message: string
 ) {
+  if (!database?.migrate) throw new Error(message)
+  return database
+}
+
+async function loadAppMigrations(appRoot: string) {
   const directory = resolve(appRoot, "migrations")
   const entries = await readdir(directory, { withFileTypes: true }).catch(
     (error: NodeJS.ErrnoException) => {
@@ -46,12 +68,7 @@ export async function migrateApp(
     files.set(id, entry.name)
   }
 
-  if (!files.size) return
-  if (!database?.migrate) {
-    throw new Error("App migrations require a migration-capable database")
-  }
-
-  const migrations: Record<string, Migration> = {}
+  const migrations: Migrations = {}
   for (const [id, filename] of files) {
     try {
       migrations[id] = migrationExports.parse(
@@ -61,27 +78,15 @@ export async function migrateApp(
       throw new Error(`Could not load migration ${id}`, { cause: error })
     }
   }
-  await database.migrate({
-    async getMigrations() {
-      return migrations
-    },
-  })
+  return migrations
 }
 
 const migrationNameSchema = z.string().regex(/^\d{4}_[a-z][a-z0-9_]*$/)
 
-/**
- * Applies the migrations a module ships, recorded in a ledger of its own so
- * they never interleave with the app's migration history.
- */
-export async function migrateModule(
-  module: Module,
-  database: DatabaseConnection | undefined
-) {
-  if (!module.migrations) return
-  let migrations: Record<string, Migration>
+async function loadModuleMigrations(module: Module): Promise<Migrations> {
+  if (!module.migrations) return {}
   try {
-    migrations = z
+    return z
       .object({ default: z.record(migrationNameSchema, migrationSchema) })
       .parse(await module.migrations()).default
   } catch (error) {
@@ -89,19 +94,98 @@ export async function migrateModule(
       cause: error,
     })
   }
-  if (!Object.keys(migrations).length) return
-  if (!database?.migrate) {
-    throw new Error(
-      `Module ${module.id} has migrations and requires a migration-capable database`
-    )
+}
+
+/**
+ * Finds every migration in the order they apply: the database providers' own,
+ * each module's, then the app's, which may reference module tables. Each
+ * source has its own ledger, so their histories never interleave.
+ */
+export async function findMigrations(
+  appRoot: string,
+  config: AppConfig,
+  databases: Databases
+) {
+  const sets: MigrationSet[] = []
+  for (const { provider, connection } of databases.opened) {
+    if (!provider.migrations) continue
+    sets.push({
+      source: "database",
+      database: migrationCapable(
+        connection,
+        "The database provider has migrations but can't apply them"
+      ),
+      provider: provider.migrations,
+      ledger: ledgerTables("kysely_config_migration"),
+    })
   }
-  const ledger = `def9_module_${module.id.replaceAll("-", "_")}_migrations`
-  await database.migrate(
-    {
-      async getMigrations() {
-        return migrations
-      },
-    },
-    { migrationTableName: ledger, migrationLockTableName: `${ledger}_lock` }
+  for (const module of config.modules.map(unwrapModule)) {
+    const migrations = await loadModuleMigrations(module)
+    if (!Object.keys(migrations).length) continue
+    sets.push({
+      source: module.id,
+      database: migrationCapable(
+        databases.forModule(module),
+        `Module ${module.id} has migrations and requires a migration-capable database`
+      ),
+      provider: { getMigrations: async () => migrations },
+      ledger: ledgerTables(
+        `def9_module_${module.id.replaceAll("-", "_")}_migrations`
+      ),
+    })
+  }
+  const migrations = await loadAppMigrations(appRoot)
+  if (Object.keys(migrations).length) {
+    sets.push({
+      source: "app",
+      database: migrationCapable(
+        databases.shared,
+        "App migrations require a migration-capable database"
+      ),
+      provider: { getMigrations: async () => migrations },
+    })
+  }
+  return sets
+}
+
+function ledgerTables(name: string): MigrationLedger {
+  return { migrationTableName: name, migrationLockTableName: `${name}_lock` }
+}
+
+export async function applyMigrations(sets: readonly MigrationSet[]) {
+  for (const { database, provider, ledger } of sets) {
+    await database.migrate?.(provider, ledger)
+  }
+}
+
+export async function findPending(sets: readonly MigrationSet[]) {
+  const pending: MigrationName[] = []
+  for (const { source, database, provider, ledger } of sets) {
+    if (!database.pendingMigrations) {
+      throw new Error(
+        "The database adapter can't list pending migrations. Implement pendingMigrations() in the adapter."
+      )
+    }
+    const names = await database.pendingMigrations(provider, ledger)
+    pending.push(...names.map((name) => ({ source, name })))
+  }
+  return pending
+}
+
+/** Applies pending migrations at startup, or refuses to start while there are any. */
+export async function migrateAtStartup(
+  config: AppConfig,
+  sets: readonly MigrationSet[]
+) {
+  const mode =
+    config.migrations ??
+    databaseEnv.values().DEF9_DATABASE_MIGRATIONS ??
+    (process.env.NODE_ENV === "production" ? "check" : "apply")
+  if (mode === "apply") return applyMigrations(sets)
+  const pending = await findPending(sets)
+  if (!pending.length) return
+  const names = pending.map(({ source, name }) => `${source}/${name}`)
+  throw new Error(
+    `The database has ${pending.length} pending ${pending.length === 1 ? "migration" : "migrations"}: ${names.join(", ")}. Run "def9 migrate" before starting the app, or set migrations: "apply" in the config to apply them at startup.`
   )
 }

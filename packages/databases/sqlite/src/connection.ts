@@ -5,7 +5,11 @@ import type { MigrationProvider } from "def9/migrations"
 import { Kysely, SqliteDialect } from "kysely"
 import { z } from "zod"
 
-import { migrateToLatest, type MigrationTables } from "./migrations.ts"
+import {
+  migrateToLatest,
+  pendingMigrations,
+  type MigrationTables,
+} from "./migrations.ts"
 import { findRows } from "./reads.ts"
 import { deleteRows, insertRow, updateRows } from "./writes.ts"
 
@@ -50,6 +54,9 @@ export function openSqlite<Database>(filename: string) {
     },
     migrate(provider: MigrationProvider, tables?: MigrationTables) {
       return migrateToLatest(db, database, provider, tables)
+    },
+    pendingMigrations(provider: MigrationProvider, tables?: MigrationTables) {
+      return pendingMigrations(db, provider, tables)
     },
     async close() {
       await db.destroy()
