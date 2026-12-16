@@ -86,14 +86,16 @@ async function start(
 test("every host error uses the Def9 envelope", async (t) => {
   const send = await start(t)
   const json = { "content-type": "application/json" }
-  const large = JSON.stringify({ text: "a".repeat(1_100_000) })
+  // The server refuses a declared length without reading the body, so sending
+  // one would race with the server closing the connection.
+  const large = { ...json, "content-length": "2000000" }
   for (const [path, options, status, code] of [
     ["/nope", {}, 404, "NOT_FOUND"],
     ["/api/v1/nope", { method: "POST" }, 404, "NOT_FOUND"],
     ["/api/v1/notes/%E0%A4%A", {}, 400, "INVALID_URL"],
     [
       "/api/v1/notes/save",
-      { method: "POST", headers: json, body: large },
+      { method: "POST", headers: large },
       413,
       "PAYLOAD_TOO_LARGE",
     ],
