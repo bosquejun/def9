@@ -125,13 +125,19 @@ export const frameworkRuntimeSchema = z
 
 export type FrameworkRuntime = z.infer<typeof frameworkRuntimeSchema>
 
-export type FrameworkContext = { logger: Logger }
+export type FrameworkContext = {
+  logger: Logger
+  /** Other origins whose pages may send writes, from `security.allowedOrigins`. */
+  allowedOrigins?: readonly string[]
+}
 
 export const frameworkProviderSchema = z
   .strictObject({
     create: callback<
       (context?: FrameworkContext) => FrameworkRuntime
-    >().describe("Construct a host runtime with access to the app logger."),
+    >().describe(
+      "Construct a host runtime with the app logger and security settings."
+    ),
     env: envDefinitionSchema.optional(),
   })
   .describe("Adapter that creates a host framework runtime.")

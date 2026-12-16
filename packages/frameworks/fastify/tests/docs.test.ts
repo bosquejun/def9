@@ -73,6 +73,8 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   assert.match(docs.headers.get("content-type") ?? "", /^text\/html/)
   const html = await docs.text()
   assert.match(html, /<title>Feedback API<\/title>/)
+  assert.match(html, /"showDeveloperTools":\s*"never"/)
+  assert.match(html, /"agent":\s*\{\s*"disabled":\s*true/)
   assert.match(html, /js\/scalar\.js/)
   const script = await fetch(`${address}/docs/api/js/scalar.js`)
   assert.equal(script.status, 200)

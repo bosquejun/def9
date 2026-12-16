@@ -1,4 +1,4 @@
-import { defineService } from "def9/server"
+import { defineService, UniqueConflictError } from "def9/server"
 
 import auth from "../../index.ts"
 import { hoursFromNow, isExpired } from "../expiry.ts"
@@ -32,7 +32,13 @@ export const resetsService = defineService(auth, {
         const expiresAt = hoursFromNow(1)
         const values = { tokenHash, issuedBy, expiresAt }
         if (!(await resets.update(userId, values))) {
-          await resets.create({ id: userId, ...values })
+          try {
+            await resets.create({ id: userId, ...values })
+          } catch (error) {
+            if (!(error instanceof UniqueConflictError)) throw error
+            // Another admin issued the first one meanwhile. The later one wins.
+            await resets.update(userId, values)
+          }
         }
         return { token, expiresAt }
       },

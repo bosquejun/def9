@@ -58,13 +58,15 @@ test("app.api() requires an installed module, an actor, and declared operations"
 test("in-process calls enforce input validation and permissions", async () => {
   const api = createLedgerApp().app.api(ledger).as(person)
   await assert.rejects(api.add({ amount: 1 }), failsWith("FORBIDDEN"))
-  await assert.rejects(api.add({ amount: -1 }), (failure: unknown) => {
+  // A caller without permission learns nothing about the input.
+  await assert.rejects(api.add({ amount: -1 }), failsWith("FORBIDDEN"))
+  const writer = createLedgerApp(["person"]).app.api(ledger).as(person)
+  await assert.rejects(writer.add({ amount: -1 }), (failure: unknown) => {
     assert.ok(failsWith("VALIDATION_FAILED")(failure))
     const { details } = failure as { details: { issues: { path: unknown }[] } }
     assert.deepEqual(details.issues[0].path, ["amount"])
     return true
   })
-  const writer = createLedgerApp(["person"]).app.api(ledger).as(person)
   await assert.rejects(
     writer.add({ amount: 13 }),
     failsWith("LOCKED", { by: "auditor" })

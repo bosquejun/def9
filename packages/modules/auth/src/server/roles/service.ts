@@ -1,4 +1,8 @@
-import { defineService, type InstalledPermission } from "def9/server"
+import {
+  defineService,
+  UniqueConflictError,
+  type InstalledPermission,
+} from "def9/server"
 import type { z } from "zod"
 
 import auth from "../../index.ts"
@@ -56,6 +60,22 @@ export const rolesService = defineService(auth, {
       if (!user) throw appError("USER_NOT_FOUND", `No user with ID ${id}`)
     }
 
+    const nameTaken = (name: string) =>
+      appError("ROLE_NAME_TAKEN", `A role named ${name} already exists.`)
+
+    /** Writes a role name that another request may take after requireFreeName(). */
+    async function writeName<Result>(
+      name: string,
+      write: () => Promise<Result>
+    ) {
+      try {
+        return await write()
+      } catch (error) {
+        if (error instanceof UniqueConflictError) throw nameTaken(name)
+        throw error
+      }
+    }
+
     async function requireFreeName(name: string, ownId?: string) {
       const [taken] = await roles.findMany({
         select: ["id"],
@@ -63,10 +83,7 @@ export const rolesService = defineService(auth, {
         limit: 1,
       })
       if (taken && taken.id !== ownId) {
-        throw appError(
-          "ROLE_NAME_TAKEN",
-          `A role named ${name} already exists.`
-        )
+        throw nameTaken(name)
       }
     }
 
@@ -199,7 +216,7 @@ export const rolesService = defineService(auth, {
 
       async create(name: string) {
         await requireFreeName(name)
-        return roles.create({ name })
+        return writeName(name, () => roles.create({ name }))
       },
 
       async rename(id: string, name: string) {
@@ -211,7 +228,7 @@ export const rolesService = defineService(auth, {
           )
         }
         await requireFreeName(name, role.id)
-        await roles.update(role.id, { name })
+        await writeName(name, () => roles.update(role.id, { name }))
         return findRole(id)
       },
 

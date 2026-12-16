@@ -170,7 +170,7 @@ The core enforces security by default, so module authors can't forget it.
 2. **`output` schemas are mandatory.** Responses are serialized through them, so fields you didn't declare, such as tokens or internal IDs, never leak.
 3. **Input is always validated** against the contract's Zod schema before the handler runs.
 4. **Modules are scoped.** Each module is mounted under its own `/api/<id>` prefix and can't remove the core's middleware.
-5. **Local servers are locked down.** When an app runs on localhost, it binds to `127.0.0.1`, checks the `Host` and `Origin` headers against DNS rebinding and cross-site requests, and requires a session token issued at startup.
+5. **Local servers are locked down.** When an app runs on localhost, it binds to `127.0.0.1` and checks the `Host` and `Origin` headers against DNS rebinding and cross-site requests.
 6. **Heavy and agent-facing routes** get rate limits and body size caps.
 7. **Agents get scoped tokens.** Mutations are exposed to agents only when you opt in, and destructive ones require human confirmation (see AI-native).
 

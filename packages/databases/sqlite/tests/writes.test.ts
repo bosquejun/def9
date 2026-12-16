@@ -19,6 +19,7 @@ import {
   defineHandlers,
   defineModel,
   defineService,
+  UniqueConflictError,
 } from "def9/server"
 import { z } from "zod"
 
@@ -78,6 +79,11 @@ test("module migrations run in their own ledger and model writes create, update,
       const read = await rows.findById(created.id, {
         select: ["body", "stars", "updatedAt"],
       })
+      await assert.rejects(
+        rows.create({ id: created.id, body: "same ID" }),
+        (error) =>
+          error instanceof UniqueConflictError && error.table === "notes"
+      )
       const deleted = await rows.delete(created.id)
       const again = await rows.delete(created.id)
       const missing = await rows.update(created.id, { body: "gone" })

@@ -10,6 +10,7 @@ import {
 } from "../envelopes.ts"
 import { statusByErrorKind } from "./error-status.ts"
 import type { RestErrorReporter } from "./errors.ts"
+import { isAllowedOrigin } from "./origin.ts"
 import { createsRecord, itemSegment, type RouteTable } from "./routes.ts"
 
 const createdResourceSchema = z.object({
@@ -36,7 +37,13 @@ export function createDispatcher(
     logger,
     reportError,
     secureCookies,
-  }: { logger: Logger; reportError: RestErrorReporter; secureCookies: boolean }
+    allowedOrigins,
+  }: {
+    logger: Logger
+    reportError: RestErrorReporter
+    secureCookies: boolean
+    allowedOrigins: readonly string[]
+  }
 ) {
   const { operations } = table
   return async function dispatch(request: RestRequest): Promise<Response> {
@@ -46,6 +53,7 @@ export function createDispatcher(
     let path = ""
 
     const complete = (response: Response) => {
+      response.headers.set("x-request-id", requestId)
       logger.info(
         `${request.method} ${path || "(invalid URL)"} ${response.status}`,
         {
@@ -67,6 +75,9 @@ export function createDispatcher(
     ) => complete(errorResponse(status, code, message, details, requestId))
 
     try {
+      if (!URL.canParse(request.url, "http://localhost")) {
+        return fail(400, "INVALID_URL", "The URL is malformed")
+      }
       const url = new URL(request.url, "http://localhost")
       path = url.pathname
       let methods = url.pathname.endsWith(itemSegment)
@@ -96,6 +107,16 @@ export function createDispatcher(
         const response = fail(405, "METHOD_NOT_ALLOWED", "Method not allowed")
         response.headers.set("allow", [...methods.keys()].sort().join(", "))
         return response
+      }
+      if (
+        request.method !== "GET" &&
+        !isAllowedOrigin(request, url, allowedOrigins)
+      ) {
+        return fail(
+          403,
+          "ORIGIN_NOT_ALLOWED",
+          "This origin can't send writes. Add it to security.allowedOrigins to allow it."
+        )
       }
 
       let input: unknown

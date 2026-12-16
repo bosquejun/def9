@@ -13,6 +13,7 @@ import {
   databaseEnv,
 } from "./env.ts"
 import { loggerAdapterSchema } from "./logger.ts"
+import { originSchema } from "./origins.ts"
 import {
   authProviderSchema,
   missingAuthProviderMessage,
@@ -116,6 +117,13 @@ export function configEnvDeclarations(config: {
 
 const securitySchema = z
   .strictObject({
+    allowedOrigins: z
+      .array(originSchema)
+      .readonly()
+      .optional()
+      .describe(
+        "Other origins whose pages may send writes, such as https://admin.example.com. Pages on the app's own origin always may. This does not turn on CORS."
+      ),
     rateLimit: z
       .union([
         z.literal(false),

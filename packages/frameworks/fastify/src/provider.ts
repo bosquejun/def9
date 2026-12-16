@@ -10,8 +10,10 @@ import { createLogger } from "def9/server"
 import Fastify from "fastify"
 import { z } from "zod"
 
+import { sendError, sendHostError } from "./errors.ts"
 import { mountFastify } from "./mount.ts"
 import { toFastifyLogger } from "./logger.ts"
+import { protectHost, setSecurityHeaders } from "./protection.ts"
 
 const scalarOptionsSchema = z.strictObject({
   routePrefix: z
@@ -89,16 +91,37 @@ export function fastify(
 
   return {
     env: fastifyEnv,
-    create({ logger } = { logger: createLogger() }) {
+    create({ logger, allowedOrigins = [] } = { logger: createLogger() }) {
+      const reference =
+        scalar === true ? scalarOptionsSchema.parse({}) : scalar || undefined
       const app = Fastify({
         loggerInstance: toFastifyLogger(logger.child({ framework: "fastify" })),
         disableRequestLogging: true,
         trustProxy,
+        // Fastify answers a malformed URL before any hook runs.
+        frameworkErrors(error, request, reply) {
+          setSecurityHeaders(request, reply)
+          void sendHostError(error, request, reply)
+        },
       })
+      protectHost(app, {
+        host,
+        behindProxy: trustProxy !== false,
+        allowedOrigins,
+        docsPrefix: reference?.routePrefix.replace(/\/$/, ""),
+      })
+      app.setErrorHandler(sendHostError)
+      app.setNotFoundHandler((request, reply) =>
+        sendError(request, reply, 404, "NOT_FOUND", "Route not found")
+      )
       return {
         async mount(modules) {
           const adapters = modules.map((runner) =>
-            createRestAdapter(runner, { onError, secureCookies })
+            createRestAdapter(runner, {
+              onError,
+              secureCookies,
+              allowedOrigins,
+            })
           )
           const owners = new Map<string, string>()
           for (const [index, adapter] of adapters.entries()) {
@@ -116,9 +139,8 @@ export function fastify(
           }
           for (const adapter of adapters) mountFastify(app, adapter)
 
-          if (scalar) {
-            const { routePrefix, ...info } =
-              scalar === true ? scalarOptionsSchema.parse({}) : scalar
+          if (reference) {
+            const { routePrefix, ...info } = reference
             const document = createOpenApiDocument(adapters, info)
             const { default: scalarApiReference } =
               await import("@scalar/fastify-api-reference")
@@ -127,6 +149,9 @@ export function fastify(
               configuration: {
                 content: () => document,
                 pageTitle: document.info.title,
+                // On localhost these advertise Scalar's hosting and AI service.
+                showDeveloperTools: "never",
+                agent: { disabled: true },
               },
             })
           }

@@ -114,6 +114,18 @@ export function createOpenApiDocument(
     403,
     "Permission denied"
   )
+  const originNotAllowed = describeError(
+    "ErrorEnvelope",
+    "ORIGIN_NOT_ALLOWED",
+    403,
+    "Writes from this origin are not allowed"
+  )
+  const tooLarge = describeError(
+    "ErrorEnvelope",
+    "PAYLOAD_TOO_LARGE",
+    413,
+    "The request body is too large"
+  )
   const unsupportedMedia = describeError(
     "ErrorEnvelope",
     "UNSUPPORTED_MEDIA_TYPE",
@@ -221,7 +233,14 @@ export function createOpenApiDocument(
         : shape.required
       const tag = addTag(moduleId, sections.has(feature) ? feature : undefined)
       const operationErrors = [invalidInput, internal]
-      if (method !== "GET") operationErrors.push(invalidJson, unsupportedMedia)
+      if (method !== "GET") {
+        operationErrors.push(
+          invalidJson,
+          originNotAllowed,
+          tooLarge,
+          unsupportedMedia
+        )
+      }
       if (definition.auth !== "public") operationErrors.push(unauthenticated)
       if (canForbid) operationErrors.push(forbidden)
       if (rateLimited) operationErrors.push(tooManyRequests)
@@ -288,9 +307,10 @@ export function createOpenApiDocument(
         responses: {
           [created ? 201 : 200]: {
             description: "Successful operation",
-            ...(created
-              ? { headers: { Location: { schema: { type: "string" } } } }
-              : {}),
+            headers: {
+              "x-request-id": { schema: { type: "string" } },
+              ...(created ? { Location: { schema: { type: "string" } } } : {}),
+            },
             content: jsonContent({ $ref: response.$ref }),
           },
           ...errorResponses,

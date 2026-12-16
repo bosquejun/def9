@@ -178,11 +178,6 @@ function buildModuleRunner(
       ...(requestId === undefined ? {} : { requestId }),
       ...actorLogFields(actor),
     })
-    const parsed = await definition.input.safeParseAsync(input)
-    if (!parsed.success) {
-      return { kind: "invalid_input", issues: parsed.error.issues } as const
-    }
-
     const access = definition.auth
     if (access !== "public" && !authUser) {
       return { kind: "unauthenticated" } as const
@@ -192,6 +187,11 @@ function buildModuleRunner(
       !(await isPermitted(authUser, access.name))
     ) {
       return { kind: "forbidden" } as const
+    }
+    // Checked after access, so a refused caller learns nothing about the input.
+    const parsed = await definition.input.safeParseAsync(input)
+    if (!parsed.success) {
+      return { kind: "invalid_input", issues: parsed.error.issues } as const
     }
     let effect: { session: SessionEffect } | undefined
     const session = Object.freeze({

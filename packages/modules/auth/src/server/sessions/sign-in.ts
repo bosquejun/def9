@@ -34,10 +34,7 @@ export const signInService = defineService(auth, {
         await requireSetup()
         passwords.requireStrong(password)
         if (await users.findByEmail(input.email)) {
-          throw appError(
-            "EMAIL_TAKEN",
-            "An account with this email already exists."
-          )
+          throw users.emailTaken()
         }
         const user = await users.create({
           ...input,

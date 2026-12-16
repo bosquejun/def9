@@ -1,5 +1,5 @@
 import type { AuthUser } from "def9"
-import { defineService } from "def9/server"
+import { defineService, UniqueConflictError } from "def9/server"
 import type { z } from "zod"
 
 import type { User } from "../../contract.ts"
@@ -27,8 +27,12 @@ export const usersService = defineService(auth, {
       return { ...user, roles: held.map(({ name }) => name) }
     }
 
+    const emailTaken = () =>
+      appError("EMAIL_TAKEN", "An account with this email already exists.")
+
     return {
       toAuthUser,
+      emailTaken,
 
       /** Finds the caller for a user ID, or null when the user is gone. */
       async findAuthUser(id: string) {
@@ -63,12 +67,18 @@ export const usersService = defineService(auth, {
         name?: string
         passwordHash: string
       }) {
-        const { passwordHash: _, ...user } = await users.create({
-          email: input.email.toLowerCase(),
-          name: input.name ?? null,
-          passwordHash: input.passwordHash,
-        })
-        return user
+        try {
+          const { passwordHash: _, ...user } = await users.create({
+            email: input.email.toLowerCase(),
+            name: input.name ?? null,
+            passwordHash: input.passwordHash,
+          })
+          return user
+        } catch (error) {
+          // Another sign-up took the email after the caller checked it.
+          if (error instanceof UniqueConflictError) throw emailTaken()
+          throw error
+        }
       },
 
       /**

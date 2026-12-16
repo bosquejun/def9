@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@def9/http": "workspace:*",
-    "@scalar/fastify-api-reference": "1.73.0",
+    "@scalar/fastify-api-reference": "1.88.1",
     "def9": "workspace:*",
     "zod": "catalog:"
   },

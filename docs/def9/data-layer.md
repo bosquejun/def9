@@ -114,6 +114,8 @@ Writes go through the same model:
 - `findById`, `update` and `delete` take a `where` option with extra conditions the row must meet. `where` is one `[column, value]` condition or a list of them, and an array value matches any of its members.
 - An update writes only the columns it is given. Column defaults apply to `create` alone.
 
+A write that repeats a unique value or primary key throws `UniqueConflictError` from `def9/server`. Catch it where a check comes before the write, because two requests can pass the check together, and throw the module's own error, such as auth's `EMAIL_TAKEN`. Uncaught, it becomes `500 INTERNAL`, including from a `resource()`, so write your own handler for an entity with a unique column. An adapter throws it from `def9/adapters` in place of its driver's error.
+
 The database adapter implements `insert`, `update` and `delete` alongside `findMany`. See the [feedback service](../../apps/sample/src/modules/feedback/server/services.ts) and [handler](../../apps/sample/src/modules/feedback/server/handlers.ts).
 
 ### Lifetimes

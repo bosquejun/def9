@@ -236,7 +236,10 @@ export function createApp<const Config extends AppConfig>(
 
       let address: string | undefined
       if (frameworkProvider) {
-        framework = frameworkProvider.create({ logger })
+        framework = frameworkProvider.create({
+          logger,
+          allowedOrigins: config.security?.allowedOrigins,
+        })
         frameworkRuntimeSchema.parse(framework)
         await framework.mount(runners)
         address = await framework.start()

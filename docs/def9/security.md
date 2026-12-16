@@ -5,14 +5,51 @@ The core enforces security by default, so module authors can't forget it.
 1. **Every operation requires an authenticated caller unless it opts out.** `auth` is `'public'`, `'authenticated'` or one of the module's permissions, and defaults to `'authenticated'`, so forgetting it protects the operation instead of exposing it. One core auth step runs on every request.
 2. **An auth provider must be installed** whenever any operation isn't `'public'`. Otherwise the app refuses to start, and the error names the operation and says to add a provider or set `auth: 'public'`. Removing the auth module never leaves a protected operation open.
 3. **`output` schemas are mandatory.** Responses are serialized through them, so fields you didn't declare, such as password hashes, tokens or internal IDs, never leak. This also holds for data read across links.
-4. **Input is always validated** against the contract's Zod schema before the handler runs.
+4. **Input is always validated** against the contract's Zod schema before the handler runs, and after the access checks, so a refused caller learns nothing about it.
 5. **In-process calls run the same pipeline.** `ctx.api()` and `app.api()` skip only routing, rate limits and body caps. There's no internal back door.
 6. **No bypass, for anyone.** Every call goes through the same auth level, permission and policy checks. `system_admin` is a normal role whose grants are seeded, and the system actor runs with those grants.
 7. **No implicit actors.** Outside a request, every call names its actor. `asSystem(reason)` requires a reason, which is recorded in the operation's logs. The user ID `system` is reserved, so no auth provider can resolve a caller to it.
 8. **Modules are scoped.** Each module is mounted under its own `/api/v1/<id>` prefix, can't remove the core's middleware, and can't reach another module's tables or services.
-9. **Local servers are locked down.** When an app runs on localhost, it binds to `127.0.0.1`, checks the `Host` and `Origin` headers against DNS rebinding and cross-site requests, and requires a session token issued at startup.
+9. **Other sites can't use a visitor's session.** Writes from another origin are refused, and a server that only listens locally only answers to local names. Every response carries security headers. See [Browser requests](#browser-requests).
 10. **Rate limits are on by default.** Sign-in, sign-up, setup and the password routes ship with limits, and any operation can declare one. See [Rate limits](#rate-limits).
 11. **Agents get scoped tokens** and can never act as the system actor. Mutations are exposed to agents only when you opt in, and destructive ones require human confirmation. See [ai-native.md](ai-native.md).
+
+## Browser requests
+
+A browser sends the session cookie with requests that other sites start, so the REST adapter and the Fastify host check where a request comes from. None of this needs setup when the pages and the API share an origin.
+
+### Origins
+
+Any request other than a `GET` is refused with `403 ORIGIN_NOT_ALLOWED` when a page on another origin sent it. This also holds for public operations, so another site can't sign a visitor in to its own account. Def9 trusts the browser's `Sec-Fetch-Site` header, and compares `Origin` with the request's host when it is missing. Clients that send neither, such as `curl` and servers, pass. Another subdomain counts as another origin.
+
+Name the other origins that may write, exactly as browsers send them:
+
+```ts
+defineConfig({
+  security: { allowedOrigins: ['https://admin.example.com'] },
+})
+```
+
+This doesn't turn on CORS, so it covers pages whose requests reach the API without a preflight, such as through a proxy that changes `Host`.
+
+### Local servers
+
+Fastify listens on `127.0.0.1` by default. Such a server only answers to `localhost`, names under `.localhost`, and loopback addresses, so a site that points its own domain at `127.0.0.1` gets `403 HOST_NOT_ALLOWED`. The check is off with [`trustProxy`](#behind-a-proxy), where the proxy decides which names work, and when the app listens on another address. A reverse proxy on the same machine that keeps the original `Host` therefore needs `trustProxy: '127.0.0.1'`. Hosts in `allowedOrigins` also pass, for a tunnel to a development server.
+
+### Response headers
+
+The Fastify host sets these on every response, errors included:
+
+| Header | Value |
+| --- | --- |
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `no-referrer` |
+| `Cross-Origin-Resource-Policy` | `same-origin` |
+| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'`. The API reference gets only `frame-ancestors 'none'`, because it runs its own scripts |
+| `Strict-Transport-Security` | `max-age=31536000`, only when the request arrived over HTTPS. Behind a proxy this needs `trustProxy` |
+
+An app that calls `mountFastify()` on its own Fastify instance gets the origin check, and sets its own headers and host rules.
 
 ## Rate limits
 

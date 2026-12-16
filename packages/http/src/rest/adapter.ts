@@ -25,6 +25,11 @@ export type RestAdapterOptions = {
    * refuse secure cookies on http://localhost. HTTPS requests stay secure.
    */
   secureCookies?: boolean
+  /**
+   * Other origins whose pages may send writes. Without one, a write that a
+   * browser sends for another origin gets `403 ORIGIN_NOT_ALLOWED`.
+   */
+  allowedOrigins?: readonly string[]
 }
 
 /**
@@ -36,6 +41,7 @@ export function createRestAdapter(
   {
     onError,
     secureCookies = restEnv.values().DEF9_SECURE_COOKIES ?? true,
+    allowedOrigins = [],
   }: RestAdapterOptions = {}
 ) {
   const table = createRouteTable(runner)
@@ -45,6 +51,7 @@ export function createRestAdapter(
     logger,
     reportError: onError ?? logRestErrors(logger),
     secureCookies,
+    allowedOrigins,
   })
 
   return {

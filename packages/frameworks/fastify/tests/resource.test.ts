@@ -175,6 +175,7 @@ test("Fastify serves a resource's routes and OpenAPI describes them", async () =
       "401",
       "403",
       "404",
+      "413",
       "415",
       "500",
     ])

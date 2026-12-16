@@ -291,7 +291,7 @@ A successful invocation reports the change as `result.session`: the token and ex
 - **Cookie:** `__Host-def9_session` with `httpOnly`, `Secure`, `SameSite=Lax` and `Path=/`. Development over plain HTTP can opt out with `DEF9_SECURE_COOKIES=false` for browsers, such as Safari, that won't set Secure cookies on `http://localhost`.
 - **Expiry:** `session({ ttlDays })` from the last renewal. A request on a session more than a day old pushes expiry forward, so each session is written at most once a day.
 - **Ending sessions:** signing out deletes one row. Changing or resetting a password deletes the user's other sessions or all of them. Removing a user cascades to their sessions.
-- **CSRF** is covered by the core: mutations only accept `application/json` and pass an `Origin` check, and queries have no side effects.
+- **CSRF** is covered by the core: mutations only accept `application/json` bodies and pass an [origin check](security.md#origins), and queries have no side effects.
 
 ## Passwords
 
