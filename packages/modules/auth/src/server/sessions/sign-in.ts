@@ -55,14 +55,14 @@ export const signInService = defineService(auth, {
           )
         }
         await requireSetup()
-        const authUser = await passwords.check(email, password, ip)
-        if (!authUser) {
+        const signedIn = await passwords.signIn(email, password, ip)
+        if (!signedIn) {
           throw appError(
             "INVALID_CREDENTIALS",
             "The email or password is incorrect."
           )
         }
-        return { authUser, session: await sessions.start(authUser.id) }
+        return signedIn
       },
     }
   },

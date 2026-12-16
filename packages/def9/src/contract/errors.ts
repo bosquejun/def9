@@ -15,6 +15,7 @@ const reservedErrorCodes = new Set([
   "INVALID_REQUEST",
   "INVALID_URL",
   "PAYLOAD_TOO_LARGE",
+  "URI_TOO_LONG",
   "ORIGIN_NOT_ALLOWED",
   "HOST_NOT_ALLOWED",
   "EXTENSION_FAILED",

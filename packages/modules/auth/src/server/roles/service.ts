@@ -175,10 +175,33 @@ export const rolesService = defineService(auth, {
       return holders.length === 1 && holders[0].userId === userId
     }
 
+    async function hasSystemAdmin() {
+      const holders = await assignments.findMany({
+        select: ["id"],
+        where: ["roleId", systemAdminRole.id],
+        limit: 1,
+      })
+      return holders.length > 0
+    }
+
+    /**
+     * Takes system_admin away from a user, unless they are the last one
+     * holding it. When several admins are released at once, each sees the
+     * others go and is put back, so one request can fail but one admin stays.
+     */
+    async function releaseSystemAdmin(userId: string) {
+      if (await isLastSystemAdmin(userId)) return false
+      const held = await assignments.delete(`${userId}:${systemAdminRole.id}`)
+      if (!held || (await hasSystemAdmin())) return true
+      await assign(userId, systemAdminRole.id)
+      return false
+    }
+
     return {
       assign,
       rolesOf,
-      isLastSystemAdmin,
+      hasSystemAdmin,
+      releaseSystemAdmin,
 
       /**
        * Records permissions seen for the first time and grants each to
@@ -257,15 +280,6 @@ export const rolesService = defineService(auth, {
       },
 
       listPermissions: () => [...installed],
-
-      async hasSystemAdmin() {
-        const holders = await assignments.findMany({
-          select: ["id"],
-          where: ["roleId", systemAdminRole.id],
-          limit: 1,
-        })
-        return holders.length > 0
-      },
 
       async hasPermission(userId: string, permission: string) {
         const ids = await roleIds(userId)
@@ -350,10 +364,8 @@ export const rolesService = defineService(auth, {
       },
 
       async removeRole(userId: string, roleId: string) {
-        if (
-          roleId === systemAdminRole.id &&
-          (await isLastSystemAdmin(userId))
-        ) {
+        if (roleId === systemAdminRole.id) {
+          if (await releaseSystemAdmin(userId)) return
           throw appError(
             "LAST_SYSTEM_ADMIN",
             `Give another user the ${systemAdminRole.name} role first.`

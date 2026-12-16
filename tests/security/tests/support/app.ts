@@ -12,6 +12,7 @@ import { createApp } from "def9/server"
 import { z } from "zod"
 
 import { noteHandlers, notes } from "./notes.ts"
+import { readReference } from "./reference.ts"
 
 export const password = "a long enough password"
 const setupToken = "setup-token-for-the-security-tests-only"
@@ -19,14 +20,24 @@ const setupToken = "setup-token-for-the-security-tests-only"
 const sessionSchema = z.object({ user: z.object({ id: z.string() }) })
 const keySchema = z.object({ id: z.string(), key: z.string() })
 const recordSchema = z.object({ id: z.string() })
-const documentSchema = z.object({
-  paths: z.record(z.string(), z.record(z.string(), z.unknown())),
-})
 
-type CallOptions = { headers?: Record<string, string>; body?: unknown }
+type CallOptions = {
+  headers?: Record<string, string>
+  /** Sent as JSON. */
+  body?: unknown
+  /** Sent as it is, as `application/json` unless the headers say otherwise. */
+  raw?: string
+}
 
-/** Starts a real app on its own port and SQLite file, and creates its admin. */
-export async function startServer(t: TestContext) {
+/**
+ * Starts a real app on its own port and SQLite file, and creates its admin.
+ * Turn limits off to send more requests than the rate limits allow, or setup
+ * off to create the admin in the test.
+ */
+export async function startServer(
+  t: TestContext,
+  { limits = true, setup = true }: { limits?: boolean; setup?: boolean } = {}
+) {
   const directory = mkdtempSync(join(tmpdir(), "def9-security-"))
   const logs: string[] = []
   const app = createApp(
@@ -42,6 +53,7 @@ export async function startServer(t: TestContext) {
           )
         },
       }),
+      security: limits ? undefined : { rateLimit: false },
       modules: [
         auth({ strategies: [session(), bearer(), basic()], setupToken }),
         notes(),
@@ -54,22 +66,32 @@ export async function startServer(t: TestContext) {
     rmSync(directory, { recursive: true, force: true })
   })
   const address = await app.start()
+  const document = await fetch(`${address}/api/docs/openapi.json`)
+  const reference = readReference(await document.json())
 
   async function call(
     method: string,
     path: string,
-    { headers = {}, body }: CallOptions = {}
+    { headers = {}, body, raw }: CallOptions = {}
   ) {
+    const content =
+      raw ?? (body === undefined ? undefined : JSON.stringify(body))
     const response = await fetch(`${address}${path}`, {
       method,
       headers: {
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
+        ...(content === undefined
+          ? {}
+          : { "content-type": "application/json" }),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: content,
     })
     const text = await response.text()
-    const { data, error } = responseEnvelopeSchema.parse(JSON.parse(text))
+    const json: unknown = JSON.parse(text)
+    const { data, error } = responseEnvelopeSchema.parse(json)
+    // Every call in every suite also checks the API reference.
+    const problem = reference.problemWith(method, path, response.status, json)
+    if (problem) throw new Error(problem)
     const cookie = response.headers.get("set-cookie")
     return {
       status: response.status,
@@ -106,12 +128,19 @@ export async function startServer(t: TestContext) {
   }
 
   const adminEmail = "admin@example.test"
-  const admin = person(
-    adminEmail,
-    await must("POST", "/api/v1/auth/setup", {
-      body: { token: setupToken, email: adminEmail, password },
-    })
-  )
+  const admin = setup
+    ? person(
+        adminEmail,
+        await must("POST", "/api/v1/auth/setup", {
+          body: { token: setupToken, email: adminEmail, password },
+        })
+      )
+    : {
+        id: "",
+        email: "",
+        session: { cookie: "" },
+        basic: { authorization: "" },
+      }
 
   async function createRole(name: string, permissions: readonly string[]) {
     const headers = admin.session
@@ -175,14 +204,8 @@ export async function startServer(t: TestContext) {
       return recordSchema.parse(data).id
     },
 
-    /** Every route the running app documents, as `METHOD /path`. */
-    async routes() {
-      const response = await fetch(`${address}/api/docs/openapi.json`)
-      const { paths } = documentSchema.parse(await response.json())
-      return Object.entries(paths).flatMap(([path, methods]) =>
-        Object.keys(methods).map((method) => `${method.toUpperCase()} ${path}`)
-      )
-    },
+    /** The app's API reference, read from the running app. */
+    reference,
 
     /** The raw bytes of the database, including writes not yet merged into it. */
     databaseBytes: () =>

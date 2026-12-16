@@ -48,6 +48,8 @@ export function describeRequestError(
       return [415, "UNSUPPORTED_MEDIA_TYPE", "Expected a JSON request body"]
     case "FST_ERR_CTP_BODY_TOO_LARGE":
       return [413, "PAYLOAD_TOO_LARGE", "The request body is too large"]
+    case "FST_ERR_MAX_PARAM_LENGTH":
+      return [414, "URI_TOO_LONG", "The ID in the URL is too long"]
     case "FST_ERR_BAD_URL":
       return [400, "INVALID_URL", "The URL is malformed"]
   }

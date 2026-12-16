@@ -22,7 +22,7 @@ Give a small module one `defineContract()`. Split a larger one by feature into `
 
 Limit how often an operation can be called with `rateLimit: { max, window, by }` in the contract. Count failures, such as wrong passwords, with `rateLimit.attempt()` in a service. Rules live in the core, and a store adapter only keeps counters. App-wide security settings go under `security` in `defineConfig()`. Run `tests/support/rate-limit-store.ts` against every store.
 
-When you add or change an auth route, set who may call it in `tests/security/tests/access.test.ts`, and run `bun run --filter @def9/security-tests test`. That suite attacks a running app over HTTP. Put checks there when they span packages, such as access, ownership, credentials, and leaks.
+When you add or change an auth route, set who may call it in `tests/security/tests/access.test.ts`, and run `bun run --filter @def9/security-tests test`. That suite attacks a running app over HTTP. Put checks there when they span packages, such as access, ownership, credentials, leaks, bad input, and races.
 
 Keep database access and business logic in module services. Handlers delegate through `use()` and return the operation's result. Declare standard CRUD over an entity with `resource()` and register it as `{ model, policy }` in `defineHandlers()` instead of writing handlers for it. Services use Def9’s `model()` to access Zod-typed data. Kysely belongs in the database adapter.
 

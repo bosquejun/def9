@@ -53,6 +53,14 @@ export const usersService = defineService(auth, {
         return user
       },
 
+      /** The stored password hash, or null when the user is gone. */
+      async findPasswordHash(id: string) {
+        const user = await users.findById(id as UserRow["id"], {
+          select: ["passwordHash"],
+        })
+        return user?.passwordHash ?? null
+      },
+
       async findByEmail(email: string) {
         const [user] = await users.findMany({
           select: credentialFields,

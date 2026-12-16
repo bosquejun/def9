@@ -9,7 +9,9 @@ export const usersPolicy = defineResourcePolicy(auth, "users", {
       const roles = use(rolesService)
       return (
         (await roles.canActOn(authUser.id, row.id)) &&
-        !(await roles.isLastSystemAdmin(row.id))
+        // Given up before the user is removed, so admins removed at the same
+        // moment can't each count on the other staying.
+        (await roles.releaseSystemAdmin(row.id))
       )
     },
   },

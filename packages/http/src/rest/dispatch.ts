@@ -8,6 +8,7 @@ import {
   requestEnvelopeSchema,
   successResponse,
 } from "../envelopes.ts"
+import { queryInput } from "../json-value.ts"
 import { statusByErrorKind } from "./error-status.ts"
 import type { RestErrorReporter } from "./errors.ts"
 import { isAllowedOrigin } from "./origin.ts"
@@ -19,7 +20,6 @@ const createdResourceSchema = z.object({
     .min(1)
     .refine((id) => id !== "." && id !== ".."),
 })
-const itemInputSchema = z.record(z.string(), z.json())
 
 export type RestRequest = Pick<Request, "method" | "url"> & {
   body?: unknown
@@ -122,7 +122,7 @@ export function createDispatcher(
       let input: unknown
       try {
         if (request.method === "GET") {
-          input = Object.fromEntries(url.searchParams)
+          input = queryInput(url)
         } else if (request.json) {
           input = request.body === null ? {} : await request.json()
         } else {
@@ -130,13 +130,6 @@ export function createDispatcher(
         }
       } catch {
         return fail(400, "INVALID_JSON", "Expected a valid JSON body")
-      }
-      if (itemId !== undefined) {
-        const fields = itemInputSchema.safeParse(input)
-        if (!fields.success) {
-          return fail(400, "VALIDATION_FAILED", "Expected an object input")
-        }
-        input = { ...fields.data, id: itemId }
       }
       const envelope = requestEnvelopeSchema.safeParse({
         method: request.method,
@@ -146,10 +139,21 @@ export function createDispatcher(
       if (!envelope.success) {
         return fail(400, "INVALID_JSON", "Expected a valid JSON body")
       }
+      let fields = envelope.data.input
+      if (itemId !== undefined) {
+        if (
+          fields === null ||
+          typeof fields !== "object" ||
+          Array.isArray(fields)
+        ) {
+          return fail(400, "VALIDATION_FAILED", "Expected an object input")
+        }
+        fields = { ...fields, id: itemId }
+      }
       const secure = secureCookies || url.protocol === "https:"
       const result = await runner.invoke(
         name,
-        envelope.data.input,
+        fields,
         {
           credentials: {
             authorization: request.headers?.get("authorization") ?? undefined,

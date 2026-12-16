@@ -26,7 +26,7 @@ Name the other origins that may write, exactly as browsers send them:
 
 ```ts
 defineConfig({
-  security: { allowedOrigins: ['https://admin.example.com'] },
+  security: { allowedOrigins: ["https://admin.example.com"] },
 })
 ```
 
@@ -40,14 +40,14 @@ Fastify listens on `127.0.0.1` by default. Such a server only answers to `localh
 
 The Fastify host sets these on every response, errors included:
 
-| Header | Value |
-| --- | --- |
-| `X-Content-Type-Options` | `nosniff` |
-| `X-Frame-Options` | `DENY` |
-| `Referrer-Policy` | `no-referrer` |
-| `Cross-Origin-Resource-Policy` | `same-origin` |
-| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'`. The API reference gets only `frame-ancestors 'none'`, because it runs its own scripts |
-| `Strict-Transport-Security` | `max-age=31536000`, only when the request arrived over HTTPS. Behind a proxy this needs `trustProxy` |
+| Header                         | Value                                                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `X-Content-Type-Options`       | `nosniff`                                                                                                                           |
+| `X-Frame-Options`              | `DENY`                                                                                                                              |
+| `Referrer-Policy`              | `no-referrer`                                                                                                                       |
+| `Cross-Origin-Resource-Policy` | `same-origin`                                                                                                                       |
+| `Content-Security-Policy`      | `default-src 'none'; frame-ancestors 'none'`. The API reference gets only `frame-ancestors 'none'`, because it runs its own scripts |
+| `Strict-Transport-Security`    | `max-age=31536000`, only when the request arrived over HTTPS. Behind a proxy this needs `trustProxy`                                |
 
 An app that calls `mountFastify()` on its own Fastify instance gets the origin check, and sets its own headers and host rules.
 
@@ -59,7 +59,7 @@ Rate limiting is part of the core and needs no setup. Only [auth's sign-in, sign
 
 ```ts
 submitVote: mutation({
-  rateLimit: { max: 30, window: '1m' },
+  rateLimit: { max: 30, window: "1m" },
   // ...
 })
 ```
@@ -80,10 +80,10 @@ export const couponsService = defineService(shop, {
   setup: ({ rateLimit, appError }) => ({
     async redeem(userId: string, code: string) {
       const attempt = await rateLimit.attempt([
-        { name: 'coupon', key: userId, max: 5, window: '1h' },
+        { name: "coupon", key: userId, max: 5, window: "1h" },
       ])
       const coupon = await find(code)
-      if (!coupon) throw appError('UNKNOWN_COUPON', 'No such coupon.')
+      if (!coupon) throw appError("UNKNOWN_COUPON", "No such coupon.")
       await attempt.succeeded()
       return coupon
     },
@@ -99,10 +99,10 @@ The attempt is counted before the work, so simultaneous guesses can't slip past.
 defineConfig({
   security: {
     rateLimit: {
-      default: { max: 300, window: '1m' },
+      default: { max: 300, window: "1m" },
       operations: {
-        'auth.signUp': { max: 5, window: '1h', by: 'ip' },
-        'feedback.submitVote': false,
+        "auth.signUp": { max: 5, window: "1h", by: "ip" },
+        "feedback.submitVote": false,
       },
     },
   },
@@ -133,7 +133,7 @@ A store implements `RateLimitProvider` from `def9/adapters`: one atomic `add`, p
 Behind a load balancer or reverse proxy, every request arrives from the proxy's address, so all callers would share one limit. Tell Fastify which addresses are your proxies:
 
 ```ts
-fastify({ trustProxy: ['10.0.0.0/8'] }) // or DEF9_TRUST_PROXY=10.0.0.0/8
+fastify({ trustProxy: ["10.0.0.0/8"] }) // or DEF9_TRUST_PROXY=10.0.0.0/8
 ```
 
 Avoid `trustProxy: true` unless only the proxy can reach the app, because callers could then send a made-up address. IPv6 callers are counted by their /64 network.
@@ -141,7 +141,7 @@ Avoid `trustProxy: true` unless only the proxy can reach the app, because caller
 ## Permissions and policies
 
 - **Permissions** answer "may this user do this kind of thing at all?" They're declared in the contract and checked by the core through the auth provider.
-- **`can` policies** answer "may this user do this to *this* record?" They need the row, so they live on the server, next to the handlers.
+- **`can` policies** answer "may this user do this to _this_ record?" They need the row, so they live on the server, next to the handlers.
 
 ## Ownership policies
 
@@ -152,7 +152,7 @@ Avoid `trustProxy: true` unless only the proxy can reach the app, because caller
 Custom operations (`hideItem`, `submitVote`) have a service, so ownership checks are plain code there:
 
 ```ts
-if (item.ownerId !== ctx.authUser.id) throw ctx.error('FORBIDDEN')
+if (item.ownerId !== ctx.authUser.id) throw ctx.error("FORBIDDEN")
 ```
 
 ### Resource operations
@@ -161,7 +161,7 @@ Resource operations are generated and have no service of their own, so they take
 
 ```ts
 // server/policies.ts
-export const itemPolicy = defineResourcePolicy(feedback, 'items', {
+export const itemPolicy = defineResourcePolicy(feedback, "items", {
   scope: async ({ authUser, can }) =>
     (await can(permissions.items.moderate)) ? true : { ownerId: authUser.id },
   can: {
@@ -179,7 +179,7 @@ export default defineHandlers(feedback, {
 
 ```ts
 // contract.ts: the resource names its owner column
-items: resource(Item, { auth: 'authenticated', ownedBy: 'ownerId' })
+items: resource(Item, { auth: "authenticated", ownedBy: "ownerId" })
 ```
 
 `scope` returns `true` for every row, `false` for none, or the entity field values a row must have. An array allows any of its values, as in `{ teamId: teamIds }`. Rules receive `authUser`, `actor`, `can` and `use`, which resolves the module's services. An empty object or an undefined value fails the operation instead of allowing every row.
@@ -203,13 +203,15 @@ items: resource(Item, { auth: 'authenticated', ownedBy: 'ownerId' })
 
 `bun run --filter @def9/security-tests test` starts a real app on its own port and SQLite file and attacks it over HTTP. The app installs auth with every strategy and a [notes module](../../tests/security/tests/support/notes.ts) with public, signed-in, permission and owned routes. The suites follow the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/):
 
-| Suite | Risks | Checks |
-| --- | --- | --- |
-| [Access](../../tests/security/tests/access.test.ts) | API5 | Every route as an anonymous caller, a user, a system admin, an API key, and a user and a key with each single permission |
-| [Ownership](../../tests/security/tests/ownership.test.ts) | API1, API3 | Other callers' records look like unknown IDs, and callers can't set owners, roles, hashes or read-only fields |
-| [Credentials](../../tests/security/tests/credentials.test.ts) | API2 | Cookie attributes, sign-out, removed users, revoked keys, misplaced and malformed credentials, and password guessing |
-| [Leaks](../../tests/security/tests/leaks.test.ts) | API3, API8 | No secrets or internal errors in responses, logs or the database file, and no injection through IDs or cursors |
+| Suite                                                         | Risks      | Checks                                                                                                                                                                                |
+| ------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Access](../../tests/security/tests/access.test.ts)           | API5       | Every route as an anonymous caller, a user, a system admin, an API key, and a user and a key with each single permission                                                              |
+| [Ownership](../../tests/security/tests/ownership.test.ts)     | API1, API3 | Other callers' records look like unknown IDs, and callers can't set owners, roles, hashes or read-only fields                                                                         |
+| [Credentials](../../tests/security/tests/credentials.test.ts) | API2       | Cookie attributes, sign-out, removed users, revoked keys, misplaced and malformed credentials, and password guessing                                                                  |
+| [Leaks](../../tests/security/tests/leaks.test.ts)             | API3, API8 | No secrets or internal errors in responses, logs or the database file, and no injection through IDs or cursors                                                                        |
+| [Input](../../tests/security/tests/input.test.ts)             | API4, API8 | About 1,900 requests with one thing wrong each, to every route: malformed and deeply nested JSON, wrong types, huge values, bad cursors, IDs and content types. None may return a 500 |
+| [Races](../../tests/security/tests/races.test.ts)             | API2       | Setup, sign-up and reset tokens used several times at once, and sign-ins during a password change or a removal                                                                        |
 
-The access suite reads the routes from the app's own OpenAPI document and compares them with a table written by hand. A new auth route fails it until someone adds the route with who may call it.
+The access suite reads the routes from the app's own OpenAPI document and compares them with a table written by hand. A new auth route fails it until someone adds the route with who may call it. Every response in every suite is also checked against that document, with a JSON Schema validator Def9 doesn't use, so an undocumented status, field or error code fails.
 
 The other risks are covered elsewhere or still open: [rate limits](#rate-limits) (API4) and [browser requests](#browser-requests) (API8) have their own package tests, and Def9 makes no outgoing requests from user input (API7).

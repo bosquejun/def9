@@ -2,10 +2,12 @@ import { createId } from "def9"
 import { paginationMetaSchema } from "def9/adapters"
 import { z } from "zod"
 
+import { jsonSchema, queryInput } from "./json-value.ts"
+
 export const requestEnvelopeSchema = z.strictObject({
   method: z.string().min(1),
   pathname: z.string(),
-  input: z.json(),
+  input: jsonSchema,
 })
 
 const successMetaSchema = z.strictObject({
@@ -48,7 +50,7 @@ export function readQueryRequest(
   return requestEnvelopeSchema.parse({
     method: request.method,
     pathname: url.pathname,
-    input: Object.fromEntries(url.searchParams),
+    input: queryInput(url),
   })
 }
 

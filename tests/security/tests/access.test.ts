@@ -116,7 +116,10 @@ async function assertAccess(
 
 test("every documented route has a decided access level", async (t) => {
   const server = await startServer(t)
-  assert.deepEqual((await server.routes()).sort(), Object.keys(access).sort())
+  assert.deepEqual(
+    server.reference.routes.map(({ name }) => name).sort(),
+    Object.keys(access).sort()
+  )
 })
 
 test("anonymous callers reach only public routes, whatever they send", async (t) => {

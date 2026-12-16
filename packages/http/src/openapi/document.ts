@@ -126,6 +126,12 @@ export function createOpenApiDocument(
     413,
     "The request body is too large"
   )
+  const idTooLong = describeError(
+    "ErrorEnvelope",
+    "URI_TOO_LONG",
+    414,
+    "The ID in the URL is too long"
+  )
   const unsupportedMedia = describeError(
     "ErrorEnvelope",
     "UNSUPPORTED_MEDIA_TYPE",
@@ -241,6 +247,7 @@ export function createOpenApiDocument(
           unsupportedMedia
         )
       }
+      if (item) operationErrors.push(idTooLong)
       if (definition.auth !== "public") operationErrors.push(unauthenticated)
       if (canForbid) operationErrors.push(forbidden)
       if (rateLimited) operationErrors.push(tooManyRequests)

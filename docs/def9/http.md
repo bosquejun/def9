@@ -68,21 +68,23 @@ The Scalar reference groups operations by module. A module whose contract comes 
 
 A badge on each operation shows who can call it, read from its `auth`: "Public", "Signed in", or the permission it needs, such as `auth:users.list`. An ownership policy can narrow this further and isn't shown. The document carries badges in Scalar's `x-badges` extension, which other OpenAPI viewers ignore.
 
-The Scalar reference documents the framework responses automatically. All operations show `400 VALIDATION_FAILED` and `500 INTERNAL`. Sign-in-required operations show `401 UNAUTHENTICATED`, and permission-protected operations also show `403 FORBIDDEN`. Rate-limited operations show `429 RATE_LIMITED` with its `Retry-After` header. Routes that accept a body also document `400 INVALID_JSON` and `415 UNSUPPORTED_MEDIA_TYPE`.
-
+The Scalar reference documents the framework responses automatically. All operations show `400 VALIDATION_FAILED` and `500 INTERNAL`. Sign-in-required operations show `401 UNAUTHENTICATED`, and permission-protected operations also show `403 FORBIDDEN`. Rate-limited operations show `429 RATE_LIMITED` with its `Retry-After` header. Routes that accept a body also document `400 INVALID_JSON`, `413 PAYLOAD_TOO_LARGE` and `415 UNSUPPORTED_MEDIA_TYPE`, and routes ending in `/{id}` document `414 URI_TOO_LONG`.
 
 These codes are reserved. Module error codes can't reuse them.
 
-| Code | Status | When |
-| --- | --- | --- |
-| `VALIDATION_FAILED` | 400 | Input failed the contract's schema. `details.issues` lists each Zod issue with its path. |
-| `UNAUTHENTICATED` | 401 | The operation needs a user and there isn't one |
-| `FORBIDDEN` | 403 | The `auth` level or a `can` policy denied the call |
-| `NOT_FOUND` | 404 | Unknown operation, or a handler that raises its declared `NOT_FOUND` error |
-| `METHOD_NOT_ALLOWED` | 405 | The path exists, but the HTTP method is unsupported. `Allow` lists supported methods. |
-| `RATE_LIMITED` | 429 | Too many requests. `Retry-After` gives the seconds to wait. See [Rate limits](security.md#rate-limits). |
-| `EXTENSION_FAILED` | 500 | A binding threw. `details` names the extension point and link. |
-| `INTERNAL` | 500 | Anything unexpected. No stack trace or internal message in production. |
+| Code                 | Status | When                                                                                                    |
+| -------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `VALIDATION_FAILED`  | 400    | Input failed the contract's schema. `details.issues` lists each Zod issue with its path.                |
+| `UNAUTHENTICATED`    | 401    | The operation needs a user and there isn't one                                                          |
+| `FORBIDDEN`          | 403    | The `auth` level or a `can` policy denied the call                                                      |
+| `NOT_FOUND`          | 404    | Unknown operation, or a handler that raises its declared `NOT_FOUND` error                              |
+| `METHOD_NOT_ALLOWED` | 405    | The path exists, but the HTTP method is unsupported. `Allow` lists supported methods.                   |
+| `URI_TOO_LONG`       | 414    | The ID in the URL is over 100 characters                                                                |
+| `RATE_LIMITED`       | 429    | Too many requests. `Retry-After` gives the seconds to wait. See [Rate limits](security.md#rate-limits). |
+| `EXTENSION_FAILED`   | 500    | A binding threw. `details` names the extension point and link.                                          |
+| `INTERNAL`           | 500    | Anything unexpected. No stack trace or internal message in production.                                  |
+
+A body must be JSON nested at most 100 levels, or the request gets `400 INVALID_JSON`.
 
 Unexpected exceptions and invalid error details produce an `INTERNAL` response.
 
@@ -110,13 +112,13 @@ if (meta.pagination.nextCursor) {
   const next = await api.items.list({ cursor: meta.pagination.nextCursor })
 }
 
-const q = api.items.list.useQuery({ limit: 20 })   // q.data, q.meta
-api.items.list.useInfiniteQuery({ limit: 20 })      // pages follow nextCursor
+const q = api.items.list.useQuery({ limit: 20 }) // q.data, q.meta
+api.items.list.useInfiniteQuery({ limit: 20 }) // pages follow nextCursor
 
 try {
   await api.submitVote({ itemId })
 } catch (e) {
-  if (isError(e, 'ALREADY_VOTED')) e.details.itemId   // typed
+  if (isError(e, "ALREADY_VOTED")) e.details.itemId // typed
 }
 ```
 

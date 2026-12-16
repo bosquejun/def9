@@ -26,6 +26,47 @@ export const passwordsService = defineService(auth, {
       })
     }
 
+    /** Finds the user whose password matches, with the hash that is now stored. */
+    async function verify(
+      email: string,
+      password: string,
+      ip: string | undefined
+    ) {
+      const attempt = await rateLimit.attempt(
+        signInRules(options.signInLimits, email, ip)
+      )
+      const user = await users.findByEmail(email)
+      const { valid, rehash } = await hasher.verify(
+        password,
+        user?.passwordHash ?? null
+      )
+      if (!user?.passwordHash || !valid) return null
+      await attempt.succeeded()
+      const { passwordHash, ...row } = user
+      if (!rehash) return { user: row, passwordHash }
+      // Moves the hash to the current pepper and cost after a correct password,
+      // unless the password changed in the meantime.
+      const updated = await hasher.hash(password)
+      const replaced = await users.setPasswordHash(
+        user.id,
+        updated,
+        passwordHash
+      )
+      return { user: row, passwordHash: replaced ? updated : passwordHash }
+    }
+
+    /** Whether the password checked earlier is still the user's password. */
+    async function isCurrent(
+      userId: string,
+      password: string,
+      checkedHash: string
+    ) {
+      const stored = await users.findPasswordHash(userId)
+      if (stored === checkedHash) return true
+      // Another sign-in may have rehashed the same password.
+      return (await hasher.verify(password, stored)).valid
+    }
+
     return {
       requireStrong,
       hash: hasher.hash,
@@ -35,27 +76,30 @@ export const passwordsService = defineService(auth, {
        * way. Refuses with RATE_LIMITED after too many wrong passwords.
        */
       async check(email: string, password: string, ip: string | undefined) {
-        const attempt = await rateLimit.attempt(
-          signInRules(options.signInLimits, email, ip)
-        )
-        const user = await users.findByEmail(email)
-        const { valid, rehash } = await hasher.verify(
-          password,
-          user?.passwordHash ?? null
-        )
-        if (!user || !valid) return null
-        await attempt.succeeded()
-        const { passwordHash, ...row } = user
-        if (rehash && passwordHash) {
-          // Moves the hash to the current pepper and cost after a correct password,
-          // unless the password changed in the meantime.
-          await users.setPasswordHash(
-            user.id,
-            await hasher.hash(password),
-            passwordHash
-          )
+        const found = await verify(email, password, ip)
+        return found && users.toAuthUser(found.user)
+      },
+
+      /** Checks a password as check() does, and starts a session. */
+      async signIn(email: string, password: string, ip: string | undefined) {
+        const found = await verify(email, password, ip)
+        if (!found) return null
+        const { user, passwordHash } = found
+        let session: Awaited<ReturnType<typeof sessions.start>>
+        try {
+          session = await sessions.start(user.id)
+        } catch (error) {
+          // The user was removed while their password was being checked.
+          if ((await users.findPasswordHash(user.id)) === null) return null
+          throw error
         }
-        return users.toAuthUser(row)
+        // Checking a password takes a while. One that changed meanwhile has
+        // already ended the user's sessions, and would miss this one.
+        if (!(await isCurrent(user.id, password, passwordHash))) {
+          await sessions.end(session?.token)
+          return null
+        }
+        return { authUser: await users.toAuthUser(user), session }
       },
 
       async change(

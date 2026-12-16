@@ -33,13 +33,13 @@ For hand-written operations, use queries for `list` and `get`, and mutations wit
 
 ## Use HTTP methods and statuses consistently
 
-| Operation | Method and path | Success |
-| --- | --- | --- |
-| List feedback | `GET /api/v1/feedbacks` | `200` |
-| Read one record | `GET /api/v1/feedbacks/{id}` | `200` |
-| Create a record | `POST /api/v1/feedbacks` | `201` with `Location` |
-| Update selected fields | `PATCH /api/v1/feedbacks/{id}` | `200` |
-| Delete a record | `DELETE /api/v1/feedbacks/{id}` | `200` with the deleted record's ID |
+| Operation              | Method and path                 | Success                            |
+| ---------------------- | ------------------------------- | ---------------------------------- |
+| List feedback          | `GET /api/v1/feedbacks`         | `200`                              |
+| Read one record        | `GET /api/v1/feedbacks/{id}`    | `200`                              |
+| Create a record        | `POST /api/v1/feedbacks`        | `201` with `Location`              |
+| Update selected fields | `PATCH /api/v1/feedbacks/{id}`  | `200`                              |
+| Delete a record        | `DELETE /api/v1/feedbacks/{id}` | `200` with the deleted record's ID |
 
 A `POST` answers `201` on the root of a REST base and on a path that lists a `resource()`, so its handler returns the new record with its `id`.
 
@@ -49,5 +49,5 @@ Use `GET` for reads and reserve `PUT` for full replacement where the contract pr
 
 - Validate inputs before the handler runs and project results through the output schema. Always return `{ data, error, meta }`. Success sets `error` to `null`, and failure sets `data` and `meta` to `null`. An error has `code`, `message`, `details`, and `requestId`. Use `null` for absent details or metadata.
 - Answer an unexpected server error with `500 INTERNAL` and a generic message, never the error itself. The REST adapter reports the original error with the response's `requestId`, module, operation, method, and path through the app logger. `createRestAdapter(runner, { onError })` and `fastify({ onError })` accept a custom reporter.
-- Use stable uppercase error codes. Return `400` for validation failures, `401` for unauthenticated calls, `403` for authorization failures, `404` for missing resources, `409` for conflicts, and `413` for a body over 1 MiB. Keep internal exceptions out of the wire response and send the request ID in `x-request-id` on every response. Check access before input. Requests that match no operation use the same envelope, with `NOT_FOUND`, `INVALID_URL`, `INVALID_REQUEST` or `HOST_NOT_ALLOWED`. Writes from another origin get [`ORIGIN_NOT_ALLOWED`](def9/security.md#origins).
+- Use stable uppercase error codes. Return `400` for validation failures, `401` for unauthenticated calls, `403` for authorization failures, `404` for missing resources, `409` for conflicts, `413` for a body over 1 MiB, and `414` for an ID too long to be one. Refuse JSON nested over 100 levels with `INVALID_JSON`. Keep internal exceptions out of the wire response and send the request ID in `x-request-id` on every response. Check access before input. Requests that match no operation use the same envelope, with `NOT_FOUND`, `INVALID_URL`, `INVALID_REQUEST` or `HOST_NOT_ALLOWED`. Writes from another origin get [`ORIGIN_NOT_ALLOWED`](def9/security.md#origins).
 - Paginate collection endpoints with opaque cursors. Default to 20 results and cap `limit` at 100. Return pagination details in `meta.pagination` and compute `total` only on opt-in. See the [HTTP contract](def9/http.md).
