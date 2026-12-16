@@ -172,7 +172,10 @@ export async function findPending(sets: readonly MigrationSet[]) {
   return pending
 }
 
-/** Applies pending migrations at startup, or refuses to start while there are any. */
+/**
+ * Applies pending migrations, or refuses to start while there are any.
+ * Returns which of the two it did.
+ */
 export async function migrateAtStartup(
   config: AppConfig,
   sets: readonly MigrationSet[]
@@ -181,9 +184,12 @@ export async function migrateAtStartup(
     config.migrations ??
     databaseEnv.values().DEF9_DATABASE_MIGRATIONS ??
     (process.env.NODE_ENV === "production" ? "check" : "apply")
-  if (mode === "apply") return applyMigrations(sets)
+  if (mode === "apply") {
+    await applyMigrations(sets)
+    return mode
+  }
   const pending = await findPending(sets)
-  if (!pending.length) return
+  if (!pending.length) return mode
   const names = pending.map(({ source, name }) => `${source}/${name}`)
   throw new Error(
     `The database has ${pending.length} pending ${pending.length === 1 ? "migration" : "migrations"}: ${names.join(", ")}. Run "def9 migrate" before starting the app, or set migrations: "apply" in the config to apply them at startup.`

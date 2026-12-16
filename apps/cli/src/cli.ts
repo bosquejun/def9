@@ -92,7 +92,9 @@ export async function run(argv: string[], version: string) {
   )
   migrate
     ?.command("status")
-    .description("List pending migrations, and exit with 1 if there are any")
+    .description(
+      "List pending migrations and unexpected database changes, and exit with 1 if there are any"
+    )
     .action(async () => {
       showBanner()
       const { migrateStatus } = await import("./commands/migrate.ts")

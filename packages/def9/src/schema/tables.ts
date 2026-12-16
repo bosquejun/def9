@@ -16,8 +16,14 @@ export const tableSchema = z
         primaryKey: z.boolean(),
       })
     ),
+    indexes: z
+      .array(z.object({ columns: z.array(z.string()), unique: z.boolean() }))
+      .optional()
+      .describe(
+        "Indexes and unique constraints on columns, except the primary key's."
+      ),
   })
-  .describe("One database table and its columns.")
+  .describe("One database table with its columns and indexes.")
 export type Table = z.infer<typeof tableSchema>
 type Column = Table["columns"][number]
 

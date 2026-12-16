@@ -5,14 +5,22 @@ import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 
 import { openSqlite, sqliteDatabase } from "@def9/sqlite"
-import { defineConfig, defineContract, defineModule, query } from "def9"
+import {
+  defineConfig,
+  defineContract,
+  defineLogger,
+  defineModule,
+  query,
+} from "def9"
 import type { Migration } from "def9/migrations"
 import {
   applyPendingMigrations,
   createApp,
+  databaseDrift,
   defineHandlers,
   pendingMigrations,
 } from "def9/server"
+import { sql } from "kysely"
 import { z } from "zod"
 
 const createTable = (name: string): Migration => ({
@@ -66,6 +74,7 @@ async function setUp(t: TestContext) {
     `export const up = (db) => db.schema.createTable("extras").addColumn("id", "text").execute()`
   )
   const filename = join(root, "app.sqlite")
+  const warnings: string[] = []
   const config = (migrations?: "apply" | "check") =>
     defineConfig({
       database: sqliteDatabase({
@@ -75,6 +84,11 @@ async function setUp(t: TestContext) {
         },
       }),
       migrations,
+      logger: defineLogger({
+        write: ({ level, message }) => {
+          if (level === "warn") warnings.push(message)
+        },
+      }),
       modules: [notes],
     })
   async function start(migrations?: "apply" | "check") {
@@ -85,7 +99,7 @@ async function setUp(t: TestContext) {
       await app.close()
     }
   }
-  return { config, filename, start }
+  return { config, filename, start, warnings }
 }
 
 test("production refuses to start with pending migrations until they are applied", async (t) => {
@@ -124,4 +138,48 @@ test("startup applies pending migrations outside production", async (t) => {
   const { config, start } = await setUp(t)
   await start()
   assert.deepEqual(await pendingMigrations(config()), [])
+})
+
+test("drift lists what changed outside the migrations, and production only warns", async (t) => {
+  const { config, filename, start, warnings } = await setUp(t)
+  // Nothing has run yet, and pending migrations aren't drift.
+  assert.deepEqual(await databaseDrift(config()), [])
+  await writeFile(
+    "migrations/0002_index.mjs",
+    `export const up = (db) => db.schema.createIndex("extras_id").on("extras").column("id").unique().execute()`
+  )
+  await applyPendingMigrations(config())
+  assert.deepEqual(await databaseDrift(config()), [])
+  process.env.NODE_ENV = "production"
+  await start()
+  assert.equal(warnings.length, 0)
+
+  const store = openSqlite(filename)
+  const change = (statement: string) => sql.raw(statement).execute(store.db)
+  await change("drop table notes__tags")
+  await change("drop index extras_id")
+  await change("alter table notes add column extra text")
+  await change("create index notes_extra on notes (extra)")
+  await change("drop table base")
+  await change("create table base (id integer not null)")
+  await change("create table someone_elses (id text)")
+  await store.close()
+
+  const expected = [
+    "base.id is integer, but the migrations make it text",
+    "base.id is required, but the migrations make it nullable",
+    "extras is missing its unique index on id",
+    "No migration adds the column notes.extra",
+    "No migration adds the index on extra of notes",
+    "The table notes__tags is missing",
+  ]
+  assert.deepEqual(await databaseDrift(config()), expected)
+  await start()
+  assert.equal(warnings.length, 1)
+  for (const difference of expected) {
+    assert.ok(warnings[0].includes(difference), difference)
+  }
+  // Applying at startup skips the check, so development stays quick.
+  await start("apply")
+  assert.equal(warnings.length, 1)
 })

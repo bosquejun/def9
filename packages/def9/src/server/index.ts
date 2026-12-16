@@ -4,7 +4,11 @@ export { page } from "../data/pagination.ts"
 export { defineService } from "./services.ts"
 export { createApp } from "./app.ts"
 export { createMigration } from "./create-migration.ts"
-export { applyPendingMigrations, pendingMigrations } from "./migrate.ts"
+export {
+  applyPendingMigrations,
+  databaseDrift,
+  pendingMigrations,
+} from "./migrate.ts"
 export type { MigrationName } from "../app/migrations.ts"
 export type { Actor, ActorApi, InvokeResult, ModuleApi } from "./api.ts"
 export {

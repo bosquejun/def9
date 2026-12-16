@@ -189,7 +189,7 @@ NODE_ENV=production node dist/server.js
 ```
 
 - **`def9 migrate`** applies every pending migration, from the modules and the app, and prints each one. It doesn't start the app.
-- **`def9 migrate status`** lists pending migrations without changing anything, and exits with 1 if there are any.
+- **`def9 migrate status`** lists pending migrations and [drift](#drift) without changing anything, and exits with 1 if it finds either.
 - Both read the compiled `dist/def9.config.js` and the app's `.env`, so run `def9 build` first, from the app's root.
 - Without the CLI in production, call `applyPendingMigrations(config)` or `pendingMigrations(config)` from `def9/server`.
 
@@ -224,7 +224,28 @@ There is no snapshot to keep in sync. Def9 replays the existing migrations in a 
 - **Only the app's own modules are compared.** A module with its own `migrations`, such as `@def9/auth`, isn't, and neither is one with its own database.
 - **Def9 finds a model when the module's handlers load it.**
 
-Drift checks, which compare the real database with the migrations, are planned.
+### Drift
+
+Drift is a difference between the database and what its migrations make, such as a column someone added by hand. A later migration can fail or behave differently because of it.
+
+`def9 migrate status` lists it after the pending migrations:
+
+```
+No pending migrations.
+
+The database differs from its migrations:
+  - No migration adds the column feedbacks.note
+  - feedbacks is missing its unique index on title
+```
+
+With `NODE_ENV=production`, or `migrations: 'check'`, the app also logs a warning at startup. It still starts, because drift can be harmless.
+
+- **It compares** tables, columns, types, required columns, primary keys, indexes and unique constraints.
+- **It doesn't compare** foreign keys, `CHECK` constraints, column defaults, or indexes on expressions.
+- **Pending migrations aren't drift.** Def9 replays only the migrations the database has run, in a temporary database. It reads the real one and never changes it.
+- **Tables no migration makes** are left out, since another tool may own them.
+
+Def9 doesn't repair drift. Undo the change by hand, or write a migration that makes it official.
 
 ## Not in v1
 

@@ -63,7 +63,9 @@ export const databaseConnectionSchema = z
       ),
     describeTables: callback<() => Awaitable<readonly Table[]>>()
       .optional()
-      .describe("List every table with its columns."),
+      .describe(
+        "List every table with its columns and indexes, without changing the database."
+      ),
     pendingMigrations: callback<
       (
         provider: MigrationProvider,

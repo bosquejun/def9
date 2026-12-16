@@ -37,6 +37,7 @@ test("migrate runs the app's own def9 against its compiled config", async (t) =>
       path: "migrations/0001_" + options.name + ".ts",
       notes: [JSON.stringify(options)],
     })
+    export const databaseDrift = async () => JSON.parse(process.env.DRIFT ?? "[]")
     export const pendingMigrations = async ({ pending }) => pending
     export async function applyPendingMigrations({ pending, fails }) {
       if (fails) throw new Error("Migration 0002_tags failed", { cause: new Error("no such table") })
@@ -59,7 +60,15 @@ test("migrate runs the app's own def9 against its compiled config", async (t) =>
     stdout: /2 migrations pending:\n {2}notes\/0001_init/,
   })
   await env("PENDING='[]'")
-  assert.match((await run("status")).stdout, /No pending migrations/)
+  assert.match(
+    (await run("status")).stdout,
+    /No pending migrations\.\nThe database matches its migrations\./
+  )
+  await env(`PENDING='[]'\nDRIFT='["The table notes is missing"]'`)
+  await assert.rejects(run("status"), {
+    code: 1,
+    stdout: /differs from its migrations:\n {2}- The table notes is missing/,
+  })
   // Generating compiles the app first, so it sees the models as they are now.
   await mkdir(join(root, "src"))
   const build = (code: number) =>

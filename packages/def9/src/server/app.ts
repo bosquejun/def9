@@ -2,7 +2,12 @@ import type { AuthProvider } from "../app/auth.ts"
 import { undeclaredEnv } from "../app/env.ts"
 import { createLogger } from "../app/logger.ts"
 import { createDatabases } from "../app/databases.ts"
-import { findMigrations, migrateAtStartup } from "../app/migrations.ts"
+import { findDrift } from "../app/drift.ts"
+import {
+  findMigrations,
+  migrateAtStartup,
+  type MigrationSet,
+} from "../app/migrations.ts"
 import {
   frameworkRuntimeSchema,
   type AppSetup,
@@ -197,12 +202,28 @@ export function createApp<const Config extends AppConfig>(
     )
   }
 
+  /** Drift may be harmless, so it never stops the app from starting. */
+  async function warnAboutDrift(migrations: readonly MigrationSet[]) {
+    try {
+      const drift = await findDrift(databases, migrations)
+      if (!drift?.length) return
+      logger.warn(
+        `Def9: the database differs from its migrations: ${drift.join("; ")}. Something else changed it. See "def9 migrate status".`
+      )
+    } catch (err) {
+      logger.warn(
+        "Def9: could not check whether the database matches its migrations.",
+        { err }
+      )
+    }
+  }
+
   async function prepareModules() {
     await databases.open()
-    await migrateAtStartup(
-      config,
-      await findMigrations(appRoot, config, databases)
-    )
+    const migrations = await findMigrations(appRoot, config, databases)
+    if ((await migrateAtStartup(config, migrations)) === "check") {
+      await warnAboutDrift(migrations)
+    }
     await rateLimiter.start()
     const runners = await assembleRunners()
     await startAuth(runners)

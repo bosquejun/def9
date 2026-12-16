@@ -1,5 +1,6 @@
 import { appConfigSchema, type AppConfig } from "../app/config.ts"
-import { createDatabases } from "../app/databases.ts"
+import { createDatabases, type Databases } from "../app/databases.ts"
+import { findDrift } from "../app/drift.ts"
 import {
   applyMigrations,
   findMigrations,
@@ -10,13 +11,16 @@ import {
 /** Opens the config's databases for one task, and closes them whatever happens. */
 async function withMigrations<Result>(
   config: AppConfig,
-  run: (sets: readonly MigrationSet[]) => Promise<Result>
+  run: (sets: readonly MigrationSet[], databases: Databases) => Promise<Result>
 ) {
   appConfigSchema.parse(config)
   const databases = createDatabases(config)
   try {
     await databases.open()
-    return await run(await findMigrations(process.cwd(), config, databases))
+    return await run(
+      await findMigrations(process.cwd(), config, databases),
+      databases
+    )
   } finally {
     for (const { connection } of [...databases.opened].reverse()) {
       await connection.close()
@@ -29,7 +33,17 @@ async function withMigrations<Result>(
  * Call it from the app's root, where its `migrations/` folder is.
  */
 export function pendingMigrations(config: AppConfig) {
-  return withMigrations(config, findPending)
+  return withMigrations(config, (sets) => findPending(sets))
+}
+
+/**
+ * Describes how the database differs from what its applied migrations make,
+ * such as a column someone added by hand. Def9 replays the migrations in a
+ * temporary database to find out, and only reads the real one. The result is
+ * undefined when no adapter supports it. Call it from the app's root.
+ */
+export function databaseDrift(config: AppConfig) {
+  return withMigrations(config, (sets, databases) => findDrift(databases, sets))
 }
 
 /**

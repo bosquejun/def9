@@ -25,10 +25,16 @@ const actions = {
   },
   async status() {
     const pending = await def9.pendingMigrations(config)
-    if (!pending.length) return console.log("No pending migrations.")
-    console.log(count(pending) + " pending:")
-    print(pending)
-    process.exitCode = 1
+    const drift = await def9.databaseDrift(config)
+    if (pending.length) {
+      console.log(count(pending) + " pending:")
+      print(pending)
+    } else console.log("No pending migrations.")
+    if (drift?.length) {
+      console.log("\\nThe database differs from its migrations:")
+      for (const difference of drift) console.log("  - " + difference)
+    } else if (drift && !pending.length) console.log("The database matches its migrations.")
+    if (pending.length || drift?.length) process.exitCode = 1
   },
   async new() {
     const { path, notes } = await def9.createMigration(config, JSON.parse(options))
