@@ -6,6 +6,7 @@ import { sessionsService } from "../sessions/service.ts"
 import { createPasswordHasher, pepperFromEnv } from "./hasher.ts"
 import { signInRules } from "./limits.ts"
 import { resetsService } from "./resets.ts"
+import { rolesService } from "../roles/service.ts"
 
 /** Checks, changes, and resets account passwords. */
 export const passwordsService = defineService(auth, {
@@ -15,6 +16,7 @@ export const passwordsService = defineService(auth, {
     const users = use(usersService)
     const sessions = use(sessionsService)
     const resets = use(resetsService)
+    const roles = use(rolesService)
 
     function requireStrong(password: string) {
       const { minLength } = options.passwords
@@ -87,7 +89,7 @@ export const passwordsService = defineService(auth, {
 
       async createResetToken(issuerId: string, userId: string) {
         const { id } = await users.getWithHash(userId)
-        if (!(await resets.canReset(issuerId, id))) {
+        if (!(await roles.canActOn(issuerId, id))) {
           throw appError(
             "RESET_NOT_ALLOWED",
             "This user has permissions you don't have."
@@ -101,7 +103,7 @@ export const passwordsService = defineService(auth, {
           appError("INVALID_TOKEN", "The token is unknown, used or expired.")
         const reset = await resets.find(token)
         // Checked again, since either user's roles may have changed since.
-        if (!reset || !(await resets.canReset(reset.issuedBy, reset.userId))) {
+        if (!reset || !(await roles.canActOn(reset.issuedBy, reset.userId))) {
           throw invalidToken()
         }
         requireStrong(password)

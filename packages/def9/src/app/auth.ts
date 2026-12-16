@@ -26,6 +26,12 @@ export const authUserSchema = z.looseObject({
       (id) => id !== systemUserId,
       `The user ID "${systemUserId}" is reserved for the system actor`
     ),
+  principal: z
+    .enum(["user", "service"])
+    .optional()
+    .describe(
+      "Whether the caller is a person or another program, such as one using an API key. Defaults to user."
+    ),
 })
 
 export type AuthCredentials = z.infer<typeof authCredentialsSchema>

@@ -39,6 +39,7 @@ export type InvokeResult =
 /** Who an operation runs as. The system actor carries the reason the app gave for acting. */
 export type Actor =
   | { readonly kind: "user"; readonly id: string }
+  | { readonly kind: "service"; readonly id: string }
   | { readonly kind: "system"; readonly reason: string }
 
 /** A resolved caller and the request it belongs to, passed on to nested calls. */
@@ -56,7 +57,7 @@ export function userContext(authUser: AuthUser | null) {
   return {
     authUser,
     actor: authUser
-      ? Object.freeze({ kind: "user" as const, id: authUser.id })
+      ? Object.freeze({ kind: authUser.principal ?? "user", id: authUser.id })
       : null,
   } satisfies InvocationContext
 }
@@ -258,10 +259,11 @@ export function createActorApi<Definition extends Module>(
   })
 }
 
-/** Log fields that record why the system acted. */
+/** Log fields that record which service acted, or why the system did. */
 export function actorLogFields(
   actor: Actor | null
 ): Parameters<Logger["child"]>[0] {
+  if (actor?.kind === "service") return { actor: "service", actorId: actor.id }
   return actor?.kind === "system"
     ? { actor: "system", reason: actor.reason }
     : {}

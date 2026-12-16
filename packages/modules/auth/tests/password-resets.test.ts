@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import auth, { bearer, session } from "@def9/auth"
+import auth from "@def9/auth"
 import { sqlite, sqliteDb } from "@def9/sqlite"
 
 import { admin, startApp } from "./support/app.ts"
@@ -95,15 +95,10 @@ test("changing a password needs the current one and ends other sessions", async 
 })
 
 test("an admin's reset token sets a new password once and ends every session", async () => {
-  const server = await startApp(auth({ strategies: [session(), bearer()] }))
+  const server = await startApp(auth())
   try {
     const email = "ada@example.test"
     const ada = await signUp(server, email)
-    const apiKey = await server.call("/api-keys", {
-      method: "POST",
-      body: { name: "ci" },
-      headers: ada.headers,
-    })
     const owner = cookieOf(await signIn(server, admin.email, admin.password))
 
     const replaced = await issue(server, ada.id, owner)
@@ -137,12 +132,6 @@ test("an admin's reset token sets a new password once and ends every session", a
       (await server.call("/session", { headers })).status
     assert.equal(await sessionStatus(ada.headers), 401)
     assert.equal(await sessionStatus(cookieOf(done)), 200)
-    assert.equal(
-      await sessionStatus({
-        authorization: `Bearer ${apiKey.body.data.key}`,
-      }),
-      200
-    )
     assert.equal((await signIn(server, email, original)).status, 401)
     assert.equal((await signIn(server, email, replacement)).status, 200)
   } finally {

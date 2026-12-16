@@ -8,6 +8,7 @@ import type { z } from "zod"
 import auth from "../../index.ts"
 import { manageRolesPermission, systemAdminRole } from "../../roles.ts"
 import {
+  apiKeyRolesModel,
   permissionsModel,
   rolePermissionsModel,
   rolesModel,
@@ -15,19 +16,24 @@ import {
   usersModel,
 } from "../models.ts"
 
+type RoleId = z.output<typeof rolesModel.schema.shape.id>
+
 const roleFields = ["id", "name", "createdAt", "updatedAt"] as const
 /** The user ID Def9 gives the system actor. */
 const systemUserId = "system"
 
+const isApiKeyId = (id: string) => id.startsWith("key_")
+
 /** Stores roles, the permissions they grant, and who holds them. */
 export const rolesService = defineService(auth, {
   lifetime: "module",
-  setup: ({ model, appError }) => {
+  setup: ({ model, options, appError }) => {
     const users = model(usersModel)
     const roles = model(rolesModel)
     const registry = model(permissionsModel)
     const grants = model(rolePermissionsModel)
     const assignments = model(userRolesModel)
+    const keyAssignments = model(apiKeyRolesModel)
     let installed: readonly InstalledPermission[] = []
 
     /** Inserts a row unless it exists, including when another instance adds it first. */
@@ -106,6 +112,13 @@ export const rolesService = defineService(auth, {
     async function roleIds(userId: string): Promise<string[]> {
       // The system actor runs with the grants of system_admin and no others.
       if (userId === systemUserId) return [systemAdminRole.id]
+      if (isApiKeyId(userId)) {
+        const rows = await keyAssignments.findMany({
+          select: ["roleId"],
+          where: ["keyId", userId],
+        })
+        return rows.map(({ roleId }) => roleId)
+      }
       const rows = await assignments.findMany({
         select: ["roleId"],
         where: ["userId", userId],
@@ -134,14 +147,22 @@ export const rolesService = defineService(auth, {
       return rows.map(({ permission }) => permission)
     }
 
-    async function grantedTo(userId: string) {
-      const ids = await roleIds(userId)
+    async function grantedBy(ids: readonly string[]) {
       if (!ids.length) return new Set<string>()
       const rows = await grants.findMany({
         select: ["permission"],
         where: ["roleId", ids],
       })
       return new Set(rows.map(({ permission }) => permission))
+    }
+
+    /** Whether the holder has every permission of the roles, or could grant them to themselves. */
+    async function covers(holderId: string, ids: readonly string[]) {
+      // Def9 can't compare permissions that the app answers itself.
+      if (options.hasPermission) return true
+      const held = await grantedBy(await roleIds(holderId))
+      if (held.has(manageRolesPermission)) return true
+      return [...(await grantedBy(ids))].every((name) => held.has(name))
     }
 
     /** Whether the user is the only one left holding system_admin. */
@@ -182,11 +203,57 @@ export const rolesService = defineService(auth, {
         }
       },
 
-      /** Whether the holder has every permission the other user has, or could grant them to themselves. */
-      async coversPermissions(holderId: string, userId: string) {
-        const held = await grantedTo(holderId)
-        if (held.has(manageRolesPermission)) return true
-        return [...(await grantedTo(userId))].every((name) => held.has(name))
+      /**
+       * Whether one caller may take over or remove another user: only with
+       * every permission that user has.
+       */
+      canActOn: async (callerId: string, userId: string) =>
+        covers(callerId, await roleIds(userId)),
+
+      /**
+       * Finds the roles to give a new API key. The creator needs every
+       * permission they grant, so a key can't raise anyone's access.
+       */
+      async findGrantable(creatorId: string, ids: readonly string[]) {
+        const found = await Promise.all([...new Set(ids)].map(findRole))
+        if (
+          !(await covers(
+            creatorId,
+            found.map(({ id }) => id)
+          ))
+        ) {
+          throw appError(
+            "ROLE_NOT_ALLOWED",
+            "These roles grant permissions you don't have."
+          )
+        }
+        return found
+      },
+
+      async assignToKey(keyId: string, roleId: string) {
+        await keyAssignments.create({ id: `${keyId}:${roleId}`, keyId, roleId })
+      },
+
+      /** The roles of several keys, by key ID. */
+      async rolesOfKeys(keyIds: readonly string[]) {
+        const held = keyIds.length
+          ? await keyAssignments.findMany({
+              select: ["keyId", "roleId"],
+              where: ["keyId", [...keyIds]],
+            })
+          : []
+        const ids = [...new Set(held.map(({ roleId }) => roleId))]
+        const named = ids.length
+          ? await roles.findMany({
+              select: ["id", "name"],
+              where: ["id", ids as RoleId[]],
+              orderBy: [["name", "asc"]],
+            })
+          : []
+        return (keyId: string) =>
+          named.filter(({ id }) =>
+            held.some((row) => row.keyId === keyId && row.roleId === id)
+          )
       },
 
       listPermissions: () => [...installed],

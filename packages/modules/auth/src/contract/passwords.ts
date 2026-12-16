@@ -19,13 +19,14 @@ export const passwords = defineContract({
       message: "This user has permissions you don't have.",
     }),
     INVALID_TOKEN: sharedErrors.INVALID_TOKEN,
+    SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
   },
   operations: {
     changePassword: mutation({
       path: "/change-password",
       label: "Change Password",
       description:
-        "Replaces the signed-in user's password and ends their other sessions. API keys keep working.",
+        "Replaces the signed-in user's password and ends their other sessions.",
       input: z.object({ currentPassword: password, newPassword: password }),
       output: successOutput,
       errors: [
@@ -33,6 +34,7 @@ export const passwords = defineContract({
         "WEAK_PASSWORD",
         "USER_NOT_FOUND",
         "RATE_LIMITED",
+        "SIGN_IN_REQUIRED",
       ],
     }),
     createResetToken: mutation({
@@ -46,7 +48,7 @@ export const passwords = defineContract({
         token: z.string().min(1),
         expiresAt: z.iso.datetime(),
       }),
-      errors: ["USER_NOT_FOUND", "RESET_NOT_ALLOWED"],
+      errors: ["USER_NOT_FOUND", "RESET_NOT_ALLOWED", "SIGN_IN_REQUIRED"],
     }),
     resetPassword: mutation({
       path: "/reset-password",
@@ -54,7 +56,7 @@ export const passwords = defineContract({
       rateLimit: { max: 10, window: "15m", by: "ip" },
       label: "Reset Password",
       description:
-        "Sets a new password with a token from createResetToken and ends all of the user's sessions. With session() installed it also starts a new one. API keys keep working.",
+        "Sets a new password with a token from createResetToken and ends all of the user's sessions. With session() installed it also starts a new one.",
       input: z.object({ token: z.string().min(1).max(512), password }),
       output: Session,
       errors: ["INVALID_TOKEN", "WEAK_PASSWORD"],

@@ -1,0 +1,195 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import type { TestContext } from "node:test"
+
+import auth, { basic, bearer, session } from "@def9/auth"
+import { fastify } from "@def9/fastify"
+import { responseEnvelopeSchema } from "@def9/http"
+import { sqlite } from "@def9/sqlite"
+import { defineConfig, defineLogger } from "def9"
+import { createApp } from "def9/server"
+import { z } from "zod"
+
+import { noteHandlers, notes } from "./notes.ts"
+
+export const password = "a long enough password"
+const setupToken = "setup-token-for-the-security-tests-only"
+
+const sessionSchema = z.object({ user: z.object({ id: z.string() }) })
+const keySchema = z.object({ id: z.string(), key: z.string() })
+const recordSchema = z.object({ id: z.string() })
+const documentSchema = z.object({
+  paths: z.record(z.string(), z.record(z.string(), z.unknown())),
+})
+
+type CallOptions = { headers?: Record<string, string>; body?: unknown }
+
+/** Starts a real app on its own port and SQLite file, and creates its admin. */
+export async function startServer(t: TestContext) {
+  const directory = mkdtempSync(join(tmpdir(), "def9-security-"))
+  const logs: string[] = []
+  const app = createApp(
+    defineConfig({
+      framework: fastify({ port: 0, scalar: true }),
+      database: sqlite({ filename: join(directory, "app.sqlite") }),
+      logger: defineLogger({
+        write({ level, message, fields }) {
+          logs.push(
+            JSON.stringify({ level, message, fields }, (_key, value) =>
+              value instanceof Error ? value.stack : value
+            )
+          )
+        },
+      }),
+      modules: [
+        auth({ strategies: [session(), bearer(), basic()], setupToken }),
+        notes(),
+      ],
+    }),
+    noteHandlers
+  )
+  t.after(async () => {
+    await app.close()
+    rmSync(directory, { recursive: true, force: true })
+  })
+  const address = await app.start()
+
+  async function call(
+    method: string,
+    path: string,
+    { headers = {}, body }: CallOptions = {}
+  ) {
+    const response = await fetch(`${address}${path}`, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+        ...headers,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const text = await response.text()
+    const { data, error } = responseEnvelopeSchema.parse(JSON.parse(text))
+    const cookie = response.headers.get("set-cookie")
+    return {
+      status: response.status,
+      headers: response.headers,
+      text,
+      data,
+      code: error?.code,
+      message: error?.message,
+      setCookie: cookie,
+      /** The session this response started, as request headers. */
+      session: { cookie: cookie?.split(";")[0] ?? "" },
+    }
+  }
+
+  /** Calls that the test needs to succeed before it can check anything. */
+  async function must(method: string, path: string, options?: CallOptions) {
+    const response = await call(method, path, options)
+    if (response.status >= 300) {
+      throw new Error(`${method} ${path} failed: ${response.text}`)
+    }
+    return response
+  }
+
+  /** A person, with the headers that send each of their credentials. */
+  function person(email: string, started: Awaited<ReturnType<typeof must>>) {
+    const { id } = sessionSchema.parse(started.data).user
+    const encoded = Buffer.from(`${email}:${password}`).toString("base64")
+    return {
+      id,
+      email,
+      session: started.session,
+      basic: { authorization: `Basic ${encoded}` },
+    }
+  }
+
+  const adminEmail = "admin@example.test"
+  const admin = person(
+    adminEmail,
+    await must("POST", "/api/v1/auth/setup", {
+      body: { token: setupToken, email: adminEmail, password },
+    })
+  )
+
+  async function createRole(name: string, permissions: readonly string[]) {
+    const headers = admin.session
+    const { data } = await must("POST", "/api/v1/auth/roles", {
+      headers,
+      body: { name },
+    })
+    const { id } = recordSchema.parse(data)
+    await must("PUT", `/api/v1/auth/roles/permissions/${id}`, {
+      headers,
+      body: { permissions },
+    })
+    return id
+  }
+
+  async function createKey(name: string, roleIds: readonly string[] = []) {
+    const { data } = await must("POST", "/api/v1/auth/api-keys", {
+      headers: admin.session,
+      body: { name, roleIds },
+    })
+    const { id, key } = keySchema.parse(data)
+    return { id, key, bearer: { authorization: `Bearer ${key}` } }
+  }
+
+  async function signUp(name: string) {
+    const email = `${name}@example.test`
+    return person(
+      email,
+      await must("POST", "/api/v1/auth/sign-up", { body: { email, password } })
+    )
+  }
+
+  return {
+    call,
+    must,
+    admin,
+    signUp,
+    createRole,
+    /** Creates an API key, which only has the permissions of its roles. */
+    createKey,
+    /** Everything the app logged, one JSON line per record. */
+    logs,
+    setupToken,
+
+    /** Signs up a user whose only role grants these permissions. */
+    async signUpWith(name: string, permissions: readonly string[]) {
+      const user = await signUp(name)
+      const roleId = await createRole(`${name}-role`, permissions)
+      await must("POST", "/api/v1/auth/roles/assignments", {
+        headers: admin.session,
+        body: { userId: user.id, roleId },
+      })
+      return { ...user, roleId }
+    },
+
+    async createNote(headers: Record<string, string>, body: string) {
+      const { data } = await must("POST", "/api/v1/notes", {
+        headers,
+        body: { body },
+      })
+      return recordSchema.parse(data).id
+    },
+
+    /** Every route the running app documents, as `METHOD /path`. */
+    async routes() {
+      const response = await fetch(`${address}/api/docs/openapi.json`)
+      const { paths } = documentSchema.parse(await response.json())
+      return Object.entries(paths).flatMap(([path, methods]) =>
+        Object.keys(methods).map((method) => `${method.toUpperCase()} ${path}`)
+      )
+    },
+
+    /** The raw bytes of the database, including writes not yet merged into it. */
+    databaseBytes: () =>
+      readdirSync(directory)
+        .map((name) => readFileSync(join(directory, name), "latin1"))
+        .join("\n"),
+  }
+}
+
+export type Server = Awaited<ReturnType<typeof startServer>>

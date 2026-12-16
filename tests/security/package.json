@@ -1,0 +1,20 @@
+{
+  "name": "@def9/security-tests",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck:tests": "tsc -p tsconfig.json",
+    "test": "turbo build --filter=@def9/security-tests^... && tsc -p tsconfig.json && node --test \"tests/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@def9/auth": "workspace:*",
+    "@def9/fastify": "workspace:*",
+    "@def9/http": "workspace:*",
+    "@def9/sqlite": "workspace:*",
+    "@types/node": "^24",
+    "def9": "workspace:*",
+    "fastify": "catalog:",
+    "zod": "catalog:"
+  }
+}

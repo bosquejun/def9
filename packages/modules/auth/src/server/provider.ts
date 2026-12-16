@@ -58,7 +58,7 @@ function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
         if (!token) return null
         if (strategy.verify) return strategy.verify(token)
         if (!token.startsWith(apiKeyPrefix)) return null
-        return lookups.apiKeys.findUser(token)
+        return lookups.apiKeys.findService(token)
       }
     case "basic":
       return async (credentials) => {

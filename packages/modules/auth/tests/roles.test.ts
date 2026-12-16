@@ -178,6 +178,7 @@ test("role operations validate names, IDs, and permissions", async () => {
         "auth:users.get",
         "auth:users.update",
         "auth:users.remove",
+        "auth:apiKeys.manage",
         "auth:roles.manage",
       ]
     )

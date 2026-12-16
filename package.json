@@ -28,7 +28,8 @@
     "packages/*",
     "packages/databases/*",
     "packages/frameworks/*",
-    "packages/modules/*"
+    "packages/modules/*",
+    "tests/*"
   ],
   "catalog": {
     "fastify": "^5.12.8",

@@ -44,10 +44,7 @@ export const roles = defineContract({
       kind: "conflict",
       message: "A role with this name already exists.",
     }),
-    ROLE_NOT_FOUND: error({
-      kind: "not_found",
-      message: "No role with this ID.",
-    }),
+    ROLE_NOT_FOUND: sharedErrors.ROLE_NOT_FOUND,
     ROLE_PROTECTED: error({
       kind: "forbidden",
       message: "The built-in system_admin role does not allow this change.",

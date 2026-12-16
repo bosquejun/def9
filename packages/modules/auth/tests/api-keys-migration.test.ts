@@ -7,50 +7,35 @@ import { test } from "node:test"
 import auth, { bearer, session } from "@def9/auth"
 import { sqlite, sqliteDb } from "@def9/sqlite"
 
-import { admin, startApp } from "./support/app.ts"
+import { startApp } from "./support/app.ts"
 
-test("keys issued as API tokens keep working after the rename", async () => {
+test("keys that acted as a user stop working when keys get their own roles", async () => {
   const directory = mkdtempSync(join(tmpdir(), "def9-api-keys-"))
   const module = auth({ strategies: [session(), bearer()] })
   try {
     const before = await startApp(module, directory)
-    const { cookie } = await before.call("/sign-in", {
-      method: "POST",
-      body: admin,
-    })
-    const created = await before.call("/api-keys", {
-      method: "POST",
-      headers: { cookie: cookie?.split(";")[0] ?? "" },
-      body: { name: "ci" },
-    })
-    assert.equal(created.status, 200)
-    const { id, key } = created.body.data
+    const { data: key } = await before.app
+      .api(auth)
+      .asSystem("test")
+      .createApiKey({ name: "old" })
     await before.close()
 
-    // Puts the table back as it was before the 0005_api_keys migration.
+    // Puts the tables back as they were before the 0006_app_api_keys migration.
     const connection = await sqlite({
       filename: join(directory, "app.sqlite"),
     }).open()
     try {
-      const db = sqliteDb<{
-        auth__tokens: { id: string }
-        def9_module_auth_migrations: { name: string }
-      }>(connection)
+      const db = sqliteDb<{ def9_module_auth_migrations: { name: string } }>(
+        connection
+      )
+      await db.schema.dropTable("auth__api_key_roles").execute()
       await db.schema
         .alterTable("auth__api_keys")
-        .renameTo("auth__tokens")
-        .execute()
-      await db.schema
-        .alterTable("auth__tokens")
-        .renameColumn("keyHash", "tokenHash")
-        .execute()
-      await db
-        .updateTable("auth__tokens")
-        .set({ id: id.replace("key_", "tok_") })
+        .renameColumn("createdBy", "userId")
         .execute()
       await db
         .deleteFrom("def9_module_auth_migrations")
-        .where("name", "=", "0005_api_keys")
+        .where("name", "=", "0006_app_api_keys")
         .execute()
     } finally {
       await connection.close()
@@ -58,17 +43,10 @@ test("keys issued as API tokens keep working after the rename", async () => {
 
     const after = await startApp(module, directory)
     try {
-      const headers = { authorization: `Bearer ${key}` }
-      const caller = await after.call("/session", { headers })
-      assert.equal(caller.body.data.user.email, admin.email)
-      const body = { id }
-      const revoked = await after.call("/api-keys/revoke", {
-        method: "POST",
-        headers,
-        body,
-      })
-      assert.equal(revoked.status, 200)
+      const headers = { authorization: `Bearer ${key.key}` }
       assert.equal((await after.call("/session", { headers })).status, 401)
+      const manage = after.app.api(auth).asSystem("test")
+      assert.deepEqual((await manage.listApiKeys()).data, [])
     } finally {
       await after.close()
     }

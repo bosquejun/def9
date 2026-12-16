@@ -29,8 +29,10 @@ export const apiKeysModel = defineModel(auth, {
   primaryKey: { column: "id", prefix: "key" },
   schema: z.object({
     id: id("key"),
-    userId: z.string(),
     name: z.string(),
+    createdBy: z
+      .string()
+      .describe("ID of the user who created the key. It outlives the user."),
     keyHash: z.string().describe("SHA-256 hex digest of the key."),
     expiresAt: timestamp,
     createdAt: timestamp,
@@ -68,6 +70,17 @@ export const userRolesModel = defineModel(auth, {
   schema: z.object({
     id: z.string().describe("The user ID and role ID, joined by a colon."),
     userId: z.string(),
+    roleId: z.string(),
+    createdAt: timestamp,
+  }),
+})
+
+export const apiKeyRolesModel = defineModel(auth, {
+  name: "api-key-roles",
+  primaryKey: { column: "id" },
+  schema: z.object({
+    id: z.string().describe("The key ID and role ID, joined by a colon."),
+    keyId: z.string(),
     roleId: z.string(),
     createdAt: timestamp,
   }),

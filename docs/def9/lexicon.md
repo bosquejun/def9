@@ -38,7 +38,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | `ctx.api()` | A module's public operations, called in-process during a request | built in |
 | `app.api()` | The same, outside a request, with an explicit actor | built in |
 | Session effect | A transport-neutral way for a handler to sign someone in or out; HTTP turns it into a cookie | `ctx.session.set()`, `ctx.session.clear()` |
-| Actor | Who a call runs as: `user`, `agent` or `system` | built in |
+| Actor | Who a call runs as: `user`, `service`, `agent` or `system` | built in |
 
 ## UI
 

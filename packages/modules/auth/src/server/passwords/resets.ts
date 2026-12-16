@@ -3,29 +3,15 @@ import { defineService, UniqueConflictError } from "def9/server"
 import auth from "../../index.ts"
 import { hoursFromNow, isExpired } from "../expiry.ts"
 import { passwordResetsModel } from "../models.ts"
-import { rolesService } from "../roles/service.ts"
 import { createSessionToken, hashToken } from "../secrets.ts"
 
 /** Stores password reset tokens, at most one per user. Only digests are kept. */
 export const resetsService = defineService(auth, {
   lifetime: "module",
-  setup: ({ model, options, use }) => {
+  setup: ({ model }) => {
     const resets = model(passwordResetsModel)
-    const roles = use(rolesService)
 
     return {
-      /**
-       * Whether one user may reset another's password. A reset hands over the
-       * account, so the issuer must already hold everything the user can do.
-       * An app with its own hasPermission decides through auth:users.update.
-       */
-      async canReset(issuerId: string, userId: string) {
-        return (
-          options.hasPermission !== undefined ||
-          roles.coversPermissions(issuerId, userId)
-        )
-      },
-
       /** Issues a token valid for an hour, replacing the user's earlier one. */
       async issue(userId: string, issuedBy: string) {
         const { token, tokenHash } = createSessionToken()

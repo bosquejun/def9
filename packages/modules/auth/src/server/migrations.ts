@@ -160,6 +160,40 @@ const migrations: Record<string, Migration> = {
         .execute()
     },
   },
+  "0006_app_api_keys": {
+    async up(db) {
+      // Earlier keys acted as the user who made them. They are dropped rather
+      // than converted, because nobody chose which roles they should have.
+      await db.schema.dropTable("auth__api_keys").execute()
+      await db.schema
+        .createTable("auth__api_keys")
+        .addColumn("id", "text", (column) => column.primaryKey().notNull())
+        .addColumn("name", "text", (column) => column.notNull())
+        .addColumn("createdBy", "text", (column) => column.notNull())
+        .addColumn("keyHash", "text", (column) => column.notNull().unique())
+        .addColumn("expiresAt", "text", (column) => column.notNull())
+        .addColumn("createdAt", "text", (column) => column.notNull())
+        .execute()
+      await db.schema
+        .createTable("auth__api_key_roles")
+        .addColumn("id", "text", (column) => column.primaryKey().notNull())
+        .addColumn("keyId", "text", (column) =>
+          column.notNull().references("auth__api_keys.id").onDelete("cascade")
+        )
+        .addColumn("roleId", "text", (column) =>
+          column.notNull().references("auth__roles.id").onDelete("cascade")
+        )
+        .addColumn("createdAt", "text", (column) => column.notNull())
+        .execute()
+      for (const column of ["keyId", "roleId"]) {
+        await db.schema
+          .createIndex(`auth__api_key_roles_${column}`)
+          .on("auth__api_key_roles")
+          .column(column)
+          .execute()
+      }
+    },
+  },
 }
 
 export default migrations

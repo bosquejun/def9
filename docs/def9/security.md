@@ -198,3 +198,18 @@ items: resource(Item, { auth: 'authenticated', ownedBy: 'ownerId' })
 - **The system actor gets no special pass.** A policy sees `actor.kind === 'system'` and must allow it on purpose.
 - **`can` in a policy** is the same permission check as an operation's `auth`, and takes the same permission values, resolved through the auth provider.
 - **Startup warns** about any resource without a permission or a policy that allows `update` or `remove`: every signed-in user can change every row. `def9 check` will report the same.
+
+## Security tests
+
+`bun run --filter @def9/security-tests test` starts a real app on its own port and SQLite file and attacks it over HTTP. The app installs auth with every strategy and a [notes module](../../tests/security/tests/support/notes.ts) with public, signed-in, permission and owned routes. The suites follow the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/):
+
+| Suite | Risks | Checks |
+| --- | --- | --- |
+| [Access](../../tests/security/tests/access.test.ts) | API5 | Every route as an anonymous caller, a user, a system admin, an API key, and a user and a key with each single permission |
+| [Ownership](../../tests/security/tests/ownership.test.ts) | API1, API3 | Other callers' records look like unknown IDs, and callers can't set owners, roles, hashes or read-only fields |
+| [Credentials](../../tests/security/tests/credentials.test.ts) | API2 | Cookie attributes, sign-out, removed users, revoked keys, misplaced and malformed credentials, and password guessing |
+| [Leaks](../../tests/security/tests/leaks.test.ts) | API3, API8 | No secrets or internal errors in responses, logs or the database file, and no injection through IDs or cursors |
+
+The access suite reads the routes from the app's own OpenAPI document and compares them with a table written by hand. A new auth route fails it until someone adds the route with who may call it.
+
+The other risks are covered elsewhere or still open: [rate limits](#rate-limits) (API4) and [browser requests](#browser-requests) (API8) have their own package tests, and Def9 makes no outgoing requests from user input (API7).

@@ -20,6 +20,7 @@ export const sessions = defineContract({
       kind: "unauthenticated",
       message: "The email or password is incorrect.",
     }),
+    SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
     SESSIONS_DISABLED: error({
       kind: "forbidden",
       message: "Cookie sessions are turned off for this app.",
@@ -68,6 +69,7 @@ export const sessions = defineContract({
         "The signed-in user and their roles. An anonymous caller gets 401 UNAUTHENTICATED.",
       input: z.object({}),
       output: Session,
+      errors: ["SIGN_IN_REQUIRED"],
     }),
     signOut: mutation({
       path: "/sign-out",
@@ -75,6 +77,7 @@ export const sessions = defineContract({
       description: "Ends the current cookie session.",
       input: z.object({}),
       output: successOutput,
+      errors: ["SIGN_IN_REQUIRED"],
     }),
   },
 })

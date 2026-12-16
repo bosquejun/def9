@@ -32,9 +32,9 @@ The module supplies the app's auth provider, so the config has no separate `auth
 | `bearer()`  | `Authorization: Bearer <token>`                | API keys from `createApiKey`, stored as SHA-256 digests   | `bearer({ ttlDays })`, the longest a key may last and the default for new ones: `DEF9_AUTH_API_KEY_TTL_DAYS`, else 90 | `bearer({ verify(token) })` returns the user or `null`                               |
 | `basic()`   | `Authorization: Basic <base64 email:password>` | a user's email and password hash, checked on every request | none: nothing is stored                                                                                               | `basic({ verify(username, password) })` returns the user or `null`                   |
 
-`ttlDays` runs from 1 to 400 for both. A custom lookup returns a user shaped like the `User` entity, with an ID that has the `usr_` prefix.
+`ttlDays` runs from 1 to 400 for both. A custom lookup returns a user shaped like the `User` entity, with an ID that has the `usr_` prefix. For a program, such as a client-credentials JWT, return `{ id, principal: "service" }`.
 
-API keys are not JWTs. They are opaque random strings with a `def9_` prefix, so secret scanners can spot them, that carry no claims and are looked up on each request. Each one is revocable on its own and expires. A key acts as the user who created it, with all of their current roles. To accept JWTs from your own identity provider, check them in `bearer({ verify })`.
+API keys are not JWTs. They are opaque random strings with a `def9_` prefix, so secret scanners can spot them, that carry no claims and are looked up on each request. Each one is revocable on its own and expires. A key belongs to the app and has its own [roles](#api-keys). To accept JWTs from your own identity provider, check them in `bearer({ verify })`.
 
 Each operation needs the strategy that uses what it creates:
 
@@ -91,8 +91,9 @@ All paths are under `/api/v1/auth`.
 | `signUp`      | `POST /sign-up`       | public        | Creates the account. With `session()`, also starts a session and sets the cookie. Errors: `EMAIL_TAKEN`, `WEAK_PASSWORD`, `SIGN_UP_DISABLED`.                                                                                                                                                       |
 | `signIn`      | `POST /sign-in`       | public        | Starts a session and sets the cookie. Errors: `INVALID_CREDENTIALS`, the same for an unknown email and a wrong password; `SESSIONS_DISABLED` without `session()`.                                                                                                                                   |
 | `signOut`     | `POST /sign-out`      | authenticated | Deletes the current cookie session, clears the cookie and returns `{ success: true }`                                                                                                                                                                                                               |
-| `createApiKey` | `POST /api-keys`        | authenticated | Takes `{ name, expiresInDays? }` and returns `{ id, name, createdAt, expiresAt, key }`. The key appears only in this response. Send it as `Authorization: Bearer <key>`. `expiresInDays` defaults to, and can't exceed, `bearer({ ttlDays })`. Errors: `API_KEY_TTL_TOO_LONG` with `details.maxDays`, `API_KEYS_DISABLED` without `bearer()`. |
-| `revokeApiKey` | `POST /api-keys/revoke` | authenticated | Deletes one of the caller's API keys and returns `{ success: true }`. Error: `API_KEY_NOT_FOUND`.                                                                                                                                                                                                       |
+| `listApiKeys` | `GET /api-keys` | `auth:apiKeys.manage` | Every API key of the app as `{ id, name, roles, createdBy, createdAt, expiresAt }`, newest first and paginated. Never includes the keys themselves. |
+| `createApiKey` | `POST /api-keys` | `auth:apiKeys.manage` | Takes `{ name, roleIds?, expiresInDays? }` and returns the fields above with `key`, which appears only in this response. See [API keys](#api-keys). Errors: `API_KEY_TTL_TOO_LONG` with `details.maxDays`, `API_KEYS_DISABLED`, `ROLE_NOT_FOUND`, `ROLE_NOT_ALLOWED`. |
+| `revokeApiKey` | `POST /api-keys/revoke` | `auth:apiKeys.manage` | Takes `{ id }`, deletes the key and returns `{ success: true }`. Error: `API_KEY_NOT_FOUND`. |
 
 | `completeSetup` | `POST /setup` | public | Creates the first system admin and signs them in. See [First start](#first-start-system-admin-setup). Errors: `INVALID_TOKEN`, `SETUP_DONE`, `EMAIL_TAKEN`, `WEAK_PASSWORD`. |
 | `changePassword` | `POST /change-password` | authenticated | Takes `{ currentPassword, newPassword }`, ends the caller's other sessions and returns `{ success: true }`. Errors: `WRONG_PASSWORD`, `WEAK_PASSWORD`, `USER_NOT_FOUND` for a caller without an account in this module. |
@@ -107,7 +108,7 @@ A user holds roles, and a role grants permissions. A permission check passes onl
 
 | Operation            | Route                                      | Result                                                                                                                                                   |
 | -------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`              | `/users`, `/users/{id}`, `/users/get-many` | [Resource](contract.md#resources): list, get, getMany, update and remove. `update` changes the name only. Removing the last system admin is `FORBIDDEN`. |
+| `users`              | `/users`, `/users/{id}`, `/users/get-many` | [Resource](contract.md#resources): list, get, getMany, update and remove. `update` changes the name only. Removing someone needs every permission they have, or `auth:roles.manage`. Removing the last system admin is `FORBIDDEN`. |
 | `roles`              | `/auth/roles`, `/auth/roles/{id}`, `/auth/roles/get-many` | Resource: list, get, getMany and remove. Removing a role withdraws it from everyone. The built-in role can't be removed.                                 |
 | `createRole`         | `POST /auth/roles` | Takes `{ name }`. Error: `ROLE_NAME_TAKEN`.                                                                                                              |
 | `renameRole`         | `PATCH /auth/roles/{id}` | Errors: `ROLE_NAME_TAKEN`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`                                                                                            |
@@ -120,6 +121,27 @@ A user holds roles, and a role grants permissions. A permission check passes onl
 
 Anyone with `auth:roles.manage` can grant themselves every other permission, so treat it as full admin access. Grants are read on each check, so a change applies to the next request. The system actor of `app.api(module).asSystem(reason)` runs with the current grants of `system_admin`.
 
+### API keys
+
+An API key lets another program call the app. It is a caller of its own, not a stand-in for the user who created it:
+
+```ts
+const { data } = await app.api(auth).asSystem("set up CI").createApiKey({
+  name: "CI",
+  roleIds: [reader.id],
+  expiresInDays: 30,
+})
+// Authorization: Bearer <data.key>
+```
+
+- **It has the permissions of its roles and no others.** The roles are the same ones users hold. Without any, a key reaches public operations and those that only need a signed-in caller. Changing what a role grants applies to its keys on their next request. To give a key other roles, create a new one.
+- **Nobody can create a key with more access than they have.** The creator needs every permission the roles grant, or `auth:roles.manage`. With your own `hasPermission`, Def9 can't compare permissions and skips this check, and your function receives the key's ID.
+- **Handlers see a service.** `actor` is `{ kind: 'service', id }`, and `authUser` is `{ id, principal: 'service', name, roles }` with a `key_` ID. Records a key creates through `ownedBy` belong to the key, so don't point an owner column at `auth__users` with a foreign key if keys may write to it.
+- **It can't act on accounts or keys.** `getSession`, `signOut`, `changePassword`, `createResetToken` and the key operations answer `SIGN_IN_REQUIRED`, whatever the key's roles. A stolen key therefore can't replace itself, and revoking it ends the access. The exception is a key with `auth:roles.manage`, which can make any account an admin, so avoid giving it to one.
+- **It outlives its creator.** Removing a user leaves the keys they made. `listApiKeys` shows who created each.
+
+Migration `0006_app_api_keys` deletes keys made before they had roles of their own. Create new ones.
+
 ### Password resets
 
 There's no email yet, so an admin starts each reset:
@@ -131,7 +153,7 @@ There's no email yet, so an admin starts each reset:
 - **A reset can't raise anyone's access.** Whoever holds the token can take over the account, so the issuer must hold every permission the user has, or `auth:roles.manage`. This is checked when the token is issued and again when it is used.
 - **With your own `hasPermission`**, Def9 can't compare permissions. Anyone you grant `auth:users.update` can then reset any user's password, admins included.
 - **A token works once.** Only its digest is stored. Issuing another replaces it, and changing the password withdraws it.
-- **API keys keep working** after a password change or reset. If an account may be compromised, its API keys need revoking too. Only their owner can do that today, with `revokeApiKey`.
+- **API keys aren't affected.** If an account that could manage keys may be compromised, check `listApiKeys` for keys it created and revoke them.
 - **If the only system admin forgets their password**, server code can issue the token: `app.api(auth).asSystem("recover admin").createResetToken({ userId })`.
 
 See the [password reset tests](../../packages/modules/auth/tests/password-resets.test.ts).
@@ -139,7 +161,7 @@ See the [password reset tests](../../packages/modules/auth/tests/password-resets
 ### Users, profiles and identities
 
 - **`User`** is the stored sign-in record: an email, a name and a password hash, with roles linked to it.
-- **`authUser`** is the signed-in user making the current request, in handlers and policies. A custom lookup can return any caller.
+- **`authUser`** is the caller making the current request, in handlers and policies: a signed-in user, or a service with `principal: 'service'`, such as an [API key](#api-keys). A custom lookup can return any caller.
 - **A profile** (avatar, bio, preferences) belongs in its own module, with its own table linked by user ID. Give it a base path other than `/users`, which the auth module serves.
 - **Identities** are the planned links from a user to other ways of signing in, such as Google.
 
@@ -148,7 +170,8 @@ See the [password reset tests](../../packages/modules/auth/tests/password-resets
 ```
 auth__users     id (usr_), email (unique), name?, passwordHash?, createdAt, updatedAt
 auth__sessions  id = sha256(token), userId → users (cascade), expiresAt, createdAt
-auth__api_keys  id (key_), userId → users (cascade), name, keyHash (unique), expiresAt, createdAt
+auth__api_keys  id (key_), name, createdBy, keyHash (unique), expiresAt, createdAt
+auth__api_key_roles     id = keyId:roleId, keyId → api_keys (cascade), roleId → roles (cascade), createdAt
 auth__roles     id (rol_), name (unique), createdAt, updatedAt
 auth__permissions       name, firstSeenAt
 auth__role_permissions  id = roleId:permission, roleId → roles (cascade), permission
@@ -164,7 +187,7 @@ The tables are module-owned: `defineModule({ migrations })` loads them, and Def9
 - **Session tokens** are 32 random bytes in base64url. Only their SHA-256 digest is stored, so a leaked database doesn't hand out live sessions. An expired session is deleted when it is next presented.
 - **API keys** are `def9_` followed by 32 random bytes in base64url. The prefix lets secret scanners recognize them. Only the digest is stored.
 - **Passwords** are hashed with Node's scrypt using OWASP's N=2^15, r=8, p=3 profile and a random salt. Hashes are stored as `scrypt$N$r$p$salt$key`, or `scrypt@<pepperId>$…` with a pepper, so the pepper and parameters can change later. A correct sign-in rehashes a password whose hash uses an older pepper or cost. Sign-in with an unknown email still runs a hash against a dummy value, so response time doesn't reveal which accounts exist.
-- **Not yet built:** sliding session expiry, and listing your own sessions or API keys.
+- **Not yet built:** sliding session expiry, and listing your own sessions.
 
 ### Pepper
 
@@ -261,11 +284,13 @@ export const permissions = definePermissions({
 | `WEAK_PASSWORD`       | 400    | Shorter than `passwords.minLength` or longer than 128 characters                                  |
 | `INVALID_TOKEN`       | 400    | A reset or setup token that's unknown, used or expired                                            |
 | `WRONG_PASSWORD`      | 400    | `changePassword` with the wrong current password. Not a 401, since the caller is still signed in. |
-| `RESET_NOT_ALLOWED`   | 403    | `createResetToken` for a user with permissions the caller lacks                                   |
+| `RESET_NOT_ALLOWED`   | 403    | `createResetToken` for a user with permissions the caller lacks |
 | `SIGN_UP_DISABLED`    | 403    | `signUp` is off                                                                                   |
 | `SESSIONS_DISABLED`   | 403    | `signIn` without the `session()` strategy                                                         |
-| `API_KEYS_DISABLED`     | 403    | `createApiKey` without the `bearer()` strategy                                                     |
+| `API_KEYS_DISABLED` | 403 | `createApiKey` without `bearer()`, or with `bearer({ verify })`, which replaces the key lookup |
 | `API_KEY_TTL_TOO_LONG`  | 400    | `expiresInDays` beyond `bearer({ ttlDays })`                                                      |
+| `SIGN_IN_REQUIRED` | 403 | An API key or other service calls an account or key operation |
+| `ROLE_NOT_ALLOWED` | 403 | `createApiKey` with a role that grants permissions the caller lacks |
 | `SETUP_REQUIRED`      | 403    | Sign-up or sign-in before the first system admin exists                                           |
 | `SETUP_DONE`          | 404    | The setup route after a system admin exists                                                       |
 
@@ -289,7 +314,7 @@ A successful invocation reports the change as `result.session`: the token and ex
 
 - **Token:** 32 random bytes, base64url. Only its SHA-256 hash is stored, so a leaked database doesn't hand out live sessions.
 - **Cookie:** `__Host-def9_session` with `httpOnly`, `Secure`, `SameSite=Lax` and `Path=/`. Development over plain HTTP can opt out with `DEF9_SECURE_COOKIES=false` for browsers, such as Safari, that won't set Secure cookies on `http://localhost`.
-- **Expiry:** `session({ ttlDays })` from the last renewal. A request on a session more than a day old pushes expiry forward, so each session is written at most once a day.
+- **Expiry:** `session({ ttlDays })` from sign-in. Using a session doesn't extend it, because sliding expiry is [not built yet](#secrets).
 - **Ending sessions:** signing out deletes one row. Changing or resetting a password deletes the user's other sessions or all of them. Removing a user cascades to their sessions.
 - **CSRF** is covered by the core: mutations only accept `application/json` bodies and pass an [origin check](security.md#origins), and queries have no side effects.
 

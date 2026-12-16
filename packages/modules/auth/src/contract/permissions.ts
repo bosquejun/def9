@@ -6,6 +6,12 @@ const { create: _, ...userPermissions } = crud("users")
 /** What the module lets callers do. Roles grant these by full name, such as auth:roles.manage. */
 export const permissions = definePermissions({
   users: userPermissions,
+  apiKeys: {
+    manage: {
+      label: "Manage",
+      description: "List, create and revoke API keys",
+    },
+  },
   roles: {
     manage: {
       label: "Manage",

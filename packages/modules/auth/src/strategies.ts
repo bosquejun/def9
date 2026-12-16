@@ -50,7 +50,7 @@ const bearerStrategySchema = z
     verify: callback<(token: string) => Awaitable<AuthUser | null>>()
       .optional()
       .describe(
-        "Resolves the caller for an Authorization: Bearer token. Defaults to the API keys createApiKey issues."
+        'Resolves the caller for an Authorization: Bearer token. Return principal: "service" for a program rather than a person. Defaults to the API keys createApiKey issues.'
       ),
   })
   .describe(

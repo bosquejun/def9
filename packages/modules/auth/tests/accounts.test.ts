@@ -100,74 +100,19 @@ test("auth() signs users up, in, and out with cookie sessions in its own tables"
   }
 })
 
-test("bearer() and basic() add API keys and email-password credentials", async () => {
-  const app = await startApp(
-    auth({ strategies: [session(), bearer(), basic()], signUp: true })
-  )
+test("basic() adds email-password credentials", async () => {
+  const app = await startApp(auth({ strategies: [session(), basic()] }))
   try {
-    const { cookie } = await app.call("/sign-up", {
-      method: "POST",
-      body: user,
-    })
-    assert.ok(cookie)
-    const headers = { cookie: cookie.split(";")[0] }
-
-    const created = await app.call("/api-keys", {
-      method: "POST",
-      body: { name: "CI" },
-      headers,
-    })
-    assert.equal(created.status, 200)
-    assert.match(created.body.data.key, /^def9_[\w-]{43}$/)
-    assert.match(created.body.data.id, /^key_/)
-    const authorization = `Bearer ${created.body.data.key}`
-    const viaKey = await app.call("/session", { headers: { authorization } })
-    assert.equal(viaKey.body.data.user.email, "ada@example.test")
-    assert.equal(
-      (
-        await app.call("/session", {
-          headers: { authorization: "Bearer def9_unknown" },
-        })
-      ).status,
-      401
-    )
-
-    const basicHeader = (password: string) =>
-      `Basic ${Buffer.from(`${user.email}:${password}`).toString("base64")}`
-    assert.equal(
-      (
-        await app.call("/session", {
-          headers: { authorization: basicHeader(user.password) },
-        })
-      ).body.data.user.email,
-      "ada@example.test"
-    )
-    assert.equal(
-      (
-        await app.call("/session", {
-          headers: { authorization: basicHeader("nope nope nope") },
-        })
-      ).status,
-      401
-    )
-
-    const revoked = await app.call("/api-keys/revoke", {
-      method: "POST",
-      body: { id: created.body.data.id },
-      headers: { authorization },
-    })
-    assert.equal(revoked.status, 200)
-    assert.deepEqual(revoked.body.data, { success: true })
-    assert.equal(
-      (await app.call("/session", { headers: { authorization } })).status,
-      401
-    )
-    const again = await app.call("/api-keys/revoke", {
-      method: "POST",
-      body: { id: created.body.data.id },
-      headers,
-    })
-    assert.equal(again.body.error.code, "API_KEY_NOT_FOUND")
+    await app.call("/sign-up", { method: "POST", body: user })
+    const signIn = (password: string) =>
+      app.call("/session", {
+        headers: {
+          authorization: `Basic ${Buffer.from(`${user.email}:${password}`).toString("base64")}`,
+        },
+      })
+    const accepted = await signIn(user.password)
+    assert.equal(accepted.body.data.user.email, "ada@example.test")
+    assert.equal((await signIn("nope nope nope")).status, 401)
   } finally {
     await app.close()
   }

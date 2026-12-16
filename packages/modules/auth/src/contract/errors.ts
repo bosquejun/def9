@@ -11,6 +11,14 @@ export const sharedErrors = {
     kind: "not_found",
     message: "No user with this ID.",
   }),
+  ROLE_NOT_FOUND: error({
+    kind: "not_found",
+    message: "No role with this ID.",
+  }),
+  SIGN_IN_REQUIRED: error({
+    kind: "forbidden",
+    message: "Only a signed-in user can do this, not an API key.",
+  }),
   WEAK_PASSWORD: error({
     kind: "bad_request",
     message: "The password is too short.",

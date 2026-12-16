@@ -173,6 +173,20 @@
         "typescript-eslint": "^8",
       },
     },
+    "tests/security": {
+      "name": "@def9/security-tests",
+      "version": "0.0.1",
+      "devDependencies": {
+        "@def9/auth": "workspace:*",
+        "@def9/fastify": "workspace:*",
+        "@def9/http": "workspace:*",
+        "@def9/sqlite": "workspace:*",
+        "@types/node": "^24",
+        "def9": "workspace:*",
+        "fastify": "catalog:",
+        "zod": "catalog:",
+      },
+    },
   },
   "catalog": {
     "fastify": "^5.12.8",
@@ -261,6 +275,8 @@
     "@def9/http": ["@def9/http@workspace:packages/http"],
 
     "@def9/sample": ["@def9/sample@workspace:apps/sample"],
+
+    "@def9/security-tests": ["@def9/security-tests@workspace:tests/security"],
 
     "@def9/sqlite": ["@def9/sqlite@workspace:packages/databases/sqlite"],
 

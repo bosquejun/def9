@@ -138,7 +138,7 @@ Handlers and context services receive `api` in their context. Module services ou
 
 ## Actors
 
-Handlers receive `actor`: `{ kind: 'user', id }`, `{ kind: 'system', reason }`, or `null` for an anonymous caller of a public operation. The `agent` kind arrives with agent tokens, and `onBehalfOf` with links.
+Handlers receive `actor`: `{ kind: 'user', id }`, `{ kind: 'service', id }` for a program such as one using an [API key](auth.md#api-keys), `{ kind: 'system', reason }`, or `null` for an anonymous caller of a public operation. The `agent` kind arrives with agent tokens, and `onBehalfOf` with links.
 
 - `asSystem(reason)` requires a reason. Today it is attached to the operation's log fields as `actor` and `reason`. It will also go into the audit log once there is one.
 - The system actor's `authUser.id` is `system`. That ID is reserved: `.as()` and auth providers can't supply it. It is not a stored user, so don't write it to a foreign key.
