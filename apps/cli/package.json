@@ -13,7 +13,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "typecheck:tests": "tsc -p tsconfig.tests.json",
-    "test": "npm run build && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
+    "test": "turbo build --filter=@def9/cli && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "chokidar": "^6.0.0",
@@ -23,7 +23,12 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@def9/auth": "workspace:*",
+    "@def9/fastify": "workspace:*",
+    "@def9/sqlite": "workspace:*",
     "@types/node": "^24",
-    "@types/react": "^19"
+    "@types/react": "^19",
+    "def9": "workspace:*",
+    "fastify": "catalog:"
   }
 }

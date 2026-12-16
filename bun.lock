@@ -25,8 +25,13 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@def9/auth": "workspace:*",
+        "@def9/fastify": "workspace:*",
+        "@def9/sqlite": "workspace:*",
         "@types/node": "^24",
         "@types/react": "^19",
+        "def9": "workspace:*",
+        "fastify": "catalog:",
       },
     },
     "apps/sample": {

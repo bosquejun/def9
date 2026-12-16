@@ -28,6 +28,14 @@ const commands = [
       await migrate()
     },
   },
+  {
+    name: "init",
+    description: "Add Def9 and the auth module to an existing project",
+    async run(version: string) {
+      const { init } = await import("./commands/init.ts")
+      await init(version)
+    },
+  },
 ]
 
 export async function run(argv: string[], version: string) {
@@ -74,7 +82,7 @@ export async function run(argv: string[], version: string) {
     const command = await selectCommand(commands, version)
     if (command) {
       process.stdout.write("\n")
-      await command.run()
+      await command.run(version)
     }
   }
 
@@ -84,7 +92,7 @@ export async function run(argv: string[], version: string) {
       .description(command.description)
       .action(async () => {
         showBanner()
-        await command.run()
+        await command.run(version)
       })
   }
   const migrate = program.commands.find(
