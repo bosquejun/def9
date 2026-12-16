@@ -3,6 +3,7 @@ import { undeclaredEnv } from "../app/env.ts"
 import { createLogger } from "../app/logger.ts"
 import { createDatabases } from "../app/databases.ts"
 import { findDrift } from "../app/drift.ts"
+import { createHealthCheck } from "../app/health.ts"
 import {
   findMigrations,
   migrateAtStartup,
@@ -239,6 +240,10 @@ export function createApp<const Config extends AppConfig>(
         framework = frameworkProvider.create({
           logger,
           allowedOrigins: config.security?.allowedOrigins,
+          checkHealth: createHealthCheck(
+            databases,
+            () => shutdown !== undefined
+          ),
         })
         frameworkRuntimeSchema.parse(framework)
         await framework.mount(runners)

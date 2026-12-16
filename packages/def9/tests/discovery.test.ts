@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rm, writeFile, realpath } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { test, type TestContext } from "node:test"
@@ -30,7 +30,7 @@ async function write(path: string, content: string) {
 
 /** Runs the test from an empty app root and removes it afterwards. */
 async function useAppRoot(t: TestContext) {
-  const root = await mkdtemp(join(tmpdir(), "def9 discovery "))
+  const root = await realpath(await mkdtemp(join(tmpdir(), "def9 discovery ")))
   const workingDirectory = process.cwd()
   t.after(async () => {
     process.chdir(workingDirectory)

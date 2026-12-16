@@ -1,4 +1,10 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { TestContext } from "node:test"
@@ -206,6 +212,15 @@ export async function startServer(
 
     /** The app's API reference, read from the running app. */
     reference,
+
+    /** Overwrites the database file while the app runs, and returns a function that puts it back. */
+    breakDatabase() {
+      const file = join(directory, "app.sqlite")
+      const original = readFileSync(file)
+      // Written in place, because the app keeps the file open.
+      writeFileSync(file, Buffer.alloc(original.length, "x"))
+      return () => writeFileSync(file, original)
+    },
 
     /** The raw bytes of the database, including writes not yet merged into it. */
     databaseBytes: () =>

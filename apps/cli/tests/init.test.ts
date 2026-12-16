@@ -93,7 +93,9 @@ test("init adds a config that compiles and starts the auth module", async (t) =>
     cwd: app.project,
     env,
   })
-  const closed = new Promise((done) => server.once("close", done))
+  const closed = new Promise<number | null>((done) =>
+    server.once("close", done)
+  )
   t.after(async () => {
     server.kill()
     await closed
@@ -112,6 +114,11 @@ test("init adds a config that compiles and starts the auth module", async (t) =>
   const response = await fetch(`${address}/api/v1/auth/session`)
   assert.equal(response.status, 401)
   assert.match(await response.text(), /"code":"UNAUTHENTICATED"/)
+  assert.equal((await fetch(`${address}/api/health`)).status, 200)
+
+  // Platforms stop an app with SIGTERM, and count another exit code as a crash.
+  server.kill("SIGTERM")
+  assert.equal(await closed, 0)
 })
 
 test("running init again changes nothing", async (t) => {

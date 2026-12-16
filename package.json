@@ -11,7 +11,10 @@
     "lint": "node scripts/check-file-size.mjs && turbo lint",
     "check:file-size": "node scripts/check-file-size.mjs",
     "format": "turbo format",
-    "typecheck": "turbo typecheck typecheck:tests"
+    "typecheck": "turbo typecheck typecheck:tests",
+    "test": "turbo build && bun run --filter '*' test",
+    "test:bun": "turbo build && node scripts/test-bun.mjs",
+    "test:load": "bun run --filter @def9/load-tests load"
   },
   "devDependencies": {
     "prettier": "^3.10.1",

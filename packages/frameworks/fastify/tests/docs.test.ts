@@ -93,8 +93,10 @@ test("Fastify serves Scalar and OpenAPI for the actual mounted routes", async (t
   assert.deepEqual(document.tags, [
     { name: "Feedback" },
     { name: "Customer Survey" },
+    { name: "Health" },
   ])
   assert.deepEqual(Object.keys(document.paths).sort(), [
+    "/api/health",
     "/api/v1/ballot/actions/vote",
     "/api/v1/ballot/{id}",
     "/api/v1/feedbacks",

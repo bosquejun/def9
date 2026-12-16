@@ -211,7 +211,16 @@ items: resource(Item, { auth: "authenticated", ownedBy: "ownerId" })
 | [Leaks](../../tests/security/tests/leaks.test.ts)             | API3, API8 | No secrets or internal errors in responses, logs or the database file, and no injection through IDs or cursors                                                                        |
 | [Input](../../tests/security/tests/input.test.ts)             | API4, API8 | About 1,900 requests with one thing wrong each, to every route: malformed and deeply nested JSON, wrong types, huge values, bad cursors, IDs and content types. None may return a 500 |
 | [Races](../../tests/security/tests/races.test.ts)             | API2       | Setup, sign-up and reset tokens used several times at once, and sign-ins during a password change or a removal                                                                        |
+| [Failures](../../tests/security/tests/failures.test.ts) | API8 | A database that breaks while the app runs: every request fails without details, nobody is signed out, and the app recovers with it |
 
 The access suite reads the routes from the app's own OpenAPI document and compares them with a table written by hand. A new auth route fails it until someone adds the route with who may call it. Every response in every suite is also checked against that document, with a JSON Schema validator Def9 doesn't use, so an undocumented status, field or error code fails.
 
 The other risks are covered elsewhere or still open: [rate limits](#rate-limits) (API4) and [browser requests](#browser-requests) (API8) have their own package tests, and Def9 makes no outgoing requests from user input (API7).
+
+### In CI
+
+The [workflow](../../.github/workflows/ci.yml) runs on every pull request, on `main`, and weekly:
+
+- Lint, type checks and every suite on Node 24 and 26, and every suite on Bun. Run them with `bun run test` and `bun run test:bun`.
+- `bun audit` for known vulnerabilities, [Gitleaks](https://github.com/gitleaks/gitleaks) for secrets anywhere in the Git history, and [Semgrep](https://semgrep.dev) for unsafe code.
+- `bun run test:load`, which reports requests per second and response times. It never blocks a change, because shared runners vary too much.

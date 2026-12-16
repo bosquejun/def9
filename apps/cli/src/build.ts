@@ -83,11 +83,14 @@ import { createApp } from "def9/server"
 import config from "./def9.config.js"
 
 const app = createApp(config)
-function close() {
-  void app.close().catch((err) => {
+async function close() {
+  try {
+    await app.close()
+    process.exit()
+  } catch (err) {
     app.logger.error("Def9 shutdown failed", { err })
-    process.exitCode = 1
-  })
+    process.exit(1)
+  }
 }
 process.once("SIGINT", close)
 process.once("SIGTERM", close)

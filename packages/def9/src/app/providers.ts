@@ -26,6 +26,11 @@ export const databaseConnectionSchema = z
     close: callback<() => Awaitable<void>>().describe(
       "Close the connection and release database resources."
     ),
+    ping: callback<() => Awaitable<void>>()
+      .optional()
+      .describe(
+        "Make the smallest read that reaches the database, and throw if it fails. The health check calls it."
+      ),
     findMany: callback<
       (table: string, options: ModelReadOptions) => Awaitable<unknown>
     >()
@@ -129,6 +134,11 @@ export type FrameworkContext = {
   logger: Logger
   /** Other origins whose pages may send writes, from `security.allowedOrigins`. */
   allowedOrigins?: readonly string[]
+  /**
+   * Throws the reason when the app can't serve requests. Tell callers only
+   * that it can't, and log the reason.
+   */
+  checkHealth?: () => Promise<void>
 }
 
 export const frameworkProviderSchema = z

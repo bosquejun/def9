@@ -50,6 +50,7 @@ const access: Record<string, string> = {
   "GET /api/v1/notes/about": "public",
   "POST /api/v1/notes/purge": "notes:moderate",
   "GET /api/v1/notes/fail": "public",
+  "GET /api/health": "public",
   // Last, because it ends the session the other calls use.
   "POST /api/v1/auth/sign-out": "signed-in",
 }

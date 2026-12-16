@@ -11,6 +11,7 @@ export {
   type ResponseEnvelope,
   type SuccessEnvelope,
 } from "./envelopes.ts"
+export { createHealthHandler, healthPath } from "./health.ts"
 export { createOpenApiDocument } from "./openapi/document.ts"
 export {
   createRestAdapter,

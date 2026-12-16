@@ -82,6 +82,9 @@ These codes are reserved. Module error codes can't reuse them.
 | `URI_TOO_LONG`       | 414    | The ID in the URL is over 100 characters                                                                |
 | `RATE_LIMITED`       | 429    | Too many requests. `Retry-After` gives the seconds to wait. See [Rate limits](security.md#rate-limits). |
 | `EXTENSION_FAILED`   | 500    | A binding threw. `details` names the extension point and link.                                          |
+| `REQUEST_TIMEOUT` | 408 | The request took over 30 seconds to arrive |
+| `HEADERS_TOO_LARGE` | 431 | The request headers are over 16 KiB |
+| `UNAVAILABLE` | 503 | The [health check](#health-check) failed |
 | `INTERNAL`           | 500    | Anything unexpected. No stack trace or internal message in production.                                  |
 
 A body must be JSON nested at most 100 levels, or the request gets `400 INVALID_JSON`.
@@ -101,6 +104,27 @@ The response includes `meta.pagination`.
 ```
 
 Send `meta.pagination.nextCursor` back as the `cursor` input with the same filters. Treat the cursor as an opaque string. A final or empty page has `nextCursor: null` and `hasMore: false`.
+
+## Health check
+
+`GET /api/health` says whether the app can serve requests. It is public, isn't versioned, and is never cached.
+
+| Situation | Status | Body |
+| --- | --- | --- |
+| Working | 200 | `data: { "status": "ok" }` |
+| Running, but a database doesn't answer within 3 seconds | 503 | `error.code: "UNAVAILABLE"` |
+
+The response never says why. The reason is in the app's log, under the response's `requestId`. Successful checks aren't logged, so a monitor's calls don't bury other requests.
+
+Use it for uptime monitors and for load balancers that decide where to send traffic. Don't use it to decide when to restart the app: a restart doesn't fix a database outage, so every instance would restart in a loop.
+
+A database adapter takes part by implementing `ping()`, the smallest read that reaches the database. Def9 skips a connection without one.
+
+## Stopping the app
+
+On `SIGTERM` or `SIGINT` the generated server entry stops accepting connections, lets requests in progress finish, closes the databases, and exits. Requests still open after 8 seconds are cut off and the app logs a warning. Change that with `fastify({ shutdownTimeoutSeconds })` or `DEF9_SHUTDOWN_TIMEOUT_SECONDS`, and keep it below the time your platform waits before it kills the process, which is 10 seconds for Docker. A custom `src/server.ts` calls `app.close()` itself.
+
+A client has about 30 seconds to send a whole request, or it gets `408 REQUEST_TIMEOUT`. There is no limit on how long a handler runs.
 
 ## The client
 

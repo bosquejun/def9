@@ -1,5 +1,7 @@
 import { errorResponse } from "@def9/http"
-import type { FastifyReply, FastifyRequest } from "fastify"
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
+import { STATUS_CODES } from "node:http"
+import type { Socket } from "node:net"
 
 export async function sendResponse(response: Response, reply: FastifyReply) {
   reply.code(response.status)
@@ -69,4 +71,49 @@ export function sendHostError(
   return known
     ? sendError(request, reply, ...known)
     : sendError(request, reply, 500, "INTERNAL", "Internal server error", error)
+}
+
+/** Answers what isn't valid HTTP or took too long to arrive, where there is no request to reply to. */
+export function sendClientError(
+  this: FastifyInstance,
+  error: Error & { code?: string },
+  socket: Socket
+) {
+  if (error.code === "ECONNRESET" || !socket.writable) {
+    socket.destroy()
+    return
+  }
+  const [status, code, message] =
+    error.code === "ERR_HTTP_REQUEST_TIMEOUT"
+      ? ([
+          408,
+          "REQUEST_TIMEOUT",
+          "The request took too long to arrive",
+        ] as const)
+      : error.code === "HPE_HEADER_OVERFLOW"
+        ? ([
+            431,
+            "HEADERS_TOO_LARGE",
+            "The request headers are too large",
+          ] as const)
+        : ([400, "INVALID_REQUEST", "The request is invalid"] as const)
+  void writeResponse(socket, errorResponse(status, code, message))
+  this.log.info({ status, code: error.code }, `Invalid HTTP request ${status}`)
+}
+
+async function writeResponse(socket: Socket, response: Response) {
+  const body = await response.text()
+  const headers = {
+    ...Object.fromEntries(response.headers),
+    "content-length": String(Buffer.byteLength(body)),
+    connection: "close",
+  }
+  socket.end(
+    [
+      `HTTP/1.1 ${response.status} ${STATUS_CODES[response.status]}`,
+      ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`),
+      "",
+      body,
+    ].join("\r\n")
+  )
 }

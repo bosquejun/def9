@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { errorEnvelopeSchema, successEnvelopeSchema } from "../envelopes.ts"
+import { healthPath, healthSchema } from "../health.ts"
 import type { RestAdapter } from "../rest/adapter.ts"
 import { statusByErrorKind } from "../rest/error-status.ts"
 import {
@@ -14,6 +15,12 @@ import { accessBadge, operationTitle, titleCase } from "./text.ts"
 const openApiInfoSchema = z.strictObject({
   title: z.string().min(1).default("Def9 API"),
   version: z.string().min(1).default("1.0.0"),
+})
+const openApiOptionsSchema = openApiInfoSchema.extend({
+  health: z
+    .boolean()
+    .default(false)
+    .describe("Documents the health route, for hosts that serve it."),
 })
 
 function errorResponse(
@@ -51,9 +58,9 @@ const validationDetailsSchema = z.object({
 /** Documents the routes and envelopes of the mounted REST adapters. */
 export function createOpenApiDocument(
   adapters: readonly RestAdapter[],
-  options: z.input<typeof openApiInfoSchema> = {}
+  options: z.input<typeof openApiOptionsSchema> = {}
 ) {
-  const info = openApiInfoSchema.parse(options)
+  const { health, ...info } = openApiOptionsSchema.parse(options)
   const schemas: Record<string, JsonSchema> = {}
 
   function addSchema(name: string, source: z.ZodType, io: "input" | "output") {
@@ -323,6 +330,40 @@ export function createOpenApiDocument(
           ...errorResponses,
         },
       }
+    }
+  }
+
+  if (health) {
+    const tag = "Health"
+    tags.set(tag, { name: tag })
+    const success = addSchema(
+      "Health.Response",
+      successEnvelopeSchema.extend({ data: healthSchema, meta: z.null() }),
+      "output"
+    )
+    const unavailable = describeError(
+      "ErrorEnvelope",
+      "UNAVAILABLE",
+      503,
+      "The app can't serve requests right now"
+    )
+    paths[healthPath] = {
+      get: {
+        operationId: "health",
+        tags: [tag],
+        summary: "Check Health",
+        description:
+          "Whether the app can serve requests. For uptime monitors and load balancers. The reason it can't is only in the app's logs.",
+        "x-badges": [accessBadge("health", "public")],
+        responses: {
+          200: {
+            description: "The app can serve requests",
+            headers: { "x-request-id": { schema: { type: "string" } } },
+            content: jsonContent({ $ref: success.$ref }),
+          },
+          503: errorResponse(503, unavailable.description, unavailable.schema),
+        },
+      },
     }
   }
 

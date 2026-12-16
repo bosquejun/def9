@@ -41,6 +41,10 @@ export function openSqlite<Database>(filename: string) {
 
   return {
     db,
+    ping() {
+      // Reads the file's header, which a constant query would not.
+      database.prepare("pragma schema_version").get()
+    },
     findMany(table: string, options: ModelReadOptions) {
       return findRows(db, table, options)
     },

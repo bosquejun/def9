@@ -1,6 +1,8 @@
 import {
+  createHealthHandler,
   createOpenApiDocument,
   createRestAdapter,
+  healthPath,
   restEnv,
   type RestErrorReporter,
 } from "@def9/http"
@@ -10,7 +12,13 @@ import { createLogger } from "def9/server"
 import Fastify from "fastify"
 import { z } from "zod"
 
-import { sendError, sendHostError } from "./errors.ts"
+import { createHostShutdown, requestTimeoutOptions } from "./connections.ts"
+import {
+  sendClientError,
+  sendError,
+  sendHostError,
+  sendResponse,
+} from "./errors.ts"
 import { mountFastify } from "./mount.ts"
 import { toFastifyLogger } from "./logger.ts"
 import { protectHost, setSecurityHeaders } from "./protection.ts"
@@ -27,6 +35,8 @@ const scalarOptionsSchema = z.strictObject({
   version: z.string().min(1).optional(),
 })
 
+const maxShutdownSeconds = 600
+
 /** Environment variables the Fastify host reads, including the REST adapter's. */
 export const fastifyEnv = defineEnv({
   ...restEnv.schema.shape,
@@ -38,6 +48,11 @@ export const fastifyEnv = defineEnv({
   DEF9_PORT: envInt({ min: 0, max: 65535 })
     .optional()
     .describe("Port to listen on. Defaults to 39490."),
+  DEF9_SHUTDOWN_TIMEOUT_SECONDS: envInt({ min: 0, max: maxShutdownSeconds })
+    .optional()
+    .describe(
+      "Seconds that requests in progress get to finish when the app stops. Defaults to 8."
+    ),
   DEF9_TRUST_PROXY: z
     .string()
     .min(1)
@@ -62,6 +77,14 @@ const fastifyOptionsSchema = z.strictObject({
     .max(65535)
     .default(() => fastifyEnv.values().DEF9_PORT ?? 39490)
     .describe("Port to listen on. Defaults to DEF9_PORT, else 39490."),
+  shutdownTimeoutSeconds: z
+    .int()
+    .min(0)
+    .max(maxShutdownSeconds)
+    .default(() => fastifyEnv.values().DEF9_SHUTDOWN_TIMEOUT_SECONDS ?? 8)
+    .describe(
+      "Seconds that requests in progress get to finish when the app stops, before their connections are cut. Keep it below the time your platform waits before killing the process, which is 10 seconds for Docker. Defaults to DEF9_SHUTDOWN_TIMEOUT_SECONDS, else 8."
+    ),
   secureCookies: z
     .boolean()
     .optional()
@@ -86,18 +109,34 @@ const fastifyOptionsSchema = z.strictObject({
 export function fastify(
   options: z.input<typeof fastifyOptionsSchema> = {}
 ): FrameworkProvider {
-  const { host, port, scalar, onError, secureCookies, trustProxy } =
-    fastifyOptionsSchema.parse(options)
+  const {
+    host,
+    port,
+    scalar,
+    onError,
+    secureCookies,
+    trustProxy,
+    shutdownTimeoutSeconds,
+  } = fastifyOptionsSchema.parse(options)
 
   return {
     env: fastifyEnv,
-    create({ logger, allowedOrigins = [] } = { logger: createLogger() }) {
+    create(
+      { logger, allowedOrigins = [], checkHealth = async () => {} } = {
+        logger: createLogger(),
+      }
+    ) {
       const reference =
         scalar === true ? scalarOptionsSchema.parse({}) : scalar || undefined
       const app = Fastify({
         loggerInstance: toFastifyLogger(logger.child({ framework: "fastify" })),
         disableRequestLogging: true,
         trustProxy,
+        ...requestTimeoutOptions(),
+        // Requests that arrive on open connections during a shutdown are
+        // answered as usual, and their connections close afterwards.
+        return503OnClosing: false,
+        clientErrorHandler: sendClientError,
         // Fastify answers a malformed URL before any hook runs.
         frameworkErrors(error, request, reply) {
           setSecurityHeaders(request, reply)
@@ -110,6 +149,14 @@ export function fastify(
         allowedOrigins,
         docsPrefix: reference?.routePrefix.replace(/\/$/, ""),
       })
+      const close = createHostShutdown(app, {
+        logger,
+        timeoutMs: shutdownTimeoutSeconds * 1000,
+      })
+      const answerHealth = createHealthHandler({ check: checkHealth, logger })
+      app.all(healthPath, async (request, reply) =>
+        sendResponse(await answerHealth(request.method), reply)
+      )
       app.setErrorHandler(sendHostError)
       app.setNotFoundHandler((request, reply) =>
         sendError(request, reply, 404, "NOT_FOUND", "Route not found")
@@ -141,7 +188,10 @@ export function fastify(
 
           if (reference) {
             const { routePrefix, ...info } = reference
-            const document = createOpenApiDocument(adapters, info)
+            const document = createOpenApiDocument(adapters, {
+              ...info,
+              health: true,
+            })
             const { default: scalarApiReference } =
               await import("@scalar/fastify-api-reference")
             app.register(scalarApiReference, {
@@ -158,7 +208,7 @@ export function fastify(
           await app.ready()
         },
         start: () => app.listen({ host, port }),
-        close: () => app.close(),
+        close,
       }
     },
   }
