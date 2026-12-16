@@ -33,7 +33,11 @@ test("migrate runs the app's own def9 against its compiled config", async (t) =>
   )
   await writeFile(
     join(def9, "server.js"),
-    `export const pendingMigrations = async ({ pending }) => pending
+    `export const createMigration = async (config, options) => ({
+      path: "migrations/0001_" + options.name + ".ts",
+      notes: [JSON.stringify(options)],
+    })
+    export const pendingMigrations = async ({ pending }) => pending
     export async function applyPendingMigrations({ pending, fails }) {
       if (fails) throw new Error("Migration 0002_tags failed", { cause: new Error("no such table") })
       return pending
@@ -56,6 +60,35 @@ test("migrate runs the app's own def9 against its compiled config", async (t) =>
   })
   await env("PENDING='[]'")
   assert.match((await run("status")).stdout, /No pending migrations/)
+  // Generating compiles the app first, so it sees the models as they are now.
+  await mkdir(join(root, "src"))
+  const build = (code: number) =>
+    writeFile(
+      join(root, "package.json"),
+      JSON.stringify({
+        type: "module",
+        scripts: { "build:source": `node -e 'process.exit(${code})'` },
+      })
+    )
+  await build(0)
+  const created = await run(
+    "new",
+    "add_status",
+    "--rename",
+    "ideas.a=b",
+    "--drop",
+    "ideas.c",
+    "--drop",
+    "ideas.d"
+  )
+  assert.match(created.stdout, /Wrote migrations\/0001_add_status\.ts/)
+  assert.match(
+    created.stdout,
+    /"renames":\["ideas\.a=b"\],"drops":\["ideas\.c","ideas\.d"\]/
+  )
+  await build(7)
+  await assert.rejects(run("new", "add_status"), { code: 7 })
+
   await env("PENDING='[]'\nFAILS=1")
   await assert.rejects(run(), {
     code: 1,

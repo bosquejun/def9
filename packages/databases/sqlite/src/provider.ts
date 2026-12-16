@@ -50,6 +50,7 @@ export function sqliteDatabase<Database = unknown>(
   return {
     env: sqliteEnv,
     ...(migrations && { migrations }),
+    openTemporary: async () => openSqlite(":memory:"),
     async open() {
       mkdirSync(dirname(filename), { recursive: true })
       return openSqlite<Database>(filename)

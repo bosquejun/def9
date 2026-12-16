@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs"
 
+import { compileApp } from "../build.ts"
 import { commandHeading } from "../progress.ts"
 import { startChild } from "./child-process.ts"
 
@@ -8,25 +9,43 @@ import { startChild } from "./child-process.ts"
  * app and its .env file applies, as they do for the server.
  */
 const script = `
-const { applyPendingMigrations, pendingMigrations } = await import("def9/server")
+const def9 = await import("def9/server")
 const { default: config } = await import("./dist/def9.config.js")
-const status = process.argv[1] === "status"
+const [, action, options] = process.argv
 const count = (list) => list.length + (list.length === 1 ? " migration" : " migrations")
+const print = (list) => {
+  for (const { source, name } of list) console.log("  " + source + "/" + name)
+}
+const actions = {
+  async apply() {
+    const applied = await def9.applyPendingMigrations(config)
+    if (!applied.length) return console.log("No pending migrations.")
+    console.log("Applied " + count(applied) + ":")
+    print(applied)
+  },
+  async status() {
+    const pending = await def9.pendingMigrations(config)
+    if (!pending.length) return console.log("No pending migrations.")
+    console.log(count(pending) + " pending:")
+    print(pending)
+    process.exitCode = 1
+  },
+  async new() {
+    const { path, notes } = await def9.createMigration(config, JSON.parse(options))
+    console.log(path ? "Wrote " + path + ". Review it before you apply it." : "No changes to write. The migrations fit the models.")
+    if (notes.length) console.log("\\nNot included:")
+    for (const note of notes) console.log("  - " + note)
+  },
+}
 try {
-  const list = await (status ? pendingMigrations : applyPendingMigrations)(config)
-  if (!list.length) console.log("No pending migrations.")
-  else {
-    console.log(status ? count(list) + " pending:" : "Applied " + count(list) + ":")
-    for (const { source, name } of list) console.log("  " + source + "/" + name)
-    if (status) process.exitCode = 1
-  }
+  await actions[action]()
 } catch (error) {
   for (let cause = error; cause; cause = cause.cause) console.error(cause.message ?? String(cause))
   process.exitCode = 1
 }
 `
 
-async function runMigrations(action: "apply" | "status") {
+async function runInApp(action: "apply" | "status" | "new", options = {}) {
   if (!existsSync("dist/def9.config.js")) {
     throw new Error(
       "Run def9 build first. This command reads the compiled dist/def9.config.js."
@@ -38,16 +57,27 @@ async function runMigrations(action: "apply" | "status") {
     "--eval",
     script,
     action,
+    JSON.stringify(options),
   ]).exited
   if (code !== 0) process.exitCode = code ?? 1
 }
 
 export async function migrate() {
   commandHeading("Migrate", "Apply pending migrations")
-  await runMigrations("apply")
+  await runInApp("apply")
 }
 
 export async function migrateStatus() {
   commandHeading("Migration status", "List pending migrations")
-  await runMigrations("status")
+  await runInApp("status")
+}
+
+/** Compiles the app first, so the migration matches the models as they are now. */
+export async function migrateNew(
+  name: string,
+  edits: { rename: string[]; drop: string[] }
+) {
+  commandHeading("New migration", "Compare the models with the migrations")
+  if (!(await compileApp())) return
+  await runInApp("new", { name, renames: edits.rename, drops: edits.drop })
 }

@@ -13,7 +13,7 @@ v0.1 ships the module system, an admin preset and three modules. It's done when 
 ## v0.1
 
 1. **Core:** `define*` API, contract with `resource()`, models, services, handlers, `use()`, the request pipeline, the auth provider interface, startup checks
-2. **Data layer:** SQLite and Postgres adapters, codecs, type mapping, the migration engine with snapshots, `def9 migrate new`
+2. **Data layer:** SQLite and Postgres adapters, codecs, type mapping, the migration engine, `def9 migrate new`
 3. **Composition:** `ctx.api()` and `app.api()`, actors, the session effect
 4. **Server adapters:** Fetch and Fastify, plus Bun
 5. **Client:** plain TypeScript client, React hooks, layouts, slots and widgets, a Vite plus TanStack Router integration, headless builds

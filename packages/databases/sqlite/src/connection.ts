@@ -10,6 +10,7 @@ import {
   pendingMigrations,
   type MigrationTables,
 } from "./migrations.ts"
+import { describeTables } from "./tables.ts"
 import { findRows } from "./reads.ts"
 import { deleteRows, insertRow, updateRows } from "./writes.ts"
 
@@ -55,6 +56,7 @@ export function openSqlite<Database>(filename: string) {
     migrate(provider: MigrationProvider, tables?: MigrationTables) {
       return migrateToLatest(db, database, provider, tables)
     },
+    describeTables: () => describeTables(database),
     pendingMigrations(provider: MigrationProvider, tables?: MigrationTables) {
       return pendingMigrations(db, provider, tables)
     },

@@ -104,7 +104,7 @@ async function loadModuleMigrations(module: Module): Promise<Migrations> {
 export async function findMigrations(
   appRoot: string,
   config: AppConfig,
-  databases: Databases
+  databases: Pick<Databases, "opened" | "shared" | "forModule">
 ) {
   const sets: MigrationSet[] = []
   for (const { provider, connection } of databases.opened) {

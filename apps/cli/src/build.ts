@@ -45,10 +45,9 @@ export function startProjectBuild(
   })
 }
 
-export async function build() {
-  commandHeading("Build", "Compile the app for production")
+/** Compiles the app, and reports whether it worked. */
+export async function compileApp() {
   const script = await readBuildScript()
-  const started = performance.now()
   const progress = startProgress("Compiling application")
   const { code, signal } = await startProjectBuild(script, {
     onOutput: progress.onOutput,
@@ -61,8 +60,15 @@ export async function build() {
         process.stderr
       )
     process.exitCode = code ?? 1
-    return
+    return false
   }
+  return true
+}
+
+export async function build() {
+  commandHeading("Build", "Compile the app for production")
+  const started = performance.now()
+  if (!(await compileApp())) return
   await prepareServerEntry()
   if (process.stdout.isTTY && !process.env.CI) {
     const elapsed = ((performance.now() - started) / 1000).toFixed(1)

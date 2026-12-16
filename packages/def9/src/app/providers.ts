@@ -6,6 +6,7 @@ import type { ModelReadOptions } from "../data/model-access.ts"
 import { envDefinitionSchema } from "./env.ts"
 import type { Logger } from "./logger.ts"
 import type { Module } from "../contract/module.ts"
+import type { Table } from "../schema/tables.ts"
 import type { ModuleRunner } from "../server/runner.ts"
 
 type Awaitable<Value> = Value | Promise<Value>
@@ -60,6 +61,9 @@ export const databaseConnectionSchema = z
       .describe(
         "Apply pending migrations from a Kysely migration provider, recording them in the given ledger tables when supplied."
       ),
+    describeTables: callback<() => Awaitable<readonly Table[]>>()
+      .optional()
+      .describe("List every table with its columns."),
     pendingMigrations: callback<
       (
         provider: MigrationProvider,
@@ -80,6 +84,11 @@ export const databaseProviderSchema = z
     open: callback<() => Awaitable<DatabaseConnection>>().describe(
       "Open the database connection at app startup."
     ),
+    openTemporary: callback<() => Awaitable<DatabaseConnection>>()
+      .optional()
+      .describe(
+        "Open an empty database that disappears when closed. Def9 replays migrations in it to generate new ones."
+      ),
     migrations: z
       .custom<MigrationProvider>(
         (value) =>

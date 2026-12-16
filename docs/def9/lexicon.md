@@ -23,7 +23,6 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Lifetime | How long a service instance lives: `'context'` or `'module'` | `lifetime` on `defineService` |
 | Call context | One request, job run or script run; context services are created once per call context | `ctx` |
 | Migration | A numbered change applied to the application database | `Migration` with `up(db)` |
-| Snapshot | The table description as of a module's latest migration | `snapshot.json` |
 | Permission | A named capability an operation can require: `{ label?, description }`, optionally inside one group | `definePermissions`, `crud()` |
 | Grant | An app's decision that a role holds a permission; stored by the auth module | auth module |
 | Role | A named set of grants assigned to users; `system_admin` is built in and seeded with every permission as normal grants | auth module |

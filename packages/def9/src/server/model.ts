@@ -104,6 +104,19 @@ type DerivedModel<Definition extends Module, Schema extends ZodObject> = {
   createId(): string
 }
 
+type RegisteredModel = ModelOptions & {
+  module: Module
+  table: string
+  createId(): string
+}
+
+const registry = new WeakMap<Module, RegisteredModel[]>()
+
+/** The models defined for a module so far. Loading its handlers defines the ones they use. */
+export function registeredModels(module: Module): readonly RegisteredModel[] {
+  return registry.get(module) ?? []
+}
+
 /** Derives the default storage model from the contract's public entity. */
 export function defineModel<
   const Definition extends Module & { contract: { entity: ZodObject } },
@@ -144,7 +157,7 @@ export function defineModel<
   table: `${Definition["id"]}__${SnakeCase<Model["name"]>}`
   createId(): string
 }
-export function defineModel(module: Module, model?: unknown) {
+export function defineModel(module: Module, model?: unknown): RegisteredModel {
   const {
     id: moduleId,
     contract: { entity, naming },
@@ -178,7 +191,7 @@ export function defineModel(module: Module, model?: unknown) {
     })
   }
   const keySchema = parsed.schema.shape[parsed.primaryKey.column]
-  return {
+  const defined = {
     ...parsed,
     module,
     table: `${"name" in options ? `${moduleId}__` : ""}${parsed.name.replaceAll("-", "_")}`,
@@ -188,6 +201,10 @@ export function defineModel(module: Module, model?: unknown) {
       return value
     },
   }
+  const models = registry.get(module)
+  if (models) models.push(defined)
+  else registry.set(module, [defined])
+  return defined
 }
 
 function extendModelSchema(

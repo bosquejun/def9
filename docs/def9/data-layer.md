@@ -197,7 +197,34 @@ Choose the startup behavior yourself with `migrations: 'apply'` or `migrations: 
 
 Migrations are named by their source: `auth/0005_api_keys` for a module, `app/0001_init` for the app, and `database/…` for ones passed to the database provider.
 
-Migration generation from snapshots and drift checks are planned.
+### Generating migrations
+
+Change a model, then let Def9 write the migration:
+
+```bash
+def9 migrate new add_status
+```
+
+It compiles the app, writes the next numbered file in `migrations/`, such as `0002_add_status.ts`, and tells you about anything it left out. Review the file, then apply it as usual.
+
+There is no snapshot to keep in sync. Def9 replays the existing migrations in a temporary database, compares the tables with the models, and runs the new file there before keeping it. It never reads or changes the app's own database, and hand-written migrations count like generated ones.
+
+| Change in the model | What it does |
+| --- | --- |
+| New model | Creates the table |
+| New field that is `.nullable()` or has a fixed `.default()` | Adds the column. Existing rows get `NULL` or the default. |
+| New required field with no default | Stops and explains, because existing rows have no value for it |
+| Renamed field | Keeps the data with `--rename feedbacks.title=headline` |
+| Removed field | Leaves the column and says so. `--drop feedbacks.title` removes it and its data. |
+| Changed type, nullability or primary key | Says so. Write that migration by hand. |
+
+- **Add indexes, unique constraints and foreign keys by hand** in the generated file. Models don't declare them, so Def9 doesn't compare them. The same goes for `CHECK` on enums.
+- **Generated columns hold text and numbers.** For other types, write the migration yourself.
+- **Renamed or removed models** leave their old table in place. Rename or drop it by hand.
+- **Only the app's own modules are compared.** A module with its own `migrations`, such as `@def9/auth`, isn't, and neither is one with its own database.
+- **Def9 finds a model when the module's handlers load it.**
+
+Drift checks, which compare the real database with the migrations, are planned.
 
 ## Not in v1
 

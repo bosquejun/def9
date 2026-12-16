@@ -87,8 +87,10 @@ export async function run(argv: string[], version: string) {
         await command.run()
       })
   }
-  program.commands
-    .find((command) => command.name() === "migrate")
+  const migrate = program.commands.find(
+    (command) => command.name() === "migrate"
+  )
+  migrate
     ?.command("status")
     .description("List pending migrations, and exit with 1 if there are any")
     .action(async () => {
@@ -96,6 +98,30 @@ export async function run(argv: string[], version: string) {
       const { migrateStatus } = await import("./commands/migrate.ts")
       await migrateStatus()
     })
+  const collect = (value: string, values: string[]) => [...values, value]
+  migrate
+    ?.command("new")
+    .description("Write a migration for what changed in the app's models")
+    .argument("<name>", "what it does, such as add_status")
+    .option(
+      "--rename <table.column=name>",
+      "rename a column and keep its data",
+      collect,
+      []
+    )
+    .option(
+      "--drop <table.column>",
+      "remove a column and its data",
+      collect,
+      []
+    )
+    .action(
+      async (name: string, edits: { rename: string[]; drop: string[] }) => {
+        showBanner()
+        const { migrateNew } = await import("./commands/migrate.ts")
+        await migrateNew(name, edits)
+      }
+    )
   program
     .command("tui")
     .description("Open the interactive command menu")
