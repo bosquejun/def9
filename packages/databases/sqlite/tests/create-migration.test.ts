@@ -139,7 +139,7 @@ test("changes that could lose or invent data stop without writing a file", async
   const { config } = await setUp(t)
   const name = "change"
   await assert.rejects(
-    createMigration(config({ title, done: z.boolean() }), { name }),
+    createMigration(config({ title, done: z.bigint() }), { name }),
     /ideas\.done has a type Def9 can't create a column for/
   )
   await createMigration(config({ title }), { name: "init" })
@@ -207,4 +207,53 @@ test("a hand-written migration counts, and modules with their own migrations are
     { name: "next" }
   )
   assert.equal(path, "migrations/0005_next.ts")
+})
+
+test("boolean, date and JSON fields get columns, and existing rows their defaults", async (t) => {
+  const { config, filename } = await setUp(t)
+  await createMigration(config({ title }), { name: "init" })
+  await applyPendingMigrations(config({ title }))
+  const store = openSqlite<{ ideas: Record<string, unknown> }>(filename)
+  t.after(() => store.close())
+  const row = { id: "a", createdAt: "now", updatedAt: "now", title: "Kept" }
+  await store.insert("ideas", row)
+
+  const wider = config({
+    title,
+    done: z.boolean().default(true),
+    due: z.date().default(new Date("2026-01-02T03:04:05.000Z")),
+    seen: z.date().nullable(),
+    tags: z.array(z.string()).default(["it's", 'a "tag"']),
+  })
+  const { path, notes } = await createMigration(wider, { name: "more" })
+  assert.deepEqual(notes, [])
+  assert.match(
+    await readFile(String(path), "utf8"),
+    /"done", "integer", \(column\) => column\.notNull\(\)\.defaultTo\(1\)/
+  )
+  await applyPendingMigrations(wider)
+  const [stored] = await store.db.selectFrom("ideas").selectAll().execute()
+  assert.deepEqual(
+    { ...stored },
+    {
+      ...row,
+      done: 1,
+      due: "2026-01-02T03:04:05.000Z",
+      seen: null,
+      tags: JSON.stringify(["it's", 'a "tag"']),
+    }
+  )
+  assert.deepEqual(await createMigration(wider, { name: "nothing" }), {
+    path: undefined,
+    notes: [],
+  })
+
+  for (const [field, message] of [
+    [z.date().default(() => new Date()), /ideas\.extra is required/],
+    [z.object({ at: z.date() }), /ideas\.extra has a type Def9 can't create/],
+    [z.union([z.string(), z.date()]), /ideas\.extra has a type/],
+  ] as const) {
+    const changed = config({ ...{ title }, extra: field })
+    await assert.rejects(createMigration(changed, { name: "no" }), message)
+  }
 })

@@ -94,10 +94,11 @@ export async function createMigration(
       (entry) => !("module" in entry && entry.database)
     ),
   }
-  const wanted = modelTables(await appModels(appRoot, shared))
+  const models = await appModels(appRoot, shared)
   const connection = databaseConnectionSchema.parse(
     await provider.openTemporary()
   )
+  const wanted = modelTables(models, connection.codecs)
   const databases: Pick<Databases, "opened" | "shared" | "forModule"> = {
     opened: [{ provider, connection }],
     shared: connection,

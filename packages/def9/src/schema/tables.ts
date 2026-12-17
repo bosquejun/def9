@@ -1,5 +1,8 @@
 import { z, type ZodObject, type ZodType } from "zod"
 
+import type { DatabaseCodecs } from "../data/codecs.ts"
+import { describeKind } from "../data/column-kinds.ts"
+
 export const columnTypeSchema = z.enum(["text", "integer", "real", "other"])
 
 /** A table as the database has it, or as a model needs it. */
@@ -34,62 +37,56 @@ export type ModelColumn = Column & {
 }
 export type ModelTable = { name: string; columns: ModelColumn[] }
 
-type JsonSchema = {
-  type?: string | string[]
-  enum?: unknown[]
-  const?: unknown
-  anyOf?: JsonSchema[]
-  oneOf?: JsonSchema[]
-  default?: unknown
+/** The default as JSON, with a date as ISO text. */
+function jsonDefault(field: ZodType) {
+  return z.toJSONSchema(field, { io: "output", unrepresentable: "any" }).default
 }
 
-function jsonSchema(field: ZodType) {
-  return z.toJSONSchema(field, {
-    io: "output",
-    unrepresentable: "any",
-  }) as JsonSchema
-}
-
-function valueTypes(schema: JsonSchema): string[] {
-  const options = schema.anyOf ?? schema.oneOf
-  if (options) return options.flatMap(valueTypes)
-  if (schema.type) return [schema.type].flat()
-  const values = schema.enum ?? ("const" in schema ? [schema.const] : [])
-  if (!values.length) return ["unknown"]
-  return values.map((value) => (value === null ? "null" : typeof value))
+/**
+ * The field's default, unless it changes between calls. A new ID or the current
+ * time isn't one value every existing row can share.
+ */
+function fixedDefault(field: ZodType) {
+  const value = jsonDefault(field)
+  if (value === undefined || value === null) return undefined
+  // Let the clock move, so a default made from the current time shows itself.
+  const start = Date.now()
+  while (Date.now() < start + 2);
+  return JSON.stringify(jsonDefault(field)) === JSON.stringify(value)
+    ? value
+    : undefined
 }
 
 function describeField(
   name: string,
   field: ZodType,
-  primaryKey: boolean
+  primaryKey: boolean,
+  codecs: DatabaseCodecs
 ): ModelColumn {
-  const schema = jsonSchema(field)
-  const types = new Set(valueTypes(schema))
-  const nullable = types.delete("null") || field._zod.optout === "optional"
-  if (types.has("number")) types.delete("integer")
-  const [only, ...others] = types
-  const storage = {
-    string: "text",
-    integer: "integer",
-    number: "real",
-  } as const
-  const type =
-    others.length || !Object.hasOwn(storage, only)
-      ? "other"
-      : storage[only as keyof typeof storage]
-  const value = schema.default
-  // A default that changes between calls, such as a new ID, isn't one value
-  // every existing row can share.
-  const fixed =
-    (typeof value === "string" || typeof value === "number") &&
-    jsonSchema(field).default === value
+  const { kind, nullable } = describeKind(field)
+  const codec =
+    kind === "boolean" || kind === "date" || kind === "json"
+      ? codecs[kind]
+      : undefined
+  const described = { name, nullable, primaryKey }
+  const value = fixedDefault(field)
+  if (kind === "text" || kind === "integer" || kind === "real") {
+    return {
+      ...described,
+      type: kind,
+      ...((typeof value === "string" || typeof value === "number") && {
+        default: value,
+      }),
+    }
+  }
+  if (!codec) return { ...described, type: "other" }
+  const { type, encode } = codec as NonNullable<DatabaseCodecs["json"]>
   return {
-    name,
+    ...described,
     type,
-    nullable,
-    primaryKey,
-    ...(fixed && { default: value }),
+    ...(value !== undefined && {
+      default: encode(kind === "date" ? new Date(value as string) : value),
+    }),
   }
 }
 
@@ -99,7 +96,8 @@ export function modelTables(
     table: string
     schema: ZodObject
     primaryKey: { column: string }
-  }>
+  }>,
+  codecs: DatabaseCodecs = {}
 ) {
   const tables = new Map<string, ModelTable>()
   for (const { table, schema, primaryKey } of models) {
@@ -108,7 +106,12 @@ export function modelTables(
     for (const [name, field] of Object.entries(schema.shape)) {
       if (described.columns.some((column) => column.name === name)) continue
       described.columns.push(
-        describeField(name, field as ZodType, name === primaryKey.column)
+        describeField(
+          name,
+          field as ZodType,
+          name === primaryKey.column,
+          codecs
+        )
       )
     }
   }

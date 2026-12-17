@@ -1,13 +1,20 @@
 import { z, type ZodObject } from "zod"
 
-import { cursorValueSchema } from "./pagination.ts"
+/** A value the database can compare: what conditions and cursors are made of. */
+export const scalarValueSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.date(),
+])
+export type ScalarValue = z.infer<typeof scalarValueSchema>
 
 const conditionSchema = z
   .tuple([
     z.string(),
     z.union([
-      cursorValueSchema,
-      z.array(cursorValueSchema).nonempty().readonly(),
+      scalarValueSchema,
+      z.array(scalarValueSchema).nonempty().readonly(),
     ]),
   ])
   .readonly()
@@ -17,7 +24,8 @@ const conditionSchema = z
 export const conditionsSchema = z.array(conditionSchema).readonly()
 export type Conditions = z.infer<typeof conditionsSchema>
 
-type Comparable<Value> = Extract<Value, string | number>
+/** The members of a field's type that a condition can compare. */
+export type Comparable<Value> = Extract<Value, ScalarValue>
 
 export type Condition<Schema extends ZodObject> = {
   [Name in Extract<keyof Schema["shape"], string>]: readonly [

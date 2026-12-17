@@ -16,7 +16,7 @@ export type ColumnEdits = {
 function checkStorable(table: string, { name, type }: ModelColumn) {
   if (type !== "other") return
   throw new Error(
-    `${table}.${name} has a type Def9 can't create a column for. Use text or a number in the model, or add the column in a migration you write yourself.`
+    `${table}.${name} has a type Def9 can't create a column for. Use text, a number, a boolean, a date, or an object or array of JSON values in the model, or add the column in a migration you write yourself.`
   )
 }
 

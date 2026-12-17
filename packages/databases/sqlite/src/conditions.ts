@@ -4,7 +4,7 @@ import { sql } from "kysely"
 /** Builds one SQL filter per condition. Def9 has already checked the column names. */
 export function conditionFilters(conditions: Conditions) {
   return conditions.map(([column, value]) =>
-    typeof value === "object"
+    Array.isArray(value)
       ? sql`${sql.id(column)} in (${sql.join(value)})`
       : sql`${sql.id(column)} = ${value}`
   )

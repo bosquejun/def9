@@ -22,6 +22,7 @@ export type {
   FrameworkContext,
 } from "./app/providers.ts"
 export type { Table } from "./schema/tables.ts"
+export type { DatabaseCodecs } from "./data/codecs.ts"
 export type { Conditions } from "./data/conditions.ts"
 export type { ModelReadOptions } from "./data/model-access.ts"
 export type {

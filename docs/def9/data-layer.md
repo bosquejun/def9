@@ -24,7 +24,7 @@ interface DatabaseAdapter {
 - **v0.1 adapters:** `sqlite` (zero-setup default) and `postgres`.
 - **SQLite picks its driver per runtime:** `node:sqlite` on Node, `bun:sqlite` on Bun, D1 on Workers, libSQL for remote databases.
 - **Adapters require `RETURNING`.** Postgres, SQLite 3.35+, libSQL and D1 support it. MySQL doesn't, so it comes later or never.
-- **Codecs run as one Kysely plugin per adapter**, not as Zod parsing on every row.
+- **An adapter declares `codecs` on its connection** for booleans, dates and JSON. Each one names the column type and converts values both ways. The core applies them to rows, conditions, cursors and generated defaults, so an adapter never needs the model schema. See the [SQLite codecs](../../packages/databases/sqlite/src/codecs.ts).
 
 ## Isolation
 
@@ -93,6 +93,13 @@ Entity-based responses project out those columns. Declare them in storage throug
 | object / array | `text` (JSON) | `jsonb` |
 | `id()` | `text` | `text` |
 | `fk(model)` | `text` + foreign key | `text` + foreign key |
+
+Services work with the model's values: `create({ published: true, dueAt: new Date() })` stores `1` and ISO text, and a read returns the boolean and the `Date`. `where`, `orderBy`, pagination and a resource policy's `scope` take booleans and dates too.
+
+- **Use `z.iso.datetime()` for a date in an entity or an operation.** JSON has no date type, so a request can't send a `z.date()` value. Keep `z.date()` for server-only columns.
+- **Objects and arrays hold only what JSON keeps.** Def9 refuses a column with a `z.date()` inside an object. Use `z.iso.datetime()` there. JSON columns can't be filtered by their contents.
+- **A union of different scalar types**, such as a string or a boolean, has no codec, and neither does `z.bigint()`.
+- **Write stored values the same way in migrations and SQL:** `1` and `0`, `date.toISOString()`, and `JSON.stringify(value)`. Declare the columns as `integer` and `text`.
 
 No Postgres enum types: they're hard to migrate, and text plus CHECK behaves the same on both databases.
 
@@ -221,7 +228,7 @@ There is no snapshot to keep in sync. Def9 replays the existing migrations in a 
 | Changed type, nullability or primary key | Says so. Write that migration by hand. |
 
 - **Add indexes, unique constraints and foreign keys by hand** in the generated file. Models don't declare them, so Def9 doesn't compare them. The same goes for `CHECK` on enums.
-- **Generated columns hold text and numbers.** For other types, write the migration yourself.
+- **Generated columns follow the [type mapping](#type-mapping).** For a type it lacks, write the migration yourself.
 - **Renamed or removed models** leave their old table in place. Rename or drop it by hand.
 - **Only the app's own modules are compared.** A module with its own `migrations`, such as `@def9/auth`, isn't, and neither is one with its own database.
 - **Def9 finds a model when the module's handlers load it.**

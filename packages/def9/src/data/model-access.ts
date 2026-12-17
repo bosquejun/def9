@@ -1,9 +1,12 @@
 import { z, ZodObject } from "zod"
 
+import { createRowCodec } from "./codecs.ts"
 import {
   conditionsSchema,
   modelConditions,
+  scalarValueSchema,
   type Condition,
+  type ScalarValue,
 } from "./conditions.ts"
 import {
   cursorPositionSchema,
@@ -35,7 +38,7 @@ const readOptionsSchema = z
         "Conditions every row must meet. An array value matches any of its members."
       ),
     after: z
-      .array(cursorValueSchema)
+      .array(scalarValueSchema)
       .nonempty()
       .readonly()
       .optional()
@@ -79,7 +82,7 @@ type KeyValue<Schema extends ZodObject, Key extends string> = Extract<
 type Where<Schema extends ZodObject> =
   Condition<Schema> | readonly Condition<Schema>[]
 type SortColumn<Schema extends ZodObject> = {
-  [Name in Column<Schema>]: z.output<Schema>[Name] extends string | number
+  [Name in Column<Schema>]: z.output<Schema>[Name] extends ScalarValue
     ? Name
     : never
 }[Column<Schema>]
@@ -196,6 +199,10 @@ export function createModelAccess(
       }),
     ])
 
+    /** The database holds stored values, and everything on this side model values. */
+    const rowCodec = () =>
+      createRowCodec(table, schema, getDatabase?.()?.codecs)
+
     async function read(options: ModelReadOptions) {
       const database = getDatabase?.()
       if (!database?.findMany) {
@@ -208,9 +215,23 @@ export function createModelAccess(
           options.select.map((name) => [name, schema.shape[name]])
         )
       )
+      const { encode, encodeConditions, decodeRow } = rowCodec()
+      const { where, after, orderBy } = options
+      const rows = await database.findMany(table, {
+        ...options,
+        ...(where && { where: encodeConditions(where) }),
+        ...(after &&
+          orderBy && {
+            after: after.map(
+              (value, index) => encode(orderBy[index][0], value) as ScalarValue
+            ) as [ScalarValue],
+          }),
+      })
       return z
         .array(projection)
-        .parseAsync(await database.findMany(table, options))
+        .parseAsync(
+          z.array(z.record(z.string(), z.unknown())).parse(rows).map(decodeRow)
+        )
     }
 
     async function findMany<const Fields extends Selection<Schema>>(
@@ -244,8 +265,12 @@ export function createModelAccess(
         after: pagination.cursor,
         limit: pagination.limit + 1,
       })
+      const { encode } = rowCodec()
       const result = page(rows, pagination.limit, (row) =>
-        cursorPositionSchema.parse([row[sortColumn], row[key]])
+        cursorPositionSchema.parse([
+          encode(sortColumn, row[sortColumn]),
+          row[key],
+        ])
       )
       if (columns.length === select.length) return result
       return new Page(
@@ -292,7 +317,7 @@ export function createModelAccess(
         ...(hasColumn("updatedAt") ? { updatedAt: now } : {}),
         ...values,
       })
-      await writableDatabase().insert(table, row)
+      await writableDatabase().insert(table, rowCodec().encodeRow(row))
       return row as z.output<Schema>
     }
 
@@ -328,10 +353,11 @@ export function createModelAccess(
             Object.hasOwn(supplied, name) && value !== undefined
         )
       )
+      const { encodeConditions, encodeRow } = rowCodec()
       const count = await writableDatabase().update(
         table,
-        keyConditions(id, options?.where),
-        changes
+        encodeConditions(keyConditions(id, options?.where)),
+        encodeRow(changes)
       )
       return count > 0
     }
@@ -342,7 +368,7 @@ export function createModelAccess(
     ) {
       const count = await writableDatabase().delete(
         table,
-        keyConditions(id, options?.where)
+        rowCodec().encodeConditions(keyConditions(id, options?.where))
       )
       return count > 0
     }

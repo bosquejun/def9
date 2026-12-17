@@ -15,7 +15,11 @@ import {
   type Resource,
   type ResourceOperationName,
 } from "../contract/resource.ts"
-import { conditionsSchema, type Conditions } from "../data/conditions.ts"
+import {
+  conditionsSchema,
+  type Comparable,
+  type Conditions,
+} from "../data/conditions.ts"
 import { Page, type paginationInputSchema } from "../data/pagination.ts"
 import type { Actor } from "./api.ts"
 import type { Handler } from "./handlers.ts"
@@ -56,7 +60,6 @@ type PolicyContext<Definition extends Module, Name extends string> = {
   ): Promise<boolean>
 }
 
-type Comparable<Value> = Extract<Value, string | number>
 /** True for every row, false for none, or the field values a row must have. */
 type Scope<Row> =
   | boolean

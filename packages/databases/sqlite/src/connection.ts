@@ -11,6 +11,7 @@ import {
   type MigrationTables,
 } from "./migrations.ts"
 import { describeTables } from "./tables.ts"
+import { sqliteCodecs } from "./codecs.ts"
 import { findRows } from "./reads.ts"
 import { deleteRows, insertRow, updateRows } from "./writes.ts"
 
@@ -41,6 +42,7 @@ export function openSqlite<Database>(filename: string) {
 
   return {
     db,
+    codecs: sqliteCodecs,
     ping() {
       // Reads the file's header, which a constant query would not.
       database.prepare("pragma schema_version").get()

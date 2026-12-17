@@ -1,6 +1,7 @@
 import type { MigrationProvider } from "kysely/migration"
 import { z } from "zod"
 
+import { databaseCodecsSchema } from "../data/codecs.ts"
 import type { Conditions } from "../data/conditions.ts"
 import type { ModelReadOptions } from "../data/model-access.ts"
 import { envDefinitionSchema } from "./env.ts"
@@ -31,6 +32,7 @@ export const databaseConnectionSchema = z
       .describe(
         "Make the smallest read that reaches the database, and throw if it fails. The health check calls it."
       ),
+    codecs: databaseCodecsSchema.optional(),
     findMany: callback<
       (table: string, options: ModelReadOptions) => Awaitable<unknown>
     >()
