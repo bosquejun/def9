@@ -19,7 +19,7 @@ const keyFields = ["id", "name", "createdBy", "createdAt", "expiresAt"] as const
 /** Issues, resolves, and revokes the API keys other programs call the app with. */
 export const apiKeysService = defineService(auth, {
   lifetime: "module",
-  setup: ({ model, options, appError, use }) => {
+  setup: ({ model, options, appError, use, transaction }) => {
     const apiKeys = model(apiKeysModel)
     const roles = use(rolesService)
     const strategy = findStrategy(options.strategies, "bearer")
@@ -79,24 +79,26 @@ export const apiKeysService = defineService(auth, {
             { maxDays }
           )
         }
-        const granted = await roles.findGrantable(creatorId, roleIds)
-        const { key, keyHash } = createKey()
-        const { id, createdAt, expiresAt } = await apiKeys.create({
-          name,
-          createdBy: creatorId,
-          keyHash,
-          expiresAt: daysFromNow(days),
+        return transaction(async () => {
+          const granted = await roles.findGrantable(creatorId, roleIds)
+          const { key, keyHash } = createKey()
+          const { id, createdAt, expiresAt } = await apiKeys.create({
+            name,
+            createdBy: creatorId,
+            keyHash,
+            expiresAt: daysFromNow(days),
+          })
+          for (const role of granted) await roles.assignToKey(id, role.id)
+          return {
+            id,
+            name,
+            roles: granted,
+            createdBy: creatorId,
+            createdAt,
+            expiresAt,
+            key,
+          }
         })
-        for (const role of granted) await roles.assignToKey(id, role.id)
-        return {
-          id,
-          name,
-          roles: granted,
-          createdBy: creatorId,
-          createdAt,
-          expiresAt,
-          key,
-        }
       },
 
       async revoke(id: string) {

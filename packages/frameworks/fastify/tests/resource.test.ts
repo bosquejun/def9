@@ -175,9 +175,11 @@ test("Fastify serves a resource's routes and OpenAPI describes them", async () =
       "401",
       "403",
       "404",
+      "409",
       "413",
       "414",
       "415",
+      "422",
       "500",
     ])
     assert.equal(item.get.responses["403"], undefined)

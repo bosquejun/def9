@@ -10,10 +10,19 @@ function hasEntityColumns(columns: readonly ModelColumn[]) {
         column.name === name &&
         column.type === "text" &&
         !column.nullable &&
+        !column.foreignKey &&
         column.primaryKey === (name === "id")
     )
   )
 }
+
+const onDeleteActions = {
+  restrict: "restrict",
+  cascade: "cascade",
+  setNull: "set null",
+  setDefault: "set default",
+  noAction: "no action",
+} as const
 
 function addColumn(column: ModelColumn, existingRows: boolean) {
   const rules = [
@@ -21,6 +30,12 @@ function addColumn(column: ModelColumn, existingRows: boolean) {
     ...(column.nullable ? [] : ["notNull()"]),
     ...(existingRows && !column.nullable && column.default !== undefined
       ? [`defaultTo(${JSON.stringify(column.default)})`]
+      : []),
+    ...(column.foreignKey
+      ? [
+          `references(${JSON.stringify(`${column.foreignKey.table}.${column.foreignKey.column}`)})`,
+          `onDelete("${onDeleteActions[column.foreignKey.onDelete]}")`,
+        ]
       : []),
   ]
   const build = rules.length ? `, (column) => column.${rules.join(".")}` : ""
@@ -38,6 +53,18 @@ function statement(change: Change): string[] {
         .filter(({ name }) => !standard || !entityColumns.includes(name))
         .map((column) => addColumn(column, false)),
     ]
+  }
+  if (change.kind === "create_index") {
+    const { name, table, columns, unique } = change
+    return [
+      `.createIndex(${JSON.stringify(name)})`,
+      `.on(${JSON.stringify(table)})`,
+      `.columns(${JSON.stringify(columns)})`,
+      ...(unique ? [".unique()"] : []),
+    ]
+  }
+  if (change.kind === "drop_index") {
+    return [`.dropIndex(${JSON.stringify(change.name)})`]
   }
   const alter = `.alterTable(${JSON.stringify(change.table)})`
   if (change.kind === "add_column") {

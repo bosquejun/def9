@@ -15,7 +15,8 @@ import {
   Page,
   paginationInputSchema,
 } from "./pagination.ts"
-import type { DatabaseConnection } from "../app/providers.ts"
+import { rowOperationsFor } from "./transaction.ts"
+import type { DatabaseConnection, RowOperations } from "../app/providers.ts"
 import type { Module } from "../contract/module.ts"
 
 const readOptionsSchema = z
@@ -204,7 +205,7 @@ export function createModelAccess(
       createRowCodec(table, schema, getDatabase?.()?.codecs)
 
     async function read(options: ModelReadOptions) {
-      const database = getDatabase?.()
+      const database = rowOperationsFor(module, getDatabase?.())
       if (!database?.findMany) {
         throw new Error(
           `Model ${table} requires a database with model read support`
@@ -296,13 +297,13 @@ export function createModelAccess(
     }
 
     function writableDatabase() {
-      const database = getDatabase?.()
+      const database = rowOperationsFor(module, getDatabase?.())
       if (!database?.insert || !database.update || !database.delete) {
         throw new Error(
           `Model ${table} requires a database with model write support`
         )
       }
-      return database as Required<DatabaseConnection>
+      return database as Required<RowOperations>
     }
     const keySchema = schema.shape[primaryKey.column]
     const hasColumn = (name: string) => Object.hasOwn(schema.shape, name)

@@ -78,7 +78,37 @@ Entity-based responses project out those columns. Declare them in storage throug
 - **Apply default fields to storage with migrations.** The timestamp fields use ISO 8601 UTC strings. Use Kysely’s `.$call(addEntityColumns)` to add an `id` primary key and required `createdAt` and `updatedAt` columns. The helper declares storage columns, and `create()` and `update()` fill in their values. See the [initial migration](../../apps/sample/migrations/0001_init.ts).
 - **Explicit models declare their own columns.** Supply `name`, `schema`, and `primaryKey` to control the primary key and any timestamp fields directly.
 - **Writes are checked by TypeScript.** A `strict` dev mode also runs Zod on every insert and update.
-- **Transactions** (`db.transaction()`) work inside one module. Not across modules in v1.
+
+### Keys and indexes
+
+Every form of `defineModel()` takes `foreignKeys`, `unique` and `indexes`:
+
+```ts
+export const comments = defineModel(blog, {
+  name: 'comments',
+  primaryKey: { column: 'id', prefix: 'cmt' },
+  schema: z.object({
+    id: id('cmt'),
+    postId: id('pst'),
+    parentId: id('cmt').nullable(),
+    position: z.int(),
+    createdAt: z.iso.datetime(),
+  }),
+  foreignKeys: {
+    postId: fk(posts),
+    parentId: fk('self', { onDelete: 'cascade' }),
+  },
+  unique: [['postId', 'position']],
+  indexes: ['createdAt'],
+})
+```
+
+- **`fk(model, { onDelete })`** refers to the primary key of a model in the same module, or to the model itself with `'self'`. `onDelete` is `'restrict'` by default, `'cascade'`, or `'setNull'` on a `.nullable()` column.
+- **The field stays in the schema.** `foreignKeys` only names it, so a field of a public entity can be a foreign key without the contract knowing about models.
+- **An entry is one column, or an array of columns** that are unique or indexed together, in that order.
+- **Foreign keys are indexed for you**, unless an index already starts with the column.
+- **Rows with `NULL` never repeat each other** in a unique column.
+- **`def9 migrate new` writes them.** See [Generating migrations](#generating-migrations).
 
 ### Type mapping
 
@@ -92,7 +122,6 @@ Entity-based responses project out those columns. Declare them in storage throug
 | `z.enum([...])` | `text` + CHECK | `text` + CHECK |
 | object / array | `text` (JSON) | `jsonb` |
 | `id()` | `text` | `text` |
-| `fk(model)` | `text` + foreign key | `text` + foreign key |
 
 Services work with the model's values: `create({ published: true, dueAt: new Date() })` stores `1` and ISO text, and a read returns the boolean and the `Date`. `where`, `orderBy`, pagination and a resource policy's `scope` take booleans and dates too.
 
@@ -101,7 +130,7 @@ Services work with the model's values: `create({ published: true, dueAt: new Dat
 - **A union of different scalar types**, such as a string or a boolean, has no codec, and neither does `z.bigint()`.
 - **Write stored values the same way in migrations and SQL:** `1` and `0`, `date.toISOString()`, and `JSON.stringify(value)`. Declare the columns as `integer` and `text`.
 
-No Postgres enum types: they're hard to migrate, and text plus CHECK behaves the same on both databases.
+No Postgres enum types: they're hard to migrate, and text plus CHECK behaves the same on both databases. Generated migrations don't add the `CHECK` yet. Def9 checks the values on every write through a model, so add it by hand if other programs write to the table.
 
 ## Services
 
@@ -121,9 +150,45 @@ Writes go through the same model:
 - `findById`, `update` and `delete` take a `where` option with extra conditions the row must meet. `where` is one `[column, value]` condition or a list of them, and an array value matches any of its members.
 - An update writes only the columns it is given. Column defaults apply to `create` alone.
 
-A write that repeats a unique value or primary key throws `UniqueConflictError` from `def9/server`. Catch it where a check comes before the write, because two requests can pass the check together, and throw the module's own error, such as auth's `EMAIL_TAKEN`. Uncaught, it becomes `500 INTERNAL`, including from a `resource()`, so write your own handler for an entity with a unique column. An adapter throws it from `def9/adapters` in place of its driver's error.
+A write that repeats a unique value or primary key throws `UniqueConflictError` from `def9/server`. Catch it where a check comes before the write, because two requests can pass the check together, and throw the module's own error, such as auth's `EMAIL_TAKEN`. Its `columns` names the unique columns, when the database says which. Uncaught, it becomes `500 INTERNAL`. A `resource()` answers `409 ALREADY_EXISTS` by itself. An adapter throws it from `def9/adapters` in place of its driver's error.
+
+A write that names a missing row, or deletes one that a `'restrict'` key still refers to, throws `ForeignKeyConflictError` from `def9/server`. Handle it the same way. A `resource()` answers `422 INVALID_REFERENCE` or `409 IN_USE` by itself.
 
 The database adapter implements `insert`, `update` and `delete` alongside `findMany`. See the [feedback service](../../apps/sample/src/modules/feedback/server/services.ts) and [handler](../../apps/sample/src/modules/feedback/server/handlers.ts).
+
+### Transactions
+
+Use `transaction()` from the service context when several writes only make sense together. It stores all of them, or none if the callback throws:
+
+```ts
+export const ordersService = defineService(shop, {
+  setup: ({ model, transaction }) => {
+    const orders = model(ordersModel)
+    const lines = model(linesModel)
+    return {
+      place: (items: NewLine[]) =>
+        transaction(async () => {
+          const order = await orders.create({ status: 'open' })
+          for (const item of items) {
+            await lines.create({ ...item, orderId: order.id })
+          }
+          return order
+        }),
+    }
+  },
+})
+```
+
+- **Every model call made inside joins in**, including calls in the module's other services. There is no transaction object to pass around.
+- **Read inside it what you decide on.** Transactions run as if one at a time, so a count or a check still holds when the write follows.
+- **Keep slow work outside.** On SQLite every other query waits until the transaction ends, so hash passwords and call other services first. Send email after it.
+- **Await every call inside.** One that runs after the transaction ended throws.
+- **A transaction inside another is part of it.** If the inner one fails, the whole transaction rolls back, even if you catch the error.
+- **It covers one module.** Calling another module that uses the same database from inside one throws, and so does a permission check that reads that database.
+- **It has five seconds.** Then it rolls back and throws, so a stuck one can't hold the database. Pass `transaction(run, { timeoutMs })` for another limit, up to a minute.
+- **Only model calls made with `async` and `await` join in.** Def9 follows them with `AsyncLocalStorage`. The raw Kysely connection isn't part of the transaction, and neither is a call made from a queue or connection pool that was set up outside it. On SQLite such a call waits for the transaction to end. If the callback waits for it too, the time limit ends the transaction, and the outside write then runs by itself.
+
+An adapter implements `transaction(run)` on its connection and passes `run` the same row operations, bound to the transaction. See the [SQLite adapter](../../packages/databases/sqlite/src/transactions.ts).
 
 ### Lifetimes
 
@@ -145,7 +210,7 @@ export const billingClient = defineService(billing, {
 
 ## Relations inside a module
 
-- `fk(users)` creates a real foreign key with `onDelete: 'cascade' | 'setNull' | 'restrict'`. The default is `restrict`.
+- `fk(users)` creates a real foreign key. See [Keys and indexes](#keys-and-indexes).
 - The current model API supports selecting, sorting, and limiting rows from one model.
 - Many-to-many is a join table with two `fk()` columns.
 
@@ -223,11 +288,14 @@ There is no snapshot to keep in sync. Def9 replays the existing migrations in a 
 | New model | Creates the table |
 | New field that is `.nullable()` or has a fixed `.default()` | Adds the column. Existing rows get `NULL` or the default. |
 | New required field with no default | Stops and explains, because existing rows have no value for it |
+| New index or unique constraint | Creates it. A unique one fails to apply if existing rows repeat a value, and Def9 says so. |
+| New foreign key on a new `.nullable()` field | Adds both |
+| New or changed foreign key on an existing field | Says so. Write that migration by hand. |
 | Renamed field | Keeps the data with `--rename feedbacks.title=headline` |
-| Removed field | Leaves the column and says so. `--drop feedbacks.title` removes it and its data. |
+| Removed field | Leaves the column and says so. `--drop feedbacks.title` removes it, its data and its indexes. |
 | Changed type, nullability or primary key | Says so. Write that migration by hand. |
 
-- **Add indexes, unique constraints and foreign keys by hand** in the generated file. Models don't declare them, so Def9 doesn't compare them. The same goes for `CHECK` on enums.
+- **Declare the keys and indexes you wrote by hand.** They count as they are, whatever their names. Def9 reports the ones a model doesn't declare and leaves them in place. Partial indexes, indexes on expressions and `CHECK` constraints can't be declared, so it says nothing about those.
 - **Generated columns follow the [type mapping](#type-mapping).** For a type it lacks, write the migration yourself.
 - **Renamed or removed models** leave their old table in place. Rename or drop it by hand.
 - **Only the app's own modules are compared.** A module with its own `migrations`, such as `@def9/auth`, isn't, and neither is one with its own database.
@@ -249,8 +317,8 @@ The database differs from its migrations:
 
 With `NODE_ENV=production`, or `migrations: 'check'`, the app also logs a warning at startup. It still starts, because drift can be harmless.
 
-- **It compares** tables, columns, types, required columns, primary keys, indexes and unique constraints.
-- **It doesn't compare** foreign keys, `CHECK` constraints, column defaults, or indexes on expressions.
+- **It compares** tables, columns, types, required columns, primary keys, foreign keys, indexes and unique constraints.
+- **It doesn't compare** foreign keys over several columns, `CHECK` constraints, column defaults, or indexes on expressions.
 - **Pending migrations aren't drift.** Def9 replays only the migrations the database has run, in a temporary database. It reads the real one and never changes it.
 - **Tables no migration makes** are left out, since another tool may own them.
 

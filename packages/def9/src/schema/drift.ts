@@ -1,9 +1,12 @@
+import { indexLabel } from "./indexes.ts"
 import type { Table } from "./tables.ts"
 
-type Index = NonNullable<Table["indexes"]>[number]
+type ForeignKey = Table["columns"][number]["foreignKey"]
 
-function indexLabel({ columns, unique }: Index) {
-  return `${unique ? "unique " : ""}index on ${columns.join(", ")}`
+export function foreignKeyLabel(key: ForeignKey) {
+  return key
+    ? `a foreign key to ${key.table}.${key.column} (${key.onDelete})`
+    : "not a foreign key"
 }
 
 function columnDrift(
@@ -25,6 +28,10 @@ function columnDrift(
       column.nullable ? "nullable" : "required"
     compare(required(actual), required(expected))
   }
+  compare(
+    foreignKeyLabel(actual.foreignKey),
+    foreignKeyLabel(expected.foreignKey)
+  )
   return differences
 }
 

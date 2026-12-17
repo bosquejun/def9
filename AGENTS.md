@@ -26,6 +26,10 @@ When you add or change an auth route, set who may call it in `tests/security/tes
 
 Keep database access and business logic in module services. Handlers delegate through `use()` and return the operation's result. Declare standard CRUD over an entity with `resource()` and register it as `{ model, policy }` in `defineHandlers()` instead of writing handlers for it. Services use Def9’s `model()` to access Zod-typed data. Kysely belongs in the database adapter.
 
+Declare foreign keys, unique constraints and indexes on the model with `foreignKeys: { postId: fk(posts) }`, `unique` and `indexes`, and keep hand-written module migrations in step with them.
+
+Wrap writes that only make sense together in the service context’s `transaction()`. Do slow work, such as hashing, before it, and never call another module inside it.
+
 Use NanoID for Def9-generated identifiers. Derive the default collection route and model table from the module ID, with `naming.plural` for explicit collection names and `naming.singular` for explicit singleton names. Use `id` as the primary-key column for default models. A NanoID prefix is part of the stored ID value. Keep applied migration statements independent of mutable naming metadata.
 
 Write relative TypeScript imports with the source file's `.ts` extension, such as `import { contract } from "./contract.ts"`. The shared tsconfig sets `rewriteRelativeImportExtensions`, so `tsc` emits `.js` specifiers. Put `*.test.ts` files in `tests/` and shared test helpers in `tests/support/`. Package test scripts build the package, type-check its tests, and run them directly with Node 24 or later. `bun run typecheck` also checks the test suites. Tests and scripts keep `.js` extensions when importing compiled output by relative path. TypeScript 6.0 does not rewrite an `import()` inside an `export default` expression, so bind the module to a const and export that: `const feedback = defineModule({ …, server: () => import("./server/handlers.ts") })`, then `export default feedback`.

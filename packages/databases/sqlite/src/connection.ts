@@ -13,7 +13,25 @@ import {
 import { describeTables } from "./tables.ts"
 import { sqliteCodecs } from "./codecs.ts"
 import { findRows } from "./reads.ts"
+import { runTransaction } from "./transactions.ts"
 import { deleteRows, insertRow, updateRows } from "./writes.ts"
+
+/** The reads and writes Def9 makes, on the connection or a transaction. */
+function rowOperations<Database>(db: Kysely<Database>) {
+  return {
+    findMany: (table: string, options: ModelReadOptions) =>
+      findRows(db, table, options),
+    insert: (table: string, row: Record<string, unknown>) =>
+      insertRow(db, table, row),
+    update: (
+      table: string,
+      where: Conditions,
+      values: Record<string, unknown>
+    ) => updateRows(db, table, where, values),
+    delete: (table: string, where: Conditions) => deleteRows(db, table, where),
+  }
+}
+type RowOperations = ReturnType<typeof rowOperations>
 
 export function openSqlite<Database>(filename: string) {
   const database = new DatabaseSync(z.string().min(1).parse(filename), {
@@ -47,17 +65,11 @@ export function openSqlite<Database>(filename: string) {
       // Reads the file's header, which a constant query would not.
       database.prepare("pragma schema_version").get()
     },
-    findMany(table: string, options: ModelReadOptions) {
-      return findRows(db, table, options)
-    },
-    insert(table: string, row: Record<string, unknown>) {
-      return insertRow(db, table, row)
-    },
-    update(table: string, where: Conditions, values: Record<string, unknown>) {
-      return updateRows(db, table, where, values)
-    },
-    delete(table: string, where: Conditions) {
-      return deleteRows(db, table, where)
+    ...rowOperations(db),
+    transaction(run: (rows: RowOperations) => Promise<void>) {
+      return runTransaction(db, database, (connection) =>
+        run(rowOperations(connection))
+      )
     },
     migrate(provider: MigrationProvider, tables?: MigrationTables) {
       return migrateToLatest(db, database, provider, tables)

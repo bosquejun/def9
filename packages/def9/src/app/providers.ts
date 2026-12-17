@@ -22,6 +22,40 @@ export type MigrationLedger = {
   migrationLockTableName: string
 }
 
+const rowOperationFields = {
+  findMany: callback<
+    (table: string, options: ModelReadOptions) => Awaitable<unknown>
+  >()
+    .optional()
+    .describe(
+      "Read selected columns from a model table with optional filtering, ordering, and a row limit."
+    ),
+  insert: callback<
+    (table: string, row: Record<string, unknown>) => Awaitable<unknown>
+  >()
+    .optional()
+    .describe("Insert one validated row into a model table."),
+  update: callback<
+    (
+      table: string,
+      where: Conditions,
+      values: Record<string, unknown>
+    ) => Awaitable<number>
+  >()
+    .optional()
+    .describe(
+      "Update the given columns of the rows meeting every condition. Returns the number of rows changed."
+    ),
+  delete: callback<(table: string, where: Conditions) => Awaitable<number>>()
+    .optional()
+    .describe(
+      "Delete the rows meeting every condition. Returns the number of rows deleted."
+    ),
+}
+const rowOperationsSchema = z.object(rowOperationFields)
+/** The reads and writes of a connection, or of a transaction on it. */
+export type RowOperations = z.infer<typeof rowOperationsSchema>
+
 export const databaseConnectionSchema = z
   .looseObject({
     close: callback<() => Awaitable<void>>().describe(
@@ -33,33 +67,13 @@ export const databaseConnectionSchema = z
         "Make the smallest read that reaches the database, and throw if it fails. The health check calls it."
       ),
     codecs: databaseCodecsSchema.optional(),
-    findMany: callback<
-      (table: string, options: ModelReadOptions) => Awaitable<unknown>
+    ...rowOperationFields,
+    transaction: callback<
+      (run: (database: RowOperations) => Promise<void>) => Promise<void>
     >()
       .optional()
       .describe(
-        "Read selected columns from a model table with optional filtering, ordering, and a row limit."
-      ),
-    insert: callback<
-      (table: string, row: Record<string, unknown>) => Awaitable<unknown>
-    >()
-      .optional()
-      .describe("Insert one validated row into a model table."),
-    update: callback<
-      (
-        table: string,
-        where: Conditions,
-        values: Record<string, unknown>
-      ) => Awaitable<number>
-    >()
-      .optional()
-      .describe(
-        "Update the given columns of the rows meeting every condition. Returns the number of rows changed."
-      ),
-    delete: callback<(table: string, where: Conditions) => Awaitable<number>>()
-      .optional()
-      .describe(
-        "Delete the rows meeting every condition. Returns the number of rows deleted."
+        "Run the callback in one transaction, with row operations that belong to it. Commit when it resolves and roll back when it rejects. Transactions must behave as if they ran one at a time."
       ),
     migrate: callback<
       (provider: MigrationProvider, ledger?: MigrationLedger) => Awaitable<void>

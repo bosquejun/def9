@@ -9,7 +9,7 @@ import { sessionsService } from "./service.ts"
 /** Signs users up and in. */
 export const signInService = defineService(auth, {
   lifetime: "module",
-  setup: ({ options, appError, use }) => {
+  setup: ({ options, appError, use, transaction }) => {
     const users = use(usersService)
     const passwords = use(passwordsService)
     const sessions = use(sessionsService)
@@ -36,14 +36,14 @@ export const signInService = defineService(auth, {
         if (await users.findByEmail(input.email)) {
           throw users.emailTaken()
         }
-        const user = await users.create({
-          ...input,
-          passwordHash: await passwords.hash(password),
+        const passwordHash = await passwords.hash(password)
+        return transaction(async () => {
+          const user = await users.create({ ...input, passwordHash })
+          return {
+            authUser: await users.toAuthUser(user),
+            session: await sessions.start(user.id),
+          }
         })
-        return {
-          authUser: await users.toAuthUser(user),
-          session: await sessions.start(user.id),
-        }
       },
 
       async signIn(email: string, password: string, ip: string | undefined) {

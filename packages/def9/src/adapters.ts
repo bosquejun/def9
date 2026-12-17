@@ -32,4 +32,7 @@ export type {
   RateLimitStoreContext,
 } from "./rate-limit/store.ts"
 export { paginationMetaSchema } from "./data/pagination.ts"
-export { UniqueConflictError } from "./data/unique.ts"
+export {
+  ForeignKeyConflictError,
+  UniqueConflictError,
+} from "./data/conflicts.ts"

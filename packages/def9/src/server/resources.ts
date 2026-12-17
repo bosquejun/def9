@@ -20,6 +20,10 @@ import {
   type Comparable,
   type Conditions,
 } from "../data/conditions.ts"
+import {
+  ForeignKeyConflictError,
+  UniqueConflictError,
+} from "../data/conflicts.ts"
 import { Page, type paginationInputSchema } from "../data/pagination.ts"
 import type { Actor } from "./api.ts"
 import type { Handler } from "./handlers.ts"
@@ -293,6 +297,26 @@ export function createResourceHandlers(
     return scopeConditions(label, await rules.scope(policyContext(context)))
   }
 
+  /** Turns a write the database refused into an error the operation declares. */
+  async function attempt<Result>(
+    reference: "INVALID_REFERENCE" | "IN_USE",
+    write: () => Promise<Result>
+  ) {
+    try {
+      return await write()
+    } catch (error) {
+      if (error instanceof UniqueConflictError) {
+        // Callers never learn the names of server-only columns.
+        const shown = error.columns.filter((name) => fields.includes(name))
+        throw new AppError("ALREADY_EXISTS", error.message, { fields: shown })
+      }
+      if (error instanceof ForeignKeyConflictError) {
+        throw new AppError(reference, error.message)
+      }
+      throw error
+    }
+  }
+
   const validId = (id: string) => entity.shape.id.safeParse(id).success
 
   async function findRow(context: HandlerContext, where: Conditions | null) {
@@ -353,26 +377,30 @@ export function createResourceHandlers(
     },
     create(context) {
       const values = context.input as Record<string, unknown>
-      return context.use(rows).create({
-        ...values,
-        ...(ownedBy === undefined ? {} : { [ownedBy]: context.authUser?.id }),
-      })
+      return attempt("INVALID_REFERENCE", () =>
+        context.use(rows).create({
+          ...values,
+          ...(ownedBy === undefined ? {} : { [ownedBy]: context.authUser?.id }),
+        })
+      )
     },
     async update(context) {
       const { id: _, ...values } = context.input as Row
       const { id, where } = await findChangeable(context, "update")
       const access = context.use(rows)
       const row =
-        (await access.update(id, values, { where })) &&
-        (await access.findById(id, { select: fields }))
+        (await attempt("INVALID_REFERENCE", () =>
+          access.update(id, values, { where })
+        )) && (await access.findById(id, { select: fields }))
       if (!row) throw notFound()
       return row
     },
     async remove(context) {
       const { id, where } = await findChangeable(context, "remove")
-      if (!(await context.use(rows).delete(id, { where }))) {
-        throw notFound()
-      }
+      const removed = await attempt("IN_USE", () =>
+        context.use(rows).delete(id, { where })
+      )
+      if (!removed) throw notFound()
       return { id }
     },
   }

@@ -221,6 +221,7 @@ type ResourceOperations<
     method: "POST"
     input: ZodObject<Omit<Entity["shape"], Field>, z.core.$strict>
     output: Entity
+    errors: readonly ["ALREADY_EXISTS", "INVALID_REFERENCE"]
   }
   update: {
     auth: OperationAuth<Access, "update">
@@ -234,14 +235,14 @@ type ResourceOperations<
       z.core.$strict
     >
     output: Entity
-    errors: readonly ["NOT_FOUND"]
+    errors: readonly ["NOT_FOUND", "ALREADY_EXISTS", "INVALID_REFERENCE"]
   }
   remove: {
     auth: OperationAuth<Access, "remove">
     method: "DELETE"
     input: typeof itemInput
     output: ZodObject<{ id: z.ZodString }>
-    errors: readonly ["NOT_FOUND"]
+    errors: readonly ["NOT_FOUND", "IN_USE"]
   }
 }
 
@@ -323,6 +324,8 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
   }
   const writable = Object.entries(shape).filter(([name]) => !locked.has(name))
   const item = { input: itemInput, errors: ["NOT_FOUND"] } as const
+  // The contract can't see the model's keys, so every resource declares these.
+  const refusedWrite = ["ALREADY_EXISTS", "INVALID_REFERENCE"] as const
   const generated: Record<ResourceOperationName, object> = {
     list: query({ paginate: true, output: entity.array() }),
     get: query({ ...item, output: entity }),
@@ -330,9 +333,11 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
     create: mutation({
       input: z.strictObject(Object.fromEntries(writable)),
       output: entity,
+      errors: refusedWrite,
     }),
     update: mutation({
       ...item,
+      errors: [...item.errors, ...refusedWrite],
       method: "PATCH",
       input: z.strictObject({
         ...Object.fromEntries(
@@ -347,6 +352,7 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
     }),
     remove: mutation({
       ...item,
+      errors: [...item.errors, "IN_USE"],
       method: "DELETE",
       output: z.object({
         id: z.string().describe("ID of the removed record."),

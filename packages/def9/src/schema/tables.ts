@@ -1,6 +1,7 @@
 import { z, type ZodObject, type ZodType } from "zod"
 
 import type { DatabaseCodecs } from "../data/codecs.ts"
+import type { ModelConstraints } from "../data/keys.ts"
 import { describeKind } from "../data/column-kinds.ts"
 
 export const columnTypeSchema = z.enum(["text", "integer", "real", "other"])
@@ -17,10 +18,41 @@ export const tableSchema = z
         ),
         nullable: z.boolean(),
         primaryKey: z.boolean(),
+        foreignKey: z
+          .object({
+            table: z.string(),
+            column: z.string(),
+            onDelete: z.enum([
+              "restrict",
+              "cascade",
+              "setNull",
+              "setDefault",
+              "noAction",
+            ]),
+          })
+          .optional()
+          .describe(
+            "The column this one refers to. Keys over several columns are left out."
+          ),
       })
     ),
     indexes: z
-      .array(z.object({ columns: z.array(z.string()), unique: z.boolean() }))
+      .array(
+        z.object({
+          name: z
+            .string()
+            .optional()
+            .describe(
+              "Name to drop the index by. Absent when it is part of the table itself."
+            ),
+          columns: z.array(z.string()),
+          unique: z.boolean(),
+          partial: z
+            .boolean()
+            .optional()
+            .describe("Whether it covers only rows that meet a condition."),
+        })
+      )
       .optional()
       .describe(
         "Indexes and unique constraints on columns, except the primary key's."
@@ -35,7 +67,11 @@ export type ModelColumn = Column & {
   /** A fixed default for rows that exist before the column does. */
   default?: string | number
 }
-export type ModelTable = { name: string; columns: ModelColumn[] }
+export type ModelTable = {
+  name: string
+  columns: ModelColumn[]
+  indexes: ModelConstraints["indexes"][number][]
+}
 
 /** The default as JSON, with a date as ISO text. */
 function jsonDefault(field: ZodType) {
@@ -96,12 +132,17 @@ export function modelTables(
     table: string
     schema: ZodObject
     primaryKey: { column: string }
+    constraints: ModelConstraints
   }>,
   codecs: DatabaseCodecs = {}
 ) {
   const tables = new Map<string, ModelTable>()
-  for (const { table, schema, primaryKey } of models) {
-    const described = tables.get(table) ?? { name: table, columns: [] }
+  for (const { table, schema, primaryKey, constraints } of models) {
+    const described = tables.get(table) ?? {
+      name: table,
+      columns: [],
+      indexes: [],
+    }
     tables.set(table, described)
     for (const [name, field] of Object.entries(schema.shape)) {
       if (described.columns.some((column) => column.name === name)) continue
@@ -113,6 +154,16 @@ export function modelTables(
           codecs
         )
       )
+    }
+    for (const column of described.columns) {
+      const foreignKey = constraints.foreignKeys.get(column.name)
+      if (foreignKey) column.foreignKey ??= foreignKey
+    }
+    for (const index of constraints.indexes) {
+      const label = JSON.stringify(index)
+      if (!described.indexes.some((other) => JSON.stringify(other) === label)) {
+        described.indexes.push(index)
+      }
     }
   }
   return [...tables.values()]

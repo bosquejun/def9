@@ -6,6 +6,10 @@ import {
   type AppError,
   type ErrorDetails,
 } from "../contract/errors.ts"
+import {
+  createRunTransaction,
+  type RunTransaction,
+} from "../data/transaction.ts"
 import type { DatabaseConnection } from "../app/providers.ts"
 import type { Logger } from "../app/logger.ts"
 import type { ServiceRateLimit } from "../rate-limit/limiter.ts"
@@ -57,6 +61,13 @@ type ServiceContext<
   /** Structured logger scoped to the service's module or current operation. */
   logger: Logger
   model: ModelAccess<Definition>
+  /**
+   * Runs the module's model calls inside the callback as one change: all of
+   * them are stored, or none if it throws. Calls in other services of the
+   * module join in. Other queries may wait, so keep slow work outside.
+   * It is rolled back after five seconds unless `timeoutMs` says otherwise.
+   */
+  transaction: RunTransaction
   /** The options the app installed the module with, parsed by the module's options schema. */
   options: ModuleOptions<Definition>
   /** Creates a declared application error with a message safe to return to callers. */
@@ -186,6 +197,7 @@ export function createServiceResolver(
     logger,
     rateLimit,
     model: createModelAccess(module, getDatabase),
+    transaction: createRunTransaction(module, getDatabase),
     options: options as ModuleOptions<Module>,
     appError(code: string, message: string, details?: unknown) {
       if (!Object.hasOwn(errors, code)) {

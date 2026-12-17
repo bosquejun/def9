@@ -144,6 +144,9 @@ export default defineModule({ id: 'feedback', contract })
 - **Updates change only the fields sent.** An entity field's default applies on `create` and never on `update`.
 - **A read-only field needs a default** when the resource generates `create`, because no caller can supply it.
 - **A missing record** is `NOT_FOUND`, and so is an ID in the wrong format.
+- **A repeated unique value** is `409 ALREADY_EXISTS`, with the fields in `details.fields`. Server-only columns are left out of it.
+- **A foreign key to a missing record** is `422 INVALID_REFERENCE`, and removing a record that others still refer to is `409 IN_USE`. The [model's keys](data-layer.md#keys-and-indexes) decide both.
+- **A foreign key only checks that the record exists**, not that the caller may see it. Where that matters, write your own handler and check it in a service.
 - `list` has no filters yet. Declare a paginated `query()` for a filtered or differently sorted list.
 
 Each resource needs its model registered in `defineHandlers()`, and takes an optional [ownership policy](security.md#resource-operations). Def9 generates the handlers.

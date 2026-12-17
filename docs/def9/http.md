@@ -60,7 +60,7 @@ Each operation lists its public error codes. Services can use `throw appError(co
 
 The REST adapter maps the kind to a status. For example, `bad_request` becomes 400, `forbidden` becomes 403, `not_found` becomes 404, and `conflict` becomes 409. OpenAPI uses the same mapping to document each operation’s declared codes and details schemas. In-process callers receive the public code, kind, message, and details.
 
-The feedback contract declares `FEEDBACK_NOT_FOUND` with `kind: 'not_found'`. A module can also opt in to the built-in `NOT_FOUND` code by listing it in the operation’s `errors`.
+The feedback contract declares `FEEDBACK_NOT_FOUND` with `kind: 'not_found'`. A module can also opt in to the built-in codes `NOT_FOUND`, `ALREADY_EXISTS`, `INVALID_REFERENCE` and `IN_USE` by listing them in the operation’s `errors`.
 
 ### Core errors
 
@@ -78,6 +78,9 @@ These codes are reserved. Module error codes can't reuse them.
 | `UNAUTHENTICATED`    | 401    | The operation needs a user and there isn't one                                                          |
 | `FORBIDDEN`          | 403    | The `auth` level or a `can` policy denied the call                                                      |
 | `NOT_FOUND`          | 404    | Unknown operation, or a handler that raises its declared `NOT_FOUND` error                              |
+| `ALREADY_EXISTS`     | 409    | A [resource](contract.md#resources) write repeats a unique value. `details.fields` names the fields, when known. |
+| `IN_USE`             | 409    | A resource's record can't be removed, because others refer to it                                        |
+| `INVALID_REFERENCE`  | 422    | A resource write names a record that doesn't exist                                                      |
 | `METHOD_NOT_ALLOWED` | 405    | The path exists, but the HTTP method is unsupported. `Allow` lists supported methods.                   |
 | `URI_TOO_LONG`       | 414    | The ID in the URL is over 100 characters                                                                |
 | `RATE_LIMITED`       | 429    | Too many requests. `Retry-After` gives the seconds to wait. See [Rate limits](security.md#rate-limits). |

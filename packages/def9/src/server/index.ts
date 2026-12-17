@@ -1,7 +1,11 @@
 export { AppError } from "../contract/errors.ts"
 export { createLogger, type Logger } from "../app/logger.ts"
 export { Page, page } from "../data/pagination.ts"
-export { UniqueConflictError } from "../data/unique.ts"
+export {
+  ForeignKeyConflictError,
+  UniqueConflictError,
+} from "../data/conflicts.ts"
+export { fk } from "../data/keys.ts"
 export { defineService } from "./services.ts"
 export { createApp } from "./app.ts"
 export { createMigration } from "./create-migration.ts"

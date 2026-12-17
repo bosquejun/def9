@@ -8,6 +8,9 @@ const reservedErrorCodes = new Set([
   "UNAUTHENTICATED",
   "FORBIDDEN",
   "NOT_FOUND",
+  "ALREADY_EXISTS",
+  "INVALID_REFERENCE",
+  "IN_USE",
   "METHOD_NOT_ALLOWED",
   "INVALID_JSON",
   "UNSUPPORTED_MEDIA_TYPE",
@@ -124,6 +127,25 @@ export const operationErrorsSchema = z
 
 export const builtInOperationErrors = {
   NOT_FOUND: { kind: "not_found", message: "Resource not found" },
+  ALREADY_EXISTS: {
+    kind: "conflict",
+    message: "Another record already has this value",
+    details: z
+      .object({
+        fields: z
+          .array(z.string())
+          .describe("Fields whose values must be unique, when known."),
+      })
+      .optional(),
+  },
+  INVALID_REFERENCE: {
+    kind: "unprocessable_entity",
+    message: "A field refers to a record that doesn't exist",
+  },
+  IN_USE: {
+    kind: "conflict",
+    message: "Other records still refer to this one",
+  },
   RATE_LIMITED: {
     kind: "rate_limited",
     message: "Too many requests. Try again later.",

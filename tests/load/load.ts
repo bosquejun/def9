@@ -69,7 +69,7 @@ try {
   const { data: role } = await manage.createRole({ name: "reader" })
   await manage.setRolePermissions({
     id: role.id,
-    permissions: ["auth:users.list"],
+    permissions: ["auth:users.list", "auth:roles.manage"],
   })
   const { data: key } = await manage.createApiKey({
     name: "load",
@@ -77,10 +77,22 @@ try {
   })
   const headers = { authorization: `Bearer ${z.string().parse(key.key)}` }
 
+  const { data: edited } = await manage.createRole({ name: "edited" })
+  const grants = [["auth:users.list"], ["auth:apiKeys.manage"]]
+  let turn = 0
+
   const results = [
     await measure("Health check", () => fetch(`${address}/api/health`)),
     await measure("Permission check and list", () =>
       fetch(`${address}/api/v1/users`, { headers })
+    ),
+    // Each swaps a role's permissions in one transaction.
+    await measure("Transaction", () =>
+      fetch(`${address}/api/v1/auth/roles/permissions/${edited.id}`, {
+        method: "PUT",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ permissions: grants[turn++ % 2] }),
+      })
     ),
   ]
   const report = [

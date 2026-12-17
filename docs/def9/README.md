@@ -38,7 +38,7 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 - **No hard dependencies:** every module works alone. The app connects modules with links and fills extension points with bindings.
 - **Ownership:** custom operations check ownership in their services. Resources use `defineResourcePolicy` on the server: `scope` filters queries (rows outside it are `NOT_FOUND`), `can` decides `update` and `remove` per row, and `ownedBy` sets the owner on `create`. `def9 check` warns about unprotected resources.
 - **Handlers:** `defineHandlers` / `def9.handlers`. Handlers are transport-free, so the same ones serve HTTP, MCP and any later transport (SSE, WebSockets, GraphQL), each added as an adapter. `api` only ever means the caller (`ctx.api()`, `useApi()`).
-- **Services:** handlers call services, and only services call extension points. Lifetimes are `'context'` (default, once per request, job or script, with `ctx` in `setup`) or `'module'` (once, no `ctx`). No `AsyncLocalStorage`, no DI container.
+- **Services:** handlers call services, and only services call extension points. Lifetimes are `'context'` (default, once per request, job or script, with `ctx` in `setup`) or `'module'` (once, no `ctx`). No DI container, and no `AsyncLocalStorage` except inside `transaction()`, where it lets calls in other services join in.
 - **Extension points:** declared in the contract, defaults on the server, bound in config with `bind()`, side effects after the commit. They ship on Day 1 with email, not in v0.1.
 - **App-level calls:** `ctx.api(module)` inside a request, `app.api(module).as(user)` or `.asSystem(reason)` outside one.
 - **Headless:** UI is optional per module and per app (`ui` in config, `--headless` on the CLI).

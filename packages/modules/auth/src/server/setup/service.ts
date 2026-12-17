@@ -16,7 +16,7 @@ const setupId = "setup"
 /** Creates the first system admin, and tells whether one exists yet. */
 export const setupService = defineService(auth, {
   lifetime: "module",
-  setup: ({ model, options, use, logger, appError }) => {
+  setup: ({ model, options, use, logger, appError, transaction }) => {
     const pending = model(setupModel)
     const users = use(usersService)
     const passwords = use(passwordsService)
@@ -92,17 +92,20 @@ export const setupService = defineService(auth, {
             )
           }
         } else passwords.requireStrong(password)
-        if (!(await consume(token))) throw invalidToken()
-        const { id } =
-          existing ??
-          (await users.create({
-            ...input,
-            passwordHash: await passwords.hash(password),
-          }))
-        await roles.assign(id, systemAdminRole.id)
-        const authUser = await users.findAuthUser(id)
-        if (!authUser) throw new Error("The new system admin was removed")
-        return { authUser, session: await sessions.start(id) }
+        // Hashing is slow, so it comes before the transaction.
+        const passwordHash = existing ? null : await passwords.hash(password)
+        // The token is only used up if there is an admin to show for it.
+        return transaction(async () => {
+          if (!(await consume(token))) throw invalidToken()
+          const id =
+            passwordHash === null
+              ? existing!.id
+              : (await users.create({ ...input, passwordHash })).id
+          await roles.assign(id, systemAdminRole.id)
+          const authUser = await users.findAuthUser(id)
+          if (!authUser) throw new Error("The new system admin was removed")
+          return { authUser, session: await sessions.start(id) }
+        })
       },
     }
   },

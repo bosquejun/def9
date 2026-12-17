@@ -1,5 +1,5 @@
 import { id } from "def9"
-import { defineModel } from "def9/server"
+import { defineModel, fk } from "def9/server"
 import { z } from "zod"
 
 import { Role, User } from "../contract.ts"
@@ -11,6 +11,7 @@ export const usersModel = defineModel(auth, {
   name: "users",
   primaryKey: { column: "id", prefix: "usr" },
   schema: User.extend({ passwordHash: z.string().nullable() }),
+  unique: ["email"],
 })
 
 export const sessionsModel = defineModel(auth, {
@@ -22,6 +23,7 @@ export const sessionsModel = defineModel(auth, {
     expiresAt: timestamp,
     createdAt: timestamp,
   }),
+  foreignKeys: { userId: fk(usersModel, { onDelete: "cascade" }) },
 })
 
 export const apiKeysModel = defineModel(auth, {
@@ -37,12 +39,14 @@ export const apiKeysModel = defineModel(auth, {
     expiresAt: timestamp,
     createdAt: timestamp,
   }),
+  unique: ["keyHash"],
 })
 
 export const rolesModel = defineModel(auth, {
   name: "roles",
   primaryKey: { column: "id", prefix: "rol" },
   schema: Role,
+  unique: ["name"],
 })
 
 export const permissionsModel = defineModel(auth, {
@@ -62,6 +66,7 @@ export const rolePermissionsModel = defineModel(auth, {
     roleId: z.string(),
     permission: z.string(),
   }),
+  foreignKeys: { roleId: fk(rolesModel, { onDelete: "cascade" }) },
 })
 
 export const userRolesModel = defineModel(auth, {
@@ -73,6 +78,10 @@ export const userRolesModel = defineModel(auth, {
     roleId: z.string(),
     createdAt: timestamp,
   }),
+  foreignKeys: {
+    userId: fk(usersModel, { onDelete: "cascade" }),
+    roleId: fk(rolesModel, { onDelete: "cascade" }),
+  },
 })
 
 export const apiKeyRolesModel = defineModel(auth, {
@@ -84,6 +93,10 @@ export const apiKeyRolesModel = defineModel(auth, {
     roleId: z.string(),
     createdAt: timestamp,
   }),
+  foreignKeys: {
+    keyId: fk(apiKeysModel, { onDelete: "cascade" }),
+    roleId: fk(rolesModel, { onDelete: "cascade" }),
+  },
 })
 
 /** A user's pending password reset. Issuing another replaces it. */
@@ -96,6 +109,8 @@ export const passwordResetsModel = defineModel(auth, {
     issuedBy: z.string().describe("ID of the user who issued the reset."),
     expiresAt: timestamp,
   }),
+  foreignKeys: { id: fk(usersModel, { onDelete: "cascade" }) },
+  unique: ["tokenHash"],
 })
 
 /** Holds one row while the app waits for its first system admin. */

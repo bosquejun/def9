@@ -11,7 +11,7 @@ import { rolesService } from "../roles/service.ts"
 /** Checks, changes, and resets account passwords. */
 export const passwordsService = defineService(auth, {
   lifetime: "module",
-  setup: ({ options, appError, rateLimit, use }) => {
+  setup: ({ options, appError, rateLimit, use, transaction }) => {
     const hasher = createPasswordHasher(options.pepper ?? pepperFromEnv())
     const users = use(usersService)
     const sessions = use(sessionsService)
@@ -120,15 +120,16 @@ export const passwordsService = defineService(auth, {
         if (!valid || !passwordHash) throw wrongPassword()
         await attempt.succeeded()
         requireStrong(input.newPassword)
-        // Fails if a reset or another change replaced the password meanwhile.
-        const changed = await users.setPasswordHash(
-          id,
-          await hasher.hash(input.newPassword),
-          passwordHash
-        )
-        if (!changed) throw wrongPassword()
-        await resets.cancel(id)
-        await sessions.endAll(id, sessionToken)
+        const newHash = await hasher.hash(input.newPassword)
+        // Never a new password with the old sessions still signed in.
+        await transaction(async () => {
+          // Fails if a reset or another change replaced the password meanwhile.
+          if (!(await users.setPasswordHash(id, newHash, passwordHash))) {
+            throw wrongPassword()
+          }
+          await resets.cancel(id)
+          await sessions.endAll(id, sessionToken)
+        })
       },
 
       async createResetToken(issuerId: string, userId: string) {
@@ -152,15 +153,17 @@ export const passwordsService = defineService(auth, {
         }
         requireStrong(password)
         const passwordHash = await hasher.hash(password)
-        if (!(await resets.consume(reset.userId, token))) throw invalidToken()
-        const { id } = await users.getWithHash(reset.userId)
-        await users.setPasswordHash(id, passwordHash)
-        await sessions.endAll(id)
-        const { passwordHash: _, ...user } = await users.getWithHash(id)
-        return {
-          authUser: await users.toAuthUser(user),
-          session: await sessions.start(id),
-        }
+        return transaction(async () => {
+          if (!(await resets.consume(reset.userId, token))) throw invalidToken()
+          const { id } = await users.getWithHash(reset.userId)
+          await users.setPasswordHash(id, passwordHash)
+          await sessions.endAll(id)
+          const { passwordHash: _, ...user } = await users.getWithHash(id)
+          return {
+            authUser: await users.toAuthUser(user),
+            session: await sessions.start(id),
+          }
+        })
       },
     }
   },

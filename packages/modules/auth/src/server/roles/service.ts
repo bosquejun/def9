@@ -27,7 +27,7 @@ const isApiKeyId = (id: string) => id.startsWith("key_")
 /** Stores roles, the permissions they grant, and who holds them. */
 export const rolesService = defineService(auth, {
   lifetime: "module",
-  setup: ({ model, options, appError }) => {
+  setup: ({ model, options, appError, transaction }) => {
     const users = model(usersModel)
     const roles = model(rolesModel)
     const registry = model(permissionsModel)
@@ -186,15 +186,15 @@ export const rolesService = defineService(auth, {
 
     /**
      * Takes system_admin away from a user, unless they are the last one
-     * holding it. When several admins are released at once, each sees the
-     * others go and is put back, so one request can fail but one admin stays.
+     * holding it. The transaction keeps admins released at the same moment
+     * from each counting on the other.
      */
-    async function releaseSystemAdmin(userId: string) {
-      if (await isLastSystemAdmin(userId)) return false
-      const held = await assignments.delete(`${userId}:${systemAdminRole.id}`)
-      if (!held || (await hasSystemAdmin())) return true
-      await assign(userId, systemAdminRole.id)
-      return false
+    function releaseSystemAdmin(userId: string) {
+      return transaction(async () => {
+        if (await isLastSystemAdmin(userId)) return false
+        await assignments.delete(`${userId}:${systemAdminRole.id}`)
+        return true
+      })
     }
 
     return {
@@ -318,38 +318,41 @@ export const rolesService = defineService(auth, {
         return { id: role.id, permissions: await permissionsOf(role.id) }
       },
 
-      async setPermissions(id: string, permissions: readonly string[]) {
-        const role = await findRole(id)
-        const current = new Set(await permissionsOf(role.id))
-        const next = new Set(permissions)
-        const known = new Set<string>(installed.map(({ name }) => name))
-        // A grant for a module that is no longer installed may stay.
-        const unknown = [...next].filter(
-          (name) => !known.has(name) && !current.has(name)
-        )
-        if (unknown.length) {
-          throw appError(
-            "UNKNOWN_PERMISSION",
-            `No installed module declares ${unknown.join(", ")}.`,
-            { permissions: unknown }
+      /** Replaces what a role grants. A failure leaves the old grants as they were. */
+      setPermissions(id: string, permissions: readonly string[]) {
+        return transaction(async () => {
+          const role = await findRole(id)
+          const current = new Set(await permissionsOf(role.id))
+          const next = new Set(permissions)
+          const known = new Set<string>(installed.map(({ name }) => name))
+          // A grant for a module that is no longer installed may stay.
+          const unknown = [...next].filter(
+            (name) => !known.has(name) && !current.has(name)
           )
-        }
-        if (
-          role.id === systemAdminRole.id &&
-          !next.has(manageRolesPermission)
-        ) {
-          throw appError(
-            "ROLE_PROTECTED",
-            `The ${systemAdminRole.name} role must keep ${manageRolesPermission}.`
-          )
-        }
-        for (const name of next) {
-          if (!current.has(name)) await grant(role.id, name)
-        }
-        for (const name of current) {
-          if (!next.has(name)) await grants.delete(`${role.id}:${name}`)
-        }
-        return { id: role.id, permissions: await permissionsOf(role.id) }
+          if (unknown.length) {
+            throw appError(
+              "UNKNOWN_PERMISSION",
+              `No installed module declares ${unknown.join(", ")}.`,
+              { permissions: unknown }
+            )
+          }
+          if (
+            role.id === systemAdminRole.id &&
+            !next.has(manageRolesPermission)
+          ) {
+            throw appError(
+              "ROLE_PROTECTED",
+              `The ${systemAdminRole.name} role must keep ${manageRolesPermission}.`
+            )
+          }
+          for (const name of next) {
+            if (!current.has(name)) await grant(role.id, name)
+          }
+          for (const name of current) {
+            if (!next.has(name)) await grants.delete(`${role.id}:${name}`)
+          }
+          return { id: role.id, permissions: await permissionsOf(role.id) }
+        })
       },
 
       async listUserRoles(userId: string) {
