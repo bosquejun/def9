@@ -1,6 +1,6 @@
 # Roadmap
 
-v0.1 ships the module system, an admin preset and three modules. It's done when someone else builds a module from the docs alone. Aim for 10 to 12 weeks of side-project time.
+v0.1 ships the module system, an admin and three modules. It's done when someone else builds a module from the docs alone. Aim for 10 to 12 weeks of side-project time.
 
 ## Step 0: claim the name
 
@@ -16,8 +16,8 @@ v0.1 ships the module system, an admin preset and three modules. It's done when 
 2. **Data layer:** SQLite and Postgres adapters, codecs, type mapping, the migration engine, `def9 migrate new`
 3. **Composition:** `ctx.api()` and `app.api()`, actors, the session effect
 4. **Server adapters:** Fetch and Fastify, plus Bun
-5. **Client:** plain TypeScript client, React hooks, layouts, slots and widgets, a Vite plus TanStack Router integration, headless builds
-6. **`@def9/admin` preset:** `DashboardLayout` and CRUD screens generated from resources
+5. **Client:** plain TypeScript client, TanStack Query options, forms and sessions
+6. **`@def9/admin` module:** module screens in one React app, and CRUD screens generated from resources. See [admin.md](admin.md).
 7. **Modules:** `auth` first: local strategy, no email, headless. See [auth.md](auth.md).
 8. **Agents:** contract `description` and `agent` fields, plus a basic MCP adapter
 9. **CLI:** `npm create def9`, `def9 add`, `def9 eject`, `def9 diff`, `def9 describe`, `def9 check`, `def9 migrate`
@@ -41,7 +41,7 @@ Build a real side project on it in a weekend. That becomes the launch demo.
 
 ## Open
 
-- **UI in v0.1:** auth ships headless. Whether the client layer and the `@def9/admin` preset stay in v0.1, or the whole release goes headless, is still open.
+- **Admin in v0.1:** the admin module works. Whether generated screens and auth's own screens must be in v0.1 is still open.
 
 
 v0.1 is large for 10 to 12 side-project weeks, especially with an in-house contract layer and migration engine. Candidates to move to v0.2: the Fastify adapter, generated CRUD screens and the MCP adapter.

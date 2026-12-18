@@ -16,10 +16,14 @@ export const Session = z.object({
 })
 
 export const email = z
-  .email()
+  .email("Enter a valid email address")
   .max(254)
   .transform((value) => value.toLowerCase())
   .describe("Email address. Def9 compares it case-insensitively.")
-export const password = z.string().min(1).max(128).describe("Account password.")
+export const password = z
+  .string()
+  .min(1, "Enter a password")
+  .max(128, "Use at most 128 characters")
+  .describe("Account password.")
 
 export const recordId = z.string().min(1)

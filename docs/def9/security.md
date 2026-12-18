@@ -46,7 +46,7 @@ The Fastify host sets these on every response, errors included:
 | `X-Frame-Options`              | `DENY`                                                                                                                              |
 | `Referrer-Policy`              | `no-referrer`                                                                                                                       |
 | `Cross-Origin-Resource-Policy` | `same-origin`                                                                                                                       |
-| `Content-Security-Policy`      | `default-src 'none'; frame-ancestors 'none'`. The API reference gets only `frame-ancestors 'none'`, because it runs its own scripts |
+| `Content-Security-Policy`      | `default-src 'none'; frame-ancestors 'none'`. The API reference gets only `frame-ancestors 'none'`, because it runs its own scripts. The [admin](admin.md) may load scripts, styles and fonts, and call APIs, from the app's own origin only |
 | `Strict-Transport-Security`    | `max-age=31536000`, only when the request arrived over HTTPS. Behind a proxy this needs `trustProxy`                                |
 
 An app that calls `mountFastify()` on its own Fastify instance gets the origin check, and sets its own headers and host rules.

@@ -1,0 +1,175 @@
+import type { TestContext } from "node:test"
+
+import auth, { bearer, session } from "@def9/auth"
+import { contract as authContract } from "@def9/auth/contract"
+import { createClient } from "@def9/client"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+import {
+  Def9Error,
+  defineConfig,
+  defineContract,
+  defineEntity,
+  defineLogger,
+  defineModule,
+  error,
+  mutation,
+  query,
+  resource,
+} from "def9"
+import { addEntityColumns, type Migration } from "def9/migrations"
+import { createApp, defineHandlers, defineModel } from "def9/server"
+import { z } from "zod"
+
+const Book = defineEntity({
+  schema: { title: z.string(), pages: z.number().int().default(1) },
+  idPrefix: "bok",
+})
+
+/** Every kind of value a URL can carry. */
+const filters = z.object({
+  text: z.string().optional(),
+  count: z.number().optional(),
+  exact: z.boolean().optional(),
+  tags: z.array(z.string()).optional(),
+  sizes: z.array(z.number()).optional(),
+  level: z.union([z.literal("all"), z.literal(5)]).optional(),
+  after: z.coerce.date().optional(),
+})
+
+export const contract = defineContract({
+  naming: { plural: "libraries" },
+  entity: Book,
+  errors: {
+    ON_LOAN: error({
+      kind: "conflict",
+      message: "The book is on loan",
+      details: z.object({ until: z.date() }),
+    }),
+  },
+  operations: {
+    books: resource(Book, { auth: "public" }),
+    echo: query({
+      auth: "public",
+      input: filters,
+      output: z.object({ received: z.string(), at: z.date() }),
+    }),
+    lend: mutation({
+      path: "/loans/{id}",
+      auth: "public",
+      input: z.object({ id: z.string(), days: z.int().optional() }),
+      output: z.object({ id: z.string(), days: z.int().nullable() }),
+      errors: ["ON_LOAN"],
+    }),
+    fail: query({
+      auth: "public",
+      input: z.object({}),
+      output: z.object({}),
+    }),
+    limited: mutation({
+      auth: "public",
+      rateLimit: { max: 1, window: "1m", by: "ip" },
+      input: z.object({}),
+      output: z.object({}),
+    }),
+  },
+})
+
+const library = defineModule({
+  id: "library",
+  contract,
+  migrations: async () => ({
+    default: {
+      "0001_init": {
+        async up(db) {
+          await db.schema
+            .createTable("libraries")
+            .$call(addEntityColumns)
+            .addColumn("title", "text", (column) => column.notNull())
+            .addColumn("pages", "integer", (column) => column.notNull())
+            .execute()
+        },
+      } satisfies Migration,
+    },
+  }),
+})
+const model = defineModel(library)
+const loanEnd = new Date("2030-01-02T03:04:05.000Z")
+
+const handlers = defineHandlers(library, {
+  books: { model },
+  echo: ({ input }) => ({ received: JSON.stringify(input), at: loanEnd }),
+  lend({ input, error }) {
+    if (input.id === "taken") throw error("ON_LOAN", { until: loanEnd })
+    return { id: input.id, days: input.days ?? null }
+  },
+  fail() {
+    throw new Error("internal detail")
+  },
+  limited: () => ({}),
+})
+
+const password = "a long enough password"
+const setupToken = "setup-token-for-the-client-tests-only"
+
+/** Serves a real app on its own port, with a client for it. */
+export async function startLibrary(t: TestContext) {
+  const app = createApp(
+    defineConfig({
+      framework: fastify({ port: 0 }),
+      database: sqlite({ filename: ":memory:" }),
+      logger: defineLogger({ write() {} }),
+      modules: [
+        auth({ strategies: [session(), bearer()], setupToken }),
+        library(),
+      ],
+    }),
+    handlers
+  )
+  t.after(() => app.close())
+  const address = await app.start()
+  if (!address) throw new Error("Expected the app to listen")
+
+  const requests: string[] = []
+  let cookie = ""
+  const modules = { library: contract, auth: authContract }
+  const api = createClient({
+    modules,
+    baseUrl: address,
+    // Node's fetch keeps no cookies, so this stands in for the browser.
+    async fetch(url, init) {
+      const headers = new Headers(init?.headers)
+      if (cookie) headers.set("cookie", cookie)
+      requests.push(`${init?.method} ${String(url).slice(address.length)}`)
+      const response = await fetch(url, { ...init, headers })
+      cookie = response.headers.get("set-cookie")?.split(";")[0] ?? cookie
+      return response
+    },
+  })
+  return {
+    address,
+    api,
+    modules,
+    /** The library's operations, called in process. */
+    local: app.api(library).asSystem("compare"),
+    /** The method and path of each request, in order. */
+    requests,
+    setUpAdmin: () =>
+      api.auth.completeSetup({
+        token: setupToken,
+        email: "admin@example.test",
+        password,
+      }),
+  }
+}
+
+/** The `Def9Error` that a call fails with. */
+export async function failure(call: Promise<unknown>) {
+  try {
+    await call
+  } catch (error) {
+    if (error instanceof Def9Error) return error
+    throw error
+  }
+  throw new Error("Expected the call to fail")
+}

@@ -1,10 +1,12 @@
 import {
   defineService,
+  Page,
   UniqueConflictError,
   type InstalledPermission,
 } from "def9/server"
 import type { z } from "zod"
 
+import type { contract } from "../../contract.ts"
 import auth from "../../index.ts"
 import { manageRolesPermission, systemAdminRole } from "../../roles.ts"
 import {
@@ -17,6 +19,10 @@ import {
 } from "../models.ts"
 
 type RoleId = z.output<typeof rolesModel.schema.shape.id>
+type UserId = z.output<typeof usersModel.schema.shape.id>
+type Pagination = z.output<
+  (typeof contract.operations)["listRoleMembers"]["input"]
+>["pagination"]
 
 const roleFields = ["id", "name", "createdAt", "updatedAt"] as const
 /** The user ID Def9 gives the system actor. */
@@ -353,6 +359,32 @@ export const rolesService = defineService(auth, {
           }
           return { id: role.id, permissions: await permissionsOf(role.id) }
         })
+      },
+
+      /** Users holding a role, most recently given it first. */
+      async listMembers(roleId: string, pagination: Pagination) {
+        const role = await findRole(roleId)
+        const held = await assignments.findMany({
+          select: ["userId", "createdAt"],
+          where: ["roleId", role.id],
+          orderBy: [["createdAt", "desc"]],
+          pagination,
+        })
+        const ids = held.data.map(({ userId }) => userId) as UserId[]
+        const found = ids.length
+          ? await users.findMany({
+              select: ["id", "email", "name"],
+              where: ["id", ids],
+            })
+          : []
+        const byId = new Map(found.map((user) => [user.id as string, user]))
+        return new Page(
+          held.data.flatMap(({ userId, createdAt }) => {
+            const user = byId.get(userId)
+            return user ? [{ ...user, assignedAt: createdAt }] : []
+          }),
+          held.pagination
+        )
       },
 
       async listUserRoles(userId: string) {

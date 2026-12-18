@@ -41,11 +41,28 @@ apps/sample/
     └── modules/feedback/
         ├── contract.ts
         ├── index.ts
+        ├── admin/
+        │   ├── index.ts
+        │   └── …pages and widgets
         └── server/
             ├── handlers.ts
             ├── models.ts
             └── services.ts
 ```
+
+### Admin
+
+The sample installs [`@def9/admin`](docs/def9/admin.md), so `bun run start:api` also serves an admin at `http://localhost:39490/admin`. On a new database, its sign-in screen lets you create the first admin with the token the API logs. With `bun run dev --filter=@def9/sample`, the admin reloads as you edit `apps/sample/src/modules/feedback/admin`.
+
+### Web app
+
+`apps/web` is a React app that uses the sample's API through [`@def9/client`](docs/def9/client.md). Start the API, then run this in another terminal and open `http://localhost:5173`.
+
+```sh
+bun run dev --filter=@def9/web
+```
+
+On a new database, create the first admin at `/setup` with the token the API logs. Vite forwards `/api` to `http://127.0.0.1:39490`. Set `DEF9_WEB_API_URL` to use another address. In Safari, also set `DEF9_SECURE_COOKIES=false` for the API.
 
 ### API reference
 

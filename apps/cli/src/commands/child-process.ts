@@ -5,6 +5,8 @@ type ChildOptions = {
   shell?: boolean
   env?: NodeJS.ProcessEnv
   onOutput?: (channel: "stdout" | "stderr", chunk: Buffer) => void
+  /** Receives what the child sends with process.send(). */
+  onMessage?: (message: unknown) => void
 }
 
 export function startChild(
@@ -15,6 +17,7 @@ export function startChild(
     shell = false,
     env = process.env,
     onOutput,
+    onMessage,
   }: ChildOptions = {}
 ) {
   const grouped = processGroup && process.platform !== "win32"
@@ -22,8 +25,14 @@ export function startChild(
     detached: grouped,
     shell,
     env,
-    stdio: onOutput ? ["inherit", "pipe", "pipe"] : "inherit",
+    stdio: [
+      "inherit",
+      onOutput ? "pipe" : "inherit",
+      onOutput ? "pipe" : "inherit",
+      ...(onMessage ? (["ipc"] as const) : []),
+    ],
   })
+  if (onMessage) child.on("message", onMessage)
   if (onOutput) {
     child.stdout?.on("data", (chunk: Buffer) => onOutput("stdout", chunk))
     child.stderr?.on("data", (chunk: Buffer) => onOutput("stderr", chunk))

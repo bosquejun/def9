@@ -21,7 +21,7 @@ server/      models, services, handlers
 client/      pages, nav, widgets (optional)
 ```
 
-From the contract, the core derives HTTP routes, validation, a typed client, React hooks and MCP tools. Nobody writes routes or URLs by hand.
+From the contract, the core derives HTTP routes, validation, a typed client, TanStack Query options and MCP tools. Nobody writes routes or URLs by hand.
 
 ## Modules stand alone
 

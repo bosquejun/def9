@@ -11,13 +11,12 @@ export const feedback = def9.module({ id: 'feedback', contract })
 export const items    = def9.model(feedback, { name: 'items', schema: Item })
 export const svc      = def9.service(feedback, { setup })
 export const handlers = def9.handlers(feedback, { getTop: ({ input, use }) => ... })
-export const latest   = def9.widget(feedback, { title: 'Latest feedback', component })
 ```
 
 Named exports (`defineModule`, `defineModel`, ...) stay available for people who prefer them and for better tree-shaking.
 
 - **The module is the root of the type graph.** The browser-safe `index.ts` default-exports `defineModule({ id, contract })`. Models and adapters use the contract's optional `naming.singular` and `naming.plural` names. Entity-backed models inherit their ID prefix from `defineEntity()`.
-- **Dependents link by import.** Models, services and widgets import the module. At runtime they reach each other through a typed `use()`.
+- **Dependents link by import.** Models and services import the module. At runtime they reach each other through a typed `use()`.
 - **`use()`** accepts service definitions from the same module. It creates a service on first use, caches it for the declared lifetime, and detects circular dependencies.
 
 ## Module layout
@@ -27,10 +26,11 @@ feedback/
   contract.ts      schemas, config shape, operations, errors, extension points; imports only Zod and the SDK
   index.ts         default module definition with ID and contract
   server/          handlers.ts default-exports defineHandlers; models and services
-  client/          pages, nav, widgets (optional)
+  admin/           index.ts default-exports defineAdmin; pages and widgets (optional)
+  client/          browser helpers for any framework (optional)
 ```
 
-Each package exports `./contract`, `./server` and `./client` as separate subpaths. The server entry never imports `client/`. The root `index.ts` default-exports `defineModule({ id, contract, server: () => import('./server/handlers.ts') })`. The lazy `server` loader means the module an app lists in its config brings its handlers along, with no extra wiring. Because the root points at server code, client code imports `./contract` instead.
+Each package exports `./contract`, `./server` and `./client` as separate subpaths. The server entry never imports `client/` or `admin/`. The root `index.ts` default-exports `defineModule({ id, contract, server: () => import('./server/handlers.ts') })`. The lazy `server` loader means the module an app lists in its config brings its handlers along, with no extra wiring. Because the root points at server code, client code imports `./contract` instead.
 
 `defineModule()` returns a callable module. Apps install it by calling it: `modules: [feedback(), auth()]`. A module that takes options declares them as a Zod schema in `options`. The call validates them and applies their defaults, and services read the parsed values as `options` in their setup context. A module listed without a call, `modules: [feedback]`, is installed with its default options, and config validation fails if its options have required fields. A module without an `options` schema rejects any options passed to it.
 
@@ -85,7 +85,7 @@ flowchart TB
   A["App: config · links · bindings"] --> C
   C --> S["Server adapters: Fetch (Hono, Bun, Workers) · Fastify · MCP · Express, Next.js (later)"]
   C --> D["Database adapters: SQLite (default) · Postgres, via Kysely"]
-  C --> R["Client: plain TypeScript client · React hooks · Vite + TanStack Router integration"]
+  C --> R["Client: plain TypeScript client · TanStack Query options · Vite + TanStack Router integration"]
 ```
 
 The Fastify provider lives in `packages/frameworks/fastify`. It uses `@def9/http` to derive REST routes and translate operations into HTTP responses. `app.close()` closes the framework before the database. An app can omit its framework and invoke its operations in process.
@@ -113,22 +113,12 @@ Other destinations can use `defineLogger({ write(record) { /* send the record */
 
 ## Headless mode
 
-UI is optional at every level.
+The only UI is the [admin](admin.md), and it's a module.
 
 ```ts
-defineConfig({
-  ui: true,                                          // app-wide default
-  modules: [auth(), { module: billing, ui: false }],   // this module: API only
-})
+modules: [auth(), { ...billing(), admin: false }, admin()]
 ```
 
-```
-def9 dev --headless     # overrides ui for this run
-def9 build --headless   # server bundle only
-```
-
-- "Off" means no pages, nav or widgets. The API, typed client and agent tools stay.
-- React is an optional peer dependency, so a headless install doesn't download it.
-- Builds produce a server bundle always and a client bundle only when UI is on.
-- Link widgets are dropped when either side has no UI.
-- `def9 check` warns when a layout slot expects a widget from a module with UI turned off.
+- **Without `admin()`** the app is headless: the API, typed client and agent tools stay, and the build bundles no React.
+- **`admin: false`** leaves one module's screens out.
+- **React is an optional peer dependency** of modules with screens, so a headless install doesn't download it.

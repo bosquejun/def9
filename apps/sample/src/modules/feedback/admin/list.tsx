@@ -1,0 +1,81 @@
+import { AdminPage, ModuleLink, useModule } from "@def9/admin-kit"
+import { Button } from "@def9/ui/components/button"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@def9/ui/components/table"
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
+
+import { contract } from "../contract.ts"
+import { formatCount, formatDate } from "./format.ts"
+
+export default function FeedbackList() {
+  const { q } = useModule(contract)
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage, error } =
+    useSuspenseInfiniteQuery(
+      q.listTopFeedbacks.infiniteQueryOptions({ limit: 20 })
+    )
+  const items = data.pages.flatMap((page) => page.data)
+
+  return (
+    <AdminPage title="Feedback" description="Most votes first.">
+      {items.length ? (
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Title</TableHead>
+              <TableHead className="w-24 text-right">Votes</TableHead>
+              <TableHead className="hidden w-36 text-right sm:table-cell">
+                Added
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map(({ id, title, votes, createdAt }) => (
+              <TableRow key={id}>
+                <TableCell className="wrap-anywhere whitespace-normal">
+                  <ModuleLink
+                    to="/$id"
+                    params={{ id }}
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    {title}
+                  </ModuleLink>
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatCount(votes)}
+                </TableCell>
+                <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
+                  {formatDate(createdAt)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          No feedback yet. New requests show here as people send them.
+        </p>
+      )}
+      {error ? (
+        <p role="alert" className="text-sm text-error">
+          {error.message}
+        </p>
+      ) : null}
+      {hasNextPage ? (
+        <Button
+          variant="outline"
+          className="justify-self-center"
+          disabled={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
+          {isFetchingNextPage ? "Loading…" : "Load more"}
+        </Button>
+      ) : null}
+    </AdminPage>
+  )
+}

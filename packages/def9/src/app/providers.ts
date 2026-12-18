@@ -146,6 +146,11 @@ export const frameworkRuntimeSchema = z
 
 export type FrameworkRuntime = z.infer<typeof frameworkRuntimeSchema>
 
+/** The admin's path, with its built files or the dev server that has them. */
+export type AdminMount = { path: string } & (
+  { directory: string } | { redirect: string }
+)
+
 export type FrameworkContext = {
   logger: Logger
   /** Other origins whose pages may send writes, from `security.allowedOrigins`. */
@@ -155,6 +160,8 @@ export type FrameworkContext = {
    * that it can't, and log the reason.
    */
   checkHealth?: () => Promise<void>
+  /** Where the admin is, when one is installed and built. */
+  admin?: AdminMount
 }
 
 export const frameworkProviderSchema = z

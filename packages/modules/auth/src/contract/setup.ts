@@ -23,7 +23,7 @@ export const setup = defineContract({
       description:
         "Creates the first system admin with the setup token from the server log or DEF9_AUTH_SETUP_TOKEN, and signs them in. An existing account is promoted when its password matches.",
       input: z.object({
-        token: z.string().min(1).max(512),
+        token: z.string().min(1, "Enter the setup token").max(512),
         email,
         password,
         name: z.string().trim().min(1).max(100).optional(),

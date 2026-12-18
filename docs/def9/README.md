@@ -12,7 +12,8 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 | [data-layer.md](data-layer.md) | Models, type mapping, migrations, relations |
 | [contract.md](contract.md) | Contracts, operations, handlers, raw routes |
 | [http.md](http.md) | Response envelope, errors, pagination |
-| [client.md](client.md) | Typed clients, hooks, layouts, slots, widgets |
+| [client.md](client.md) | The typed client, TanStack Query options, forms and sessions |
+| [admin.md](admin.md) | The admin module, and how modules add screens to it |
 | [auth.md](auth.md) | The auth module: users, sessions, passwords, roles |
 | [security.md](security.md) | Security defaults the core enforces |
 | [ai-native.md](ai-native.md) | Agent tools at runtime and agent-friendly development |
@@ -41,8 +42,9 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 - **Services:** handlers call services, and only services call extension points. Lifetimes are `'context'` (default, once per request, job or script, with `ctx` in `setup`) or `'module'` (once, no `ctx`). No DI container, and no `AsyncLocalStorage` except inside `transaction()`, where it lets calls in other services join in.
 - **Extension points:** declared in the contract, defaults on the server, bound in config with `bind()`, side effects after the commit. They ship on Day 1 with email, not in v0.1.
 - **App-level calls:** `ctx.api(module)` inside a request, `app.api(module).as(user)` or `.asSystem(reason)` outside one.
-- **Headless:** UI is optional per module and per app (`ui` in config, `--headless` on the CLI).
-- **Auth v0.1:** local strategy, opaque cookie sessions, roles and permissions, admin-initiated reset links, and a built-in `system_admin` role created through a one-time setup link on first start. No email and no UI. See [auth.md](auth.md).
+- **Admin:** a module, `@def9/admin`, in React. Modules add screens with an `admin` loader and `@def9/admin-kit`. See [admin.md](admin.md).
+- **Headless:** leave out `admin()`, or set `admin: false` on one module.
+- **Auth v0.1:** local strategy, opaque cookie sessions, roles and permissions, admin-initiated reset links, and a built-in `system_admin` role created through a one-time setup link on first start. No email. Its only screens are the admin's sign-in and first setup. See [auth.md](auth.md).
 - **No bypass:** the `auth` levels are `public`, `authenticated` and a declared permission. `system_admin` is a normal role with seeded grants, and the system actor runs with them.
 - **Session effect:** handlers sign users in and out with `ctx.session.set()` and `ctx.session.clear()`; the HTTP adapter turns that into cookies.
 - **Tooling:** Bun for installs and scripts, Vitest under Node and Bun, Node as the main CI target, a CLI that never requires Bun.
@@ -51,5 +53,4 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 
 - Node minimum (proposed: 24, for `node:sqlite`)
 - Builds with tsdown and lint with ESLint (proposed)
-- How module pages register with the router
-- Whether v0.1 ships any UI (client layer, admin preset) or goes fully headless
+- Whether modules ever ship pages for an app's own users

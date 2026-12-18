@@ -1,0 +1,40 @@
+{
+  "name": "@def9/admin-kit",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./host": "./dist/host.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@def9/client": "workspace:*",
+    "@def9/ui": "workspace:*",
+    "@hugeicons/core-free-icons": "catalog:",
+    "def9": "workspace:*",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@hugeicons/react": "^1.1.0",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-query": "^5.90.0",
+    "@tanstack/react-router": "^1.171.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@hugeicons/react": "catalog:",
+    "@tanstack/query-core": "^5.108.7",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  }
+}

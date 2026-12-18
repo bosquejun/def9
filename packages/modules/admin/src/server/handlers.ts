@@ -1,0 +1,12 @@
+import { defineHandlers } from "def9/server"
+
+import admin from "../index.ts"
+
+type AdminHandlers = ReturnType<typeof defineHandlers<typeof admin>>
+
+const handlers: AdminHandlers = defineHandlers(admin, {
+  // The operation's permission is the check.
+  getAccess: () => ({ success: true }),
+})
+
+export default handlers

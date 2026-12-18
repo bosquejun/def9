@@ -8,7 +8,7 @@
     "dev": "turbo dev",
     "start:api": "bun run --filter @def9/sample start",
     "seed:sample": "bun run --filter @def9/sample seed",
-    "lint": "node scripts/check-file-size.mjs && turbo lint",
+    "lint": "node scripts/check-file-size.mjs && node scripts/check-spacing.mjs && turbo lint",
     "check:file-size": "node scripts/check-file-size.mjs",
     "format": "turbo format",
     "typecheck": "turbo typecheck typecheck:tests",
@@ -35,9 +35,10 @@
     "tests/*"
   ],
   "catalog": {
+    "@hugeicons/core-free-icons": "^4.5.0",
+    "@hugeicons/react": "^1.1.11",
     "fastify": "^5.12.8",
     "kysely": "^0.29.0",
-    "lucide-react": "^1.91.0",
     "nanoid": "^5.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -8,10 +8,10 @@ import {
   requestEnvelopeSchema,
   successResponse,
 } from "../envelopes.ts"
-import { queryInput } from "../json-value.ts"
 import { statusByErrorKind } from "./error-status.ts"
 import type { RestErrorReporter } from "./errors.ts"
 import { isAllowedOrigin } from "./origin.ts"
+import { createQueryReader } from "./query.ts"
 import { createsRecord, itemSegment, type RouteTable } from "./routes.ts"
 
 const createdResourceSchema = z.object({
@@ -46,6 +46,15 @@ export function createDispatcher(
   }
 ) {
   const { operations } = table
+  const queryReaders = new Map<string, ReturnType<typeof createQueryReader>>()
+  for (const [name, { method, item }] of table.byOperation) {
+    const definition = runner.operationDefinition(name)
+    if (method !== "GET" || !definition) continue
+    queryReaders.set(
+      name,
+      createQueryReader(`${runner.id}.${name}`, definition.input, item)
+    )
+  }
   return async function dispatch(request: RestRequest): Promise<Response> {
     const requestId = createId("req")
     const startedAt = performance.now()
@@ -122,7 +131,7 @@ export function createDispatcher(
       let input: unknown
       try {
         if (request.method === "GET") {
-          input = queryInput(url)
+          input = queryReaders.get(name)?.(url.searchParams) ?? {}
         } else if (request.json) {
           input = request.body === null ? {} : await request.json()
         } else {

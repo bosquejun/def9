@@ -1,0 +1,65 @@
+import type { Client } from "@def9/client"
+import type { ClientQueryOptions } from "@def9/client/query"
+import type { Contract } from "def9"
+import { createContext, useContext } from "react"
+
+type InstalledModule = { id: string; api: unknown; q: unknown }
+
+/** Every installed module with admin screens, by its contract. */
+export const ModulesContext = createContext<
+  ReadonlyMap<Contract, InstalledModule> | undefined
+>(undefined)
+
+/** The ID of the module whose page or widget is being rendered. */
+export const ModuleIdContext = createContext<string | undefined>(undefined)
+
+/** Which of a module's pages are being rendered: its own, or its settings. */
+export type ModuleArea = "pages" | "settings"
+export const ModuleAreaContext = createContext<ModuleArea>("pages")
+
+/**
+ * The element that floating page controls, such as `UnsavedChanges`, render
+ * into: the bottom of the workspace, which stays put while the page scrolls.
+ */
+export const FloatingAreaContext = createContext<HTMLElement | null>(null)
+
+/**
+ * Where an `AdminPage` reports its title, so the admin can name the page in
+ * its breadcrumbs and the browser tab.
+ */
+export const PageTitleContext = createContext<
+  ((title: string | undefined) => void) | undefined
+>(undefined)
+
+export function useModuleId() {
+  const id = useContext(ModuleIdContext)
+  if (id === undefined) {
+    throw new Error("Use this inside a page or widget of defineAdmin()")
+  }
+  return id
+}
+
+type ModuleClient<Definition extends Contract> = Client<{
+  module: Definition
+}>["module"]
+
+/**
+ * Returns the client of an installed module: `api` calls its operations, and
+ * `q` has their TanStack Query options.
+ */
+export function useModule<const Definition extends Contract>(
+  contract: Definition
+) {
+  const installed = useContext(ModulesContext)?.get(contract)
+  if (!installed) {
+    throw new Error(
+      "This contract belongs to no module with admin screens. Pass the same contract as to defineAdmin()."
+    )
+  }
+  return installed as {
+    /** The module's ID, which its pages are under. */
+    id: string
+    api: ModuleClient<Definition>
+    q: ClientQueryOptions<ModuleClient<Definition>>
+  }
+}

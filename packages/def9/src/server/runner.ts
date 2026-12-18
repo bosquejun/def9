@@ -13,7 +13,6 @@ import {
   sessionEffectSchema,
   type SessionEffect,
 } from "../app/session.ts"
-import { pluralName } from "../data/naming.ts"
 import {
   AppError,
   PublicAppError,
@@ -32,8 +31,8 @@ import {
   parseModuleOptions,
   type Module,
 } from "../contract/module.ts"
+import { listOperations } from "../contract/listing.ts"
 import type { Operation } from "../contract/operations.ts"
-import { flattenOperations } from "../contract/resource.ts"
 import {
   actorLogFields,
   createModuleApi,
@@ -75,14 +74,7 @@ function buildModuleRunner(
 ) {
   const { id, contract } = moduleSchema.parse(module)
   const logger = appLogger.child({ moduleId: id })
-  const collectionName = contract.naming?.plural ?? pluralName(id)
-
-  function featureOf(operation: string) {
-    const [key] = operation.split(".")
-    return Object.entries(contract.features ?? {}).find(([, { operations }]) =>
-      operations.includes(key)
-    )
-  }
+  const listing = listOperations(id, contract)
   const createServiceContext = createServiceResolver(
     module,
     logger,
@@ -90,7 +82,6 @@ function buildModuleRunner(
     getDatabase,
     options
   )
-  const definitions = new Map(flattenOperations(contract.operations))
   const registered = new Set<string>()
   const handlers = new Map<
     string,
@@ -137,7 +128,9 @@ function buildModuleRunner(
       errors: ReadonlyMap<string, ErrorDefinition>
     }
   >()
-  for (const [name, definition] of definitions) {
+  for (const name of listing.operationNames) {
+    const definition = listing.operationDefinition(name)
+    if (!definition) continue
     if (definition.auth !== "public" && !authProvider) {
       throw new Error(missingAuthProviderMessage(`${id}.${name}`))
     }
@@ -158,7 +151,7 @@ function buildModuleRunner(
   }
 
   function operationRateLimit(name: string) {
-    const declared = definitions.get(name)?.rateLimit
+    const declared = listing.operationDefinition(name)?.rateLimit
     return rateLimiter.operationLimit(id, name, declared)
   }
 
@@ -267,16 +260,10 @@ function buildModuleRunner(
   }
 
   const runner = {
-    id,
+    ...listing,
     logger,
-    collectionName,
     singularName: contract.naming?.singular ?? id,
-    apiBaseSegment: contract.api?.baseSegment,
     authEnabled: authProvider !== undefined,
-    operationNames: Object.freeze([...operations.keys()]),
-    operationDefinition(name: string): Operation | undefined {
-      return definitions.get(name)
-    },
     /** Whether the operation can answer FORBIDDEN, by permission or by policy. */
     operationCanForbid(name: string) {
       const operation = operations.get(name)
@@ -285,24 +272,10 @@ function buildModuleRunner(
         operation?.policyCanDeny === true
       )
     },
-    /** The feature that declares the operation, in a contract from combineContracts(). */
-    operationFeature(name: string) {
-      return featureOf(name)?.[0]
-    },
-    /** The REST base of the operation, when its feature or the contract sets one. */
-    operationBaseSegment(name: string) {
-      return featureOf(name)?.[1].baseSegment ?? contract.api?.baseSegment
-    },
     /** The limit on requests to the operation, with the app's override applied. */
     operationRateLimit,
     operationErrors(name: string) {
       return operations.get(name)?.errors
-    },
-    operationMethod(name: string) {
-      const operation = definitions.get(name)
-      return operation && "method" in operation
-        ? operation.method
-        : ("GET" as const)
     },
     async invoke(
       name: string,

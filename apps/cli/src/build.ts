@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises"
 
 import { z } from "zod"
 
+import { startAppScript } from "./commands/app-script.ts"
 import { startChild } from "./commands/child-process.ts"
 import { commandHeading, startProgress, status } from "./progress.ts"
 
@@ -65,11 +66,30 @@ export async function compileApp() {
   return true
 }
 
+/** Bundles the admin when a module provides one. Headless apps skip all of it. */
+async function bundleAdmin() {
+  const { code } = await startAppScript(
+    `
+  const isAdmin = (entry) => (entry.module ?? entry).adminApp
+  if (config.modules?.some(isAdmin)) {
+    const { buildAdmin } = await import("def9/server")
+    console.log("Built the admin for " + (await buildAdmin(config)))
+  }`,
+    [],
+    // Secrets may be missing here. The app checks them when it starts.
+    { env: { ...process.env, DEF9_CLI_BUILDING: "1" } }
+  ).exited
+  if (code === 0) return true
+  process.exitCode = code ?? 1
+  return false
+}
+
 export async function build() {
   commandHeading("Build", "Compile the app for production")
   const started = performance.now()
   if (!(await compileApp())) return
   await prepareServerEntry()
+  if (!(await bundleAdmin())) return
   if (process.stdout.isTTY && !process.env.CI) {
     const elapsed = ((performance.now() - started) / 1000).toFixed(1)
     status(`Build complete in ${elapsed}s`, "done")

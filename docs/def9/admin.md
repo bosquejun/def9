@@ -1,0 +1,219 @@
+# Admin
+
+`@def9/admin` is a module that serves one React app at `/admin`, made of the screens your other modules bring.
+
+```ts
+import admin from "@def9/admin"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), feedback(), admin({ title: "Acme" })],
+})
+```
+
+`def9 build` bundles it into `dist/admin-app`, and the host serves it. Without `admin()`, nothing is bundled and the modules' screens are ignored.
+
+| Option  | Meaning                                                   | Default  |
+| ------- | --------------------------------------------------------- | -------- |
+| `path`  | Where the app serves the admin. It can't be under `/api`. | `/admin` |
+| `title` | Name in the sidebar and the browser tab                   | `Admin`  |
+
+| Package           | What it is                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `@def9/admin`     | The module: the app, its sidebar, its build and the `admin:access` permission       |
+| `@def9/admin-kit` | The library modules use to add screens. It keeps modules from importing each other. |
+| `@def9/ui`        | Plain components and the theme, which know nothing about Def9                       |
+
+## Add screens to a module
+
+Point the module's `admin` loader at a file:
+
+```ts
+const feedback = defineModule({
+  id: "feedback",
+  contract,
+  server: () => import("./server/handlers.ts"),
+  admin: () => import("./admin/index.ts"),
+})
+```
+
+```ts
+// admin/index.ts
+import { defineAdmin } from "@def9/admin-kit"
+
+const feedbackAdmin = defineAdmin(contract, {
+  nav: { label: "Feedback", icon: Message01Icon, group: "Product" },
+  pages: {
+    "/": () => import("./list.tsx"), // /admin/feedback
+    "/$id": () => import("./detail.tsx"), // /admin/feedback/fbi_…
+  },
+  widgets: [
+    { slot: "home", component: TopFeedback },
+    { slot: "topbar.end", component: TopRequest },
+  ],
+})
+
+export default feedbackAdmin
+```
+
+- **Bind it to a const before exporting it.** TypeScript 6.0 doesn't rewrite an `import()` inside an `export default` expression.
+- **Pages** are default-exported components, and each loads when it's first opened.
+- **Widgets** show outside the module's own pages, in one of these slots:
+  - `home`: the admin's first page, in a two-column grid.
+  - `topbar.start`: the top bar, right after the breadcrumbs.
+  - `topbar.end`: the top bar's right end, before the theme button.
+
+  Widgets in a slot appear in the order their modules are installed. A top bar widget should be a small control, like a `ghost` `icon-sm` `Button` with a tooltip. It shows nothing while it loads, and if it fails it drops out of the bar and logs the error to the console.
+
+- **Page paths** belong to the module, so two modules can't collide.
+- **Groups** put nav items under a label in the sidebar. Items from any module with the same `group` share one group, and groups appear in the order their first item is installed. Items without a `group` come first, with no label, after Home. Collapsed to icons, the labels fold away and a gap stays between groups. Settings nav items take `group` too: Appearance and Password are under Personal, and Roles under Access.
+
+Inside a page or widget:
+
+```tsx
+export default function FeedbackDetail() {
+  const { id } = useModuleParams<"id">()
+  const { q } = useModule(contract)
+  const { data } = useSuspenseQuery(q.getFeedback.queryOptions({ id }))
+  return <AdminPage title={data.title}>…</AdminPage>
+}
+```
+
+| From the kit                                             | Use                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `useModule(contract)`                                    | The module's [client](client.md): `api` for calls and `q` for TanStack Query options |
+| `ModuleLink`, `useModuleNavigate()`, `useModuleParams()` | Moving between the module's pages, or its settings pages                             |
+| `AdminPage`, `PageTabs`                                  | Page layouts, below                                                                  |
+| `UnsavedChanges`                                         | The bar that holds many unsaved choices until Save                                   |
+| `TextField`, `submitErrors()`                            | Forms                                                                                |
+
+### Page layouts
+
+Every page starts with `AdminPage`: an `h1` title, a description under it, and `actions` for buttons at the right. What follows depends on the page:
+
+| Layout             | How                             | For                                                                                                                                       |
+| ------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| One column         | `<AdminPage title description>` | A module's landing page: a table or a list of cards, the full width of the page                                                           |
+| Narrow             | `width="narrow"`                | Forms, settings and text, 48rem wide and centered in the workspace                                                                        |
+| Two columns        | `aside={…}`                     | A record with its properties, status or related records in a 320px column at the right, which stays in view while the main column scrolls |
+| Tabs down the left | `<PageTabs>` inside the page    | Sections of one page, with the tab list in a 192px column and the open tab at the right                                                   |
+
+```tsx
+<AdminPage title={data.title} aside={<Properties request={data} />}>
+  <Activity request={data} />
+</AdminPage>
+
+<AdminPage title="Billing" description="What this workspace pays for.">
+  <PageTabs
+    label="Billing"
+    tabs={[
+      { value: "plan", label: "Plan", content: <Plan /> },
+      { value: "invoices", label: "Invoices", icon: Invoice01Icon, content: <Invoices /> },
+    ]}
+  />
+</AdminPage>
+```
+
+The columns follow the page's width, not the window's. Below 48rem the aside moves under the main column, and below 640px the tabs run across the top. The first tab opens unless `defaultValue` names another. To keep the open tab in the URL, pass `value` and `onValueChange`. Pass `orientation="horizontal"` to keep the tabs across the top: next to an `aside`, so the page doesn't get three columns, and on a record with a few tabs whose content needs the width, such as a role's permissions.
+
+A page below a nav item's own page, such as `/$id` or `/new`, passes `back={{ to: "/roles", label: "Roles" }}` for a link above its title to the page it belongs to. The admin also adds the page's title as the last breadcrumb, after the nav item.
+
+### Creating, editing and removing
+
+Every module follows the same pattern, so people find the same controls in the same place on every screen:
+
+| Task              | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creating a record | Its own page at `/new` under the list, such as `/roles/new`, opened by a **New role** button in the list's `actions`. The page is `width="narrow"`, with a `back` link to the list, titled **New role**, with a sentence on what happens next. The form ends with **Create role** and a **Cancel** link back to the list. Once created, it opens the new record's page, or the list if records have none. Declare `/new` beside `/$id`: the admin tries a fixed path first. |
+| Editing a record  | On the record's own page, never a separate `/edit` page. A few fields save with their own button. Many choices, such as permissions, wait in the unsaved changes bar until **Save**.                                                                                                                                                                                                                                                                                        |
+| Removing a record | At the end of the record's page, or its **General** tab, with a sentence on what is lost. The button asks again in place, in a bordered box, then returns to the list.                                                                                                                                                                                                                                                                                                      |
+
+A page rather than a dialog, because a page keeps its address, so a reload, the back button and a shared link all work; it has room for the fields a record gains later; it works the same on a phone; and it loads lazily like every other page. Use a dialog only to create something without leaving another task, such as a new tag from inside a picker, and only for one to three fields.
+
+A record people configure, like a role, puts its work in tabs, with name, facts and removal last under **General**. A record people mostly read, like a feedback request, keeps its facts in an `aside` instead.
+
+### Settings pages
+
+Settings has its own sidebar, opened from **Settings** at the bottom of the main one, above the account. It starts with the admin's own **Appearance** page, then lists every module's settings pages in the order modules are installed. **Back** returns to the page settings was opened from.
+
+The auth module adds **Password** and **Roles**. Roles lists every role with how many of the installed permissions it grants, at reading width, and **New role** opens `/roles/new`. A role's page has three tabs across the top. **Permissions** has a checkbox for each permission, grouped by module and then by resource, with one box per resource that sets them all. Changes wait in a bar until **Save permissions**. **Members** lists who holds the role, adds someone from the app's users, and takes it away from a person. **General** renames the role, shows when it was added and its ID, and removes it. The built-in `system_admin` can't be renamed or removed, and its permission to manage roles is locked on. These screens need `auth:roles.manage`.
+
+A module adds pages there with `settings`, shaped like its own `pages` and `nav`:
+
+```ts
+const authAdmin = defineAdmin(contract, {
+  settings: {
+    nav: { label: "Password", icon: LockPasswordIcon, to: "/password" },
+    pages: { "/password": () => import("./password.tsx") }, // /admin/settings/auth/password
+  },
+})
+```
+
+Settings pages live under `/settings/<module ID>`, apart from the module's own pages, so a module can use the same path in both. Inside a settings page, `ModuleLink` and `useModuleNavigate()` go to other settings pages. Pass `area="pages"` to reach the module's own pages instead, or `area="settings"` for the reverse.
+
+Plain components come from `@def9/ui`, such as `import { Button } from "@def9/ui/components/button"`. A component belongs there if it would make sense in an app without Def9, and in the kit if it knows about modules, contracts or Def9 errors. The kit doesn't re-export `@def9/ui`.
+
+The app's `tsconfig.json` needs `"jsx": "react-jsx"` and `"DOM"` and `"DOM.Iterable"` in `lib`, because the loader brings the screens into the same project. The app installs `react`, `@tanstack/react-query` and whatever else its own screens import. A published module lists them, with `@def9/admin-kit` and `@def9/ui`, as optional peer dependencies.
+
+To keep a module's API but leave out its screens, install it with `{ ...billing(), admin: false }`.
+
+## How it looks
+
+The admin follows [DESIGN.md](../../DESIGN.md), and its frame comes from shadcn's `dashboard-01` block: a sidebar that collapses to icons, and one rounded workspace with breadcrumbs above the page. Breadcrumbs come from each module's `nav`. A nav item without an `icon` gets a plain box.
+
+Icons come from Hugeicons' free set, `@hugeicons/core-free-icons`. A nav item's `icon` is the icon itself, such as `Message01Icon`, not a component. To draw one elsewhere, pass it to `Icon` from `@def9/ui/components/icon`, as `<Icon icon={Message01Icon} />`. A module that uses icons lists both `@hugeicons/core-free-icons` and `@hugeicons/react` as dependencies. The admin bundles a single copy of each.
+
+The tokens are in `@def9/ui/globals.css`, so your screens can use classes such as `text-muted-foreground`, `text-error` and `text-blueprint-hover`. The admin starts dark. Each person can pick dark, light or system, and their browser remembers it.
+
+The Def9 logo is on the sign-in screen, in the sidebar and in the browser tab. The `title` you give `admin()` names the app in the browser tab and on the sign-in screen.
+
+To match the rest of the admin:
+
+- **Spacing** uses tokens such as `gap-space-medium` and `p-space-large`. [DESIGN.md](../../DESIGN.md#9-spacing-and-geometry) says when to use each.
+- **Lists** use the `Table` from `@def9/ui`, with numbers and dates aligned right. A short list in a widget can be plain rows.
+- **Loading and failures** need no code: a page or widget that suspends gets a placeholder, and one that throws gets a message with a retry. A record that doesn't exist gets no retry.
+- **Form errors** for the whole form go in `FormMessage` from `@def9/ui`, and those of one field show under its `TextField`.
+
+## Who gets in
+
+The admin calls `GET /api/v1/admin/access`, which requires the `admin:access` permission. `system_admin` has it. Give it to other people through a [role](auth.md#roles-and-permissions).
+
+- **A visitor** sees the sign-in screen, at whatever page they asked for.
+- **Someone without the permission** sees why they can't enter, and can sign out.
+- **Every operation still checks its own permission.** Opening the admin grants nothing else. The sidebar shows every module's pages for now, including those whose calls the person isn't allowed to make.
+
+Sign-in comes from the module that provides auth, through `account` in its `defineAdmin()`:
+
+```ts
+defineAdmin(contract, {
+  account: {
+    signIn: () => import("./sign-in.tsx"), // gets onSignedIn
+    menu: () => import("./account-menu.tsx"), // gets onSignedOut
+  },
+})
+```
+
+`@def9/auth` has both, and its sign-in screen also creates the first admin. If the module that provides auth has no `admin` loader, the build stops, because nobody could sign in.
+
+## How it's built
+
+`def9 build` calls each module's `admin` loader while a hook intercepts the import. That gives the file's path without running browser code on the server. Vite then bundles those files with the admin's shell, and a module's server code never enters the browser build.
+
+- **The build needs Node 24 or newer**, for the hook. The built app also runs on Bun.
+- **The build reads the config.** Required environment variables may be unset then, so a build machine needs no secrets. Invalid values still fail it, and the app checks everything when it starts.
+- **Shared libraries are single copies.** React, TanStack Query, Router and Form, Zod and the kit all come from `@def9/admin`, whatever version a module has. Two copies would break hooks and the cache.
+- **Files are served from memory** with a [strict content security policy](security.md#response-headers), so a page can only load scripts, styles and fonts from the app itself.
+
+## While developing
+
+`def9 develop` also serves the admin with hot reload, at `http://localhost:39491/admin`. `/admin` on the API redirects there. It forwards `/api` to the app, so sessions work.
+
+Editing a file in a module's admin folder updates the page without restarting the API. TypeScript doesn't check those edits until something else triggers a build, so rely on your editor or run `tsc`.
+
+## Not yet
+
+- List and edit screens generated from `resource()`
+- Hiding pages and buttons the person has no permission for
+- Screens for auth's users and API keys
+- Slots on other modules' pages, placed by the app

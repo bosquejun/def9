@@ -3,7 +3,7 @@ import { z } from "zod"
 export const errorCodeSchema = z
   .string()
   .regex(/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/)
-const reservedErrorCodes = new Set([
+const reservedErrorCodes = [
   "VALIDATION_FAILED",
   "UNAUTHENTICATED",
   "FORBIDDEN",
@@ -26,7 +26,13 @@ const reservedErrorCodes = new Set([
   "UNAVAILABLE",
   "EXTENSION_FAILED",
   "INTERNAL",
-])
+  // Raised by clients, when no usable answer arrived.
+  "NETWORK_ERROR",
+  "INVALID_RESPONSE",
+] as const
+/** A code that Def9 uses itself, so modules can't define it. */
+export type ReservedErrorCode = (typeof reservedErrorCodes)[number]
+const reservedErrorCodeSet = new Set<string>(reservedErrorCodes)
 
 const errorKindSchema = z.enum([
   "bad_request",
@@ -77,28 +83,46 @@ export class AppError extends Error {
 
 /**
  * The failure of an operation call. `code` is an error the operation declares,
- * or `VALIDATION_FAILED`, `UNAUTHENTICATED` or `FORBIDDEN` from Def9 itself.
+ * or one that Def9 reserves, such as `VALIDATION_FAILED` or `UNAUTHENTICATED`.
+ * Check it with `isError()`.
  */
 export class Def9Error extends Error {
   readonly code: string
-  readonly kind: ErrorKind
+  /** What went wrong in general. `internal` is an unexpected server error. */
+  readonly kind: ErrorKind | "internal"
   readonly details: unknown
   /** The operation that failed, such as `feedback.submitVote`. */
   readonly operation: string
+  /** Seconds to wait before trying again, with `RATE_LIMITED`. */
+  readonly retryAfterSeconds?: number
+  /** The HTTP status, for a call that got an answer from a server. */
+  readonly status?: number
+  /** The ID of the request in the server's logs, for a call over HTTP. */
+  readonly requestId?: string
 
   constructor(failure: {
     code: string
-    kind: ErrorKind
+    kind: ErrorKind | "internal"
     message: string
     details?: unknown
     operation: string
+    retryAfterSeconds?: number
+    status?: number
+    requestId?: string
+    cause?: unknown
   }) {
-    super(failure.message)
+    super(
+      failure.message,
+      failure.cause === undefined ? undefined : { cause: failure.cause }
+    )
     this.name = "Def9Error"
     this.code = failure.code
     this.kind = failure.kind
     this.details = failure.details
     this.operation = failure.operation
+    this.retryAfterSeconds = failure.retryAfterSeconds
+    this.status = failure.status
+    this.requestId = failure.requestId
   }
 }
 
@@ -110,7 +134,7 @@ export class PublicAppError extends AppError {
 
 export const moduleErrorsSchema = z.record(
   errorCodeSchema.refine(
-    (code) => !reservedErrorCodes.has(code),
+    (code) => !reservedErrorCodeSet.has(code),
     "Reserved error code"
   ),
   errorDefinitionSchema

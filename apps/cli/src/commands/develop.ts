@@ -8,11 +8,12 @@ import {
   startProjectBuild,
 } from "../build.ts"
 import { commandHeading, startProgress, status } from "../progress.ts"
+import { createAdminServer } from "./develop-admin.ts"
 import { startChild } from "./child-process.ts"
 
 async function watchProject(
   cwd: string,
-  onChange: () => void,
+  onChange: (path?: string) => void,
   signal: AbortSignal,
   backend: "auto" | "polling" = "auto"
 ): Promise<void> {
@@ -40,7 +41,7 @@ async function watchProject(
       stop = () => done()
       signal.addEventListener("abort", stop, { once: true })
       watcher.on("error", fail).once("ready", () => {
-        watcher.on("all", onChange)
+        watcher.on("all", (_event, path) => onChange(path))
         onChange()
       })
     })
@@ -68,6 +69,7 @@ export async function develop() {
   const cwd = process.cwd()
   commandHeading("Develop", "Watch for changes · Ctrl+C to stop")
   await readBuildScript()
+  const admin = await createAdminServer(cwd)
 
   type Child = ReturnType<typeof startChild>
   let activeBuild: Child | undefined
@@ -84,7 +86,10 @@ export async function develop() {
     const next = startChild(
       process.execPath,
       ["--env-file-if-exists=.env", "dist/server.js"],
-      { env }
+      {
+        env: { ...env, DEF9_ADMIN_DEV_URL: admin.url },
+        onMessage: admin.onMessage,
+      }
     )
     server = next
     void next.exited.then(
@@ -155,8 +160,8 @@ export async function develop() {
     }
   }
 
-  function queueRebuild() {
-    if (stopping) return
+  function queueRebuild(path?: string) {
+    if (stopping || (path && admin.reloads(path))) return
     dirty = true
     if (rebuilding) return
 
@@ -187,6 +192,7 @@ export async function develop() {
       await Promise.allSettled([
         activeBuild?.stop(),
         server?.stop(),
+        admin.stop(),
         rebuilding,
       ])
     } finally {

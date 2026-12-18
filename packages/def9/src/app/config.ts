@@ -12,6 +12,7 @@ import {
   type EnvDefinition,
   databaseEnv,
 } from "./env.ts"
+import { adminEnv, findAdminSources } from "./admin.ts"
 import { loggerAdapterSchema } from "./logger.ts"
 import { originSchema } from "./origins.ts"
 import {
@@ -51,6 +52,10 @@ export const serverModuleSchema = z
       .describe(
         "Auth provider this module supplies to the app. At most one module may supply one."
       ),
+    admin: z
+      .literal(false)
+      .optional()
+      .describe("Set false to leave this module's screens out of the admin."),
     setup: appSetupSchema
       .optional()
       .describe(
@@ -104,6 +109,7 @@ export function configEnvDeclarations(config: {
   const rateLimit = config.security?.rateLimit
   return [
     databaseEnv,
+    adminEnv,
     config.env,
     config.framework?.env,
     config.database?.env,
@@ -265,6 +271,14 @@ export const appConfigSchema = z
         code: "custom",
         path: ["modules", providers[1].index, "auth"],
         message: `Modules ${providers[0].id} and ${providers[1].id} both provide an auth provider. Install one auth module.`,
+      })
+    }
+    const admins = findAdminSources(modules)
+    if (admins.length > 1) {
+      context.addIssue({
+        code: "custom",
+        path: ["modules"],
+        message: `Modules ${admins[0].id} and ${admins[1].id} both provide an admin app. Install one of them.`,
       })
     }
     if (providers.length) return

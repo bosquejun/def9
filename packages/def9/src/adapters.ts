@@ -20,6 +20,7 @@ export type {
   MigrationLedger,
   FrameworkProvider,
   FrameworkContext,
+  AdminMount,
 } from "./app/providers.ts"
 export type { Table } from "./schema/tables.ts"
 export type { DatabaseCodecs } from "./data/codecs.ts"
@@ -36,3 +37,4 @@ export {
   ForeignKeyConflictError,
   UniqueConflictError,
 } from "./data/conflicts.ts"
+export { listOperations, type OperationListing } from "./contract/listing.ts"

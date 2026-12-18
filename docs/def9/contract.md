@@ -96,10 +96,10 @@ export const contract = defineContract({
 export default defineModule({ id: 'feedback', contract })
 ```
 
-| Declared as | HTTP method | Input sent as | Client hook |
+| Declared as | HTTP method | Input sent as | [Query options](client.md#tanstack-query) |
 | --- | --- | --- | --- |
-| `query` | GET | query string | `useQuery` |
-| `mutation` | POST, or an optional `method` override | body | `useMutation` |
+| `query` | GET | [query string](http.md#query-inputs) | `queryOptions()` |
+| `mutation` | POST, or an optional `method` override | body | `mutationOptions()` |
 | `resource` | GET, POST, PATCH, DELETE by convention | derived per operation | both |
 
 ## Rules

@@ -13,6 +13,8 @@ export const roleHandlers: AuthHandlers = {
     use(rolesService).getPermissions(input.id),
   setRolePermissions: ({ input, use }) =>
     use(rolesService).setPermissions(input.id, input.permissions),
+  listRoleMembers: ({ input, use }) =>
+    use(rolesService).listMembers(input.id, input.pagination),
   listUserRoles: ({ input, use }) => use(rolesService).listUserRoles(input.id),
   async assignRole({ input, use }) {
     await use(rolesService).assignRole(input.userId, input.roleId)

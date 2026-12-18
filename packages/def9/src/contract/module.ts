@@ -27,6 +27,18 @@ const moduleFieldsSchema = z
       .describe(
         'Loads the module\'s auth provider on demand, as () => import("./server/provider.ts"). Its default export is a defineAuthProvider() result. At most one installed module may supply an auth provider.'
       ),
+    admin: z
+      .custom<() => Promise<unknown>>((value) => typeof value === "function")
+      .optional()
+      .describe(
+        'Loads the module\'s admin screens, as () => import("./admin/index.ts"). Its default export is a defineAdmin() result from @def9/admin-kit. Def9 only bundles the file for the browser and never runs it on the server. Ignored unless an admin module is installed.'
+      ),
+    adminApp: z
+      .custom<() => Promise<unknown>>((value) => typeof value === "function")
+      .optional()
+      .describe(
+        'Loads the app that shows every module\'s admin screens, as () => import("./server/admin-app.ts"). Its default export is a defineAdminApp() result. At most one installed module may supply it.'
+      ),
     env: envDefinitionSchema
       .optional()
       .describe(
@@ -45,9 +57,13 @@ export type Module = z.infer<typeof moduleFieldsSchema>
 
 function moduleFields(value: object) {
   if (typeof value !== "function") return value
-  const { id, contract, server, options, authProvider, migrations, env } =
-    value as unknown as Module
-  return { id, contract, server, options, authProvider, migrations, env }
+  const fields = value as unknown as Module
+  return Object.fromEntries(
+    Object.keys(moduleFieldsSchema.shape).map((name) => [
+      name,
+      fields[name as keyof Module],
+    ])
+  )
 }
 
 /** Accepts the callable modules that defineModule() returns. */

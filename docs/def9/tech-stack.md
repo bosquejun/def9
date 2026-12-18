@@ -8,9 +8,9 @@
 | Database | Kysely `^0.29` | Peer dependency, since Kysely is pre-1.0 and minors can break. See [data-layer.md](data-layer.md). |
 | SQLite drivers | `node:sqlite`, `bun:sqlite`, D1, libSQL | Chosen by the `sqlite` adapter per runtime. `bun:sqlite` only inside the adapter. |
 | Postgres driver | `pg` | Through Kysely's Postgres dialect. |
-| Client data | TanStack Query | Under the React hooks layer. |
+| Client data | TanStack Query | `@def9/client/query` builds its options, for any UI framework. Optional peer dependency. |
 | Router integration | TanStack Router with Vite 8 | First integration. Next.js later. |
-| UI | React | Optional peer dependency. |
+| UI | React first | The client layer is framework-neutral, so others such as Vue can follow. |
 
 ## Runtimes
 

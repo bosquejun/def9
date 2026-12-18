@@ -12,10 +12,19 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@def9/auth": "workspace:*",
+    "@def9/client": "workspace:*",
+    "@def9/sample": "workspace:*",
     "@def9/ui": "workspace:*",
-    "lucide-react": "catalog:",
+    "@hugeicons/core-free-icons": "catalog:",
+    "@hugeicons/react": "catalog:",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
+    "def9": "workspace:*",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@eslint/js": "^10",

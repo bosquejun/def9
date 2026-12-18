@@ -1,0 +1,129 @@
+import { cn } from "@def9/ui/lib/utils"
+import { Icon } from "@def9/ui/components/icon"
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
+import { useContext, useEffect, type ReactNode } from "react"
+
+import { PageTitleContext } from "./context.ts"
+import { ModuleLink } from "./navigation.tsx"
+
+/** Where a page's back link goes: one of the module's pages, and its name. */
+type Back = { to: string; params?: Record<string, string>; label: string }
+
+type PageProps = {
+  title: string
+  description?: ReactNode
+  /** Buttons beside the title. */
+  actions?: ReactNode
+  /**
+   * A link above the title to the page this one sits under, such as the list
+   * a record or a `/new` page belongs to: `{ to: "/roles", label: "Roles" }`.
+   */
+  back?: Back
+  children: ReactNode
+} & (
+  | {
+      /**
+       * `full` fills the page, for tables and lists. `narrow` keeps the page, centered,
+       * to a comfortable reading width, for forms, settings and text.
+       */
+      width?: "full" | "narrow"
+      aside?: never
+    }
+  | {
+      /**
+       * A second column at the right, for properties, status or related
+       * records. It stays in view while the main column scrolls, and moves
+       * below it when the page is narrow.
+       */
+      aside: ReactNode
+      width?: "full"
+    }
+)
+
+/**
+ * An admin page: its title and description, then the content. One column by
+ * default, two with `aside`. For tabs, put `PageTabs` in it. A page below a
+ * nav item's own, such as /$id or /new, passes `back` for a link above its
+ * title, and its title also ends the breadcrumbs.
+ */
+export function AdminPage({
+  title,
+  description,
+  actions,
+  back,
+  width = "full",
+  aside,
+  children,
+}: PageProps) {
+  const report = useContext(PageTitleContext)
+  useEffect(() => {
+    report?.(title)
+    return () => report?.(undefined)
+  }, [report, title])
+
+  return (
+    <div
+      data-slot="admin-page"
+      data-width={width}
+      className={cn(
+        "grid gap-space-large",
+        width === "narrow" && "mx-auto w-full max-w-3xl"
+      )}
+    >
+      <PageHeader
+        title={title}
+        description={description}
+        actions={actions}
+        back={back}
+      />
+      {aside === undefined ? (
+        children
+      ) : (
+        <div className="grid items-start gap-space-xlarge @3xl/main:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="grid min-w-0 gap-space-large">{children}</div>
+          <aside className="grid min-w-0 gap-space-large @3xl/main:sticky @3xl/main:top-space-xlarge">
+            {aside}
+          </aside>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PageHeader({
+  title,
+  description,
+  actions,
+  back,
+}: {
+  title: string
+  description?: ReactNode
+  actions?: ReactNode
+  back?: Back
+}) {
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-space-medium">
+      <div className="grid min-w-0 gap-space-xsmall">
+        {back ? (
+          <ModuleLink
+            to={back.to}
+            params={back.params}
+            className="mb-space-small -ml-space-xsmall flex w-fit items-center gap-space-xsmall rounded-sm px-space-xsmall text-sm text-muted-foreground transition-colors duration-100 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <Icon icon={ArrowLeft01Icon} />
+            {back.label}
+          </ModuleLink>
+        ) : null}
+        <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
+          {title}
+        </h1>
+        {description ? (
+          <p className="max-w-prose text-sm text-pretty text-muted-foreground">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      {actions}
+    </header>
+  )
+}

@@ -1,0 +1,101 @@
+import {
+  isError,
+  submitErrors,
+  TextField,
+  useModule,
+  type SignInProps,
+} from "@def9/admin-kit"
+import { Button } from "@def9/ui/components/button"
+import { FormMessage } from "@def9/ui/components/form-message"
+import { useForm } from "@tanstack/react-form"
+import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
+
+import { contract } from "../contract.ts"
+import { Setup } from "./setup.tsx"
+
+export default function SignIn({ onSignedIn }: SignInProps) {
+  const [settingUp, setSettingUp] = useState(false)
+  return settingUp ? (
+    <Setup onSignedIn={onSignedIn} onCancel={() => setSettingUp(false)} />
+  ) : (
+    <SignInForm onSignedIn={onSignedIn} onSetup={() => setSettingUp(true)} />
+  )
+}
+
+function SignInForm({
+  onSignedIn,
+  onSetup,
+}: SignInProps & { onSetup: () => void }) {
+  const { api, q } = useModule(contract)
+  const signIn = useMutation({
+    ...q.signIn.mutationOptions({ invalidate: false }),
+    // The cache would otherwise keep the password for minutes.
+    gcTime: 0,
+  })
+  const form = useForm({
+    defaultValues: { email: "", password: "" },
+    validators: {
+      onSubmit: api.signIn.definition.input,
+      onSubmitAsync: ({ value }) =>
+        submitErrors(() => signIn.mutateAsync(value)),
+    },
+    onSubmit: onSignedIn,
+  })
+  const needsSetup = isError(signIn.error, api.signIn, "SETUP_REQUIRED")
+
+  return (
+    <div className="grid gap-space-large">
+      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+      <form
+        noValidate
+        className="grid gap-space-medium"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void form.handleSubmit()
+        }}
+      >
+        <form.Field name="email">
+          {(field) => (
+            <TextField
+              field={field}
+              label="Email"
+              type="email"
+              autoComplete="username"
+              autoFocus
+            />
+          )}
+        </form.Field>
+        <form.Field name="password">
+          {(field) => (
+            <TextField
+              field={field}
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+            />
+          )}
+        </form.Field>
+        <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
+          {(error) => <FormMessage error={error} />}
+        </form.Subscribe>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(submitting) => (
+            <Button type="submit" size="lg" disabled={submitting}>
+              {submitting ? "Signing in…" : "Sign in"}
+            </Button>
+          )}
+        </form.Subscribe>
+      </form>
+      {needsSetup ? (
+        <Button
+          variant="link"
+          className="justify-self-start px-0 text-sm"
+          onClick={onSetup}
+        >
+          Create the first admin
+        </Button>
+      ) : null}
+    </div>
+  )
+}

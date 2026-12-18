@@ -22,7 +22,12 @@ function rawValue(env: EnvSource, name: string) {
 }
 
 /** A problem with one declared variable. It names the variable and never carries its value. */
-export type EnvIssue = { name: string; message: string }
+export type EnvIssue = {
+  name: string
+  message: string
+  /** Whether the variable is required but not set, rather than invalid. */
+  unset?: boolean
+}
 
 export type EnvDefinition<Shape extends EnvShape = EnvShape> = Readonly<{
   /** Zod schema for the declared variables, keyed by name. */
@@ -69,13 +74,15 @@ export function defineEnv<const Shape extends EnvShape>(
     check(env = processEnv()) {
       const issues: EnvIssue[] = []
       for (const [name, field] of fields) {
-        const parsed = field.safeParse(rawValue(env, name))
+        const raw = rawValue(env, name)
+        const parsed = field.safeParse(raw)
         if (parsed.success) continue
         issues.push({
           name,
           // Zod issue messages describe the rule, not the input, so a secret
           // value never reaches logs.
           message: parsed.error.issues.map(({ message }) => message).join("; "),
+          ...(raw === undefined ? { unset: true } : {}),
         })
       }
       return issues
@@ -103,16 +110,22 @@ export function envInt(range: { min: number; max: number }) {
   return z.coerce.number().int().min(range.min).max(range.max)
 }
 
+/** Set by `def9 build` while it reads the config to bundle the admin. */
+const buildingVariable = "DEF9_CLI_BUILDING"
+
 /** Checks every declaration together, reporting each variable once. */
 export function checkEnv(
   declarations: readonly (EnvDefinition | undefined)[],
   env: EnvSource = processEnv()
 ) {
+  // A build machine shouldn't need the app's secrets. The app checks them when
+  // it starts.
+  const building = env[buildingVariable] === "1"
   const seen = new Set<string>()
   const issues: EnvIssue[] = []
   for (const declaration of declarations) {
     for (const issue of declaration?.check(env) ?? []) {
-      if (seen.has(issue.name)) continue
+      if (seen.has(issue.name) || (building && issue.unset)) continue
       seen.add(issue.name)
       issues.push(issue)
     }

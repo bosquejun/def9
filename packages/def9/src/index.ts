@@ -11,6 +11,16 @@ export {
   type EnvDefinition,
   type EnvIssue,
 } from "./app/env.ts"
+export {
+  isError,
+  type ContractErrors,
+  type InputArguments,
+  type OperationErrors,
+  type OperationMeta,
+  type OperationReference,
+  type PageMeta,
+  type ValidationDetails,
+} from "./contract/calls.ts"
 export { combineContracts, type CombinedContract } from "./contract/combine.ts"
 export { defineContract, type Contract } from "./contract/contract.ts"
 export { defineEntity } from "./contract/entity.ts"
@@ -19,6 +29,7 @@ export {
   error,
   type ErrorDefinition,
   type ErrorKind,
+  type ReservedErrorCode,
 } from "./contract/errors.ts"
 export {
   defineModule,

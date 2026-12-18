@@ -12,6 +12,7 @@ import { createLogger } from "def9/server"
 import Fastify from "fastify"
 import { z } from "zod"
 
+import { mountAdmin } from "./admin.ts"
 import { createHostShutdown, requestTimeoutOptions } from "./connections.ts"
 import {
   sendClientError,
@@ -122,7 +123,7 @@ export function fastify(
   return {
     env: fastifyEnv,
     create(
-      { logger, allowedOrigins = [], checkHealth = async () => {} } = {
+      { logger, allowedOrigins = [], checkHealth = async () => {}, admin } = {
         logger: createLogger(),
       }
     ) {
@@ -185,6 +186,7 @@ export function fastify(
             }
           }
           for (const adapter of adapters) mountFastify(app, adapter)
+          if (admin) mountAdmin(app, admin)
 
           if (reference) {
             const { routePrefix, ...info } = reference

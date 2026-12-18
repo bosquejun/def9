@@ -29,7 +29,7 @@ The module supplies the app's auth provider, so the config has no separate `auth
 | Strategy    | Reads                                          | Default lookup                                             | Lifetime                                                                                                              | Custom lookup                                                                        |
 | ----------- | ---------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `session()` | the session cookie                             | `auth__sessions`, by the SHA-256 digest of the token       | `session({ ttlDays })`, default `DEF9_AUTH_SESSION_TTL_DAYS`, else 30                                                 | `session({ findSession(tokenHash) })` returns `{ user, roles, expiresAt }` or `null` |
-| `bearer()`  | `Authorization: Bearer <token>`                | API keys from `createApiKey`, stored as SHA-256 digests   | `bearer({ ttlDays })`, the longest a key may last and the default for new ones: `DEF9_AUTH_API_KEY_TTL_DAYS`, else 90 | `bearer({ verify(token) })` returns the user or `null`                               |
+| `bearer()`  | `Authorization: Bearer <token>`                | API keys from `createApiKey`, stored as SHA-256 digests    | `bearer({ ttlDays })`, the longest a key may last and the default for new ones: `DEF9_AUTH_API_KEY_TTL_DAYS`, else 90 | `bearer({ verify(token) })` returns the user or `null`                               |
 | `basic()`   | `Authorization: Basic <base64 email:password>` | a user's email and password hash, checked on every request | none: nothing is stored                                                                                               | `basic({ verify(username, password) })` returns the user or `null`                   |
 
 `ttlDays` runs from 1 to 400 for both. A custom lookup returns a user shaped like the `User` entity, with an ID that has the `usr_` prefix. For a program, such as a client-credentials JWT, return `{ id, principal: "service" }`.
@@ -65,11 +65,11 @@ auth({
 
 Wrong passwords are limited three ways. `signIn` and `basic()` share the counts.
 
-| `auth({ signInLimits })` | Default | Counts wrong passwords |
-| --- | --- | --- |
-| `emailAndIp` | `{ max: 10, window: '15m' }` | for one email from one IP address |
-| `ip` | `{ max: 50, window: '15m' }` | from one IP address, for any email |
-| `email` | `{ max: 100, window: '1h' }` | for one email, from any IP address |
+| `auth({ signInLimits })` | Default                      | Counts wrong passwords             |
+| ------------------------ | ---------------------------- | ---------------------------------- |
+| `emailAndIp`             | `{ max: 10, window: '15m' }` | for one email from one IP address  |
+| `ip`                     | `{ max: 50, window: '15m' }` | from one IP address, for any email |
+| `email`                  | `{ max: 100, window: '1h' }` | for one email, from any IP address |
 
 - **Over a limit**, sign-in answers `429 RATE_LIMITED` without checking the password, and the same way for an email nobody has.
 - **Right passwords don't count**, and clear the first counter.
@@ -85,15 +85,15 @@ Limits by IP address need the real address, so set [`trustProxy`](security.md#be
 
 All paths are under `/api/v1/auth`.
 
-| Operation     | Route                 | Auth          | Result                                                                                                                                                                                                                                                                                              |
-| ------------- | --------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getSession`  | `GET /session`        | authenticated | `{ user, roles }` for the caller. An anonymous caller gets `401 UNAUTHENTICATED`.                                                                                                                                                                                                                   |
-| `signUp`      | `POST /sign-up`       | public        | Creates the account. With `session()`, also starts a session and sets the cookie. Errors: `EMAIL_TAKEN`, `WEAK_PASSWORD`, `SIGN_UP_DISABLED`.                                                                                                                                                       |
-| `signIn`      | `POST /sign-in`       | public        | Starts a session and sets the cookie. Errors: `INVALID_CREDENTIALS`, the same for an unknown email and a wrong password; `SESSIONS_DISABLED` without `session()`.                                                                                                                                   |
-| `signOut`     | `POST /sign-out`      | authenticated | Deletes the current cookie session, clears the cookie and returns `{ success: true }`                                                                                                                                                                                                               |
-| `listApiKeys` | `GET /api-keys` | `auth:apiKeys.manage` | Every API key of the app as `{ id, name, roles, createdBy, createdAt, expiresAt }`, newest first and paginated. Never includes the keys themselves. |
-| `createApiKey` | `POST /api-keys` | `auth:apiKeys.manage` | Takes `{ name, roleIds?, expiresInDays? }` and returns the fields above with `key`, which appears only in this response. See [API keys](#api-keys). Errors: `API_KEY_TTL_TOO_LONG` with `details.maxDays`, `API_KEYS_DISABLED`, `ROLE_NOT_FOUND`, `ROLE_NOT_ALLOWED`. |
-| `revokeApiKey` | `POST /api-keys/revoke` | `auth:apiKeys.manage` | Takes `{ id }`, deletes the key and returns `{ success: true }`. Error: `API_KEY_NOT_FOUND`. |
+| Operation      | Route                   | Auth                  | Result                                                                                                                                                                                                                                                                |
+| -------------- | ----------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getSession`   | `GET /session`          | authenticated         | `{ user, roles }` for the caller. An anonymous caller gets `401 UNAUTHENTICATED`.                                                                                                                                                                                     |
+| `signUp`       | `POST /sign-up`         | public                | Creates the account. With `session()`, also starts a session and sets the cookie. Errors: `EMAIL_TAKEN`, `WEAK_PASSWORD`, `SIGN_UP_DISABLED`.                                                                                                                         |
+| `signIn`       | `POST /sign-in`         | public                | Starts a session and sets the cookie. Errors: `INVALID_CREDENTIALS`, the same for an unknown email and a wrong password; `SESSIONS_DISABLED` without `session()`.                                                                                                     |
+| `signOut`      | `POST /sign-out`        | authenticated         | Deletes the current cookie session, clears the cookie and returns `{ success: true }`                                                                                                                                                                                 |
+| `listApiKeys`  | `GET /api-keys`         | `auth:apiKeys.manage` | Every API key of the app as `{ id, name, roles, createdBy, createdAt, expiresAt }`, newest first and paginated. Never includes the keys themselves.                                                                                                                   |
+| `createApiKey` | `POST /api-keys`        | `auth:apiKeys.manage` | Takes `{ name, roleIds?, expiresInDays? }` and returns the fields above with `key`, which appears only in this response. See [API keys](#api-keys). Errors: `API_KEY_TTL_TOO_LONG` with `details.maxDays`, `API_KEYS_DISABLED`, `ROLE_NOT_FOUND`, `ROLE_NOT_ALLOWED`. |
+| `revokeApiKey` | `POST /api-keys/revoke` | `auth:apiKeys.manage` | Takes `{ id }`, deletes the key and returns `{ success: true }`. Error: `API_KEY_NOT_FOUND`.                                                                                                                                                                          |
 
 | `completeSetup` | `POST /setup` | public | Creates the first system admin and signs them in. See [First start](#first-start-system-admin-setup). Errors: `INVALID_TOKEN`, `SETUP_DONE`, `EMAIL_TAKEN`, `WEAK_PASSWORD`. |
 | `changePassword` | `POST /change-password` | authenticated | Takes `{ currentPassword, newPassword }`, ends the caller's other sessions and returns `{ success: true }`. Errors: `WRONG_PASSWORD`, `WEAK_PASSWORD`, `USER_NOT_FOUND` for a caller without an account in this module. |
@@ -106,18 +106,19 @@ Emails are compared in lowercase. `roles` holds the names of the user's roles. A
 
 A user holds roles, and a role grants permissions. A permission check passes only if one of the user's roles grants it. Every operation below needs `auth:roles.manage`, except `users`, whose operations need the matching `auth:users.*` permission. Users have their own REST base, `/api/v1/users`. Roles are under `/api/v1/auth/roles`.
 
-| Operation            | Route                                      | Result                                                                                                                                                   |
-| -------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`              | `/users`, `/users/{id}`, `/users/get-many` | [Resource](contract.md#resources): list, get, getMany, update and remove. `update` changes the name only. Removing someone needs every permission they have, or `auth:roles.manage`. Removing the last system admin is `FORBIDDEN`. |
-| `roles`              | `/auth/roles`, `/auth/roles/{id}`, `/auth/roles/get-many` | Resource: list, get, getMany and remove. Removing a role withdraws it from everyone. The built-in role can't be removed.                                 |
-| `createRole`         | `POST /auth/roles` | Takes `{ name }`. Error: `ROLE_NAME_TAKEN`.                                                                                                              |
-| `renameRole`         | `PATCH /auth/roles/{id}` | Errors: `ROLE_NAME_TAKEN`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`                                                                                            |
-| `listPermissions`    | `GET /auth/roles/permissions` | Every permission the installed modules declare, with its description                                                                                     |
-| `getRolePermissions` | `GET /auth/roles/permissions/{id}` | `{ id, permissions }`                                                                                                                                    |
-| `setRolePermissions` | `PUT /auth/roles/permissions/{id}` | Replaces everything the role grants. Errors: `UNKNOWN_PERMISSION`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`.                                                   |
-| `listUserRoles`      | `GET /auth/roles/assignments/{id}` | The roles of the user with this ID                                                                                                                       |
-| `assignRole`         | `POST /auth/roles/assignments` | Takes `{ userId, roleId }`. Assigning twice is harmless.                                                                                                 |
-| `removeRole`         | `POST /auth/roles/assignments/remove` | Takes `{ userId, roleId }`. Error: `LAST_SYSTEM_ADMIN`.                                                                                                  |
+| Operation            | Route                                                     | Result                                                                                                                                                                                                                              |
+| -------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`              | `/users`, `/users/{id}`, `/users/get-many`                | [Resource](contract.md#resources): list, get, getMany, update and remove. `update` changes the name only. Removing someone needs every permission they have, or `auth:roles.manage`. Removing the last system admin is `FORBIDDEN`. |
+| `roles`              | `/auth/roles`, `/auth/roles/{id}`, `/auth/roles/get-many` | Resource: list, get, getMany and remove. Removing a role withdraws it from everyone. The built-in role can't be removed.                                                                                                            |
+| `createRole`         | `POST /auth/roles`                                        | Takes `{ name }`. Error: `ROLE_NAME_TAKEN`.                                                                                                                                                                                         |
+| `renameRole`         | `PATCH /auth/roles/{id}`                                  | Errors: `ROLE_NAME_TAKEN`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`                                                                                                                                                                       |
+| `listPermissions`    | `GET /auth/roles/permissions`                             | Every permission the installed modules declare, with its description                                                                                                                                                                |
+| `getRolePermissions` | `GET /auth/roles/permissions/{id}`                        | `{ id, permissions }`                                                                                                                                                                                                               |
+| `setRolePermissions` | `PUT /auth/roles/permissions/{id}`                        | Replaces everything the role grants. Errors: `UNKNOWN_PERMISSION`, `ROLE_NOT_FOUND`, `ROLE_PROTECTED`.                                                                                                                              |
+| `listRoleMembers`    | `GET /auth/roles/members/{id}`                            | The users who hold the role with this ID, as `{ id, email, name, assignedAt }`, most recently given first and paginated. Error: `ROLE_NOT_FOUND`.                                                                                   |
+| `listUserRoles`      | `GET /auth/roles/assignments/{id}`                        | The roles of the user with this ID                                                                                                                                                                                                  |
+| `assignRole`         | `POST /auth/roles/assignments`                            | Takes `{ userId, roleId }`. Assigning twice is harmless.                                                                                                                                                                            |
+| `removeRole`         | `POST /auth/roles/assignments/remove`                     | Takes `{ userId, roleId }`. Error: `LAST_SYSTEM_ADMIN`.                                                                                                                                                                             |
 
 Anyone with `auth:roles.manage` can grant themselves every other permission, so treat it as full admin access. Grants are read on each check, so a change applies to the next request. The system actor of `app.api(module).asSystem(reason)` runs with the current grants of `system_admin`.
 
@@ -126,11 +127,14 @@ Anyone with `auth:roles.manage` can grant themselves every other permission, so 
 An API key lets another program call the app. It is a caller of its own, not a stand-in for the user who created it:
 
 ```ts
-const { data } = await app.api(auth).asSystem("set up CI").createApiKey({
-  name: "CI",
-  roleIds: [reader.id],
-  expiresInDays: 30,
-})
+const { data } = await app
+  .api(auth)
+  .asSystem("set up CI")
+  .createApiKey({
+    name: "CI",
+    roleIds: [reader.id],
+    expiresInDays: 30,
+  })
 // Authorization: Bearer <data.key>
 ```
 
@@ -277,22 +281,22 @@ export const permissions = definePermissions({
 
 ### Errors
 
-| Code                  | Status | When                                                                                              |
-| --------------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| `INVALID_CREDENTIALS` | 401    | Wrong email or password. Never says which one.                                                    |
-| `EMAIL_TAKEN`         | 409    | Sign-up with an email that already exists                                                         |
-| `WEAK_PASSWORD`       | 400    | Shorter than `passwords.minLength` or longer than 128 characters                                  |
-| `INVALID_TOKEN`       | 400    | A reset or setup token that's unknown, used or expired                                            |
-| `WRONG_PASSWORD`      | 400    | `changePassword` with the wrong current password. Not a 401, since the caller is still signed in. |
-| `RESET_NOT_ALLOWED`   | 403    | `createResetToken` for a user with permissions the caller lacks |
-| `SIGN_UP_DISABLED`    | 403    | `signUp` is off                                                                                   |
-| `SESSIONS_DISABLED`   | 403    | `signIn` without the `session()` strategy                                                         |
-| `API_KEYS_DISABLED` | 403 | `createApiKey` without `bearer()`, or with `bearer({ verify })`, which replaces the key lookup |
-| `API_KEY_TTL_TOO_LONG`  | 400    | `expiresInDays` beyond `bearer({ ttlDays })`                                                      |
-| `SIGN_IN_REQUIRED` | 403 | An API key or other service calls an account or key operation |
-| `ROLE_NOT_ALLOWED` | 403 | `createApiKey` with a role that grants permissions the caller lacks |
-| `SETUP_REQUIRED`      | 403    | Sign-up or sign-in before the first system admin exists                                           |
-| `SETUP_DONE`          | 404    | The setup route after a system admin exists                                                       |
+| Code                   | Status | When                                                                                              |
+| ---------------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| `INVALID_CREDENTIALS`  | 401    | Wrong email or password. Never says which one.                                                    |
+| `EMAIL_TAKEN`          | 409    | Sign-up with an email that already exists                                                         |
+| `WEAK_PASSWORD`        | 400    | Shorter than `passwords.minLength` or longer than 128 characters                                  |
+| `INVALID_TOKEN`        | 400    | A reset or setup token that's unknown, used or expired                                            |
+| `WRONG_PASSWORD`       | 400    | `changePassword` with the wrong current password. Not a 401, since the caller is still signed in. |
+| `RESET_NOT_ALLOWED`    | 403    | `createResetToken` for a user with permissions the caller lacks                                   |
+| `SIGN_UP_DISABLED`     | 403    | `signUp` is off                                                                                   |
+| `SESSIONS_DISABLED`    | 403    | `signIn` without the `session()` strategy                                                         |
+| `API_KEYS_DISABLED`    | 403    | `createApiKey` without `bearer()`, or with `bearer({ verify })`, which replaces the key lookup    |
+| `API_KEY_TTL_TOO_LONG` | 400    | `expiresInDays` beyond `bearer({ ttlDays })`                                                      |
+| `SIGN_IN_REQUIRED`     | 403    | An API key or other service calls an account or key operation                                     |
+| `ROLE_NOT_ALLOWED`     | 403    | `createApiKey` with a role that grants permissions the caller lacks                               |
+| `SETUP_REQUIRED`       | 403    | Sign-up or sign-in before the first system admin exists                                           |
+| `SETUP_DONE`           | 404    | The setup route after a system admin exists                                                       |
 
 ### Config
 
@@ -372,5 +376,5 @@ A permission passes only if one of the user's roles has a grant row for it. This
 - **With email (Day 1):** extension points and `bind()` arrive, auth declares `sendEmail`, and the email module fills it. That enables email verification (`requireEmailVerification`, a `verify` token purpose) and self-service password reset (`requestPasswordReset`, which always answers OK so it never reveals whether an account exists). Requiring verification without a bound `sendEmail` stops the app at startup.
 - **Agent tokens:** opaque, hashed, scoped tokens for MCP.
 - **Strategies:** a generic OIDC strategy (Auth0, Okta, Keycloak, Cognito), a Clerk preset, and Auth.js once a Next.js integration exists.
-- **UI:** sign-in, sign-up and reset pages, an account page with sessions, and admin screens for users and roles.
+- **UI:** sign-up and reset pages, an account page with sessions, and admin screens for users. The admin already has sign-in, a password page, and [role screens](admin.md#settings-pages) that also give roles to people.
 - **More:** magic links and two-factor authentication.

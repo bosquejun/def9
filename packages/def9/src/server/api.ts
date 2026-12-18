@@ -3,14 +3,19 @@ import { z } from "zod"
 import { authUserSchema, systemUserId, type AuthUser } from "../app/auth.ts"
 import type { Logger } from "../app/logger.ts"
 import type { SessionEffect } from "../app/session.ts"
+import type {
+  ContractErrors,
+  InputArguments,
+  OperationErrors,
+  OperationMeta,
+  OperationReference,
+  PageMeta,
+} from "../contract/calls.ts"
 import { Def9Error, type ErrorKind } from "../contract/errors.ts"
 import type { Module } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
 import { isResource } from "../contract/resource.ts"
-import type { Page } from "../data/pagination.ts"
 import type { UseService } from "./services.ts"
-
-type PageMeta = { readonly pagination: Page<unknown[]>["pagination"] }
 
 /** A successful invocation, with any session cookie change the handler requested. */
 export type InvokeSuccess = {
@@ -100,16 +105,13 @@ export function internalsOf(runner: object) {
   return internals
 }
 
-type OperationResult<Definition extends Operation> = {
+type OperationCall<Definition extends Operation, Errors> = ((
+  ...input: InputArguments<Definition>
+) => Promise<{
   readonly data: z.output<Definition["output"]>
-  readonly meta: Definition extends { paginate: true } ? PageMeta : null
-}
-
-type OperationCall<Definition extends Operation> = (
-  ...input: {} extends z.input<Definition["input"]>
-    ? [input?: z.input<Definition["input"]>]
-    : [input: z.input<Definition["input"]>]
-) => Promise<OperationResult<Definition>>
+  readonly meta: OperationMeta<Definition>
+}>) &
+  OperationReference<OperationErrors<Definition, Errors>>
 
 /**
  * A module's operations, called in process. Each call checks access, validates
@@ -117,21 +119,22 @@ type OperationCall<Definition extends Operation> = (
  */
 export type ModuleApi<Definition extends Module> = {
   readonly [Name in keyof Definition["contract"]["operations"]]: EntryApi<
-    Definition["contract"]["operations"][Name]
+    Definition["contract"]["operations"][Name],
+    ContractErrors<Definition["contract"]>
   >
 }
 
-type EntryApi<Entry> = Entry extends {
+type EntryApi<Entry, Errors> = Entry extends {
   kind: "resource"
   operations: infer Calls
 }
   ? {
       readonly [Name in keyof Calls]: Calls[Name] extends Operation
-        ? OperationCall<Calls[Name]>
+        ? OperationCall<Calls[Name], Errors>
         : never
     }
   : Entry extends Operation
-    ? OperationCall<Entry>
+    ? OperationCall<Entry, Errors>
     : never
 
 /** Returns another installed module's operations, called as the current actor. */
@@ -185,6 +188,7 @@ function toError(
         code: "RATE_LIMITED",
         kind: "rate_limited",
         message: "Too many requests. Try again later.",
+        retryAfterSeconds: Math.max(Math.ceil(result.retryAfterMs / 1000), 1),
         operation,
       })
     case "not_found":
@@ -217,16 +221,20 @@ export function createModuleApi<Definition extends Module>(
   }
   const { execute } = internals
 
-  const call =
-    (name: string) =>
-    async (input: unknown = {}) => {
-      const result = await execute(name, input, context)
-      if (result.kind !== "success") {
-        throw toError(`${module.id}.${name}`, result)
-      }
-      if (result.session !== undefined) onSession?.(result.session)
-      return { data: result.data, meta: result.meta ?? null }
-    }
+  const call = (name: string) => {
+    const operation = `${module.id}.${name}`
+    return Object.freeze(
+      Object.assign(
+        async (input: unknown = {}) => {
+          const result = await execute(name, input, context)
+          if (result.kind !== "success") throw toError(operation, result)
+          if (result.session !== undefined) onSession?.(result.session)
+          return { data: result.data, meta: result.meta ?? null }
+        },
+        { operation }
+      )
+    )
+  }
   const calls = Object.entries(module.contract.operations).map(
     ([name, entry]) => [
       name,

@@ -1,0 +1,118 @@
+import { createRouteTable } from "@def9/http/routes"
+import type { Contract, Operation } from "def9"
+import { listOperations } from "def9/adapters"
+import { z } from "zod"
+
+import { send, type Transport } from "./request.ts"
+import type { CallOptions, Client, ModuleContracts } from "./types.ts"
+
+const baseUrlSchema = z
+  .string()
+  .refine((value) => {
+    if (value === "") return true
+    if (/[?#]/.test(value)) return false
+    if (value.startsWith("/")) return !value.startsWith("//")
+    return /^https?:\/\//i.test(value) && URL.canParse(value)
+  }, 'Expected an http(s) URL, or a path such as "/backend", without a query or hash')
+  .transform((value) => value.replace(/\/+$/, ""))
+
+const clientOptionsSchema = z.strictObject({
+  modules: z
+    .record(
+      z.string(),
+      z.custom<Contract>(
+        (value) =>
+          typeof value === "object" && value !== null && "operations" in value,
+        "Expected a contract from defineContract() or combineContracts()"
+      )
+    )
+    .describe(
+      "The contracts to call, keyed by the ID each module is installed with. Import them from the module's contract entry."
+    ),
+  baseUrl: baseUrlSchema
+    .default("")
+    .describe(
+      "Where the app is served, before /api. Defaults to the page's own origin, so only code outside a browser needs it."
+    ),
+  headers: z
+    .custom<NonNullable<Transport["headers"]>>(
+      (value) =>
+        typeof value === "function" ||
+        (typeof value === "object" && value !== null)
+    )
+    .optional()
+    .describe(
+      "Headers for every call, or a function that returns them for each call, such as an authorization header with an API key."
+    ),
+  fetch: z
+    .custom<typeof globalThis.fetch>((value) => typeof value === "function")
+    .optional()
+    .describe("Replaces the global fetch, such as in a test."),
+})
+
+/** Settings for `createClient()`. */
+export type ClientOptions<Modules extends ModuleContracts = ModuleContracts> =
+  Omit<z.input<typeof clientOptionsSchema>, "modules"> & { modules: Modules }
+
+/**
+ * Creates a typed client for the operations of an app's modules. Each call
+ * resolves with `{ data, meta }` and throws a `Def9Error` when it fails.
+ * @param options The contracts to call, and where and how to reach the app.
+ */
+export function createClient<const Modules extends ModuleContracts>(
+  options: ClientOptions<Modules>
+): Client<Modules> {
+  const { modules, ...transport } = clientOptionsSchema.parse(options)
+
+  function createModule(id: string, contract: Contract) {
+    const { byOperation } = createRouteTable(listOperations(id, contract))
+
+    function createCall(name: string, definition: Operation) {
+      const route = byOperation.get(name)
+      if (!route) throw new Error(`Missing route for ${id}.${name}`)
+      const operation = `${id}.${name}`
+      const target = {
+        operation,
+        route,
+        paginated: "paginate" in definition && definition.paginate === true,
+      }
+      return Object.freeze(
+        Object.assign(
+          (input?: unknown, options?: CallOptions) =>
+            send(transport, target, input, options),
+          { operation, definition }
+        )
+      )
+    }
+
+    return Object.freeze(
+      Object.fromEntries(
+        Object.entries(contract.operations).map(([name, entry]) => [
+          name,
+          "kind" in entry
+            ? Object.freeze(
+                Object.fromEntries(
+                  Object.entries(entry.operations).map(
+                    ([operation, definition]) => [
+                      operation,
+                      createCall(`${name}.${operation}`, definition),
+                    ]
+                  )
+                )
+              )
+            : createCall(name, entry),
+        ])
+      )
+    )
+  }
+
+  // Each contract's schemas establish the specific call signatures.
+  return Object.freeze(
+    Object.fromEntries(
+      Object.entries(modules).map(([id, contract]) => [
+        id,
+        createModule(id, contract),
+      ])
+    )
+  ) as Client<Modules>
+}

@@ -43,7 +43,7 @@ What comes back is shaped by the target operation's `output` schema, never raw r
 
 ### Admin screens
 
-When the admin preset is installed and both modules have UI, a link adds a widget on each side: a user's page shows their customer and the customer's page links back. Both use each module's `get` operation and the model's `display` field.
+When the admin is installed and both modules have screens, a link adds a widget on each side: a user's page shows their customer and the customer's page links back. Both use each module's `get` operation and the model's `display` field.
 
 ## Extension points and bindings
 
@@ -127,7 +127,7 @@ await app.api(billing).asSystem('seed').createPlan(plan)
 Handlers and context services receive `api` in their context. Module services outlive any one request and have no actor, so they don't. These docs write `ctx.api()` for this function. Start the app before using `app.api()`.
 
 - **Results** are `{ data, meta }`. `meta.pagination` is present for paginated queries, and `meta` is `null` otherwise.
-- **Failures throw a `Def9Error`**, exported from `def9`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED` or `FORBIDDEN`.
+- **Failures throw a `Def9Error`**, exported from `def9`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN` or `RATE_LIMITED`. [`isError()`](client.md#failures) types the details.
 - **A nested failure is not the outer operation's error.** If a handler or service lets a `Def9Error` escape, the REST adapter answers `500 INTERNAL`. Catch it and throw one of your own declared errors to tell the caller more.
 - **Nested calls keep the request:** the actor, the request ID in logs, the session token, and any session change the called operation makes. Calls through `app.api()` have no transport, so a session change there has no effect on a cookie.
 - **Only installed modules can be called.** Passing another module to `app.api()` is a type error, and both forms throw at runtime.

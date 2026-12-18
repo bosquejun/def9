@@ -44,11 +44,10 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 
 | Term | Meaning | Defined with |
 | --- | --- | --- |
-| Layout | A page frame that renders a nav tree and named slots | `defineLayout` |
-| Nav | A module's navigation tree, rendered by any layout | `defineNav` |
-| Slot | A named place in a layout where widgets can go | `<Slot>` |
-| Widget | A small piece of a module shown outside its own pages | `defineWidget` |
-| Preset | A bundle of layouts and modules for one use case, such as `@def9/admin` | npm package |
+| Admin | The React app made of every module's screens | `@def9/admin` |
+| Page | A module's screen in the admin, under the module's ID | `defineAdmin` |
+| Slot | A named place in the admin where widgets can go | built in |
+| Widget | A small piece of a module shown outside its own pages | `defineAdmin` |
 
 ## Platform
 
@@ -61,11 +60,11 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Strategy | One way the auth module signs people in: local, OIDC, Clerk | `defineAuthStrategy` |
 | Agent tool | An operation exposed to AI agents over MCP | `agent: { expose: true }` |
 | Install / eject | Use a module as a package, or copy its source into `modules/` | `def9 add`, `def9 eject` |
-| Headless | Running or building without UI | `ui: false`, `--headless` |
+| Headless | Running or building without the admin | no `admin()`, or `admin: false` on a module |
 
 ## The `def9` namespace
 
-Each `defineX` function is also available as `def9.x`: `def9.module`, `def9.contract`, `def9.model`, `def9.service`, `def9.handlers`, `def9.rawRoute`, `def9.migration`, `def9.link`, `def9.layout`, `def9.nav`, `def9.widget`. Because Def9 is pronounced "define", `def9.module` reads "define module". The concepts keep their plain names: module, contract, model, never "a def9".
+Each `defineX` function is also available as `def9.x`: `def9.module`, `def9.contract`, `def9.model`, `def9.service`, `def9.handlers`, `def9.rawRoute`, `def9.migration`, `def9.link`. Because Def9 is pronounced "define", `def9.module` reads "define module". The concepts keep their plain names: module, contract, model, never "a def9".
 
 ## Wording rules
 

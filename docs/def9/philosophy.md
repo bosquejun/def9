@@ -4,7 +4,7 @@ Every design decision is checked against these principles. When two conflict, th
 
 ## 1. Define once, derive everything
 
-The contract is the single source of truth. Routes, validation, typed clients, React hooks, agent tools and docs are derived from it, never written by hand. The Zod model is the single source of truth for storage: tables, column types and migrations come from it.
+The contract is the single source of truth. Routes, validation, typed clients, TanStack Query options, agent tools and docs are derived from it, never written by hand. The Zod model is the single source of truth for storage: tables, column types and migrations come from it.
 
 The contract describes the module; the app configures it. Anything that's the same in every app goes in the contract. Anything an app or environment decides (config values, secrets, grants, the module `id`) stays out.
 

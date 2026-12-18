@@ -2,15 +2,10 @@ import { existsSync } from "node:fs"
 
 import { compileApp } from "../build.ts"
 import { commandHeading } from "../progress.ts"
-import { startChild } from "./child-process.ts"
+import { startAppScript } from "./app-script.ts"
 
-/**
- * Runs in the app's own process, so `def9` and the config resolve from the
- * app and its .env file applies, as they do for the server.
- */
 const script = `
 const def9 = await import("def9/server")
-const { default: config } = await import("./dist/def9.config.js")
 const [, action, options] = process.argv
 const count = (list) => list.length + (list.length === 1 ? " migration" : " migrations")
 const print = (list) => {
@@ -43,12 +38,7 @@ const actions = {
     for (const note of notes) console.log("  - " + note)
   },
 }
-try {
-  await actions[action]()
-} catch (error) {
-  for (let cause = error; cause; cause = cause.cause) console.error(cause.message ?? String(cause))
-  process.exitCode = 1
-}
+await actions[action]()
 `
 
 async function runInApp(action: "apply" | "status" | "new", options = {}) {
@@ -57,11 +47,7 @@ async function runInApp(action: "apply" | "status" | "new", options = {}) {
       "Run def9 build first. This command reads the compiled dist/def9.config.js."
     )
   }
-  const { code } = await startChild(process.execPath, [
-    ...(existsSync(".env") ? ["--env-file=.env"] : []),
-    "--input-type=module",
-    "--eval",
-    script,
+  const { code } = await startAppScript(script, [
     action,
     JSON.stringify(options),
   ]).exited

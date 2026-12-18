@@ -1,0 +1,21 @@
+// What a module needs to add screens to the admin. The admin app itself uses
+// @def9/admin-kit/host, and nothing here may import a server.
+export { useModule } from "./context.ts"
+export {
+  defineAdmin,
+  type AccountMenuProps,
+  type ModuleAdmin,
+  type SignInProps,
+  type WidgetSlot,
+} from "./define-admin.ts"
+export {
+  ModuleLink,
+  useModuleNavigate,
+  useModuleParams,
+} from "./navigation.tsx"
+export { AdminPage } from "./page.tsx"
+export { PageTabs, type PageTab } from "./page-tabs.tsx"
+export { submitErrors } from "./submit.ts"
+export { TextField } from "./text-field.tsx"
+export { UnsavedChanges } from "./unsaved-changes.tsx"
+export { Def9Error, isError } from "@def9/client"

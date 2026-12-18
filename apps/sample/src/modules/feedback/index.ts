@@ -6,6 +6,7 @@ const feedback = defineModule({
   id: "feedback",
   contract,
   server: () => import("./server/handlers.ts"),
+  admin: () => import("./admin/index.ts"),
 })
 
 export default feedback

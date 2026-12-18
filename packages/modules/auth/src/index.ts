@@ -109,6 +109,7 @@ const auth = defineModule({
   options: authOptionsSchema,
   env: authEnv,
   server: () => import("./server/handlers.ts"),
+  admin: () => import("./admin/index.ts"),
   authProvider: () => import("./server/provider.ts"),
   migrations: () => import("./server/migrations.ts"),
 })

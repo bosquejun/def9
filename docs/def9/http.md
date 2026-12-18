@@ -89,10 +89,30 @@ These codes are reserved. Module error codes can't reuse them.
 | `HEADERS_TOO_LARGE` | 431 | The request headers are over 16 KiB |
 | `UNAVAILABLE` | 503 | The [health check](#health-check) failed |
 | `INTERNAL`           | 500    | Anything unexpected. No stack trace or internal message in production.                                  |
+| `NETWORK_ERROR` | none | Raised by [the client](client.md#failures) when no answer arrived |
+| `INVALID_RESPONSE` | any | Raised by the client when the answer isn't Def9's |
 
 A body must be JSON nested at most 100 levels, or the request gets `400 INVALID_JSON`.
 
 Unexpected exceptions and invalid error details produce an `INTERNAL` response.
+
+## Query inputs
+
+A `GET` carries its input in the URL, where everything is text. Def9 reads each parameter as the type its input schema asks for:
+
+| Schema | URL | Value |
+| --- | --- | --- |
+| `z.string()` | `?q=5` | `"5"` |
+| `z.number()` | `?min=5` | `5` |
+| `z.boolean()` | `?open=true` | `true` |
+| `z.array(z.string())` | `?tag=a&tag=b` | `["a", "b"]` |
+| `z.array(z.string())` | `?tag=` | `[]` |
+| `z.coerce.date()` | `?after=2026-01-01T00:00:00Z` | a `Date` |
+
+- A schema that also accepts plain strings gets the text unchanged, so `z.union([z.string(), z.number()])` never sees a number.
+- Text that doesn't fit, such as `?open=1`, fails with `VALIDATION_FAILED`. So does a repeated parameter that isn't a list.
+- `null` has no form in a URL. Make the field optional instead.
+- A query whose input needs an object, or a list of them, stops the app at startup. Flatten the field, or declare a mutation.
 
 ## Pagination
 
@@ -131,25 +151,22 @@ A client has about 30 seconds to send a whole request, or it gets `408 REQUEST_T
 
 ## The client
 
-Every call returns `{ data, meta }` and throws a typed `Def9Error` on failure. The plain client, React hooks and in-process `ctx.api()` calls all behave the same way.
+Every call returns `{ data, meta }` and throws a typed `Def9Error` on failure, both through [`@def9/client`](client.md) and in process through `ctx.api()`.
 
 ```ts
-const { data, meta } = await api.items.list({ limit: 20 })
+const { data, meta } = await api.feedback.items.list({ limit: 20 })
 if (meta.pagination.nextCursor) {
-  const next = await api.items.list({ cursor: meta.pagination.nextCursor })
+  const next = await api.feedback.items.list({ cursor: meta.pagination.nextCursor })
 }
 
-const q = api.items.list.useQuery({ limit: 20 }) // q.data, q.meta
-api.items.list.useInfiniteQuery({ limit: 20 }) // pages follow nextCursor
-
 try {
-  await api.submitVote({ itemId })
+  await api.feedback.submitVote({ itemId })
 } catch (e) {
-  if (isError(e, "ALREADY_VOTED")) e.details.itemId // typed
+  if (isError(e, api.feedback.submitVote, "ALREADY_VOTED")) e.details.itemId // typed
 }
 ```
 
-`isError` only accepts codes the operation declares or the core reserves, so a typo is a type error.
+`isError` only accepts codes the operation declares or the core reserves, so a typo is a type error. See [Failures](client.md#failures).
 
 ## Exceptions
 

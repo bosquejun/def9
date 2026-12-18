@@ -1,4 +1,4 @@
-import type { ModuleRunner } from "def9/server"
+import type { OperationListing } from "def9/adapters"
 import { z } from "zod"
 
 const apiPrefix = "/api/v1"
@@ -17,14 +17,23 @@ function generatedOperationPath(name: string) {
   )
 }
 
-export type RestMethod = ReturnType<ModuleRunner["operationMethod"]>
+export type RestMethod = ReturnType<OperationListing["operationMethod"]>
 export type RestRoute = { method: RestMethod; path: string }
+
+/** Where an operation is served. */
+export type OperationRoute = {
+  method: RestMethod
+  /** The pathname, without the ID segment of an item route. */
+  pathname: string
+  /** Whether the record's ID follows the pathname. */
+  item: boolean
+}
 
 /**
  * Maps each operation to its REST pathname and method. A feature with its own
  * base segment gets a prefix beside the module's.
  */
-export function createRouteTable(runner: ModuleRunner) {
+export function createRouteTable(runner: OperationListing) {
   pathSegmentSchema.parse(runner.id)
   const prefixOf = (segment = runner.collectionName) =>
     `${apiPrefix}/${pathSegmentSchema.parse(segment)}`
@@ -32,6 +41,7 @@ export function createRouteTable(runner: ModuleRunner) {
     [prefixOf(runner.apiBaseSegment), []],
   ])
   const operations = new Map<string, Map<string, string>>()
+  const byOperation = new Map<string, OperationRoute>()
   for (const name of runner.operationNames) {
     const method = runner.operationMethod(name)
     const prefix = prefixOf(runner.operationBaseSegment(name))
@@ -45,6 +55,12 @@ export function createRouteTable(runner: ModuleRunner) {
       throw new Error(`Duplicate REST route: ${method} ${pathname}`)
     }
     methods.set(method, name)
+    const item = pathname.endsWith(itemSegment)
+    byOperation.set(name, {
+      method,
+      pathname: item ? pathname.slice(0, -itemSegment.length) : pathname,
+      item,
+    })
     operations.set(pathname, methods)
     const routes = scopes.get(prefix) ?? []
     scopes.set(prefix, routes)
@@ -52,6 +68,7 @@ export function createRouteTable(runner: ModuleRunner) {
   }
   return {
     operations,
+    byOperation,
     scopes: Array.from(scopes, ([prefix, routes]) => ({ prefix, routes })),
   }
 }

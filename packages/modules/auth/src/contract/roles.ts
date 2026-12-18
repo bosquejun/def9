@@ -11,10 +11,16 @@ import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
 import { permissions } from "./permissions.ts"
-import { recordId } from "./schemas.ts"
+import { recordId, User } from "./schemas.ts"
 
 export const Role = defineEntity({
-  schema: { name: z.string().trim().min(1).max(64) },
+  schema: {
+    name: z
+      .string()
+      .trim()
+      .min(1, "Give the role a name.")
+      .max(64, "Keep the name to 64 characters or fewer."),
+  },
   idPrefix: "rol",
 })
 
@@ -30,6 +36,13 @@ export const Permission = z.object({
   name: z.string(),
   description: z.string(),
   label: z.string().optional(),
+})
+
+export const RoleMember = z.object({
+  id: z.string().describe("ID of the user."),
+  email: User.shape.email,
+  name: User.shape.name,
+  assignedAt: z.iso.datetime().describe("When the user got the role."),
 })
 
 const roleAssignment = z.object({
@@ -107,6 +120,16 @@ export const roles = defineContract({
       input: RolePermissions.extend({ id: recordId }),
       output: RolePermissions,
       errors: ["ROLE_NOT_FOUND", "UNKNOWN_PERMISSION", "ROLE_PROTECTED"],
+    }),
+    listRoleMembers: query({
+      path: "/roles/members/{id}",
+      auth: permissions.roles.manage,
+      label: "List Role Members",
+      description: "The users who hold a role, most recently given first.",
+      input: z.object({ id: recordId.describe("ID of the role.") }),
+      paginate: true,
+      output: z.array(RoleMember),
+      errors: ["ROLE_NOT_FOUND"],
     }),
     listUserRoles: query({
       path: "/roles/assignments/{id}",

@@ -20,6 +20,14 @@ export {
   defineAuthProvider,
   type AuthProviderDefinition,
 } from "./auth-provider.ts"
+export {
+  buildAdmin,
+  defineAdminApp,
+  developAdmin,
+  type AdminApp,
+  type AdminAppContext,
+  type AdminEntry,
+} from "./admin/index.ts"
 export { defineHandlers, defineServerModule } from "./handlers.ts"
 export type { ServerModule } from "../app/config.ts"
 export type { InstalledPermission } from "../contract/permissions.ts"

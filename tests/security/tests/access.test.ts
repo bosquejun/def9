@@ -29,6 +29,7 @@ const access: Record<string, string> = {
   "GET /api/v1/auth/roles/permissions": "auth:roles.manage",
   "GET /api/v1/auth/roles/permissions/{id}": "auth:roles.manage",
   "PUT /api/v1/auth/roles/permissions/{id}": "auth:roles.manage",
+  "GET /api/v1/auth/roles/members/{id}": "auth:roles.manage",
   "GET /api/v1/auth/roles/assignments/{id}": "auth:roles.manage",
   "POST /api/v1/auth/roles/assignments": "auth:roles.manage",
   "POST /api/v1/auth/roles/assignments/remove": "auth:roles.manage",

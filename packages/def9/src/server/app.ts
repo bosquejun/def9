@@ -30,6 +30,7 @@ import { installedPermissions } from "../contract/permissions.ts"
 import { createRateLimiter } from "../rate-limit/limiter.ts"
 import { memoryRateLimit } from "../rate-limit/store.ts"
 import { deferredAuthProvider, loadAuthProvider } from "./auth-provider.ts"
+import { announceAdmin, mountAdmin } from "./admin/index.ts"
 import { findHandlerSources, loadModuleHandlers } from "./discovery.ts"
 import { createActorApi } from "./api.ts"
 import type { HandlerGroup } from "./handlers.ts"
@@ -240,6 +241,7 @@ export function createApp<const Config extends AppConfig>(
         framework = frameworkProvider.create({
           logger,
           allowedOrigins: config.security?.allowedOrigins,
+          admin: await mountAdmin(config, appRoot, logger),
           checkHealth: createHealthCheck(
             databases,
             () => shutdown !== undefined
@@ -248,6 +250,7 @@ export function createApp<const Config extends AppConfig>(
         frameworkRuntimeSchema.parse(framework)
         await framework.mount(runners)
         address = await framework.start()
+        await announceAdmin(config, appRoot, address)
       }
       modules = runners
       return address
