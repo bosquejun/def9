@@ -5,6 +5,7 @@ import {
 } from "@def9/admin-kit/host"
 import { createClient } from "@def9/client"
 import { createQueryOptions } from "@def9/client/query"
+import { Toaster } from "@def9/ui/components/sonner"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { RouterProvider } from "@tanstack/react-router"
 
@@ -59,6 +60,7 @@ export function createAdmin({
       >
         <QueryClientProvider client={access.queryClient}>
           <RouterProvider router={router} />
+          <Toaster />
         </QueryClientProvider>
       </ShellContext>
     </ModulesContext>

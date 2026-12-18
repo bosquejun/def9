@@ -27,6 +27,8 @@ export default defineConfig({
 
 ## Add screens to a module
 
+Use [Def9 UI](ui.md) for components shared with standalone React websites, including avatars, badges, alerts, toast feedback, and data tables.
+
 Point the module's `admin` loader at a file:
 
 ```ts

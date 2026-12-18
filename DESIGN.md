@@ -351,6 +351,7 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 |---|---|
 | Button | Compact 32–36px height, 6px radius; white primary, neutral secondary, ghost tertiary |
 | Input / Select | 32–36px height, clear label, visible focus and error state |
+| Checkbox / Radio / Switch | Neutral outline when off. Checked, mixed, and on states use `blueprint-solid` with a `blueprint-foreground` checkmark, dash, dot, or thumb. |
 | Sidebar | Native grouped navigation, compact rows, muted icons, restrained selected state |
 | Card | Use only for genuinely distinct content; subtle border and 8px radius |
 | Table | Horizontal dividers, compact rows, aligned numeric columns, accessible sorting |
