@@ -1,0 +1,5 @@
+{
+  "name": "Def9 Sample",
+  "start_url": "./",
+  "icons": [{ "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

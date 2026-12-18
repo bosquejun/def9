@@ -29,7 +29,7 @@ Use the approved Draft 9 icon: a quartered circular numeral-nine construction, s
 
 The wordmark is lowercase `def9.` with a Geist-inspired bold geometric treatment, tight optical kerning and a square period. Use approved artwork for the wordmark; ordinary Geist text is a fallback, not a replacement for finalized custom lettering.
 
-Use white artwork on dark surfaces and black artwork on light surfaces. Keep the mark monochromatic. Use a simplified version without drafting guides at favicon and compact navigation sizes. In the apps these are `Logo` and `LogoMark` from `@def9/ui/components/logo`. The approved artwork is in `packages/ui/assets/source`; after changing the copies in `assets/logo`, run `node packages/ui/scripts/embed-logo.mjs`. Preserve aspect ratio and clear space; do not stretch, recolor, add glow or place the logo in an arbitrary rounded tile.
+Use white artwork on dark surfaces and black artwork on light surfaces. Keep the mark monochromatic. Use `Logo` with drafting guides on account screens and `LogoMark` in navigation. Favicons and web app manifests use the same simplified outline as `LogoMark`. The artwork is in `packages/ui/assets/source/logo-transparent.svg`. Run `node packages/ui/scripts/embed-logo.mjs` after changing it to regenerate the embedded logos and sample web icon. Preserve aspect ratio and clear space; do not stretch, recolor, add glow or place the logo in an arbitrary rounded tile.
 
 ## 4. Color palette
 
@@ -421,6 +421,8 @@ The landing page should communicate the product clearly using the approved tagli
 | Switching to or from the settings sidebar | 200ms, 12px slide with a fade, `cubic-bezier(0.16, 1, 0.3, 1)` |
 
 Use restrained opacity, color and transform transitions with ease-out for entrances. Avoid bouncing, floating decoration, animated gradients and unnecessary layout motion. Respect prefers-reduced-motion and remove nonessential animation when requested.
+
+Use the Def9 loader in `packages/ui/assets/source/def9-loader.svg` for startup and lazy loading. The startup splash shows a single centered animation until the sign-in screen or workspace is ready. Lazy pages and panels use `Loader` from `@def9/ui/components/loader` in their existing layout. Show the static artwork when reduced motion is enabled.
 
 ## 15. Accessibility and responsive behavior
 

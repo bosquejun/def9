@@ -5,6 +5,7 @@ import {
   type ModuleArea,
 } from "@def9/admin-kit/host"
 import { Button } from "@def9/ui/components/button"
+import { Loader } from "@def9/ui/components/loader"
 import { QueryErrorResetBoundary } from "@tanstack/react-query"
 import {
   Component,
@@ -14,7 +15,7 @@ import {
   type ReactNode,
 } from "react"
 
-import { ErrorMessage, Loading } from "../shell/messages.tsx"
+import { ErrorMessage } from "../shell/messages.tsx"
 
 /** An inline part, such as a top bar widget, hides itself when it fails. */
 type Part = "page" | "section" | "inline"
@@ -58,7 +59,7 @@ export function ModuleView({
   id,
   area = "pages",
   part = "page",
-  fallback = <Loading />,
+  fallback = <Loader />,
   children,
 }: {
   id: string

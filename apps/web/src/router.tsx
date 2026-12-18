@@ -1,21 +1,20 @@
 import { Def9Error } from "@def9/client"
 import { Button } from "@def9/ui/components/button"
+import { PageLoader, SplashLoader } from "@def9/ui/components/loader"
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
 import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   redirect,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 import { z } from "zod"
 
 import { AccountPage } from "@/components/account-page.tsx"
-import { session } from "@/lib/api.ts"
+import { feedbackList, session } from "@/lib/api.ts"
 import { AppLayout } from "@/routes/app-layout.tsx"
-import { feedbackList, FeedbackPage } from "@/routes/feedback.tsx"
-import { SetupPage } from "@/routes/setup.tsx"
-import { SignInPage } from "@/routes/sign-in.tsx"
 
 /** Shown when a page can't load its data, such as while the API is down. */
 function PageError({ error, reset }: ErrorComponentProps) {
@@ -44,18 +43,9 @@ function PageError({ error, reset }: ErrorComponentProps) {
   )
 }
 
-/** Shown while the first request is on its way, instead of an empty window. */
-function PagePending() {
-  return (
-    <main className="app-shell grid min-h-svh place-content-center">
-      <p role="status" className="text-sm text-muted-foreground">
-        Loading…
-      </p>
-    </main>
-  )
-}
-
-const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()()
+const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  pendingComponent: SplashLoader,
+})
 
 /** A path in this app. Another site's URL would make the sign-in link a trap. */
 const localPath = z
@@ -68,13 +58,21 @@ const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-in",
   validateSearch: z.object({ redirect: localPath }),
-  component: SignInPage,
+  component: lazyRouteComponent(
+    () => import("@/routes/sign-in.tsx"),
+    "SignInPage"
+  ),
+  pendingComponent: SplashLoader,
 })
 
 const setupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/setup",
-  component: SetupPage,
+  component: lazyRouteComponent(
+    () => import("@/routes/setup.tsx"),
+    "SetupPage"
+  ),
+  pendingComponent: SplashLoader,
 })
 
 /** Sends a visitor to sign in first, and back afterwards. */
@@ -93,6 +91,7 @@ const appRoute = createRoute({
     }
   },
   component: AppLayout,
+  pendingComponent: SplashLoader,
 })
 
 const feedbackRoute = createRoute({
@@ -100,7 +99,10 @@ const feedbackRoute = createRoute({
   path: "/",
   loader: ({ context }) =>
     context.queryClient.ensureInfiniteQueryData(feedbackList),
-  component: FeedbackPage,
+  component: lazyRouteComponent(
+    () => import("@/routes/feedback.tsx"),
+    "FeedbackPage"
+  ),
 })
 
 /** The session expired, or was ended on another device. */
@@ -124,7 +126,7 @@ export const router = createRouter({
   ]),
   context: { queryClient },
   defaultErrorComponent: PageError,
-  defaultPendingComponent: PagePending,
+  defaultPendingComponent: PageLoader,
   defaultPendingMs: 300,
   // TanStack Query decides what is fresh, so the router always asks it.
   defaultPreloadStaleTime: 0,

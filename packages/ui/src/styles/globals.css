@@ -213,6 +213,34 @@
   background: var(--gradient-shell);
 }
 
+.def9-splash {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+}
+
+.def9-loader-art {
+  display: block;
+  width: 3.75rem;
+  aspect-ratio: 1;
+  background: center / contain no-repeat url("../../assets/source/def9-loader.svg?inline");
+  filter: invert(1);
+}
+
+.dark .def9-loader-art {
+  filter: none;
+}
+
+.def9-splash .def9-loader-art {
+  width: 10rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .def9-loader-art {
+    background-image: url("../../assets/source/logo-transparent.svg?inline");
+  }
+}
+
 .workspace-inset {
   background: var(--gradient-inset);
   box-shadow: var(--shadow-inset);

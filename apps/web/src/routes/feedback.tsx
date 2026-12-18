@@ -4,12 +4,8 @@ import { useForm } from "@tanstack/react-form"
 import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query"
 
 import { TextField } from "@/components/text-field.tsx"
-import { api, q } from "@/lib/api.ts"
+import { api, feedbackList, q } from "@/lib/api.ts"
 import { submitErrors } from "@/lib/submit.ts"
-
-export const feedbackList = q.feedback.listTopFeedbacks.infiniteQueryOptions({
-  limit: 10,
-})
 
 export function FeedbackPage() {
   return (

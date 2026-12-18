@@ -27,6 +27,7 @@ async function builtAdmin(t: TestContext) {
   await mkdir(join(directory, "assets"), { recursive: true })
   await writeFile(join(root, "secret.txt"), "secret")
   await writeFile(join(directory, "index.html"), "<title>Admin</title>")
+  await writeFile(join(directory, "manifest.webmanifest"), '{"name":"Admin"}')
   await writeFile(join(directory, "assets", "main-1a2b.js"), "start()")
   return directory
 }
@@ -41,11 +42,23 @@ test("every admin page answers with the app, under a strict policy", async (t) =
     assert.equal(response.headers.get("x-frame-options"), "DENY")
     const policy = response.headers.get("content-security-policy") ?? ""
     assert.match(policy, /script-src 'self';/)
+    assert.match(policy, /manifest-src 'self';/)
     assert.doesNotMatch(policy, /unsafe/)
   }
   // Other paths are still the API's.
   assert.equal((await get("/administrator")).status, 404)
   assert.equal((await get("/admin", { method: "POST" })).status, 404)
+})
+
+test("serves the admin's web manifest with its media type", async (t) => {
+  const get = await serve(t, { path: "/manage", directory: await builtAdmin(t) })
+  const manifest = await get("/manage/manifest.webmanifest")
+  assert.equal(manifest.status, 200)
+  assert.match(
+    manifest.headers.get("content-type") ?? "",
+    /^application\/manifest\+json/
+  )
+  assert.deepEqual(await manifest.json(), { name: "Admin" })
 })
 
 test("hashed files are cached for good, and a missing one is a 404", async (t) => {

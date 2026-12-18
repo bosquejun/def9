@@ -5,22 +5,22 @@ import {
   type Load,
   type ModuleArea,
 } from "@def9/admin-kit/host"
+import { PageLoader, SplashLoader } from "@def9/ui/components/loader"
 import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Link,
   redirect,
   useLocation,
 } from "@tanstack/react-router"
 
 import { Gate } from "./access/gate.tsx"
-import { Home } from "./pages/home.tsx"
-import { ContentSkeleton, Message } from "./shell/messages.tsx"
+import { Message } from "./shell/messages.tsx"
 import { contentId } from "./shell/layout.tsx"
 import { loadedComponent, ModuleView } from "./modules/module-view.tsx"
 import { appearance, settingsHome } from "./navigation/navigation.ts"
-import { Appearance } from "./pages/appearance.tsx"
 
 function NotFound() {
   return (
@@ -43,11 +43,15 @@ export function createAdminRouter({
   path: string
   modules: Record<string, ModuleAdmin>
 }) {
-  const root = createRootRoute({ component: Gate, notFoundComponent: NotFound })
+  const root = createRootRoute({
+    component: Gate,
+    notFoundComponent: NotFound,
+    pendingComponent: SplashLoader,
+  })
   const home = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: Home,
+    component: lazyRouteComponent(() => import("./pages/home.tsx"), "Home"),
   })
   const pageRoute = (
     id: string,
@@ -67,7 +71,7 @@ export function createAdminRouter({
             key={pathname}
             id={id}
             area={area}
-            fallback={<ContentSkeleton part="page" />}
+            fallback={<PageLoader />}
           >
             <Page />
           </ModuleView>
@@ -94,12 +98,16 @@ export function createAdminRouter({
   const appearancePage = createRoute({
     getParentRoute: () => root,
     path: appearance.to,
-    component: Appearance,
+    component: lazyRouteComponent(
+      () => import("./pages/appearance.tsx"),
+      "Appearance"
+    ),
   })
   return createRouter({
     basepath: path,
     routeTree: root.addChildren([home, settings, appearancePage, ...pages]),
     defaultPreload: "intent",
+    defaultPendingComponent: PageLoader,
     // Only the page area scrolls, so a new page has to start at its top.
     scrollRestoration: true,
     scrollToTopSelectors: [`#${contentId}`],

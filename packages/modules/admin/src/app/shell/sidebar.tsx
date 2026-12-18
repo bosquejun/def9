@@ -1,4 +1,4 @@
-import { Logo, LogoMark } from "@def9/ui/components/logo"
+import { LogoMark } from "@def9/ui/components/logo"
 import { Icon } from "@def9/ui/components/icon"
 import { cn } from "@def9/ui/lib/utils"
 import {
@@ -238,7 +238,7 @@ function SidebarBrand() {
         className="rounded-sm ring-sidebar-ring outline-hidden focus-visible:ring-2"
       >
         {/* The app's name is in the browser tab and for screen readers. */}
-        <Logo aria-hidden className="h-8" />
+        <LogoMark className="h-8" />
       </Link>
       <CloseSidebar />
     </SidebarHeader>

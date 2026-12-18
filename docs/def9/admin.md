@@ -59,6 +59,8 @@ export default feedbackAdmin
 
 - **Bind it to a const before exporting it.** TypeScript 6.0 doesn't rewrite an `import()` inside an `export default` expression.
 - **Pages** are default-exported components, and each loads when it's first opened.
+  The admin shows the shared Def9 loader inside the workspace while a page loads.
+  For a nested Suspense boundary in your own page, use `Loader` from `@def9/ui/components/loader` as its fallback.
 - **Widgets** show outside the module's own pages, in one of these slots:
   - `home`: the admin's first page, in a two-column grid.
   - `topbar.start`: the top bar, right after the breadcrumbs.

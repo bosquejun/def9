@@ -17,7 +17,7 @@ export function AccountPage({
         Def9 Sample
       </p>
       <main className="mx-auto grid w-full max-w-sm flex-1 content-center gap-space-large px-space-large py-space-xxlarge">
-        <Logo className="-ml-space-small h-14 justify-self-start" />
+        <Logo className="h-14 justify-self-start" />
         <header className="grid gap-space-xsmall">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <p className="text-sm text-pretty text-muted-foreground">

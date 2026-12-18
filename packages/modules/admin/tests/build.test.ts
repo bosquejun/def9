@@ -33,6 +33,29 @@ test(
     const html = await readFile(join(directory, "index.html"), "utf8")
     assert.match(html, /src="\/manage\/assets\//)
     assert.doesNotMatch(html, /<script>/)
+    assert.match(
+      html,
+      /rel="stylesheet"[^>]*href="\/manage\/assets\/[^"]+\.css"/
+    )
+    assert.match(html, /class="app-shell def9-splash" role="status"/)
+    assert.match(html, /rel="manifest" href="\/manage\/manifest\.webmanifest"/)
+    assert.match(
+      html,
+      /rel="icon" type="image\/svg\+xml" href="\/manage\/favicon\.svg"/
+    )
+
+    const manifest = JSON.parse(
+      await readFile(join(directory, "manifest.webmanifest"), "utf8")
+    )
+    assert.equal(manifest.name, "</title><script>alert(1)</script>")
+    assert.equal(manifest.start_url, "./")
+    assert.deepEqual(manifest.icons, [
+      { src: "./favicon.svg", sizes: "any", type: "image/svg+xml" },
+    ])
+    assert.match(
+      await readFile(join(directory, "favicon.svg"), "utf8"),
+      /<svg /
+    )
 
     const files = await readdir(join(directory, "assets"))
     const read = async (extension: string) =>
@@ -57,6 +80,7 @@ test(
     )
 
     const styles = (await read(".css")).join("\n")
+    assert.match(styles, /\.def9-loader-art[^}]+data:image\/svg\+xml/)
     assert.match(styles, /top:17px/, "a class only the module uses")
     assert.match(styles, /text-error/, "a class only the kit uses")
   }

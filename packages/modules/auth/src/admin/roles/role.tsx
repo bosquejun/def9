@@ -9,6 +9,7 @@ import {
   Settings02Icon,
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons"
+import { Loader } from "@def9/ui/components/loader"
 import { usePrefetchQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 
@@ -74,13 +75,7 @@ export default function RoleSettings() {
             label: "Members",
             icon: UserMultiple02Icon,
             content: (
-              <Suspense
-                fallback={
-                  <p className="text-sm text-muted-foreground">
-                    Loading members…
-                  </p>
-                }
-              >
+              <Suspense fallback={<Loader label="Loading members…" />}>
                 <RoleMembers roleId={role.id} />
               </Suspense>
             ),

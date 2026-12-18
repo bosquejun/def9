@@ -1,9 +1,10 @@
 import { Button } from "@def9/ui/components/button"
+import { SplashLoader } from "@def9/ui/components/loader"
 import { Skeleton } from "@def9/ui/components/skeleton"
 import { useQuery } from "@tanstack/react-query"
 
 import { AdminLayout } from "../shell/layout.tsx"
-import { Centered, ErrorMessage, Loading, Message } from "../shell/messages.tsx"
+import { Centered, ErrorMessage, Message } from "../shell/messages.tsx"
 import { loadedComponent, ModuleView } from "../modules/module-view.tsx"
 import { useShell } from "../shell/context.ts"
 
@@ -15,17 +16,14 @@ export function Gate() {
   if (data === "allowed") return <AdminLayout />
   if (data === "signed-out") return <SignIn />
   if (data === "denied") return <Denied />
+  if (!error || isFetching) return <SplashLoader />
   return (
     <Centered>
-      {error && !isFetching ? (
-        <ErrorMessage error={error}>
-          <Button size="lg" onClick={() => void refetch()}>
-            Try again
-          </Button>
-        </ErrorMessage>
-      ) : (
-        <Loading />
-      )}
+      <ErrorMessage error={error}>
+        <Button size="lg" onClick={() => void refetch()}>
+          Try again
+        </Button>
+      </ErrorMessage>
     </Centered>
   )
 }
@@ -46,11 +44,11 @@ function SignIn() {
   }
   const Screen = loadedComponent(account.signIn)
   return (
-    <Centered>
-      <ModuleView id={account.id}>
+    <ModuleView id={account.id} fallback={<SplashLoader />}>
+      <Centered>
         <Screen onSignedIn={access.refresh} />
-      </ModuleView>
-    </Centered>
+      </Centered>
+    </ModuleView>
   )
 }
 

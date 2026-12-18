@@ -35,7 +35,7 @@ export function AppLayout() {
         </div>
       </header>
       <main className="workspace-inset min-h-0 flex-1 overflow-auto border-t md:rounded-xl md:border">
-        <div className="mx-auto grid w-full max-w-2xl gap-space-large px-space-large py-space-large md:py-space-xlarge">
+        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-space-large px-space-large py-space-large md:py-space-xlarge">
           {signOut.error ? (
             <p role="alert" className="text-sm text-error">
               {signOut.error.message}

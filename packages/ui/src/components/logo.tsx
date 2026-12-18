@@ -7,7 +7,7 @@ const artwork = "w-auto shrink-0 select-none invert dark:invert-0"
 
 type Props = Omit<ComponentProps<"img">, "src" | "alt">
 
-/** The full logo. Set a height, and the width follows. */
+/** The logo with drafting guides. Set a height, and the width follows. */
 export function Logo({ className, ...props }: Props) {
   return (
     <img
@@ -20,7 +20,7 @@ export function Logo({ className, ...props }: Props) {
   )
 }
 
-/** The mark alone, for places that already name the app. */
+/** The compact mark, for places that already name the app. */
 export function LogoMark({ className, ...props }: Props) {
   return (
     <img

@@ -61,7 +61,6 @@ function viteConfig({ options, workDir }: Context): InlineConfig {
     // Modules are installed code, so nothing here should expose the app's .env.
     envDir: false,
     cacheDir: `${workDir}/cache`,
-    publicDir: false,
     plugins: [shareLibraries(), react(), tailwindcss(), quietReactDom()],
   }
 }

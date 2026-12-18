@@ -1,4 +1,3 @@
-import { ContentSkeleton } from "../shell/messages.tsx"
 import { ModuleView } from "../modules/module-view.tsx"
 import { useWidgets } from "../modules/widgets.tsx"
 
@@ -13,11 +12,7 @@ export function Home() {
         <div className="grid gap-space-xlarge lg:grid-cols-2">
           {widgets.map(({ id, key, Widget }) => (
             <section key={key} className="min-w-0">
-              <ModuleView
-                id={id}
-                part="section"
-                fallback={<ContentSkeleton part="section" />}
-              >
+              <ModuleView id={id} part="section">
                 <Widget />
               </ModuleView>
             </section>

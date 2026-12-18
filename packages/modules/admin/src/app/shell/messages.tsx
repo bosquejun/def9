@@ -1,36 +1,9 @@
 import { Def9Error } from "@def9/client"
 import { Logo } from "@def9/ui/components/logo"
-import { Skeleton } from "@def9/ui/components/skeleton"
 import type { ReactNode } from "react"
 
 import { useShell } from "./context.ts"
 import { ThemeMenu } from "../theme/theme-menu.tsx"
-
-/** Waits a moment before it shows, so a fast page doesn't flicker. */
-const appear = "animate-in delay-300 duration-200 fill-mode-backwards fade-in"
-
-export function Loading() {
-  return (
-    <p role="status" className={`${appear} text-sm text-muted-foreground`}>
-      Loading…
-    </p>
-  )
-}
-
-/** Stands in for a page, or for a section of one, with the same outline. */
-export function ContentSkeleton({ part }: { part: "page" | "section" }) {
-  return (
-    <div role="status" className={`${appear} grid gap-space-large`}>
-      <span className="sr-only">Loading…</span>
-      <Skeleton className={part === "page" ? "h-8 w-40" : "h-6 w-32"} />
-      <div className="grid gap-space-medium">
-        {Array.from({ length: part === "page" ? 8 : 4 }, (_, index) => (
-          <Skeleton key={index} className="h-7" />
-        ))}
-      </div>
-    </div>
-  )
-}
 
 /** A heading and what to do next, in place of a page or a section of one. */
 export function Message({
@@ -88,7 +61,7 @@ export function Centered({ children }: { children: ReactNode }) {
         <ThemeMenu />
       </header>
       <main className="mx-auto grid w-full max-w-sm flex-1 content-center gap-space-large px-space-large py-space-xxlarge">
-        <Logo className="-ml-space-small h-14 justify-self-start" />
+        <Logo className="h-14 justify-self-start" />
         {children}
       </main>
       {/* As tall as the header, so the content sits in the true middle. */}

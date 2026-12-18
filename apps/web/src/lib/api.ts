@@ -12,3 +12,7 @@ export const q = createQueryOptions(api)
 
 /** Options for the signed-in user, and for signing in and out. */
 export const session = createSessionOptions(q.auth)
+
+export const feedbackList = q.feedback.listTopFeedbacks.infiniteQueryOptions({
+  limit: 10,
+})
