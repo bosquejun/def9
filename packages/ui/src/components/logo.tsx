@@ -20,7 +20,7 @@ export function Logo({ className, ...props }: Props) {
   )
 }
 
-/** The compact mark, for places that already name the app. */
+/** The supplied mark, for places that already name the app. */
 export function LogoMark({ className, ...props }: Props) {
   return (
     <img

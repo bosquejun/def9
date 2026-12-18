@@ -29,7 +29,7 @@ Use the approved Draft 9 icon: a quartered circular numeral-nine construction, s
 
 The wordmark is lowercase `def9.` with a Geist-inspired bold geometric treatment, tight optical kerning and a square period. Use approved artwork for the wordmark; ordinary Geist text is a fallback, not a replacement for finalized custom lettering.
 
-Use white artwork on dark surfaces and black artwork on light surfaces. Keep the mark monochromatic. Use `Logo` with drafting guides on account screens and `LogoMark` in navigation. Favicons and web app manifests use the same simplified outline as `LogoMark`. The artwork is in `packages/ui/assets/source/logo-transparent.svg`. Run `node packages/ui/scripts/embed-logo.mjs` after changing it to regenerate the embedded logos and sample web icon. Preserve aspect ratio and clear space; do not stretch, recolor, add glow or place the logo in an arbitrary rounded tile.
+Use white artwork on dark surfaces and black artwork on light surfaces. Keep the mark monochromatic. Use `Logo` with drafting guides on account screens and `LogoMark` in navigation. Navigation, favicons, and web app manifests crop the transparent margins around the artwork in `packages/ui/assets/source/logo-transparent.svg`. The favicon uses a square crop fitted to the artwork’s height. Run `node packages/ui/scripts/embed-logo.mjs` after changing the source to regenerate the embedded logos and sample web icon. Preserve the artwork's aspect ratio and keep its guides within the crop.
 
 ## 4. Color palette
 
