@@ -8,7 +8,11 @@ import type { z } from "zod"
 
 import type { contract } from "../../contract.ts"
 import auth from "../../index.ts"
-import { manageRolesPermission, systemAdminRole } from "../../roles.ts"
+import {
+  keptBySystemAdmin,
+  manageRolesPermission,
+  systemAdminRole,
+} from "../../roles.ts"
 import {
   apiKeyRolesModel,
   permissionsModel,
@@ -342,13 +346,18 @@ export const rolesService = defineService(auth, {
               { permissions: unknown }
             )
           }
-          if (
-            role.id === systemAdminRole.id &&
-            !next.has(manageRolesPermission)
-          ) {
+          // Without these, nobody could open the admin or fix its roles.
+          const dropped =
+            role.id === systemAdminRole.id
+              ? keptBySystemAdmin.filter(
+                  (name) =>
+                    (known.has(name) || current.has(name)) && !next.has(name)
+                )
+              : []
+          if (dropped.length) {
             throw appError(
               "ROLE_PROTECTED",
-              `The ${systemAdminRole.name} role must keep ${manageRolesPermission}.`
+              `The ${systemAdminRole.name} role must keep ${dropped.join(" and ")}.`
             )
           }
           for (const name of next) {

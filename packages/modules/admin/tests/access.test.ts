@@ -62,3 +62,31 @@ test("only a caller with admin:access gets into the admin", async (t) => {
   assert.equal((await fetch(`${address}/admin`)).status, 404)
   assert.match(warnings.join("\n"), /admin isn't built.*Run def9 build/)
 })
+
+test("system_admin keeps admin:access, so the admin can't lock everyone out", async (t) => {
+  const app = createApp(
+    defineConfig({
+      framework: fastify({ port: 0, secureCookies: false }),
+      database: sqlite({ filename: ":memory:" }),
+      modules: [auth({ setupToken }), admin()],
+    })
+  )
+  t.after(() => app.close())
+  await app.start()
+  const manage = app.api(auth).asSystem("test")
+  const id = "rol_system_admin-built-in"
+  const {
+    data: { permissions },
+  } = await manage.getRolePermissions({ id })
+  assert.ok(permissions.includes("admin:access"))
+
+  await assert.rejects(
+    manage.setRolePermissions({
+      id,
+      permissions: permissions.filter((name) => name !== "admin:access"),
+    }),
+    (error: { code?: string; message?: string }) =>
+      error.code === "ROLE_PROTECTED" &&
+      /admin:access/.test(error.message ?? "")
+  )
+})

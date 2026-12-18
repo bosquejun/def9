@@ -53,7 +53,7 @@ function CreateFeedback() {
       <div className="flex items-center gap-space-medium">
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button type="submit" size="lg" disabled={submitting}>
+            <Button type="submit" disabled={submitting}>
               {submitting ? "Adding…" : "Add feedback"}
             </Button>
           )}

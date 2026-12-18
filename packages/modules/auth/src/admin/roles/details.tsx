@@ -21,8 +21,7 @@ type Role = {
 }
 
 /**
- * A role's General tab: its name, its record, and removing it, one section
- * after another at a reading width.
+ * A role's name, its record, and removing it, under the role's General tab.
  */
 export function RoleDetails({
   role,
@@ -32,17 +31,17 @@ export function RoleDetails({
   builtIn: boolean
 }) {
   return (
-    <div className="grid max-w-2xl gap-space-xlarge">
+    <>
       <Section title="Details">
         {builtIn ? (
-          <p className="text-pretty text-muted-foreground">
+          <p className="text-sm text-pretty text-muted-foreground">
             The built-in role keeps its name, so the first admin can always find
             it.
           </p>
         ) : (
           <Rename role={role} />
         )}
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-space-xlarge gap-y-space-small">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-space-large gap-y-space-small text-sm">
           <dt className="text-muted-foreground">Added</dt>
           <dd className="tabular-nums">{formatDate(role.createdAt)}</dd>
           <dt className="text-muted-foreground">Updated</dt>
@@ -51,32 +50,63 @@ export function RoleDetails({
           <dd className="font-mono text-xs/5 wrap-anywhere">{role.id}</dd>
         </dl>
       </Section>
-      <Section title="Remove role">
-        {builtIn ? (
-          <p className="text-pretty text-muted-foreground">
-            The built-in role can&apos;t be removed, and always keeps permission
-            to manage roles.
-          </p>
-        ) : (
-          <Remove role={role} />
-        )}
+      <Section
+        title="Remove role"
+        description={
+          builtIn
+            ? "The built-in role can\u2019t be removed, and always keeps permission to open the admin and manage roles."
+            : "People who hold it lose its permissions. A removed role can\u2019t be brought back."
+        }
+      >
+        {builtIn ? null : <Remove role={role} />}
       </Section>
-    </div>
+    </>
   )
 }
 
-/** A titled part of the tab, with a rule above it to set it apart. */
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * A titled part of a tab, with a rule above it to set it apart and an
+ * optional count beside the title and line under it. On a wide page the
+ * title sits in a column at the left and the content takes the rest.
+ */
+export function Section({
+  title,
+  meta,
+  description,
+  children,
+}: {
+  title: string
+  meta?: ReactNode
+  description?: ReactNode
+  children?: ReactNode
+}) {
   const id = useId()
   return (
     <section
       aria-labelledby={id}
-      className="grid gap-space-medium border-t pt-space-large first:border-t-0 first:pt-0"
+      className="grid gap-space-medium border-t pt-space-xlarge first:border-t-0 first:pt-0 @3xl/main:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @3xl/main:gap-space-xxlarge"
     >
-      <h2 id={id} className="text-sm font-semibold">
-        {title}
-      </h2>
-      {children}
+      <div className="grid content-start gap-space-xsmall">
+        <h2
+          id={id}
+          className="flex items-baseline gap-space-small text-sm font-semibold"
+        >
+          {title}
+          {meta !== undefined ? (
+            <span className="font-normal text-muted-foreground tabular-nums">
+              {meta}
+            </span>
+          ) : null}
+        </h2>
+        {description ? (
+          <p className="text-sm text-pretty text-muted-foreground">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      <div className="grid min-w-0 content-start gap-space-medium">
+        {children}
+      </div>
     </section>
   )
 }
@@ -103,14 +133,7 @@ function Rename({ role }: { role: Role }) {
       }}
     >
       <form.Field name="name">
-        {(field) => (
-          <TextField
-            field={field}
-            label="Name"
-            autoComplete="off"
-            className="max-w-sm"
-          />
-        )}
+        {(field) => <TextField field={field} label="Name" autoComplete="off" />}
       </form.Field>
       <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
         {(error) => <FormMessage error={error} />}
@@ -144,19 +167,13 @@ function Remove({ role }: { role: Role }) {
 
   if (!confirming) {
     return (
-      <div className="grid gap-space-medium">
-        <p className="text-pretty text-muted-foreground">
-          People who hold it lose its permissions. A removed role can&apos;t be
-          brought back.
-        </p>
-        <Button
-          variant="destructive"
-          className="justify-self-start"
-          onClick={() => setConfirming(true)}
-        >
-          Remove role
-        </Button>
-      </div>
+      <Button
+        variant="destructive"
+        className="justify-self-start"
+        onClick={() => setConfirming(true)}
+      >
+        Remove role
+      </Button>
     )
   }
   return (

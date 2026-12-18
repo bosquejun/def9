@@ -349,13 +349,13 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 
 | Component | Guidance |
 |---|---|
-| Button | Compact 32–36px height, 6px radius; white primary, neutral secondary, ghost tertiary |
-| Input / Select | 32–36px height, clear label, visible focus and error state |
+| Button | 32px tall, like every control, and 44px on a touch screen; `lg` (36px) only for a lone action, 6px radius; white primary, neutral secondary, ghost tertiary |
+| Input / Select | 32px tall, 44px on a touch screen, clear label, visible focus and error state |
 | Checkbox / Radio / Switch | Neutral outline when off. Checked, mixed, and on states use `blueprint-solid` with a `blueprint-foreground` checkmark, dash, dot, or thumb. |
 | Sidebar | Native grouped navigation, compact rows, muted icons, restrained selected state |
 | Card | Use only for genuinely distinct content; subtle border and 8px radius |
 | Table | Horizontal dividers, compact rows, aligned numeric columns, accessible sorting |
-| Tabs | Underline or neutral selected surface; blue indicator when appropriate |
+| Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): the same box as a text field (1px `border`, 6px radius, field fill), with the open segment filled in the solid accent with white text; 32px tall like a field, with an icon button beside them as an outline button of the same size |
 | Dialog | 12px radius, solid elevated background, accessible focus management |
 | Dropdown / Popover | 8px radius, soft shadow, compact keyboard-friendly rows |
 | Tooltip | Brief contextual help; never the sole source of essential information |
@@ -427,7 +427,7 @@ Use the Def9 loader in `packages/ui/assets/source/def9-loader.svg` for startup a
 
 ## 15. Accessibility and responsive behavior
 
-Target WCAG 2.2 AA. Verify text contrast of at least 4.5:1 for normal text and 3:1 for large text; ensure meaningful non-text controls and focus indicators have sufficient contrast. The subtle decorative border token is not automatically sufficient for identifying interactive controls: strengthen control boundaries where needed. Test actual rendered gradients, states and foreground/background combinations.
+Target WCAG 2.2 AA. Verify text contrast of at least 4.5:1 for normal text and 3:1 for large text; ensure meaningful non-text controls and focus indicators have sufficient contrast. The subtle decorative border token is not automatically sufficient for identifying interactive controls: strengthen control boundaries where needed. Every control (text fields, selects, checkboxes, radios, switches, outline buttons, tabs) draws the same 1px `border` as the workspace inset, so the page has one line weight; controls stay identifiable through their fill, label and a strong focus ring and checked state. Test actual rendered gradients, states and foreground/background combinations.
 
 Use visible keyboard focus, semantic landmarks, proper labels, accessible names for icon-only controls, logical tab order and native keyboard interactions. Do not rely on color alone. Provide text or icons for status, chart summaries and accessible error messages. Maintain at least 24px target sizes or appropriate spacing under WCAG exceptions; prefer larger touch targets on mobile.
 

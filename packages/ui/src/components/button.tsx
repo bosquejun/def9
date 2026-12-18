@@ -20,15 +20,16 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "h-8 gap-1.5 px-3 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-4",
+          "h-8 gap-1.5 px-3 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 pointer-coarse:h-11 [&_svg:not([class*='size-'])]:size-4",
         xs: "h-5 gap-1 rounded-sm px-2 text-[0.625rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-2.5",
         sm: "h-7 gap-1 px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         lg: "h-9 gap-1.5 px-3.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 pointer-coarse:h-11 [&_svg:not([class*='size-'])]:size-4",
-        icon: "size-8 pointer-coarse:size-10 [&_svg:not([class*='size-'])]:size-4",
+        icon: "size-8 pointer-coarse:size-11 [&_svg:not([class*='size-'])]:size-4",
         "icon-xs": "size-5 rounded-sm [&_svg:not([class*='size-'])]:size-2.5",
         "icon-sm":
           "size-7 pointer-coarse:size-10 [&_svg:not([class*='size-'])]:size-4",
-        "icon-lg": "size-9 [&_svg:not([class*='size-'])]:size-4",
+        "icon-lg":
+          "size-9 pointer-coarse:size-11 [&_svg:not([class*='size-'])]:size-4",
       },
     },
     defaultVariants: {

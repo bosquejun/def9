@@ -1,34 +1,35 @@
-import { AdminPage, ModuleLink, useModule } from "@def9/admin-kit"
+import { AdminPage, ModuleLink, PageTabs, useModule } from "@def9/admin-kit"
 import { buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@def9/ui/components/table"
-import { PlusSignIcon } from "@hugeicons/core-free-icons"
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+  GridTableIcon,
+  LeftToRightListBulletIcon,
+  PlusSignIcon,
+} from "@hugeicons/core-free-icons"
+import { useSuspenseQuery } from "@tanstack/react-query"
 
 import { contract } from "../../contract.ts"
-import { systemAdminRole } from "../../roles.ts"
-import { formatDate } from "./format.ts"
+import { sortRoles, useRoleGrants } from "./access.ts"
+import { RoleMatrix } from "./matrix.tsx"
+import { RoleTable } from "./role-table.tsx"
 
-/** The roles people can hold, and the way to add one. */
+/**
+ * The roles people can hold, listed or compared side by side, and the way to
+ * add one.
+ */
 export default function RolesSettings() {
   const { q } = useModule(contract)
-  const { data: roles } = useSuspenseQuery(
+  const { data: list } = useSuspenseQuery(
     q.roles.list.queryOptions({ limit: 100 })
   )
   const { data: installed } = useSuspenseQuery(
     q.listPermissions.queryOptions({})
   )
+  const roles = sortRoles(list.data)
+  const grants = useRoleGrants(roles)
 
   return (
     <AdminPage
-      width="narrow"
       title="Roles"
       description="A role is a set of permissions. People get everything their roles grant."
       actions={
@@ -38,61 +39,46 @@ export default function RolesSettings() {
         </ModuleLink>
       }
     >
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead>Name</TableHead>
-            <TableHead className="w-32 text-right">Permissions</TableHead>
-            <TableHead className="hidden w-36 text-right sm:table-cell">
-              Added
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {roles.data.map(({ id, name, createdAt }) => (
-            <TableRow key={id}>
-              <TableCell className="wrap-anywhere whitespace-normal">
-                <ModuleLink
-                  to="/roles/$id"
-                  params={{ id }}
-                  className="font-medium underline-offset-4 hover:underline"
-                >
-                  {name}
-                </ModuleLink>
-                {id === systemAdminRole.id ? (
-                  <span className="ml-space-small text-xs text-muted-foreground">
-                    Built in
-                  </span>
+      <PageTabs
+        label="Roles"
+        orientation="horizontal"
+        tabs={[
+          {
+            value: "list",
+            label: "All roles",
+            icon: LeftToRightListBulletIcon,
+            content: (
+              <>
+                <RoleTable
+                  roles={roles}
+                  grants={grants}
+                  total={installed.length}
+                />
+                {roles.length === 1 ? (
+                  <p className="max-w-prose text-pretty text-muted-foreground">
+                    Only the built-in role exists. Add a role for each job
+                    people do here, such as support, and give it just what that
+                    job needs.
+                  </p>
                 ) : null}
-              </TableCell>
-              <TableCell className="text-right text-muted-foreground tabular-nums">
-                <GrantCount id={id} total={installed.length} />
-              </TableCell>
-              <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
-                {formatDate(createdAt)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      {roles.meta.pagination.hasMore ? (
+              </>
+            ),
+          },
+          {
+            value: "compare",
+            label: "Compare",
+            icon: GridTableIcon,
+            content: (
+              <RoleMatrix roles={roles} grants={grants} installed={installed} />
+            ),
+          },
+        ]}
+      />
+      {list.meta.pagination.hasMore ? (
         <p className="text-sm text-muted-foreground">
           Showing the first 100 roles.
         </p>
       ) : null}
     </AdminPage>
-  )
-}
-
-/** How many of the installed permissions a role grants. */
-function GrantCount({ id, total }: { id: string; total: number }) {
-  const { q } = useModule(contract)
-  const { data } = useQuery(q.getRolePermissions.queryOptions({ id }))
-  if (!data) return <span aria-label="Loading">–</span>
-  return (
-    <>
-      <span className="text-foreground">{data.permissions.length}</span> of{" "}
-      {total}
-    </>
   )
 }

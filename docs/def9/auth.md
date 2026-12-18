@@ -337,7 +337,7 @@ A successful invocation reports the change as `result.session`: the token and ex
 - **Built in**, created by auth's first migration.
 - **A normal role with seeded grants.** It goes through the same checks as every other role: there is no bypass anywhere. Its power comes only from the grant rows auth seeds for it.
 - **Seeded once per permission.** Auth keeps a `permissions` registry (`name, firstSeenAt`). On startup, any permission it has never seen before is recorded and granted to `system_admin` once. A grant a system admin later removes on purpose stays removed.
-- **Can't be deleted or renamed**, always keeps `auth:roles.manage`, and the last user holding it can't lose it. Apps create their own editable roles (an "editor", say) next to it.
+- **Can't be deleted or renamed**, always keeps `auth:roles.manage`, and `admin:access` when the admin is installed, and the last user holding it can't lose it. Apps create their own editable roles (an "editor", say) next to it.
 
 ### The setup flow
 

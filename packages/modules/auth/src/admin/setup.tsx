@@ -87,7 +87,7 @@ export function Setup({
         </form.Subscribe>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button type="submit" size="lg" disabled={submitting}>
+            <Button type="submit" disabled={submitting}>
               {submitting ? "Creating…" : "Create admin"}
             </Button>
           )}

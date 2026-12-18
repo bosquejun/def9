@@ -17,6 +17,8 @@ export type PageTab = {
   /** Names the tab; also its value in `value` and `onValueChange`. */
   value: string
   label: string
+  /** A short count beside the label, such as how many people a tab lists. */
+  meta?: ReactNode
   icon?: IconData
   content: ReactNode
 }
@@ -74,6 +76,11 @@ export function PageTabs({
           >
             {tab.icon ? <Icon icon={tab.icon} /> : null}
             {tab.label}
+            {tab.meta !== undefined ? (
+              <span className="text-muted-foreground tabular-nums">
+                {tab.meta}
+              </span>
+            ) : null}
           </TabsTrigger>
         ))}
       </TabsList>

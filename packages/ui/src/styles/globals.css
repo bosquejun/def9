@@ -106,7 +106,7 @@
   --destructive-foreground: #ffffff;
   --border: #dedfe3;
   --input: #c9cbd1;
-  /* Text fields need 3:1 against the page, which --input does not reach. */
+  /* Stronger than --border: the scrollbar, and a control whose label has keyboard focus. */
   --input-outline: #7f8189;
   --ring: #2563eb;
   --sidebar: #f0f1f3;
