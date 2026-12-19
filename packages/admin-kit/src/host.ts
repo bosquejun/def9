@@ -1,5 +1,7 @@
 // For the app that shows the screens, such as @def9/admin.
 export {
+  GrantsContext,
+  type Grants,
   FloatingAreaContext,
   ModuleAreaContext,
   ModuleIdContext,

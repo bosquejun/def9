@@ -1,5 +1,6 @@
 import type { IconSvgElement } from "@hugeicons/react"
-import type { Contract } from "def9"
+import { permissionSchema, declaresPermission, type Contract } from "def9"
+import { resourceOf, resourcePath } from "./resource.ts"
 import type { ComponentType } from "react"
 import { z } from "zod"
 
@@ -47,6 +48,7 @@ const pagePath = z
   )
 
 const navItemSchema = z.strictObject({
+  requires: permissionSchema.optional(),
   label: z.string().trim().min(1).describe("Text in the sidebar."),
   icon: iconData
     .optional()
@@ -72,7 +74,7 @@ const navItemSchema = z.strictObject({
       "Shown only to people who may open the admin app-wide, such as staff, and not to someone who only runs their own organization. The API still decides what anyone can do."
     ),
   inTenant: z
-    .boolean()
+    .union([z.boolean(), z.literal("optional")])
     .optional()
     .describe(
       "Shown only while a tenant, such as an organization, is open. Defaults to whether every operation of the module's contract runs in one."
@@ -96,6 +98,21 @@ const settingsSchema = z
   })
   .prefault({})
 
+const resourcePage = z.strictObject({
+  name: z.string().min(1),
+  label: z.string().trim().min(1),
+  to: pagePath.refine(
+    (path) => !path.includes("$"),
+    "Use a static resource path"
+  ),
+  icon: iconData.optional(),
+  group: z.string().min(1).optional(),
+  settings: z.boolean().default(false),
+  staffOnly: z.boolean().default(false),
+  details: component<{ id: string }>().optional(),
+})
+export type ResourcePage = z.output<typeof resourcePage>
+
 export const adminSchema = z
   .strictObject({
     pages: z
@@ -105,12 +122,15 @@ export const adminSchema = z
         "Pages by path under the module's own, such as / for /admin/feedback. Read a part like $id with useModuleParams()."
       ),
     nav: navItems.describe("Where the module appears in the sidebar."),
+    resources: z.array(resourcePage).default([]),
     settings: settingsSchema.describe(
       "Pages in the admin's settings, which has a sidebar of its own."
     ),
     widgets: z
       .array(
         z.strictObject({
+          requires: permissionSchema.optional(),
+          inTenant: z.union([z.boolean(), z.literal("optional")]).optional(),
           slot: z
             .enum(widgetSlots)
             .describe(
@@ -196,7 +216,52 @@ export function defineAdmin<const Definition extends Contract>(
   contract: Definition,
   definition: z.input<typeof adminSchema>
 ): ModuleAdmin<Definition> {
-  const admin = Object.freeze({ ...adminSchema.parse(definition), contract })
+  const parsed = adminSchema.parse(definition)
+  const seen = new Set<string>()
+  for (const config of parsed.resources) {
+    const { name, label, to, group, icon, staffOnly } = config
+    const section = config.settings ? parsed.settings : parsed
+    const resource = resourceOf(contract, name)
+    const list = resource.operations.list!
+    const requires = typeof list.auth === "string" ? undefined : list.auth
+    const inTenant =
+      list.tenant === "optional" ? "optional" : list.tenant === "required"
+    const item = section.nav.find((entry) => entry.to === to)
+    if (!item)
+      section.nav.push({
+        label,
+        to,
+        group,
+        icon,
+        staffOnly,
+        requires,
+        inTenant,
+      })
+    else {
+      item.requires ??= requires
+      item.inTenant ??= inTenant
+      item.staffOnly ||= staffOnly
+    }
+    for (const view of ["list", "create", "get"] as const) {
+      if (!resource.operations[view]) continue
+      const path = resourcePath(to, view)
+      const routeKey = String(config.settings) + path
+      if (seen.has(routeKey)) throw new Error("Duplicate resource page " + path)
+      seen.add(routeKey)
+      section.pages[path] ??= async () => {
+        const { createResourcePage } = await import("./resource-page.tsx")
+        return { default: createResourcePage(contract, resource, config, view) }
+      }
+    }
+  }
+  const admin = Object.freeze({ ...parsed, contract })
+  for (const item of [...admin.nav, ...admin.settings.nav, ...admin.widgets]) {
+    if (
+      item.requires &&
+      !declaresPermission(contract.permissions, item.requires)
+    )
+      throw new Error("Undeclared admin permission " + item.requires.name)
+  }
   defined.add(admin)
   return admin
 }

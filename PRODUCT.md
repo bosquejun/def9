@@ -16,37 +16,26 @@ web
 
 ## Product Purpose
 
-Def9 (pronounced "define") is an open-source TypeScript framework of installable full-stack features. Each module ships its own database models, services, API, AI-agent tools and optional React UI, all typed from one Zod contract. A developer adds what they need with `npx def9 add`, changes what they want, and spends their time shipping instead of wiring.
-
-v0.1 succeeds when someone who has never worked on Def9 can build and run a module from the docs alone. The first use case is admin dashboards; doc sites come second.
+Def9 (pronounced "define") is an open-source TypeScript framework for solo developers building SaaS products. Install one feature at a time. A module packages its Zod contract, server behavior, data and optional admin screens. The app selects its modules and providers in `def9.config.ts`.
 
 ## Positioning
 
-**Building blocks you install one at a time, that own their whole slice from schema to agent tool, and still work when installed alone.**
+**Build your SaaS one feature at a time.** The test of this promise is adding a second feature to a working application without rebuilding its admin, permissions, transport or data access.
 
-- Medusa has the module architecture but is commerce-only.
-- tRPC, oRPC and ts-rest have contracts but no modules, models or UI.
-- ShipFast-style starter kits share the indie positioning but are monolithic boilerplate.
-- Payload, Strapi and Directus bundle server code with admin UI, but each is tied to its own CMS or commerce product.
-
-Def9 combines general-purpose standalone modules, a Zod contract as the single source of truth, optional module UI and a Fetch-based core. Full landscape: [docs/def9/overview.md](docs/def9/overview.md).
+Start with developers who maintain their own products. Small agencies and internal tool builders are secondary audiences. Preserve an independent open-source core under [MIT](LICENSE). Commercial services are a future decision.
 
 ## Operating Context
 
-- **Developing:** `def9.config.ts` selects the framework, database and modules. The CLI (`def9 init`, `add`, `eject`, `diff`, `describe`, `check`, `migrate`, `build`, `develop`) is the main way in. Developers often work with a coding agent that reads `describe` output and runs `tsc` and `def9 check` after each edit.
-- **Running:** a Def9 app serves its REST API under `/api/v1`, an optional Scalar API reference, and the admin at `/admin`. The admin is one React app built from the screens each installed module brings. Auth supplies sign-in, and the first admin is created with a one-time token the API logs.
-- **Evaluating:** a developer reads the README, the docs and the sample app (`apps/sample`, a feedback module), and may build a weekend side project on it. That project is planned as the launch demo.
+- **Developing.** Support existing ES module projects and new apps. The CLI compiles TypeScript, validates configuration and describes contracts as JSON. [Distribution](docs/def9/distribution.md) distinguishes checkout commands from published packages.
+- **Running.** The preview targets one Node process, Fastify and SQLite. REST lives under `/api/v1`. The optional React admin lives at `/admin`. The client also works without React.
+- **Evaluating.** A new developer should install a feature and build their own module from the docs alone. Test with ten independent developers before expanding infrastructure.
 
 ## Capabilities and Constraints
 
-- **Headless-first:** the API, typed client and agent tools are the module. UI can be turned off per module or per app, and a headless build ships no React.
-- **Modules stand alone:** they never import each other. The app connects them with links and bindings.
-- **Secure by default:** every operation declares `auth` and an `output` schema. Rate limits are on by default.
-- **Portable:** the core speaks the Web Fetch standard and runs on Node, Bun and Deno. SQLite only for now. Fastify is the first host.
-- **Own your code:** install a module as a package, or eject it into `modules/` to change anything.
-- **Client is framework-neutral:** `@def9/client` plus TanStack Query options. The admin is React-only.
-- **One word per concept:** docs, code, CLI output and errors share the terms in [docs/def9/lexicon.md](docs/def9/lexicon.md) (module, contract, operation, resource, permission, grant, role, page, slot, widget).
-- **Not yet decided or done:** the packages aren't on npm, `def9.dev` isn't registered, and the license (MIT or Apache-2.0) is open. Whether generated CRUD screens and auth's own screens ship in v0.1 is open too. Billing, links, email and docs presets come after v0.1.
+- Core contracts remain independent of the transport and UI. The app coordinates modules through providers, bindings and listeners. Document required peers.
+- Runtime input and output validation, access checks and tenant isolation apply to each operation. Declare rate limits where needed.
+- Coding agents use the same contracts and scriptable tools as people. Runtime MCP tools, source ejection, other hosts and databases are outside this preview.
+- See the [release specification](docs/specs/v0.1/README.md) for acceptance gates and the [decision map](.scratch/preview/map.md) for remaining choices.
 
 ## Brand Commitments
 
@@ -61,13 +50,13 @@ Def9 combines general-purpose standalone modules, a Zod contract as the single s
 
 - A working sample app (`apps/sample`) with a feedback module, seed data, admin screens and a Scalar API reference.
 - A React web sample (`apps/web`) that uses the API through `@def9/client`.
-- A verified v0.1 progress log: [docs/milestones/v0.1.md](docs/milestones/v0.1.md).
+- A v0.1 progress log: [docs/milestones/v0.1.md](docs/milestones/v0.1.md).
 - Logo, mark and loader artwork in `packages/ui/assets/source/`.
 - **None yet:** users, testimonials, download counts, benchmarks, case studies, press or pricing. Don't fabricate any of them. Def9 is open source and has no paid tier.
 
 ## Product Principles
 
-1. **Define once, derive everything.** Routes, validation, clients, agent tools, docs and admin screens come from the contract. The UI shows what the contract says and never invents what it doesn't.
+1. **Define once, derive everything.** Derive routes, validation, typed clients and API documentation from the contract. Use that contract for generated admin screens. The UI shows what the contract says and never invents what it doesn't.
 2. **Explicit over magic.** If something happens, it's written down where people and agents can see it. Interfaces say what they did and why something failed.
 3. **Respect the solo developer's time.** Dense, predictable and keyboard-friendly beats guided and decorative. They operate their own app between other work.
 4. **Predictable for people and agents.** One pattern everywhere, one word per concept, structured errors.

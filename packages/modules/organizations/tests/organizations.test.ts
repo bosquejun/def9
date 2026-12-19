@@ -12,14 +12,15 @@ test("people create organizations, invite others and hold roles inside each one"
     const alice = await app.signUp("alice@example.test", "Alice")
     const bob = await app.signUp("bob@example.test", "Bob")
 
-    // The first organization claims the default tenant, and its rows.
+    // A new organization always gets an empty tenant.
     const acme = await call("/organizations", {
       method: "POST",
       body: { name: "Acme" },
       as: alice,
     })
     assert.equal(acme.status, 201)
-    assert.equal(acme.body.data.id, "default")
+    const acmeId: string = acme.body.data.id
+    assert.match(acmeId, /^org_/)
     assert.equal(acme.body.data.roleId, ownerRole)
     const beta = await call("/organizations", {
       method: "POST",
@@ -40,7 +41,7 @@ test("people create organizations, invite others and hold roles inside each one"
       (await call(current, { as: alice })).body.error.code,
       "TENANT_REQUIRED"
     )
-    const stranger = await call(current, { as: bob, org: "default" })
+    const stranger = await call(current, { as: bob, org: acmeId })
     assert.equal(stranger.status, 404)
     assert.equal(stranger.body.error.code, "TENANT_NOT_FOUND")
 
@@ -57,13 +58,13 @@ test("people create organizations, invite others and hold roles inside each one"
       method: "POST",
       body: { roleId: viewerRole },
       as: alice,
-      org: "default",
+      org: acmeId,
     })
     assert.equal(invite.status, 200)
     const { token } = invite.body.data
     const listed = await call("/organizations/current/invites", {
       as: alice,
-      org: "default",
+      org: acmeId,
     })
     assert.equal(listed.body.data.length, 1)
     assert.equal(listed.body.data[0].token, undefined)
@@ -76,7 +77,7 @@ test("people create organizations, invite others and hold roles inside each one"
     assert.equal(joined.status, 200)
     assert.deepEqual(
       { id: joined.body.data.id, roleId: joined.body.data.roleId },
-      { id: "default", roleId: viewerRole }
+      { id: acmeId, roleId: viewerRole }
     )
     const again = await call("/organizations/invites/accept", {
       method: "POST",
@@ -87,7 +88,7 @@ test("people create organizations, invite others and hold roles inside each one"
 
     const members = await call("/organizations/current/members", {
       as: bob,
-      org: "default",
+      org: acmeId,
     })
     assert.deepEqual(
       members.body.data.map(
@@ -109,7 +110,7 @@ test("people create organizations, invite others and hold roles inside each one"
       method: "POST",
       body: { roleId: viewerRole },
       as: bob,
-      org: "default",
+      org: acmeId,
     })
     assert.equal(denied.status, 403)
     // Bob isn't in Beta at all.
@@ -122,38 +123,35 @@ test("people create organizations, invite others and hold roles inside each one"
     const lastOwner = await call("/organizations/current/leave", {
       method: "POST",
       as: alice,
-      org: "default",
+      org: acmeId,
     })
     assert.equal(lastOwner.body.error.code, "LAST_OWNER")
     const promoted = await call(`/organizations/current/members/${bobId}`, {
       method: "PATCH",
       body: { roleId: ownerRole },
       as: alice,
-      org: "default",
+      org: acmeId,
     })
     assert.equal(promoted.body.data.roleId, ownerRole)
     const left = await call("/organizations/current/leave", {
       method: "POST",
       as: alice,
-      org: "default",
+      org: acmeId,
     })
     assert.equal(left.status, 200)
-    assert.equal(
-      (await call(current, { as: alice, org: "default" })).status,
-      404
-    )
+    assert.equal((await call(current, { as: alice, org: acmeId })).status, 404)
 
     // The owner role grants everything, but only inside the organization.
     const renamed = await call(current, {
       method: "PATCH",
       body: { name: "Acme Inc" },
       as: bob,
-      org: "default",
+      org: acmeId,
     })
     assert.equal(renamed.body.data.name, "Acme Inc")
     assert.equal((await call("/auth/roles", { as: bob })).status, 403)
     assert.equal(
-      (await call("/auth/roles", { as: bob, org: "default" })).status,
+      (await call("/auth/roles", { as: bob, org: acmeId })).status,
       403
     )
 
@@ -221,7 +219,7 @@ test("staff open any organization with their own roles, and only they can list e
     const all = await app.call("/organizations/all", { as: app.adminCookie })
     assert.deepEqual(
       all.body.data.map(({ name }: { name: string }) => name),
-      ["Delta"]
+      ["Default organization", "Delta"]
     )
     // Owning an organization doesn't make someone staff.
     assert.equal(
@@ -231,6 +229,40 @@ test("staff open any organization with their own roles, and only they can list e
     assert.equal(
       (await app.call("/organizations/all", { as: dana, org: delta })).status,
       403
+    )
+  } finally {
+    await app.close()
+  }
+})
+
+test("only an app-wide grant can adopt existing data, once", async () => {
+  const app = await startApp()
+  try {
+    const as = await app.signUp("owner@example.test", "Owner")
+    const body = { name: "Existing team" }
+    const own = await app.call("/organizations", { method: "POST", as, body })
+    const path = "/organizations/default/adopt"
+    assert.equal(
+      (await app.call("/organizations/current", { as, org: "default" })).status,
+      404
+    )
+    for (const org of [undefined, own.body.data.id]) {
+      assert.equal(
+        (await app.call(path, { method: "POST", as, body, org })).status,
+        403
+      )
+    }
+    const adopt = () =>
+      app.call(path, { method: "POST", as: app.adminCookie, body })
+    const results = await Promise.all([adopt(), adopt()])
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
+    const mine = await app.call("/organizations", { as: app.adminCookie })
+    assert.equal(mine.body.data.length, 1)
+    assert.equal(mine.body.data[0].id, "default")
+    assert.equal(mine.body.data[0].roleId, ownerRole)
+    assert.equal(
+      (await app.call("/organizations/current", { as, org: "default" })).status,
+      404
     )
   } finally {
     await app.close()

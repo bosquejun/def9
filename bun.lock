@@ -22,6 +22,7 @@
         "commander": "^14.0.3",
         "ink": "^7.0.5",
         "react": "catalog:",
+        "typescript": "~6.0.2",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -56,6 +57,7 @@
       },
       "devDependencies": {
         "@def9/cli": "workspace:*",
+        "@def9/http": "workspace:*",
         "@types/node": "^24",
         "@types/react": "^19",
       },
@@ -66,6 +68,7 @@
       "dependencies": {
         "@def9/auth": "workspace:*",
         "@def9/client": "workspace:*",
+        "@def9/organizations": "workspace:*",
         "@def9/sample": "workspace:*",
         "@def9/ui": "workspace:*",
         "@hugeicons/core-free-icons": "catalog:",

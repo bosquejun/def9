@@ -14,6 +14,11 @@ export const organizations = defineContract({
   errors: {
     LAST_OWNER: sharedErrors.LAST_OWNER,
     SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
+    DEFAULT_UNAVAILABLE: error({
+      kind: "conflict",
+      message:
+        "The default organization already has members or no longer exists.",
+    }),
     CREATE_DISABLED: error({
       kind: "forbidden",
       message: "This app doesn't let people create organizations.",
@@ -35,6 +40,16 @@ export const organizations = defineContract({
       input: z.object({ name: organizationName }),
       output: Organization,
       errors: ["CREATE_DISABLED", "SIGN_IN_REQUIRED"],
+    }),
+    adoptDefault: mutation({
+      path: "/default/adopt",
+      auth: permissions.organizations.adopt,
+      label: "Adopt default organization",
+      description:
+        "Take ownership of the unassigned default organization, including existing single-tenant data.",
+      input: z.object({ name: organizationName }),
+      output: Organization,
+      errors: ["DEFAULT_UNAVAILABLE", "SIGN_IN_REQUIRED"],
     }),
     browseOrganizations: query({
       path: "/all",

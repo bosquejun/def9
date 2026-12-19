@@ -14,6 +14,7 @@
   "dependencies": {
     "@def9/auth": "workspace:*",
     "@def9/client": "workspace:*",
+    "@def9/organizations": "workspace:*",
     "@def9/sample": "workspace:*",
     "@def9/ui": "workspace:*",
     "@hugeicons/core-free-icons": "catalog:",

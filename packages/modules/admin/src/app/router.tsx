@@ -20,7 +20,12 @@ import { Gate } from "./access/gate.tsx"
 import { Message } from "./shell/messages.tsx"
 import { contentId } from "./shell/layout.tsx"
 import { loadedComponent, ModuleView } from "./modules/module-view.tsx"
-import { appearance, settingsHome } from "./navigation/navigation.ts"
+import {
+  appearance,
+  settingsHome,
+  pageRule,
+  useVisible,
+} from "./navigation/navigation.ts"
 
 function NotFound() {
   return (
@@ -66,6 +71,18 @@ export function createAdminRouter({
       component: function ModulePage() {
         // Another record starts afresh, without the last one's error.
         const { pathname } = useLocation()
+        const visible = useVisible()
+        const module = modules[id]
+        const rule = pageRule(
+          area === "settings" ? module.settings.nav : module.nav,
+          page
+        )
+        if (!visible(id, module, rule))
+          return (
+            <Message title="Page unavailable">
+              <Link to="/">Go to Home</Link>
+            </Message>
+          )
         return (
           <ModuleView
             key={pathname}

@@ -1,4 +1,9 @@
-import { AdminPage, ConfirmDialog, useModule } from "@def9/admin-kit"
+import {
+  usePermission,
+  AdminPage,
+  ConfirmDialog,
+  useModule,
+} from "@def9/admin-kit"
 import { Avatar, AvatarFallback } from "@def9/ui/components/avatar"
 import { Button } from "@def9/ui/components/button"
 import {
@@ -11,12 +16,13 @@ import {
 } from "@def9/ui/components/table"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 
-import { contract } from "../contract.ts"
+import { contract, permissions } from "../contract.ts"
 import { formatDate, initials } from "./format.ts"
 import { RoleSelect } from "./role-select.tsx"
 
 /** Everyone in the open organization, the role each holds there, and a way to remove them. */
 export default function Members() {
+  const manage = usePermission(contract, permissions.members.manage, "current")
   const { q } = useModule(contract)
   const { data: members } = useSuspenseQuery(q.listMembers.queryOptions({}))
   const change = useMutation(q.changeMemberRole.mutationOptions())
@@ -25,7 +31,7 @@ export default function Members() {
   return (
     <AdminPage
       title="Members"
-      description="What each person may do here comes from the role they hold in this organization. Invite more people from Invites."
+      description="What each person may do here comes from the role they hold in this organization."
     >
       <div className="grid gap-space-medium">
         <Table>
@@ -64,38 +70,44 @@ export default function Members() {
                     </span>
                   </TableCell>
                   <TableCell>
-                    <RoleSelect
-                      label={`Role of ${label}`}
-                      value={member.roleId}
-                      disabled={change.isPending}
-                      className="w-full"
-                      onChange={(roleId) => {
-                        if (roleId !== member.roleId) {
-                          change.mutate({ id: member.id, roleId })
-                        }
-                      }}
-                    />
+                    {manage ? (
+                      <RoleSelect
+                        label={`Role of ${label}`}
+                        value={member.roleId}
+                        disabled={change.isPending}
+                        className="w-full"
+                        onChange={(roleId) => {
+                          if (roleId !== member.roleId) {
+                            change.mutate({ id: member.id, roleId })
+                          }
+                        }}
+                      />
+                    ) : (
+                      member.roleId
+                    )}
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
                     {formatDate(member.joinedAt)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <ConfirmDialog
-                      trigger={
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          aria-label={`Remove ${label} from the organization`}
-                        >
-                          Remove
-                        </Button>
-                      }
-                      title={`Remove ${label}?`}
-                      description="They lose access to this organization from their next request. An invite brings them back."
-                      confirmLabel="Remove"
-                      pendingLabel="Removing…"
-                      onConfirm={() => remove.mutateAsync({ id: member.id })}
-                    />
+                    {manage && (
+                      <ConfirmDialog
+                        trigger={
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            aria-label={`Remove ${label} from the organization`}
+                          >
+                            Remove
+                          </Button>
+                        }
+                        title={`Remove ${label}?`}
+                        description="They lose access to this organization from their next request. An invite brings them back."
+                        confirmLabel="Remove"
+                        pendingLabel="Removing…"
+                        onConfirm={() => remove.mutateAsync({ id: member.id })}
+                      />
+                    )}
                   </TableCell>
                 </TableRow>
               )

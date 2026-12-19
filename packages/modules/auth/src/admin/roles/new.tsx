@@ -5,6 +5,7 @@ import {
   TextField,
   useModule,
   useModuleNavigate,
+  usePermission,
 } from "@def9/admin-kit"
 import {
   Alert,
@@ -35,22 +36,23 @@ import {
 } from "@tanstack/react-query"
 import { useId, useState } from "react"
 
-import { contract } from "../../contract.ts"
+import { contract, permissions } from "../../contract.ts"
 import { sortRoles } from "./access.ts"
 import type { Member } from "./members.tsx"
 import { PeopleStep, Stepper } from "./new-steps.tsx"
 import { PermissionChecklist } from "./permission-checklist.tsx"
 import { toggled } from "./permissions.tsx"
 
-const steps = ["Name", "Permissions", "People"] as const
-
 /**
- * Creates a role in three steps: its name, what it grants, and who holds
- * it. Nothing is saved until the last step's Create role, which makes the
+ * Names a role, chooses its permissions and optionally assigns it to people. Nothing is saved until the last step's Create role, which makes the
  * role, sets its permissions, gives it to each person, then opens it.
  */
 export default function NewRole() {
   const { api, q } = useModule(contract)
+  const canListUsers = usePermission(contract, permissions.users.list)
+  const steps = canListUsers
+    ? ["Name", "Permissions", "People"]
+    : ["Name", "Permissions"]
   const navigate = useModuleNavigate()
   const { data: installed } = useSuspenseQuery(
     q.listPermissions.queryOptions({})
@@ -137,7 +139,11 @@ export default function NewRole() {
     <AdminPage
       back={{ to: "/roles", label: "Roles" }}
       title="New role"
-      description="Name the role, choose what it grants and who gets it. Nothing is saved until you create it."
+      description={
+        canListUsers
+          ? "Name the role, choose what it grants and who gets it. Nothing is saved until you create it."
+          : "Name the role and choose its permissions."
+      }
     >
       <form.Subscribe selector={(state) => state.values.name.trim()}>
         {(name) => {

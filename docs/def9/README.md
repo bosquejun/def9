@@ -1,9 +1,10 @@
 # Def9 design docs
 
-Def9 (pronounced "define") is an open-source TypeScript meta-framework of installable full-stack features. These docs describe the design as of 13 Dec 2026.
+Def9 (pronounced "define") is an open-source TypeScript meta-framework of installable full-stack features. These design notes include proposals. See the [preview scope](../specs/v0.1/README.md) and [implementation tracker](../milestones/v0.1.md) for current availability.
 
 | File | Covers |
 | --- | --- |
+| [first-module.md](first-module.md) | Build a waitlist with a public join action and permission-protected list |
 | [overview.md](overview.md) | What Def9 is, who it's for, and how it compares |
 | [philosophy.md](philosophy.md) | The principles every decision is checked against |
 | [lexicon.md](lexicon.md) | One word per concept, and the wording rules |
@@ -39,7 +40,7 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 - **Model rules:** entity schemas live in `contract.ts` and models build on them, server-only fields are added in the model with `.extend()`, no transforms or refinements in models, `timestamps: true` set by the core, optional strict write validation in dev, transactions inside one module only.
 - **Links ship right after v0.1**, together with billing, their first real use. v0.1 has extension points with config `bind()` only.
 - **No hard dependencies:** every module works alone. The app connects modules with links and fills extension points with bindings.
-- **Ownership:** custom operations check ownership in their services. Resources use `defineResourcePolicy` on the server: `scope` filters queries (rows outside it are `NOT_FOUND`), `can` decides `update` and `remove` per row, and `ownedBy` sets the owner on `create`. `def9 check` warns about unprotected resources.
+- **Ownership:** custom operations check ownership in their services. Resources use `defineResourcePolicy` on the server: `scope` filters queries (rows outside it are `NOT_FOUND`), `can` decides `update` and `remove` per row, and `ownedBy` sets the owner on `create`. Review resource policies at runtime. The preview CLI checks configuration only.
 - **Handlers:** `defineHandlers` / `def9.handlers`. Handlers are transport-free, so the same ones serve HTTP, MCP and any later transport (SSE, WebSockets, GraphQL), each added as an adapter. `api` only ever means the caller (`ctx.api()`, `useApi()`).
 - **Services:** handlers call services, and only context services call extension points. Lifetimes are `'context'` (default, once per request, job or script, with `ctx` in `setup`) or `'module'` (once, no `ctx`). No DI container, and no `AsyncLocalStorage` except inside `transaction()`, where it lets calls in other services join in.
 - **Extension points:** declared in the contract, defaults on the server, bound in config with `bind()`, side effects after the commit. They ship on Day 1 with email, not in v0.1.

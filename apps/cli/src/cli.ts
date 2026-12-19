@@ -5,6 +5,23 @@ import { status } from "./progress.ts"
 
 const commands = [
   {
+    name: "check",
+    description:
+      "Compile and validate the app configuration without starting the server",
+    async run() {
+      const { inspect } = await import("./commands/inspect.ts")
+      await inspect("check")
+    },
+  },
+  {
+    name: "describe",
+    description: "Compile and print installed modules and operations as JSON",
+    async run() {
+      const { inspect } = await import("./commands/inspect.ts")
+      await inspect("describe")
+    },
+  },
+  {
     name: "develop",
     description: "Start the API and refresh it when the app changes",
     async run() {
@@ -39,7 +56,7 @@ const commands = [
 ]
 
 export async function run(argv: string[], version: string) {
-  let bannerShown = false
+  let bannerShown = argv[0] === "describe"
   function showBanner() {
     if (bannerShown || !wantsBanner()) return
     bannerShown = true
@@ -95,6 +112,22 @@ export async function run(argv: string[], version: string) {
         await command.run(version)
       })
   }
+  program
+    .command("add")
+    .description("Install and register auth, organizations or admin")
+    .argument("<module>", "official module name")
+    .action(async (name: string) => {
+      const { add } = await import("./commands/add.ts")
+      await add(name, version)
+    })
+  program
+    .command("create")
+    .description("Initialize a new Def9 app in a new directory")
+    .argument("<directory>", "new project directory")
+    .action(async (directory: string) => {
+      const { create } = await import("./commands/create.ts")
+      await create(directory, version)
+    })
   const migrate = program.commands.find(
     (command) => command.name() === "migrate"
   )

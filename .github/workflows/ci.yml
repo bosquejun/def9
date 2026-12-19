@@ -47,6 +47,8 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
+      - name: Verify packed modules and the authoring tutorial
+        run: node scripts/check-preview-packages.mjs
 
   bun:
     name: Test on Bun

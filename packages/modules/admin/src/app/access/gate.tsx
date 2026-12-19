@@ -1,7 +1,7 @@
 import { Button } from "@def9/ui/components/button"
 import { SplashLoader } from "@def9/ui/components/loader"
 import { Skeleton } from "@def9/ui/components/skeleton"
-import { TenantContext } from "@def9/admin-kit/host"
+import { GrantsContext, TenantContext } from "@def9/admin-kit/host"
 import { useQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 
@@ -23,7 +23,13 @@ export function Gate() {
     </TenantContext>
   )
 
-  if (data?.kind === "allowed") return inTenant(data.staff, <AdminLayout />)
+  if (data?.kind === "allowed" && !error)
+    return inTenant(
+      data.staff,
+      <GrantsContext value={data.grants}>
+        <AdminLayout key={JSON.stringify([data.userId, data.grants])} />
+      </GrantsContext>
+    )
   if (data?.kind === "signed-out") return <SignIn />
   if (data?.kind === "denied") return <Denied />
   if (data?.kind === "choose") return inTenant(false, <ChooseTenant />)

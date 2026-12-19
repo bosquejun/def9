@@ -124,6 +124,29 @@ The columns follow the page's width, not the window's. Below 48rem the aside mov
 
 A page below a nav item's own page, such as `/$id` or `/new`, passes `back={{ to: "/roles", label: "Roles" }}` for a link above its title to the page it belongs to. The admin also adds the page's title as the last breadcrumb, after the nav item.
 
+### Generate pages for a resource
+
+A module can opt into an admin screen for a [resource](contract.md#resources). For example, if the contract declares `operations.notes` with `resource(Note, …)`, put the following in the module's admin entry.
+
+```ts
+import { defineAdmin } from "@def9/admin-kit"
+import { contract } from "../contract.ts"
+
+const notesAdmin = defineAdmin(contract, {
+  resources: [{ name: "notes", label: "Notes", to: "/notes" }],
+})
+
+export default notesAdmin
+```
+
+The resource needs a list operation. Its sidebar item opens a list with 25 records per page and a **Load more** button. If enabled, create opens `/notes/new` and detail opens `/notes/$id` under the module. Edit and confirmed deletion live on the detail page. The screens use the permissions and tenant scope of each operation. The server still applies row policies and can refuse an individual change.
+
+- Set `settings: true` to use the settings area. Use `group`, `icon` and `staffOnly` as on other sidebar items.
+- Supply a `details` component that takes `{ id: string }` to add controls under a record. Auth uses it for role assignments and password recovery.
+- An explicit loader in `pages` or `settings.pages` wins at the same path. For example, register `"/notes/$id": () => import("./note.tsx")` to keep the generated list and provide your own detail page.
+
+Forms use the operation's input schema. They support strings, numbers and booleans, including nullable fields and defaults. A blank defaulted field on create lets the server choose its value. Updates send the ID and changed fields. Generated fields, ownership and read-only fields stay out of the editor. If the input includes an unsupported field such as a nested object, supply a custom screen for that write.
+
 ### Creating, editing and removing
 
 Every module follows the same pattern, so people find the same controls in the same place on every screen:
@@ -142,7 +165,13 @@ A record people configure, like a role, puts its work in tabs, with name, facts 
 
 Settings has its own sidebar, opened from **Settings** at the bottom of the main one, above the account. It starts with the admin's own **Appearance** page, then lists every module's settings pages in the order modules are installed. **Back** returns to the page settings was opened from.
 
-The auth module adds **Password** and **Roles**. Roles has two tabs. **All roles** lists every role, the built-in one first: the modules it reaches, who holds it, and how many of the installed permissions it grants. A role that grants `auth:roles.manage` is marked **Manages access**, since whoever holds it can give themselves any permission. **Compare** puts every permission against every role, to see where roles overlap; a role's name there opens it. **New role** opens `/roles/new`, which creates a role in three steps: **Name**, **Permissions** and **People**. Each step shows a summary of what's chosen, and a step already reached opens again with a click. Permissions is the same checklist as a role's page, and can start from what another role grants, a one-time copy. People lists who will hold the role. Nothing is saved until **Create role**, which makes the role, grants its permissions and gives it to each person, then opens it. A name that's taken goes back to the first step, and if a later part fails, the page says what and links to the role to finish there. A role's page has three tabs across the full width: **Permissions**, **People** and **General**, each tab showing its count, so how many people a change reaches is visible while editing. Permissions says how many of the installed permissions the role grants, and can show all of them, only the granted ones or only the rest, with a filter by name. Each module is a section that folds away, and a button beside the filter opens or closes them all together. Modules start open unless there are more than 24 permissions, and a filter or view opens every module it matches. A module's header keeps a box that sets its permissions, how many it grants, **Changes access** when it grants one that does, and how many changes wait to be saved. Inside, there's a checkbox for each permission, grouped by resource, with a box per resource that sets them all. A resource with one permission reads as one row, such as **Manage API keys**. Each change is marked **Adding** or **Removing** where it is, and changes wait in a bar until **Save permissions**. `auth:roles.manage` is marked **Changes access**, and permissions `system_admin` can't lose are marked **Always kept**. **People** gives the role to one of the app's users, and lists everyone who holds it, with when they got it and a button that takes it away. **General** renames the role and shows when it was added and its ID, and **Remove role** removes it, asking once more first. The built-in `system_admin` can't be renamed or removed, and its permissions to open the admin and manage roles are locked on, so nobody can lock everyone out. Checking `auth:roles.manage` on any other role warns what it allows. These screens need `auth:roles.manage`.
+Auth adds **Password** and **Sessions** for the signed-in account. Staff with the relevant permissions also get the following pages.
+
+- **Users** lists accounts. Open one to inspect it, edit the name, remove it, assign or remove global roles, or issue a one-time password reset token. Email is read-only. Accounts are created through setup or sign-up.
+- **API keys** lists key IDs, names, expiration dates and roles. With `bearer()` enabled, create a key and copy the secret before closing the form. The role picker requires permission to manage roles. A key without roles has no permissions. Confirm revocation to withdraw the key immediately. See [API keys](auth.md#api-keys).
+- **Roles** manages global permissions and assignments. The user picker and the People step of role creation also require `auth:users.list`.
+
+Roles has two tabs. **All roles** lists every role, the built-in one first: the modules it reaches, who holds it, and how many of the installed permissions it grants. A role that grants `auth:roles.manage` is marked **Manages access**, since whoever holds it can give themselves any permission. **Compare** puts every permission against every role, to see where roles overlap; a role's name there opens it. **New role** opens `/roles/new`, which creates a role in three steps: **Name**, **Permissions** and **People**. Each step shows a summary of what's chosen, and a step already reached opens again with a click. Permissions is the same checklist as a role's page, and can start from what another role grants, a one-time copy. People lists who will hold the role. Nothing is saved until **Create role**, which makes the role, grants its permissions and gives it to each person, then opens it. A name that's taken goes back to the first step, and if a later part fails, the page says what and links to the role to finish there. A role's page has three tabs across the full width: **Permissions**, **People** and **General**, each tab showing its count, so how many people a change reaches is visible while editing. Permissions says how many of the installed permissions the role grants, and can show all of them, only the granted ones or only the rest, with a filter by name. Each module is a section that folds away, and a button beside the filter opens or closes them all together. Modules start open unless there are more than 24 permissions, and a filter or view opens every module it matches. A module's header keeps a box that sets its permissions, how many it grants, **Changes access** when it grants one that does, and how many changes wait to be saved. Inside, there's a checkbox for each permission, grouped by resource, with a box per resource that sets them all. A resource with one permission reads as one row, such as **Manage API keys**. Each change is marked **Adding** or **Removing** where it is, and changes wait in a bar until **Save permissions**. `auth:roles.manage` is marked **Changes access**, and permissions `system_admin` can't lose are marked **Always kept**. **People** gives the role to one of the app's users, and lists everyone who holds it, with when they got it and a button that takes it away. **General** renames the role and shows when it was added and its ID, and **Remove role** removes it, asking once more first. The built-in `system_admin` can't be renamed or removed, and its permissions to open the admin and manage roles are locked on, so nobody can lock everyone out. Checking `auth:roles.manage` on any other role warns what it allows. These screens need `auth:roles.manage`.
 
 A module adds pages there with `settings`, shaped like its own `pages` and `nav`:
 
@@ -186,17 +215,33 @@ The admin calls `GET /api/v1/admin/access`, which requires the `admin:access` pe
 
 - **A visitor** sees the sign-in screen, at whatever page they asked for.
 - **Someone without the permission** sees why they can't enter, and can sign out.
-- **Every operation still checks its own permission.** Opening the admin grants nothing else. The sidebar shows every module's pages for now, including those whose calls the person isn't allowed to make.
+- **Every operation still checks its own permission.** Opening the admin grants nothing else.
+
+The access response includes `userId` and the caller's effective `permissions` in that scope. The admin refreshes on focus, every minute while active and after successful mutations through its query client. When the caller or grants change, it discards cached page data.
+
+Pass a permission from the module contract as `requires` on a nav item or widget. Nested pages inherit the closest matching nav item, including when opened directly. For a custom action, check its permission in the component as well.
+
+```tsx
+// For a module that declares permissions.notes with crud("notes").
+const nav = { label: "Notes", to: "/notes", requires: permissions.notes.list }
+
+function NewNoteLink() {
+  const allowed = usePermission(contract, permissions.notes.create)
+  return allowed ? <ModuleLink to="/notes/new">New note</ModuleLink> : null
+}
+```
+
+Import `usePermission` and `ModuleLink` from `@def9/admin-kit`. The hook checks global grants by default. Use `usePermission(contract, permissions.notes.create, "current")` for an operation that runs in the selected organization.
 
 ### Organizations
 
 With [organizations](organizations.md) installed, the admin also asks inside the open organization, so someone who holds `admin:access` only in their own organization can run it there. People who hold it app-wide are staff. The open organization is in the address, `/admin/o/<id>/…`, and `useTenant()` from the kit reads it and opens another.
 
 - A nav item with `staffOnly: true` is hidden from people who aren't staff, such as auth's Roles.
-- A module whose operations all run in a tenant shows its nav items and widgets only while an organization is open. A nav item's `inTenant` overrides that.
+- A module whose operations all run in a tenant shows its nav items and widgets only while an organization is open. Set `inTenant: true` for organization-only items, `false` for global items or `"optional"` to use the open organization's grants when present. The same option works on widgets.
 - The module that provides tenants adds `tenants: { switcher, start }` to its `defineAdmin()`: the switcher at the top of the sidebar, and the screen shown to someone who isn't staff before they open an organization.
 
-Both only shape what the admin shows. The API decides what anyone can do.
+The API authorizes each request independently of these display rules.
 
 ### Sign-in
 
@@ -230,7 +275,4 @@ Editing a file in a module's admin folder updates the page without restarting th
 
 ## Not yet
 
-- List and edit screens generated from `resource()`
-- Hiding pages and buttons the person has no permission for
-- Screens for auth's users and API keys
 - Slots on other modules' pages, placed by the app

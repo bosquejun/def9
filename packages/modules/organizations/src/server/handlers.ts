@@ -31,6 +31,11 @@ const handlers: ReturnType<typeof defineHandlers<typeof organizations>> =
         input.name,
         requirePerson(authUser, error)
       ),
+    adoptDefault: ({ use, authUser, input, error }) =>
+      use(organizationsService).adoptDefault(
+        input.name,
+        requirePerson(authUser, error)
+      ),
     browseOrganizations: ({ use, input }) =>
       use(organizationsService).browse(input.pagination),
     getOrganization: ({ use, authUser, tenant }) =>

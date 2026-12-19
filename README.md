@@ -1,31 +1,49 @@
-# shadcn/ui monorepo template
+# Def9
 
-This is a Vite monorepo template with shadcn/ui.
+Build a TypeScript SaaS application one feature at a time. A module can bring its own Zod contract, database migrations, typed operations and optional admin screens. The sample combines authentication, organizations, feedback and a React admin on Fastify and SQLite.
 
-Def9 development progress is tracked in the [v0.1 milestone](docs/milestones/v0.1.md).
+Def9 is in development. Start from this checkout. See the [preview scope](docs/specs/v0.1/README.md), [verification log](docs/milestones/v0.1.md) and [architecture](docs/def9/architecture.md).
 
 ## Running the sample app
 
-Run the example from the repo root with Node 24 or newer. Fastify listens at `http://127.0.0.1:39490` by default. The SQLite database defaults to `apps/sample/.data/app.sqlite`. Set `DEF9_SQLITE_PATH` to use another file. Copy `apps/sample/.env.example` to `apps/sample/.env` to set this and the other [environment variables](docs/def9/environment.md).
-
-For development with automatic API refresh, run `bun run dev --filter=@def9/sample` from the repo root. Restarting the API uses the same SQLite file.
-
-The sample uses one Kysely migration to create an empty feedback table. To add demo feedback, run `bun run seed:sample` from the repo root. The seed command applies pending migrations and can be rerun without duplicating rows or overwriting edits. If your sample database was created with the earlier statement format, set `DEF9_SQLITE_PATH` to a fresh file for the Kysely baseline. The earlier `apps/sample/.data/def9.sqlite` database remains available as a separate file.
+Use Node 24 or newer and the Bun version in the root package manifest. From the repository root, run
 
 ```sh
+bun install --frozen-lockfile
 bun run start:api
 ```
 
-In another terminal, list feedback. After seeding, use an `id` from the response to fetch that record.
+In a second terminal, run
 
 ```sh
-curl 'http://127.0.0.1:39490/api/v1/feedbacks?limit=1'
-curl 'http://127.0.0.1:39490/api/v1/feedbacks/YOUR_FEEDBACK_ID'
+bun run dev --filter=@def9/web
 ```
 
-The terminal running the API prints a log line when a REST request completes, such as `GET /api/v1/feedbacks 401`.
+1. Open [first-admin setup](http://localhost:5173/setup) on a fresh database. Enter the one-time token from the API terminal and choose your credentials. On an existing database, [sign in](http://localhost:5173/sign-in).
+2. Create an organization and add a feedback item. Create a second organization and check that its board starts empty. Switch back to the first board to see your item.
+3. Open [the admin](http://localhost:39490/admin) with the same account. Choose the organization to view its feedback. For an unauthenticated smoke check, run `curl http://127.0.0.1:39490/api/health`.
 
-The sample config imports the feedback module. `createApp(config)` applies the app’s root migrations, then discovers the module’s default `defineHandlers()` export under `dist/modules/` relative to the app’s working directory. The service reads data through the Zod-typed `model()` API. [`def9.config.ts`](apps/sample/src/def9.config.ts) · [Feedback service](apps/sample/src/modules/feedback/server/services.ts)
+Feedback requests need both a session and a `Def9-Tenant` header. The React app sends both. A missing session gives 401. A missing selection for a signed-in caller gives 400.
+
+By default the database is `apps/sample/.data/app.sqlite`. Copy `apps/sample/.env.example` to `apps/sample/.env` for [configuration](docs/def9/environment.md). Use a separate `DEF9_SQLITE_PATH` for disposable data. For API hot reload use `bun run dev --filter=@def9/sample`.
+
+Optional demo rows from `bun run seed:sample` belong to the reserved default organization. Staff can browse it in the admin. [Adopt existing data](docs/def9/organizations.md#upgrading-a-single-tenant-app) to make it a membership. New organizations always start empty.
+
+## Build your own feature
+
+Follow [Build a waitlist module](docs/def9/first-module.md) to add a second feature with a public form endpoint, permission-protected list, migration and typed client. The package check compiles the guide and exercises its API against SQLite.
+
+## Inspect an app
+
+After building the workspace, run these commands from the repository root. Each compiles the sample and evaluates its config without starting the server.
+
+```sh
+cd apps/sample
+node ../cli/bin/def9.mjs check
+node ../cli/bin/def9.mjs describe
+```
+
+The [sample config](apps/sample/src/def9.config.ts) installs the [feedback module](apps/sample/src/modules/feedback/index.ts). Its lazy server loader registers handlers that delegate to a [service](apps/sample/src/modules/feedback/server/services.ts).
 
 The build generates `dist/server.js` from the standard Def9 entry. Add `src/server.ts` to use a custom entry. The same start command runs either entry.
 
@@ -34,7 +52,8 @@ See the [REST API standards](docs/api-standards.md) for route naming, resource c
 ```text
 apps/sample/
 ├── migrations/
-│   └── 0001_init.ts
+│   ├── 0001_init.ts
+│   └── 0002_organizations.ts
 └── src/
     ├── def9.config.ts
     ├── seed.ts
@@ -99,15 +118,22 @@ call it: "Public", "Signed in", or the full name of the permission it requires.
 
 ## First sign-in
 
-The feedback endpoints need a signed-in user. On its first start, the sample logs a setup token that lasts an hour. Use it to create the system admin account. Sign-up and sign-in stay off until then, and a restart issues a new token.
+The first setup token lasts an hour. A restart issues a fresh one until setup is complete. Sign-up and sign-in stay off until then. See [first start](docs/def9/auth.md#first-start-system-admin-setup) for setup options.
+
+If you prefer a terminal, use a fresh database instead of repeating the browser setup. For plain HTTP on localhost, start the development API with `DEF9_SECURE_COOKIES=false bun run start:api`. Keep secure cookies enabled on deployed systems. In another terminal run the following with the local setup token and a unique test password.
 
 ```sh
-curl http://127.0.0.1:39490/api/v1/auth/setup -c cookies.txt \
-  -H 'content-type: application/json' \
-  -d '{"token":"TOKEN_FROM_LOG","email":"you@example.com","password":"a long password"}'
+api=http://127.0.0.1:39490/api/v1
+cookies=$(mktemp)
+curl -fsS "$api/auth/setup" -c "$cookies" -H 'content-type: application/json' \
+  -d '{"token":"TOKEN_FROM_LOG","email":"you@example.com","password":"REPLACE_WITH_TEST_PASSWORD"}'
+org=$(curl -fsS "$api/organizations" -b "$cookies" -H 'content-type: application/json' \
+  -d '{"name":"My team"}' | node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).data.id')
+curl -fsS "$api/feedbacks" -b "$cookies" -H "Def9-Tenant: $org" \
+  -H 'content-type: application/json' -d '{"title":"My first idea"}'
+curl -fsS "$api/feedbacks?limit=1" -b "$cookies" -H "Def9-Tenant: $org"
+rm -f "$cookies"
 ```
-
-See [First start](docs/def9/auth.md#first-start-system-admin-setup) to set the token yourself.
 
 ## Running the CLI
 
@@ -121,20 +147,12 @@ Run `def9 build` for production. Both commands use the app's `build:source` scri
 
 Run `def9 migrate` after the build to apply pending migrations, or `def9 migrate status` to list them. `def9 migrate new <name>` writes a migration for what changed in your models. With `NODE_ENV=production`, the app refuses to start while any are pending. See [Applying migrations](docs/def9/data-layer.md#applying-migrations).
 
-## Adding components
+## Contributing
 
-To add components to your app, run the following command at the root of your `web` app:
+Run `bun run build`, then `node scripts/check-preview-packages.mjs` to check the archive layout outside this checkout. Run `bun run lint`, `bun run typecheck`, `bun run test` and `bun run test:bun` to reproduce the main checks. HTTP integration tests need permission to listen on localhost.
 
-```bash
-pnpm dlx shadcn@latest add button -c apps/web
-```
+Add shared components from `packages/ui` with `npx shadcn@latest add <name>`. Keep existing files when prompted. Follow [the design system](DESIGN.md) and import components from `@def9/ui/components`.
 
-This will place the ui components in the `packages/ui/src/components` directory.
+## License
 
-## Using components
-
-To use the components in your app, import them from the `ui` package.
-
-```tsx
-import { Button } from "@def9/ui/components/button"
-```
+[MIT](LICENSE)

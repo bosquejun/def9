@@ -1,14 +1,17 @@
 # Distribution: install by default, eject to own
 
-Modules are installed as npm packages by default, and any of them can be ejected into the project as source code. A module works identically from `node_modules/` or from `modules/`, and the core can't tell the difference.
+## Available in this checkout
 
-|  | Install (default) | Eject |
-| --- | --- | --- |
-| Command | `npx def9 add billing` | `npx def9 eject billing` |
-| Where it lives | npm package, registered in config | source copied into `modules/billing` |
-| Updates and security fixes | `npm update`, then `def9 migrate` | merged by hand, helped by `npx def9 diff billing` |
-| Customization | handler and UI overrides, slots, extension points | anything |
-| Best for | `auth`, `billing` and other security-sensitive modules | heavy changes that extension points can't cover |
+Build the workspace, then use the CLI from an app directory. `init` needs a registry containing the packages. `build`, `develop` and `migrate` operate on the local app.
+
+- `def9 check` runs the app's `build:source`, loads the compiled config with its environment, and validates module declarations. It does not start providers, apply migrations, verify handlers or inspect database drift. Use `def9 migrate status` for the database.
+- `def9 describe` does the same checks and emits versioned JSON on stdout with module IDs, admin and migration flags, operation names, features, descriptions, operation kinds, access requirements, tenancy and pagination. Build output and configuration logs go to stderr. Only inspect trusted projects since both commands execute project code.
+
+## Planned installation workflow
+
+With a development registry, `def9 create my-app` initializes a new directory. Use `def9 init` for an existing ES module project. The separate `npm create def9` bootstrap package is pending.
+
+Run `def9 add organizations` or `def9 add admin` after init. The command supports auth, organizations and admin, reuses default imports, and preserves existing calls and options. It expects a direct `export default defineConfig({ modules: [...] })` with explicit calls. For computed lists install and register manually. Run `def9 check` after changes. Source ejection and upstream diffs are deferred.
 
 ## Add Def9 to a project
 
@@ -36,12 +39,8 @@ The project must be an ES module, with `"type": "module"` in `package.json`. `de
 - **Subpath exports** (`./contract`, `./server`, `./client`) keep headless installs free of UI code.
 - **React is an optional peer dependency.**
 
-## No dependencies between modules
+## Module dependencies
 
-Every module installs and works alone. `def9 add billing` never pulls in `auth`. To use two modules together, install both and declare a link between them in the app's config. See [composition.md](composition.md).
+Document each required provider and peer. Organizations requires authentication and currently imports the auth contract in its admin. Keep the module’s business logic independent of other modules. Local features can use the same contract and lazy loaders as packages.
 
-Features you write yourself are modules too: they live in `modules/`, each with its own migrations, and follow the same rules.
-
-## Compatibility
-
-Each module declares the core version range it supports through `peerDependencies`, checked at startup.
+Before publication, verify core version ranges and optional admin peers in a clean external install.

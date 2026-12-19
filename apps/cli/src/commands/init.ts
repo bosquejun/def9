@@ -16,7 +16,7 @@ import {
 import { commandHeading, status } from "../progress.ts"
 import { startChild } from "./child-process.ts"
 
-async function install(
+export async function install(
   manager: PackageManager,
   packages: string[],
   dev: boolean
@@ -33,7 +33,7 @@ async function install(
   }).exited
   if (code !== 0) {
     throw new Error(
-      `${manager} could not install the packages. No Def9 files were written. Fix the problem above and run def9 init again.`
+      `${manager} could not install the packages. No Def9 files were written. Fix the problem above and retry the command.`
     )
   }
 }

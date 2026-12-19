@@ -1,4 +1,5 @@
 import {
+  usePermission,
   AdminPage,
   ConfirmDialog,
   submitErrors,
@@ -13,13 +14,18 @@ import { useForm } from "@tanstack/react-form"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
-import { contract } from "../contract.ts"
+import { contract, permissions } from "../contract.ts"
 
 /** The open organization's name, and the ways to leave or remove it. */
 export default function GeneralSettings() {
   const { q } = useModule(contract)
   const { data: organization } = useSuspenseQuery(
     q.getOrganization.queryOptions({})
+  )
+  const manage = usePermission(
+    contract,
+    permissions.organization.manage,
+    "current"
   )
   const { open } = useTenant()
   const leave = useMutation(q.leaveOrganization.mutationOptions())
@@ -28,12 +34,16 @@ export default function GeneralSettings() {
   return (
     <AdminPage title="General" width="narrow">
       <div className="grid gap-space-xlarge">
-        <RenameForm name={organization.name} />
+        {manage ? (
+          <RenameForm name={organization.name} />
+        ) : (
+          <p>{organization.name}</p>
+        )}
         <Separator />
         <section className="grid gap-space-medium" aria-labelledby="leave">
           <div className="grid gap-space-xsmall">
             <h2 id="leave" className="font-medium">
-              Leave or remove
+              {manage ? "Leave or remove" : "Membership"}
             </h2>
             <p className="text-sm text-pretty text-muted-foreground">
               An organization always keeps one owner, so its last owner removes
@@ -51,16 +61,18 @@ export default function GeneralSettings() {
                 onConfirm={() => leave.mutateAsync({}).then(() => open(null))}
               />
             )}
-            <ConfirmDialog
-              trigger={
-                <Button variant="destructive">Remove organization</Button>
-              }
-              title={`Remove ${organization.name}?`}
-              description="Its members, invites and data are deleted for good. This can’t be undone."
-              confirmLabel="Remove organization"
-              pendingLabel="Removing…"
-              onConfirm={() => remove.mutateAsync({}).then(() => open(null))}
-            />
+            {manage && (
+              <ConfirmDialog
+                trigger={
+                  <Button variant="destructive">Remove organization</Button>
+                }
+                title={`Remove ${organization.name}?`}
+                description="Its members and invites are deleted. Other modules may retain their records. This can’t be undone."
+                confirmLabel="Remove organization"
+                pendingLabel="Removing…"
+                onConfirm={() => remove.mutateAsync({}).then(() => open(null))}
+              />
+            )}
           </div>
         </section>
       </div>

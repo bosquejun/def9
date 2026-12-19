@@ -19,6 +19,10 @@ type Settings = {
 
 type Call = {
   (input: unknown, options?: CallOptions): Promise<CallResult<never>>
+  snapshot(): {
+    tenant?: string
+    call: (input: unknown, options?: CallOptions) => Promise<CallResult<never>>
+  }
   operation: string
   definition: ClientOperation["definition"]
 }
@@ -31,23 +35,31 @@ function createOperationOptions(call: Call, retries: number) {
   const { definition } = call
   const path = call.operation.split(".") as [string, ...string[]]
 
+  function scoped() {
+    const { tenant, call: execute } = call.snapshot()
+    const key: QueryKey = tenant ? [...path, { tenant }] : path
+    return { key, execute }
+  }
+
   if ("method" in definition) {
-    const mutationKey: QueryKey = path
     return {
-      mutationKey: () => mutationKey,
+      mutationKey: () => scoped().key,
       mutationOptions: ({
         invalidate = true,
-      }: MutationSettings = {}): MutationOptions<unknown, unknown> => ({
-        mutationKey,
-        // Invalidates here rather than in onSuccess, which the caller may replace.
-        async mutationFn(variables, { client }) {
-          const { data } = await call(variables)
-          if (invalidate) {
-            void client.invalidateQueries({ queryKey: [path[0]] })
-          }
-          return data
-        },
-      }),
+      }: MutationSettings = {}): MutationOptions<unknown, unknown> => {
+        const { key: mutationKey, execute } = scoped()
+        return {
+          mutationKey,
+          // Invalidates here rather than in onSuccess, which the caller may replace.
+          async mutationFn(variables, { client }) {
+            const { data } = await execute(variables)
+            if (invalidate) {
+              void client.invalidateQueries({ queryKey: [path[0]] })
+            }
+            return data
+          },
+        }
+      },
     }
   }
 
@@ -56,38 +68,44 @@ function createOperationOptions(call: Call, retries: number) {
     failureCount < retries &&
     error instanceof Def9Error &&
     (error.kind === "unavailable" || error.kind === "internal")
-  const queryKey = (input?: unknown): QueryKey =>
-    input === undefined ? path : [...path, { type: "query", input }]
+  const queryKey = (input?: unknown, key = scoped().key): QueryKey =>
+    input === undefined ? key : [...key, { type: "query", input }]
 
   return {
     queryKey,
-    queryOptions: (input: unknown = {}) => ({
-      queryKey: queryKey(input),
-      async queryFn({ signal }: { signal: AbortSignal }) {
-        const result = await call(input, { signal })
-        return paginated ? result : result.data
-      },
-      retry,
-    }),
+    queryOptions: (input: unknown = {}) => {
+      const { key, execute } = scoped()
+      return {
+        queryKey: queryKey(input, key),
+        async queryFn({ signal }: { signal: AbortSignal }) {
+          const result = await execute(input, { signal })
+          return paginated ? result : result.data
+        },
+        retry,
+      }
+    },
     ...(paginated
       ? {
-          infiniteQueryOptions: (input: object = {}) => ({
-            queryKey: [...path, { type: "infinite", input }],
-            queryFn: ({
-              signal,
-              pageParam,
-            }: {
-              signal: AbortSignal
-              pageParam: string | undefined
-            }) => call({ ...input, cursor: pageParam }, { signal }),
-            initialPageParam: undefined,
-            getNextPageParam: ({
-              meta,
-            }: {
-              meta: { pagination: { nextCursor: string | null } }
-            }) => meta.pagination.nextCursor ?? undefined,
-            retry,
-          }),
+          infiniteQueryOptions: (input: object = {}) => {
+            const { key, execute } = scoped()
+            return {
+              queryKey: [...key, { type: "infinite", input }],
+              queryFn: ({
+                signal,
+                pageParam,
+              }: {
+                signal: AbortSignal
+                pageParam: string | undefined
+              }) => execute({ ...input, cursor: pageParam }, { signal }),
+              initialPageParam: undefined,
+              getNextPageParam: ({
+                meta,
+              }: {
+                meta: { pagination: { nextCursor: string | null } }
+              }) => meta.pagination.nextCursor ?? undefined,
+              retry,
+            }
+          },
         }
       : {}),
   }

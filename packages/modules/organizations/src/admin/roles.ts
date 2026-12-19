@@ -1,5 +1,5 @@
-import { useModule } from "@def9/admin-kit"
-import { contract as auth } from "@def9/auth/contract"
+import { useModule, usePermission } from "@def9/admin-kit"
+import { contract as auth, permissions } from "@def9/auth/contract"
 import { useQuery } from "@tanstack/react-query"
 
 /**
@@ -8,7 +8,12 @@ import { useQuery } from "@tanstack/react-query"
  */
 export function useRoles() {
   const { q } = useModule(auth)
-  const { data, error, isPending } = useQuery(q.listRoleNames.queryOptions({}))
+  const enabled = usePermission(auth, permissions.roles.manage, "current")
+  const {
+    data,
+    error,
+    isLoading: isPending,
+  } = useQuery({ ...q.listRoleNames.queryOptions({}), enabled })
   const roles = data ?? []
   return {
     roles,

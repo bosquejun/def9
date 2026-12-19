@@ -36,7 +36,13 @@ test("only a caller with admin:access gets into the admin", async (t) => {
       body: JSON.stringify(body),
     })
     assert.equal(response.status, 200, path)
-    return response.headers.getSetCookie()[0].split(";")[0]
+    const { data } = (await response.json()) as {
+      data: { user: { id: string } }
+    }
+    return {
+      cookie: response.headers.getSetCookie()[0].split(";")[0],
+      userId: data.user.id,
+    }
   }
   const access = async (cookie = "") => {
     const response = await fetch(`${address}/api/v1/admin/access`, {
@@ -45,18 +51,44 @@ test("only a caller with admin:access gets into the admin", async (t) => {
     return response.status
   }
 
-  const system = await enter("/setup", {
+  const { cookie: system } = await enter("/setup", {
     token: setupToken,
     email: "admin@example.test",
     password,
   })
-  const reader = await enter("/sign-up", {
+  const { cookie: reader, userId } = await enter("/sign-up", {
     email: "reader@example.test",
     password,
   })
   assert.equal(await access(), 401)
   assert.equal(await access(reader), 403)
   assert.equal(await access(system), 200)
+
+  // Changing the role must change both the reported grants and real access
+  // on the same session, without a fresh sign-in.
+  const manage = app.api(auth).asSystem("test")
+  const { data: role } = await manage.createRole({ name: "Reader" })
+  const permissions = ["admin:access", "auth:users.list"]
+  await manage.setRolePermissions({ id: role.id, permissions })
+  await manage.assignRole({ userId, roleId: role.id })
+  const read = (path: string) =>
+    fetch(address + "/api/v1/" + path, { headers: { cookie: reader } })
+  const result = await read("admin/access")
+  assert.equal(result.status, 200)
+  const { data } = (await result.json()) as {
+    data: { userId: string; permissions: string[] }
+  }
+  assert.equal(data.userId, userId)
+  assert.deepEqual(data.permissions.sort(), permissions)
+  assert.equal((await read("users")).status, 200)
+  assert.equal((await read("auth/roles")).status, 403)
+  await manage.setRolePermissions({
+    id: role.id,
+    permissions: ["admin:access"],
+  })
+  assert.equal((await read("users")).status, 403)
+  await manage.removeRole({ userId, roleId: role.id })
+  assert.equal(await access(reader), 403)
 
   // This test's folder has no build, which the app says rather than hides.
   assert.equal((await fetch(`${address}/admin`)).status, 404)

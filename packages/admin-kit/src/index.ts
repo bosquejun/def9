@@ -3,6 +3,7 @@
 export { ConfirmDialog } from "./confirm-dialog.tsx"
 export {
   useModule,
+  usePermission,
   useModuleId,
   useTenant,
   type TenantState,

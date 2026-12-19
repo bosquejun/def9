@@ -11,6 +11,7 @@
   },
   "scripts": {
     "build": "def9 build",
+    "test": "turbo build --filter=@def9/sample && tsc -p tsconfig.typecheck.json && node --test \"tests/**/*.test.ts\"",
     "build:source": "tsc -p tsconfig.json",
     "dev": "def9 develop",
     "typecheck": "tsc -p tsconfig.typecheck.json",
@@ -36,6 +37,7 @@
   },
   "devDependencies": {
     "@def9/cli": "workspace:*",
+    "@def9/http": "workspace:*",
     "@types/node": "^24",
     "@types/react": "^19"
   }

@@ -6,6 +6,11 @@ import { definePermissions } from "def9"
  */
 export const permissions = definePermissions({
   organizations: {
+    adopt: {
+      label: "Adopt existing data",
+      description:
+        "Become the first owner of the default organization and its existing data. App-wide only.",
+    },
     enter: {
       label: "Open any",
       description:

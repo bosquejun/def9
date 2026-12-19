@@ -13,7 +13,7 @@ import {
 import { z } from "zod"
 
 import { AccountPage } from "@/components/account-page.tsx"
-import { feedbackList, session } from "@/lib/api.ts"
+import { memberships, session } from "@/lib/api.ts"
 import { AppLayout } from "@/routes/app-layout.tsx"
 
 /** Shown when a page can't load its data, such as while the API is down. */
@@ -97,8 +97,7 @@ const appRoute = createRoute({
 const feedbackRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
-  loader: ({ context }) =>
-    context.queryClient.ensureInfiniteQueryData(feedbackList),
+  loader: ({ context }) => context.queryClient.ensureQueryData(memberships),
   component: lazyRouteComponent(
     () => import("@/routes/feedback.tsx"),
     "FeedbackPage"

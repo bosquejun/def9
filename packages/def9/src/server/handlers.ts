@@ -35,6 +35,8 @@ export type Handler<
   /** Structured logger scoped to this operation and its request, when available. */
   logger: Logger
   use: UseService<Definition>
+  /** Effective grants for this operation's caller and resolved tenant. */
+  grantedPermissions(): Promise<string[]>
   /** Calls another installed module's operations as this operation's actor. */
   api: UseApi
   /** Who the operation runs as, or null for an anonymous caller. */

@@ -1,3 +1,5 @@
+import { z } from "zod"
+import type { Grants } from "@def9/admin-kit/host"
 import { Def9Error } from "@def9/client"
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
 
@@ -7,7 +9,7 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
  * picks one first.
  */
 export type AccessState =
-  | { kind: "allowed"; staff: boolean }
+  | { kind: "allowed"; staff: boolean; grants: Grants; userId: string }
   | { kind: "signed-out" }
   | { kind: "denied" }
   /** May only use the admin inside a tenant, and none is open. */
@@ -23,12 +25,15 @@ type AccessQuery = {
   }
 }
 
-type Answer = "allowed" | "signed-out" | "denied"
+const accessResult = z.object({
+  userId: z.string(),
+  permissions: z.array(z.string()),
+})
+type Answer = z.infer<typeof accessResult> | "signed-out" | "denied"
 
 async function ask(query: AccessQuery, signal: AbortSignal): Promise<Answer> {
   try {
-    await query.queryOptions().queryFn({ signal })
-    return "allowed"
+    return accessResult.parse(await query.queryOptions().queryFn({ signal }))
   } catch (error) {
     if (error instanceof Def9Error) {
       if (error.kind === "unauthenticated") return "signed-out"
@@ -58,24 +63,56 @@ export function createAccess({
   tenants: boolean
 }) {
   const queryKey = ["def9-admin", "access"]
+  async function readAccess(signal: AbortSignal): Promise<AccessState> {
+    const appWide = await ask(app, signal)
+    if (appWide === "signed-out") return { kind: "signed-out" }
+    const staff = appWide !== "denied"
+    const global = staff ? appWide.permissions : []
+    if (tenant) {
+      const inside = await ask(tenant, signal)
+      if (inside === "signed-out") return { kind: "signed-out" }
+      if (inside !== "denied" && staff && inside.userId !== appWide.userId)
+        return { kind: "signed-out" }
+      return inside !== "denied"
+        ? {
+            kind: "allowed",
+            staff,
+            userId: inside.userId,
+            grants: { global, current: inside.permissions },
+          }
+        : { kind: "tenant-denied", staff }
+    }
+    if (staff)
+      return {
+        kind: "allowed",
+        staff,
+        userId: appWide.userId,
+        grants: { global, current: global },
+      }
+    return tenants ? { kind: "choose" } : { kind: "denied" }
+  }
   const options = {
     queryKey,
-    async queryFn({ signal }: { signal: AbortSignal }): Promise<AccessState> {
-      const appWide = await ask(app, signal)
-      if (appWide === "signed-out") return { kind: "signed-out" }
-      const staff = appWide === "allowed"
-      if (tenant) {
-        const inside = await ask(tenant, signal)
-        if (inside === "signed-out") return { kind: "signed-out" }
-        return inside === "allowed"
-          ? { kind: "allowed", staff }
-          : { kind: "tenant-denied", staff }
+    async queryFn({ signal }: { signal: AbortSignal }) {
+      const next = await readAccess(signal)
+      const previous = queryClient.getQueryData<AccessState>(queryKey)
+      if (
+        !signal.aborted &&
+        previous &&
+        JSON.stringify(previous) !== JSON.stringify(next)
+      ) {
+        const other = {
+          predicate: (query: { queryKey: readonly unknown[] }) =>
+            query.queryKey[0] !== queryKey[0],
+        }
+        await queryClient.cancelQueries(other)
+        queryClient.removeQueries(other)
       }
-      if (staff) return { kind: "allowed", staff }
-      return tenants ? { kind: "choose" } : { kind: "denied" }
+      return next
     },
     retry: app.queryOptions().retry,
-    staleTime: Number.POSITIVE_INFINITY,
+    staleTime: 0,
+    refetchInterval: 60000,
   }
 
   /** Forgets the previous user's data, then asks the server again. */
@@ -96,7 +133,12 @@ export function createAccess({
 
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError: leaveIfSignedOut }),
-    mutationCache: new MutationCache({ onError: leaveIfSignedOut }),
+    mutationCache: new MutationCache({
+      onError: leaveIfSignedOut,
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey })
+      },
+    }),
   })
 
   return { queryClient, options, refresh }

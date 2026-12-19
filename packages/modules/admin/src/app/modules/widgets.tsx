@@ -1,8 +1,7 @@
-import { useTenant } from "@def9/admin-kit"
 import type { WidgetSlot } from "@def9/admin-kit/host"
 
 import { ModuleView } from "./module-view.tsx"
-import { runsInTenant } from "../navigation/navigation.ts"
+import { useVisible } from "../navigation/navigation.ts"
 import { useShell } from "../shell/context.ts"
 
 /**
@@ -12,9 +11,10 @@ import { useShell } from "../shell/context.ts"
  */
 export function useWidgets(slot: WidgetSlot) {
   const { modules } = useShell()
-  const tenant = useTenant()
+  const visible = useVisible()
   return Object.entries(modules).flatMap(([id, module]) =>
-    (tenant.id === null && runsInTenant(module) ? [] : module.widgets)
+    module.widgets
+      .filter((widget) => visible(id, module, widget))
       .map(({ slot, component }, index) => ({
         id,
         slot,

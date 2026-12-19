@@ -1,0 +1,199 @@
+import {
+  AdminPage,
+  ConfirmDialog,
+  useModule,
+  usePermission,
+} from "@def9/admin-kit"
+import { Button } from "@def9/ui/components/button"
+import { LabelledInput } from "@def9/ui/components/labelled-input"
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query"
+import { useState } from "react"
+import { contract, permissions } from "../contract.ts"
+
+export default function ApiKeys() {
+  const { q } = useModule(contract)
+  const [creating, start] = useState(false)
+  const list = useSuspenseInfiniteQuery(
+    q.listApiKeys.infiniteQueryOptions({ limit: 25 })
+  )
+  const revoke = useMutation(q.revokeApiKey.mutationOptions())
+  const keys = list.data.pages.flatMap((page) => page.data)
+  return (
+    <AdminPage
+      title="API keys"
+      description="Give programs access through their own roles. Revoking a key stops its access immediately."
+      actions={
+        !creating && <Button onClick={() => start(true)}>New API key</Button>
+      }
+    >
+      {creating && <CreateKey close={() => start(false)} />}
+      {!keys.length && (
+        <p className="text-sm text-muted-foreground">No API keys yet.</p>
+      )}
+      <ul className="divide-y">
+        {keys.map((key) => (
+          <li
+            key={key.id}
+            className="flex flex-wrap items-center justify-between gap-space-medium border-b py-space-medium"
+          >
+            <div className="grid min-w-0 gap-space-xsmall text-sm">
+              <span className="font-medium wrap-anywhere">{key.name}</span>
+              <span className="font-mono text-xs break-all text-muted-foreground">
+                {key.id}
+              </span>
+              <span className="text-muted-foreground">
+                {key.roles.map((r) => r.name).join(", ") || "No roles"} ·{" "}
+                {Date.parse(key.expiresAt) <= Date.now()
+                  ? "Expired"
+                  : "Expires"}{" "}
+                {new Date(key.expiresAt).toLocaleDateString()}
+              </span>
+            </div>
+            <ConfirmDialog
+              title={"Revoke " + key.name + "?"}
+              description="Programs using this key will lose access immediately."
+              confirmLabel="Revoke key"
+              pendingLabel="Revoking…"
+              trigger={
+                <Button variant="destructive" size="sm">
+                  Revoke
+                </Button>
+              }
+              onConfirm={() => revoke.mutateAsync({ id: key.id })}
+            />
+          </li>
+        ))}
+      </ul>
+      {list.error && <p role="alert">{list.error.message}</p>}
+      {list.hasNextPage && (
+        <Button
+          variant="outline"
+          disabled={list.isFetchingNextPage}
+          onClick={() => void list.fetchNextPage()}
+        >
+          Load more
+        </Button>
+      )}
+    </AdminPage>
+  )
+}
+
+function RoleChoices() {
+  const { q } = useModule(contract)
+  const { data } = useSuspenseQuery(q.listRoleNames.queryOptions({}))
+  return (
+    <fieldset className="grid gap-space-small text-sm">
+      <legend className="mb-space-small font-medium">Roles</legend>
+      {data.map((role) => (
+        <label className="flex items-center gap-space-small" key={role.id}>
+          <input type="checkbox" name="role" value={role.id} />
+          {role.name}
+        </label>
+      ))}
+      <p className="text-muted-foreground">
+        Without roles the key has no permissions.
+      </p>
+    </fieldset>
+  )
+}
+
+function CreateKey({ close }: { close: () => void }) {
+  const { api, id } = useModule(contract)
+  const client = useQueryClient()
+  const choose = usePermission(contract, permissions.roles.manage)
+  const [secret, setSecret] = useState("")
+  const [pending, busy] = useState(false)
+  const [error, report] = useState("")
+  async function issue(form: HTMLFormElement) {
+    if (pending) return
+    const data = new FormData(form)
+    const days = data.get("days")
+    const parsed = api.createApiKey.definition.input.safeParse({
+      name: data.get("name"),
+      roleIds: data.getAll("role"),
+      expiresInDays: days ? Number(days) : undefined,
+    })
+    if (!parsed.success) {
+      report(parsed.error.issues[0].message)
+      return
+    }
+    busy(true)
+    try {
+      // Keep the one-time credential out of both TanStack caches.
+      const result = await api.createApiKey(parsed.data)
+      setSecret(result.data.key)
+      void client.invalidateQueries({ queryKey: [id] })
+    } catch (err) {
+      report(err instanceof Error ? err.message : "Could not create a key.")
+    } finally {
+      busy(false)
+    }
+  }
+  if (secret)
+    return (
+      <section className="grid justify-items-start gap-space-medium rounded-lg border p-space-large text-sm">
+        <h2 className="font-medium">Save your key now</h2>
+        <p>
+          This is the only time the full key appears. Store it in a secret
+          manager.
+        </p>
+        <code className="max-w-full break-all select-all">{secret}</code>
+        <Button onClick={close}>Done</Button>
+      </section>
+    )
+  return (
+    <form
+      className="grid max-w-xl gap-space-large rounded-lg border p-space-large"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void issue(e.currentTarget)
+      }}
+    >
+      <LabelledInput
+        label="Key name"
+        name="name"
+        required
+        maxLength={100}
+        autoComplete="off"
+      />
+      <LabelledInput
+        label="Lifetime in days"
+        name="days"
+        type="number"
+        min={1}
+        hint="Leave blank to use the app limit."
+      />
+      {choose ? (
+        <RoleChoices />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          You can create a key without roles. Ask a role manager to issue a key
+          with permissions.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-error">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-space-small">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Creating…" : "Create key"}
+        </Button>
+        <Button
+          disabled={pending}
+          type="button"
+          variant="outline"
+          onClick={close}
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}

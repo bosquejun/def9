@@ -9,7 +9,7 @@ export const organizationsModel = defineModel(organizations, {
   name: "organizations",
   primaryKey: { column: "id", prefix: "org" },
   schema: z.object({
-    // Any tenant ID: the first organization adopts the default tenant's.
+    // The reserved default tenant also has a valid organization ID.
     id: z.string().min(1),
     name: z.string(),
     createdAt: timestamp,

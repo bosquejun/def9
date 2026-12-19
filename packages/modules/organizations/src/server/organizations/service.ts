@@ -30,11 +30,7 @@ export const organizationsService = defineService(organizations, {
       return describe(id, membership?.roleId ?? null)
     }
 
-    /**
-     * The default tenant's organization, while nobody has claimed it. The
-     * first organization created takes it over, with any rows the app stored
-     * before it had organizations.
-     */
+    // Existing single-tenant rows stay reserved until an explicit adoption.
     async function unclaimedDefault() {
       const org = await orgs.findById(defaultTenantId, { select: ["id"] })
       if (!org) return null
@@ -73,9 +69,22 @@ export const organizationsService = defineService(organizations, {
           )
         }
         return transaction(async () => {
-          const claimed = await unclaimedDefault()
-          const id = claimed ? claimed.id : (await orgs.create({ name })).id
-          if (claimed) await orgs.update(id, { name })
+          const { id } = await orgs.create({ name })
+          await members.join(id, user, options.ownerRole)
+          return describe(id, options.ownerRole)
+        })
+      },
+
+      adoptDefault(name: string, user: AuthUser) {
+        return transaction(async () => {
+          const existing = await unclaimedDefault()
+          if (!existing)
+            throw appError(
+              "DEFAULT_UNAVAILABLE",
+              "The default organization already has members or no longer exists."
+            )
+          const { id } = existing
+          await orgs.update(id, { name })
           await members.join(id, user, options.ownerRole)
           return describe(id, options.ownerRole)
         })

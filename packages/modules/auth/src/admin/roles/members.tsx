@@ -1,4 +1,4 @@
-import { ConfirmDialog, useModule } from "@def9/admin-kit"
+import { ConfirmDialog, useModule, usePermission } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { Label } from "@def9/ui/components/label"
@@ -26,7 +26,7 @@ import {
 } from "@tanstack/react-query"
 import { useId, useState } from "react"
 
-import { contract } from "../../contract.ts"
+import { contract, permissions } from "../../contract.ts"
 import { formatDate, initials } from "./format.ts"
 
 export type Member = { id: string; email: string; name: string | null }
@@ -44,6 +44,7 @@ export function RoleMembers({ roleId }: { roleId: string }) {
     )
   const members = data.pages.flatMap((page) => page.data)
   const remove = useMutation(q.removeRole.mutationOptions())
+  const canListUsers = usePermission(contract, permissions.users.list)
 
   return (
     <div className="grid gap-space-large">
@@ -51,10 +52,12 @@ export function RoleMembers({ roleId }: { roleId: string }) {
         <p className="text-pretty text-muted-foreground">
           Everyone here gets what this role grants.
         </p>
-        <AddMember
-          roleId={roleId}
-          members={new Set(members.map(({ id }) => id))}
-        />
+        {canListUsers && (
+          <AddMember
+            roleId={roleId}
+            members={new Set(members.map(({ id }) => id))}
+          />
+        )}
       </div>
       {members.length ? (
         <Table>

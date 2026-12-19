@@ -1,8 +1,11 @@
 import {
+  GrantsContext,
+  type Grants,
   modulePath,
   settingsPath,
   type ModuleAdmin,
 } from "@def9/admin-kit/host"
+import { useContext } from "react"
 import { useTenant } from "@def9/admin-kit"
 import type { IconData } from "@def9/ui/components/icon"
 import { Home01Icon, PaintBoardIcon } from "@hugeicons/core-free-icons"
@@ -47,17 +50,45 @@ export function runsInTenant({ contract }: ModuleAdmin) {
   )
 }
 
-type ModuleNavItem = ModuleAdmin["nav"][number]
+type Rule = Partial<
+  Pick<ModuleAdmin["nav"][number], "staffOnly" | "inTenant" | "requires">
+>
 
-/**
- * Leaves out what the person can't use here: staff-only items for someone
- * who only runs their own tenant, and tenant items while none is open.
- */
-function useVisible() {
-  const { id, staff } = useTenant()
-  return (module: ModuleAdmin, item: ModuleNavItem) =>
-    (staff || !item.staffOnly) &&
-    (id !== null || !(item.inTenant ?? runsInTenant(module)))
+export function visibleTo(
+  id: string,
+  module: ModuleAdmin,
+  rule: Rule,
+  staff: boolean,
+  tenant: string | null,
+  grants: Grants
+) {
+  const scoped = rule.inTenant ?? runsInTenant(module)
+  if ((rule.staffOnly && !staff) || (scoped === true && tenant === null))
+    return false
+  return (
+    !rule.requires ||
+    grants[scoped && tenant ? "current" : "global"].includes(
+      id + ":" + rule.requires.name
+    )
+  )
+}
+
+export function useVisible() {
+  const { id: tenant, staff } = useTenant()
+  const grants = useContext(GrantsContext)
+  return (id: string, module: ModuleAdmin, rule: Rule) =>
+    visibleTo(id, module, rule, staff, tenant, grants)
+}
+
+/** Detail and edit routes inherit the nearest navigation entry's access rule. */
+export function pageRule(items: ModuleAdmin["nav"], page: string) {
+  return (
+    items
+      .filter(
+        ({ to }) => to === page || to === "/" || page.startsWith(to + "/")
+      )
+      .sort((a, b) => b.to.length - a.to.length)[0] ?? {}
+  )
 }
 
 /** Every settings page in the sidebar, the admin's own first. */
@@ -68,7 +99,7 @@ export function useSettingsItems(): NavItem[] {
     appearance,
     ...Object.entries(modules).flatMap(([id, module]) =>
       module.settings.nav
-        .filter((item) => visible(module, item))
+        .filter((item) => visible(id, module, item))
         .map((item) => ({ ...item, to: settingsPath(id, item.to) }))
     ),
   ]
@@ -92,7 +123,7 @@ export function useNavigation() {
           home,
           ...Object.entries(modules).flatMap(([id, module]) =>
             module.nav
-              .filter((item) => visible(module, item))
+              .filter((item) => visible(id, module, item))
               .map((item) => ({ ...item, to: modulePath(id, item.to) }))
           ),
         ]

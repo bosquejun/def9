@@ -31,6 +31,7 @@ import {
   parseModuleOptions,
   type Module,
 } from "../contract/module.ts"
+import { installedPermissions } from "../contract/permissions.ts"
 import { listOperations } from "../contract/listing.ts"
 import type { Operation } from "../contract/operations.ts"
 import {
@@ -243,6 +244,25 @@ function buildModuleRunner(
     try {
       result = await handler({
         authUser,
+        async grantedPermissions() {
+          if (!authUser || !authProvider) return []
+          const scope = permissionScope(tenant)
+          const granted: string[] = []
+          for (const entry of getRunners?.() ?? [runner]) {
+            const { id, contract } = internalsOf(entry).module
+            for (const { name } of installedPermissions(
+              id,
+              contract.permissions
+            )) {
+              if (
+                (await authProvider.hasPermission(authUser, name, scope)) ===
+                true
+              )
+                granted.push(name)
+            }
+          }
+          return granted
+        },
         input: parsed.data,
         logger: operationLogger,
         session,

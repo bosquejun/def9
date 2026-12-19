@@ -1,4 +1,9 @@
-import { useModule, useModuleNavigate, useTenant } from "@def9/admin-kit"
+import {
+  usePermission,
+  useModule,
+  useModuleNavigate,
+  useTenant,
+} from "@def9/admin-kit"
 import { Avatar, AvatarFallback } from "@def9/ui/components/avatar"
 import {
   DropdownMenu,
@@ -19,7 +24,7 @@ import {
 } from "@hugeicons/core-free-icons"
 import { useQuery } from "@tanstack/react-query"
 
-import { contract } from "../contract.ts"
+import { contract, permissions } from "../contract.ts"
 import { initials } from "./format.ts"
 
 /**
@@ -30,6 +35,7 @@ import { initials } from "./format.ts"
 export default function OrganizationSwitcher() {
   const { q } = useModule(contract)
   const tenant = useTenant()
+  const browse = usePermission(contract, permissions.organizations.enter)
   const navigate = useModuleNavigate("pages")
   const mine = useQuery(q.listOrganizations.queryOptions({}))
   const current = useQuery({
@@ -91,7 +97,7 @@ export default function OrganizationSwitcher() {
             <Icon icon={Add01Icon} />
             New organization
           </DropdownMenuItem>
-          {tenant.staff ? (
+          {tenant.staff && browse ? (
             <DropdownMenuItem onClick={() => void navigate("/all")}>
               <Icon icon={Building06Icon} />
               All organizations

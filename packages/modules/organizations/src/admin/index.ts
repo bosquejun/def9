@@ -6,12 +6,13 @@ import {
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
 
-import { contract } from "../contract.ts"
+import { contract, permissions } from "../contract.ts"
 
 const organizationsAdmin = defineAdmin(contract, {
   nav: [
     {
       label: "All organizations",
+      requires: permissions.organizations.enter,
       icon: Building06Icon,
       to: "/all",
       staffOnly: true,
@@ -41,6 +42,7 @@ const organizationsAdmin = defineAdmin(contract, {
       },
       {
         label: "Invites",
+        requires: permissions.members.manage,
         icon: MailAdd01Icon,
         to: "/invites",
         group: "Organization",

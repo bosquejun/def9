@@ -1,4 +1,4 @@
-import { defineContract, definePermissions, query, successOutput } from "def9"
+import { defineContract, definePermissions, query } from "def9"
 import { z } from "zod"
 
 export const permissions = definePermissions({
@@ -23,7 +23,11 @@ export const contract = defineContract({
       description:
         "Succeeds when the caller may open the admin, app-wide or, with the Def9-Tenant header, inside that tenant.",
       input: z.object({}),
-      output: successOutput,
+      output: z.object({
+        success: z.literal(true),
+        userId: z.string(),
+        permissions: z.array(z.string()),
+      }),
     }),
   },
 })

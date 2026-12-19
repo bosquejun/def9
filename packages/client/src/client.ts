@@ -71,9 +71,15 @@ export function createClient<const Modules extends ModuleContracts>(
   options: ClientOptions<Modules>
 ): Client<Modules> {
   const { modules, tenant, ...settings } = clientOptionsSchema.parse(options)
-  const transport = tenant
-    ? { ...settings, headers: withTenant(settings.headers, tenant) }
-    : settings
+  const currentTenant = () => (typeof tenant === "function" ? tenant() : tenant)
+  function transport(id: string | undefined) {
+    return tenant === undefined
+      ? settings
+      : {
+          ...settings,
+          headers: withTenant(settings.headers, id),
+        }
+  }
 
   function createModule(id: string, contract: Contract) {
     const { byOperation } = createRouteTable(listOperations(id, contract))
@@ -90,8 +96,21 @@ export function createClient<const Modules extends ModuleContracts>(
       return Object.freeze(
         Object.assign(
           (input?: unknown, options?: CallOptions) =>
-            send(transport, target, input, options),
-          { operation, definition }
+            send(transport(currentTenant()), target, input, options),
+          {
+            operation,
+            definition,
+            // A retry or a later page must use the same tenant as its key.
+            snapshot() {
+              const id = currentTenant()
+              const bound = transport(id)
+              return {
+                tenant: id,
+                call: (input: unknown, options?: CallOptions) =>
+                  send(bound, target, input, options),
+              }
+            },
+          }
         )
       )
     }
@@ -131,14 +150,14 @@ export function createClient<const Modules extends ModuleContracts>(
 /** Adds the Def9-Tenant header to the headers every call sends. */
 function withTenant(
   shared: Transport["headers"],
-  tenant: string | (() => string | undefined)
+  id: string | undefined
 ): Transport["headers"] {
   return async () => {
     const headers = new Headers(
       typeof shared === "function" ? await shared() : shared
     )
-    const id = typeof tenant === "function" ? tenant() : tenant
     if (id) headers.set("def9-tenant", id)
+    else headers.delete("def9-tenant")
     return headers
   }
 }

@@ -1,13 +1,29 @@
 import { defineAdmin } from "@def9/admin-kit"
 import {
+  UserGroupIcon,
+  ShieldKeyIcon,
   ComputerPhoneSyncIcon,
   LockPasswordIcon,
   UserLock01Icon,
 } from "@hugeicons/core-free-icons"
 
-import { contract } from "../contract.ts"
+import { contract, permissions } from "../contract.ts"
+
+import { UserDetails } from "./users.tsx"
 
 const authAdmin = defineAdmin(contract, {
+  resources: [
+    {
+      name: "users",
+      label: "Users",
+      to: "/users",
+      icon: UserGroupIcon,
+      group: "Access",
+      settings: true,
+      staffOnly: true,
+      details: UserDetails,
+    },
+  ],
   settings: {
     nav: [
       {
@@ -23,7 +39,16 @@ const authAdmin = defineAdmin(contract, {
         group: "Personal",
       },
       {
+        label: "API keys",
+        requires: permissions.apiKeys.manage,
+        icon: ShieldKeyIcon,
+        to: "/api-keys",
+        group: "Access",
+        staffOnly: true,
+      },
+      {
         label: "Roles",
+        requires: permissions.roles.manage,
         icon: UserLock01Icon,
         to: "/roles",
         group: "Access",
@@ -33,6 +58,7 @@ const authAdmin = defineAdmin(contract, {
       },
     ],
     pages: {
+      "/api-keys": () => import("./api-keys.tsx"),
       "/password": () => import("./password.tsx"),
       "/sessions": () => import("./sessions.tsx"),
       "/roles": () => import("./roles/list.tsx"),

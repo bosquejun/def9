@@ -14,7 +14,7 @@ export function addEntityColumns<Table extends string, Column extends string>(
 
 /**
  * Adds the tenantId column a model with `tenant: true` keeps. Existing rows
- * get the default tenant, which the first tenant a provider adds adopts.
+ * get the default tenant, which organizations reserves for explicit adoption.
  * Create its index too, as `<table>_tenantId_index`.
  */
 export function addTenantColumn<Table extends string, Column extends string>(

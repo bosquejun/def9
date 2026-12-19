@@ -58,8 +58,8 @@ fs.writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\\n")
     read: (name: string) => readFile(path(name), "utf8"),
     installs: async () =>
       (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean),
-    run: (env: NodeJS.ProcessEnv = {}) =>
-      exec(process.execPath, [cli, "init"], {
+    run: (env: NodeJS.ProcessEnv = {}, args = ["init"]) =>
+      exec(process.execPath, [cli, ...args], {
         cwd: project,
         env: {
           ...process.env,
@@ -195,4 +195,50 @@ test("init stops before writing anything when it can't finish", async (t) => {
     await failing.read("src/def9.config.ts"),
     /modules: \[auth\(\)\]/
   )
+})
+
+test("create initializes a fresh directory and refuses to reuse it", async (t) => {
+  const app = await setUp(t, { type: "module" })
+  await app.run({}, ["create", "board"])
+  assert.equal(JSON.parse(await app.read("board/package.json")).name, "board")
+  assert.match(
+    await app.read("board/src/def9.config.ts"),
+    /modules: \[auth\(\)\]/
+  )
+  await assert.rejects(app.run({}, ["create", "board"]), { code: 1 })
+  assert.equal((await app.installs()).length, 2)
+})
+
+test("add installs once, preserves customized calls and leaves dynamic configs alone", async (t) => {
+  const app = await setUp(t, { type: "module" })
+  await app.run()
+  const path = "src/def9.config.ts"
+  const initial = await app.read(path)
+  await assert.rejects(app.run({ FAIL_INSTALL: "1" }, ["add", "admin"]), {
+    code: 1,
+  })
+  assert.equal(await app.read(path), initial)
+  await app.run({}, ["add", "organizations"])
+  const registered = await app.read(path)
+  assert.match(registered, /import organizations from "@def9\/organizations"/)
+  assert.match(registered, /modules: \[auth\(\), organizations\(\)\]/)
+  const custom = registered
+    .replace("import organizations", "import teams")
+    .replace("organizations()", "teams({ allowCreate: false })")
+  await writeFile(app.path(path), custom)
+  const before = await app.installs()
+  await app.run({}, ["add", "@def9/organizations"])
+  assert.equal(await app.read(path), custom)
+  const dynamic = initial.replace("[auth()]", "getModules()")
+  await writeFile(app.path(path), dynamic)
+  await assert.rejects(app.run({}, ["add", "admin"]), { code: 1 })
+  assert.equal(await app.read(path), dynamic)
+  const incomplete = initial.slice(0, initial.lastIndexOf("]"))
+  await writeFile(app.path(path), incomplete)
+  await assert.rejects(app.run({}, ["add", "admin"]), {
+    code: 1,
+    stderr: /syntax errors/,
+  })
+  assert.equal(await app.read(path), incomplete)
+  assert.deepEqual(await app.installs(), before)
 })

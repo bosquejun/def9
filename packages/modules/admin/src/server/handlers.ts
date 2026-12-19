@@ -6,7 +6,11 @@ type AdminHandlers = ReturnType<typeof defineHandlers<typeof admin>>
 
 const handlers: AdminHandlers = defineHandlers(admin, {
   // The operation's permission is the check.
-  getAccess: () => ({ success: true }),
+  getAccess: async ({ authUser, grantedPermissions }) => ({
+    success: true,
+    userId: authUser.id,
+    permissions: await grantedPermissions(),
+  }),
 })
 
 export default handlers

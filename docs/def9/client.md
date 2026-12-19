@@ -108,7 +108,8 @@ The same options work in `useSuspenseQuery`, `prefetchQuery` and a TanStack Rout
 
 - **What a query holds:** its `data`. A paginated query holds the whole page, `{ data, meta }`, because you need its `meta.pagination`.
 - **Infinite queries** follow `nextCursor`. Only paginated queries have them.
-- **Keys** start with the module ID and the operation's name: `["feedback", "getFeedback", …]`. `queryKey({ id })` is one query's key, and types `setQueryData`. `queryKey()` matches every input of the operation, and `["feedback"]` the whole module.
+- **Tenant selection.** Use the client’s `tenant` option for organization switching. Each options object captures the selection for its cache key, retries, pages and writes. Recreate options when switching. A manually injected header alone cannot partition the cache. Clear private cache data on account changes.
+- **Keys** start with the module ID and the operation's name: `["feedback", "getFeedback", …]`. `queryKey({ id })` is one query's key, and types `setQueryData`. `queryKey()` matches every input of the operation in the selected tenant, and `["feedback"]` the whole module.
 - **Invalidation:** a successful mutation marks its module's queries as stale, so those on screen load again. This also happens when you pass your own `onSuccess`. Turn it off with `mutationOptions({ invalidate: false })`. Queries of other modules are yours to invalidate.
 - **Signing in or out** changes what every module returns. Use the [session options](#sessions), which drop the previous user's data.
 - **Retries:** a query tries again up to 3 times after a lost connection or a server error, and never after a refusal such as `401` or `404`. On a server it doesn't retry. Change the count with `createQueryOptions(api, { retries })`.

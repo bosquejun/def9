@@ -9,6 +9,7 @@
     "start:api": "bun run --filter @def9/sample start",
     "seed:sample": "bun run --filter @def9/sample seed",
     "lint": "node scripts/check-file-size.mjs && node scripts/check-spacing.mjs && turbo lint",
+    "check:packages": "turbo build && node scripts/check-preview-packages.mjs",
     "check:file-size": "node scripts/check-file-size.mjs",
     "format": "turbo format",
     "typecheck": "turbo typecheck typecheck:tests",

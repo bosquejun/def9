@@ -65,6 +65,8 @@ export {
 export {
   crud,
   definePermissions,
+  permissionSchema,
+  declaresPermission,
   type ModulePermissions,
   type Permission,
 } from "./contract/permissions.ts"

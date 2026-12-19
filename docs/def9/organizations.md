@@ -88,9 +88,19 @@ await db.schema
   .execute()
 ```
 
-### Single-tenant apps
+### When the column is created
 
-Without a tenant provider, every operation that declares `tenant` runs in the **default tenant**, `"default"`, and its rows carry that ID. When the app installs `organizations()` later, the first organization someone creates takes over the default tenant, so it keeps those rows without a migration. Its ID stays `default`.
+In the current preview, `tenant: true` adds the field to the model even in a single-tenant app. The [sample migration](../../apps/sample/migrations/0002_organizations.ts) adds the physical column and index whenever that migration runs. Installing `organizations()` changes how the app resolves tenants. It does not generate a migration.
+
+The [planned design](../specs/deferred-tenancy.md) keeps new single-tenant tables free of `tenantId` until the app enables a tenant provider. Existing installations should keep their applied migrations.
+
+### Upgrading a single-tenant app
+
+Without a provider, tenant-scoped rows use the ID `default`. After installing organizations, those rows stay in a reserved organization. Ordinary creation always allocates a new ID, including for the first signup.
+
+Back up the database and verify who should own the existing rows. A signed-in person with the **global** `organizations:organizations.adopt` permission can call `POST /api/v1/organizations/default/adopt` with `{"name":"Original team"}`. The transaction names the reserved organization and grants that person the owner role. This is a separate administrative action even when self-service creation is disabled. The operation returns 409 if the organization is missing or already has members.
+
+An existing membership remains unchanged on upgrade. Review previous assignments separately, especially if the previous release already assigned the default organization. Staff with the global permission to enter any organization can still open it without membership.
 
 ### Tenant providers
 

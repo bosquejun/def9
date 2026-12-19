@@ -52,7 +52,7 @@ const migrations: Record<string, Migration> = {
         .column("organizationId")
         .execute()
       // Rows a single-tenant app stored belong to the default tenant. The
-      // first organization someone creates claims it, so they keep them.
+      // app reserves it until an authorized person explicitly adopts it.
       const now = new Date().toISOString()
       await db
         .insertInto("organizations__organizations")

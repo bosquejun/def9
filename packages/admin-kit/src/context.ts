@@ -1,6 +1,6 @@
 import type { Client } from "@def9/client"
 import type { ClientQueryOptions } from "@def9/client/query"
-import type { Contract } from "def9"
+import type { Contract, Permission } from "def9"
 import { createContext, useContext } from "react"
 
 type InstalledModule = { id: string; api: unknown; q: unknown }
@@ -9,6 +9,18 @@ type InstalledModule = { id: string; api: unknown; q: unknown }
 export const ModulesContext = createContext<
   ReadonlyMap<Contract, InstalledModule> | undefined
 >(undefined)
+
+export type Grants = { global: readonly string[]; current: readonly string[] }
+export const GrantsContext = createContext<Grants>({ global: [], current: [] })
+
+export function usePermission(
+  contract: Contract,
+  permission: Permission,
+  scope: keyof Grants = "global"
+) {
+  const { id } = useModule(contract)
+  return useContext(GrantsContext)[scope].includes(id + ":" + permission.name)
+}
 
 /** The tenant the admin works in, such as an organization. */
 export type TenantState = {
