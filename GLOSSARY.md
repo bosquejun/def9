@@ -1,0 +1,51 @@
+# Def9
+
+Def9 is a framework for building apps out of installable modules, each declared by a contract. This glossary names the concepts that modules and apps share.
+
+## Access
+
+**Permission**:
+A named right a module declares, such as moderating items, that an operation can require.
+_Avoid_: scope, privilege, capability
+
+**Role**:
+A named set of **Permissions**, defined in the auth module.
+_Avoid_: group, profile
+
+**Global role**:
+A **Role** a user or API key holds everywhere in the app.
+_Avoid_: system role, app role
+
+**Tenant role**:
+A **Role** someone holds inside one **Tenant** only, on top of their **Global roles**.
+_Avoid_: organization role, membership role, scoped role
+
+**Grant**:
+Giving a **Role** to a user, an API key or a **Member**, including through an **Invite**.
+_Avoid_: assign, attach
+
+**Cover**:
+A caller covers a **Role** when they hold every **Permission** it grants, counting their **Tenant role** where the **Grant** happens. Granting a Role you don't cover, or changing someone whose Role you don't cover, is refused.
+_Avoid_: outrank, exceed
+
+## Tenancy
+
+**Tenant**:
+An isolated part of an app whose data and **Tenant roles** apply only inside it. The caller names it on each request.
+_Avoid_: workspace, account, space
+
+**Organization**:
+The **Tenant** the organizations module provides, which people create and join.
+_Avoid_: team, company, org (in prose)
+
+**Member**:
+A person who belongs to an **Organization**, holding exactly one **Tenant role** there.
+_Avoid_: user (inside an Organization), seat
+
+**Owner role**:
+The **Tenant role** an **Organization**'s creator receives, which at least one **Member** must always hold.
+_Avoid_: admin role, creator role
+
+**Invite**:
+An offer to join an **Organization** as a **Member** with a named **Tenant role**.
+_Avoid_: invitation link, join code
