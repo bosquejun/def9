@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Architecture review for def9dev</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose", flowchart: { curve: "basis" } });
+</script>
+<style>
+  .seam { border-style: dashed !important; }
+  .deep { background: linear-gradient(135deg, #0f172a, #1e293b); color: #e2e8f0; }
+  .lbl { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; }
+  .diagram { min-height: 300px; }
+  pre.mermaid { background: transparent; }
+</style>
+</head>
+<body class="bg-stone-50 text-slate-900 font-sans">
+<main class="max-w-5xl mx-auto px-6 py-12 space-y-14">
+
+<header class="space-y-4">
+  <p class="lbl text-slate-500">def9dev · 19 December 2026 · hot spots from the last 35 commits</p>
+  <h1 class="font-serif text-4xl">Deepening opportunities</h1>
+  <div class="flex flex-wrap gap-6 text-sm text-slate-600 items-center">
+    <span class="flex items-center gap-2"><span class="inline-block w-5 h-4 border-2 border-slate-500 bg-white"></span>module</span>
+    <span class="flex items-center gap-2"><span class="inline-block w-8 border-t-2 border-dashed border-slate-500"></span>seam</span>
+    <span class="flex items-center gap-2"><span class="inline-block w-8 border-t-2 border-red-600"></span>leakage</span>
+    <span class="flex items-center gap-2"><span class="inline-block w-5 h-4 deep rounded-sm"></span>deep module</span>
+  </div>
+  <p class="text-sm text-slate-500">No GLOSSARY.md or ADRs exist yet; domain terms come from AGENTS.md and docs/def9.</p>
+</header>
+
+<section id="candidates" class="space-y-12">
+
+<!-- 1 -->
+<article id="c1" class="rounded-xl border border-slate-200 bg-white p-8 space-y-5 shadow-sm">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-mono text-slate-400">01</span>
+    <h2 class="font-serif text-2xl mr-2">Auth owns role grants in every scope</h2>
+    <span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-0.5 text-xs font-semibold">Strong</span>
+    <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-0.5 text-xs">ports &amp; adapters</span>
+  </div>
+  <div class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-900">
+    <strong>Security bug:</strong> a member with <code>members.manage</code> who isn't an owner can make themselves owner (default <code>rol_system_admin-built-in</code>), or invite someone with that role. <code>changeMemberRole</code> and <code>createInvite</code> write the role ID without any coverage check.
+  </div>
+  <ul class="font-mono text-sm text-slate-600 grid md:grid-cols-2 gap-x-6">
+    <li>modules/organizations/src/index.ts</li>
+    <li>modules/organizations/src/contract/schemas.ts</li>
+    <li>modules/organizations/src/server/members/service.ts</li>
+    <li>modules/organizations/src/server/invites/service.ts</li>
+    <li>modules/auth/src/server/roles/service.ts</li>
+    <li>modules/auth/src/server/provider.ts</li>
+    <li>modules/auth/src/server/setup/service.ts</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-2">Before</p>
+      <pre class="mermaid">
+flowchart TB
+  H[organizations handlers] --> M[membersService.changeRole]
+  H --> I[invitesService.create]
+  M --> DB[(membership rows)]
+  I --> DB
+  O[organizations] -. "'rol_system_admin-built-in'<br/>/^rol_/" .-> A
+  subgraph A[auth]
+    R[rolesService.covers]
+    K[API keys / global roles] --> R
+  end
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class M,I leak
+  linkStyle 4 stroke:#dc2626,stroke-width:2px
+      </pre>
+    </div>
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-2">After</p>
+      <pre class="mermaid">
+flowchart TB
+  H[organizations handlers] --> S[members / invites services]
+  S -- "may caller grant R in tenant T?<br/>owner role?" --> A
+  subgraph A[auth role grants]
+    R[covers · exists · mode]
+  end
+  S --> DB[(membership rows)]
+  K[API keys / global roles] --> A
+  classDef deep fill:#0f172a,color:#e2e8f0,stroke:#0f172a;
+  class A,R deep
+      </pre>
+    </div>
+  </div>
+  <p><span class="lbl text-slate-500">Problem</span><br/>The escalation rule lives in <code>covers()</code> but only guards global roles and keys. Organizations stores auth role IDs as opaque strings, hard-codes auth's ID literal and prefix, and auth decides its permission mode in three places that disagree.</p>
+  <p><span class="lbl text-slate-500">Solution</span><br/>Auth answers "may this caller grant this role here?" and "which role is owner?" once, at the AuthProvider seam. Organizations asks before every membership or invite write.</p>
+  <ul class="list-disc pl-5 text-sm space-y-1">
+    <li>Locality: one escalation rule, every scope</li>
+    <li>Leverage: future tenant providers inherit it</li>
+    <li>Organizations drops auth literals</li>
+    <li>Tests: escalation cases through one interface</li>
+    <li>Access suite gains organizations entries</li>
+  </ul>
+</article>
+
+<!-- 2 -->
+<article id="c2" class="rounded-xl border border-slate-200 bg-white p-8 space-y-5 shadow-sm">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-mono text-slate-400">02</span>
+    <h2 class="font-serif text-2xl mr-2">Operations declare which callers they accept</h2>
+    <span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-0.5 text-xs font-semibold">Strong</span>
+    <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-0.5 text-xs">in-process</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 grid md:grid-cols-2 gap-x-6">
+    <li>modules/auth/src/server/caller.ts</li>
+    <li>modules/organizations/src/server/caller.ts</li>
+    <li>modules/auth/src/server/{sessions,passwords,api-keys}/handlers.ts</li>
+    <li>modules/organizations/src/server/handlers.ts</li>
+    <li>modules/auth/src/server/roles/service.ts:33-35</li>
+    <li>def9/src/app/auth.ts</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-3">Before · 11 handlers, each guarding</p>
+      <div class="grid grid-cols-4 gap-2">
+        <!-- 11 shallow handler boxes -->
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">signIn<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">signOut<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">sessions<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">revoke<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">password<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">keys<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">createKey<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">…<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">createOrg<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">accept<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">…<br/><span class="text-red-600">isService?</span></div>
+      </div>
+      <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
+        <div class="border border-slate-400 rounded p-2">auth/caller.ts<br/><code>isService</code></div>
+        <div class="border border-slate-400 rounded p-2">organizations/caller.ts<br/><code>isService</code> (copy)</div>
+      </div>
+      <p class="mt-3 text-xs text-red-700">rolesService decodes caller kind from <code>"key_"</code> prefix and a local <code>"system"</code> literal</p>
+    </div>
+    <div class="diagram rounded-lg border border-slate-200 p-4 flex flex-col gap-3">
+      <p class="lbl text-slate-500">After</p>
+      <div class="border-2 border-slate-400 rounded p-3 text-sm">contract operation<br/><code class="text-xs">auth · tenant · callers</code></div>
+      <div class="deep rounded-lg p-4">
+        <p class="lbl text-slate-300">operation runner</p>
+        <p class="text-sm mt-1">refuses unauthenticated · wrong caller kind · missing permission</p>
+        <p class="text-xs text-slate-400 mt-2">one error code</p>
+      </div>
+      <div class="border-2 border-slate-300 rounded p-3 text-sm text-slate-500">handler → <code>use(service)</code> only</div>
+      <div class="border-2 border-slate-400 rounded p-3 text-sm">roles.hasPermission(<strong>AuthUser</strong>) reads <code>principal</code></div>
+    </div>
+  </div>
+  <p><span class="lbl text-slate-500">Problem</span><br/>"People only" is business logic copied into 11 handlers, with two <code>isService</code> copies and a <code>SIGN_IN_REQUIRED</code> per contract. Auth rebuilds the caller's kind from ID prefixes because the provider passes only <code>user.id</code>.</p>
+  <p><span class="lbl text-slate-500">Solution</span><br/>The contract says which caller kinds an operation accepts; the runner enforces it next to <code>auth</code> and <code>tenant</code>. Auth's permission lookup takes the resolved caller.</p>
+  <ul class="list-disc pl-5 text-sm space-y-1">
+    <li>Locality: one rule, one error</li>
+    <li>Leverage: every module, by declaration</li>
+    <li>Handlers go back to delegating</li>
+    <li>Tests: one runner test, not 11</li>
+  </ul>
+</article>
+
+<!-- 3 -->
+<article id="c3" class="rounded-xl border border-slate-200 bg-white p-8 space-y-5 shadow-sm">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-mono text-slate-400">03</span>
+    <h2 class="font-serif text-2xl mr-2">One module for module-supplied capabilities</h2>
+    <span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-0.5 text-xs font-semibold">Strong</span>
+    <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-0.5 text-xs">in-process</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 grid md:grid-cols-2 gap-x-6">
+    <li>def9/src/server/auth-provider.ts</li>
+    <li>def9/src/server/tenant-provider.ts</li>
+    <li>def9/src/server/app.ts</li>
+    <li>def9/src/app/config.ts:333-358</li>
+    <li>def9/src/server/runner.ts</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-3">Before · cross-section of adding "tenant"</p>
+      <div class="space-y-1.5 text-xs">
+        <div class="h-9 border-l-4 border-red-400 bg-red-50 px-3 flex items-center">config.ts · uniqueness check ×3 (auth, tenant, admin)</div>
+        <div class="h-9 border-l-4 border-red-400 bg-red-50 px-3 flex items-center">auth-provider.ts · define / load / defer</div>
+        <div class="h-9 border-l-4 border-red-400 bg-red-50 px-3 flex items-center">tenant-provider.ts · define / load / defer (copy)</div>
+        <div class="h-9 border-l-4 border-red-400 bg-red-50 px-3 flex items-center">app.ts · authSource/tenantSource · startAuth/startTenants</div>
+        <div class="h-9 border-l-4 border-red-400 bg-red-50 px-3 flex items-center">app.ts · assembleModules(<strong>11 args</strong>) ×2</div>
+        <div class="h-9 border-l-4 border-red-400 bg-red-50 px-3 flex items-center">runner.ts · buildModuleRunner(<strong>11 args</strong>)</div>
+      </div>
+    </div>
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-3">After</p>
+      <div class="space-y-3 text-xs">
+        <div class="h-9 border-l-4 border-slate-300 px-3 flex items-center text-slate-500">config.ts / app.ts</div>
+        <div class="deep rounded-lg p-4 h-36">
+          <p class="lbl text-slate-300">capabilities</p>
+          <p class="mt-2 text-sm">declare · unique · depends on · lazy load · defer · start order</p>
+          <div class="mt-3 flex gap-2 text-[10px] text-slate-400">
+            <span class="border border-slate-600 rounded px-2 py-0.5">auth</span>
+            <span class="border border-slate-600 rounded px-2 py-0.5">tenant</span>
+            <span class="border border-slate-600 rounded px-2 py-0.5">admin</span>
+          </div>
+        </div>
+        <div class="h-9 border-l-4 border-slate-300 px-3 flex items-center text-slate-500">buildModuleRunner(module, groups, <strong>runtime</strong>)</div>
+      </div>
+    </div>
+  </div>
+  <p><span class="lbl text-slate-500">Problem</span><br/>The auth and tenant provider files are near-copies, <code>app.ts</code> holds clone pairs, uniqueness is checked three times, and runners take 11 positional getters, passed twice with the same list. Tenancy touched all five files.</p>
+  <p><span class="lbl text-slate-500">Solution</span><br/>One core module owns "an app-wide capability an installed module supplies"; runners receive one runtime context.</p>
+  <ul class="list-disc pl-5 text-sm space-y-1">
+    <li>Locality: next capability, one place</li>
+    <li>Leverage: rules written once</li>
+    <li>Tests: capabilities tested without createApp</li>
+  </ul>
+</article>
+
+<!-- 4 -->
+<article id="c4" class="rounded-xl border border-slate-200 bg-white p-8 space-y-5 shadow-sm">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-mono text-slate-400">04</span>
+    <h2 class="font-serif text-2xl mr-2">Tenancy as one deep core module</h2>
+    <span class="rounded-full bg-amber-100 text-amber-800 px-3 py-0.5 text-xs font-semibold">Worth exploring</span>
+    <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-0.5 text-xs">local-substitutable</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 grid md:grid-cols-2 gap-x-6">
+    <li>def9/src/app/tenant.ts</li>
+    <li>def9/src/server/tenancy.ts</li>
+    <li>def9/src/server/model.ts:238-260</li>
+    <li>def9/src/data/model-access.ts:174-208</li>
+    <li>def9/src/data/migration-columns.ts</li>
+    <li>modules/organizations/src/server/handlers.ts</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-2">Before</p>
+      <pre class="mermaid">
+flowchart LR
+  RN[runner] --> TY[tenancy.tenantFor] --> TP[resolveTenant] --> AU[auth.hasPermission]
+  MD["model.ts<br/>tenantColumn"]
+  MA["model-access.ts<br/>tenantColumn (copy) · scoped"]
+  MC[migration-columns.ts]
+  HD["handlers<br/>tenantOf(tenant) ×10"]
+  RN --> HD
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class MA,HD leak
+      </pre>
+    </div>
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-2">After</p>
+      <pre class="mermaid">
+flowchart LR
+  RN[runner] --> T
+  MA[model access] --> T
+  subgraph T[tenancy]
+    direction TB
+    r[resolve] --- s[scope] --- c[column] --- f[row filter]
+  end
+  RN --> HD["handlers<br/>tenant: ResolvedTenant"]
+  classDef deep fill:#0f172a,color:#e2e8f0,stroke:#0f172a;
+  class T,r,s,c,f deep
+      </pre>
+    </div>
+  </div>
+  <p><span class="lbl text-slate-500">Problem</span><br/>Tenant rules span 24 source files, the column name is defined twice, and handlers get <code>tenant | undefined</code> even for <code>tenant: "required"</code>. The core's tenancy is tested only from SQLite and organizations.</p>
+  <p><span class="lbl text-slate-500">Solution</span><br/>One core module owns resolution, scope, column and row filter; the handler's tenant type follows the operation's declared scope.</p>
+  <ul class="list-disc pl-5 text-sm space-y-1">
+    <li>Locality: tenant rules in one place</li>
+    <li>Handlers drop defensive checks</li>
+    <li>Tests: core tenancy tests in def9/tests</li>
+  </ul>
+</article>
+
+<!-- 5 -->
+<article id="c5" class="rounded-xl border border-slate-200 bg-white p-8 space-y-5 shadow-sm">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-mono text-slate-400">05</span>
+    <h2 class="font-serif text-2xl mr-2">Permissions carry their full name</h2>
+    <span class="rounded-full bg-amber-100 text-amber-800 px-3 py-0.5 text-xs font-semibold">Worth exploring</span>
+    <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-0.5 text-xs">in-process</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 grid md:grid-cols-2 gap-x-6">
+    <li>def9/src/contract/permissions.ts:171</li>
+    <li>def9/src/server/runner.ts:113</li>
+    <li>http/src/openapi/text.ts:46</li>
+    <li>modules/organizations/src/server/tenant.ts:9</li>
+    <li>modules/auth/src/roles.ts:8,14</li>
+    <li>def9/src/app/tenant.ts:61</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-3">Before · four assemblers, two <code>can</code>s</p>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="border border-red-400 rounded p-2">contract<br/><code>`${id}:${name}`</code></div>
+        <div class="border border-red-400 rounded p-2">runner<br/><code>`${id}:${name}`</code></div>
+        <div class="border border-red-400 rounded p-2">OpenAPI<br/><code>`${id}:${name}`</code></div>
+        <div class="border border-red-400 rounded p-2">organizations<br/><code>`${id}:${name}`</code></div>
+        <div class="border border-red-400 rounded p-2 col-span-2">auth literals <code>"auth:roles.manage"</code> · <code>"admin:access"</code></div>
+        <div class="border border-slate-400 rounded p-2">policy <code>can(Permission)</code></div>
+        <div class="border border-red-400 rounded p-2">tenant <code>can(string)</code></div>
+      </div>
+    </div>
+    <div class="diagram rounded-lg border border-slate-200 p-4 flex flex-col gap-3">
+      <p class="lbl text-slate-500">After</p>
+      <div class="deep rounded-lg p-4">
+        <p class="lbl text-slate-300">permission value</p>
+        <p class="text-sm mt-1"><code>permissions.items.moderate.fullName</code></p>
+      </div>
+      <div class="grid grid-cols-4 gap-2 text-[10px] text-center text-slate-500">
+        <div class="border border-slate-300 rounded p-1">contract</div>
+        <div class="border border-slate-300 rounded p-1">runner</div>
+        <div class="border border-slate-300 rounded p-1">OpenAPI</div>
+        <div class="border border-slate-300 rounded p-1">orgs</div>
+      </div>
+      <div class="border-2 border-slate-400 rounded p-2 text-sm text-center">one <code>can(Permission)</code></div>
+    </div>
+  </div>
+  <p><span class="lbl text-slate-500">Problem</span><br/>The full permission name is built by string template in four places, and the tenant provider's <code>can</code> takes a raw string, so organizations names permissions by string, which AGENTS.md forbids.</p>
+  <p><span class="lbl text-slate-500">Solution</span><br/>A permission value knows its full name once its module is defined; every consumer reads it and every <code>can</code> takes values.</p>
+  <ul class="list-disc pl-5 text-sm space-y-1">
+    <li>Locality: naming rule in one place</li>
+    <li>"No string permissions" enforced by types</li>
+    <li>Fewer string fixtures in tests</li>
+  </ul>
+</article>
+
+<!-- 6 -->
+<article id="c6" class="rounded-xl border border-slate-200 bg-white p-8 space-y-5 shadow-sm">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-mono text-slate-400">06</span>
+    <h2 class="font-serif text-2xl mr-2">One table of public errors for every transport</h2>
+    <span class="rounded-full bg-amber-100 text-amber-800 px-3 py-0.5 text-xs font-semibold">Worth exploring</span>
+    <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-0.5 text-xs">in-process</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 grid md:grid-cols-2 gap-x-6">
+    <li>def9/src/server/api.ts:176-240</li>
+    <li>http/src/rest/dispatch.ts:182-225</li>
+    <li>def9/src/app/tenant.ts (tenantErrors)</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-2">Before</p>
+      <pre class="mermaid">
+flowchart TB
+  RN[runner] -->|InvokeResult| AP["api.ts toError<br/>messages · retry-after"]
+  RN -->|InvokeResult| DS["dispatch.ts<br/>messages · retry-after (copy)"]
+  TE[tenantErrors] -.borrowed via def9/adapters.-> DS
+  AP --> E1[Def9Error]
+  DS --> E2[HTTP envelope]
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class AP,DS leak
+      </pre>
+    </div>
+    <div class="diagram rounded-lg border border-slate-200 p-4">
+      <p class="lbl text-slate-500 mb-2">After</p>
+      <pre class="mermaid">
+flowchart TB
+  RN[runner] -->|InvokeResult| PE["public errors<br/>code · kind · message · details · retry-after"]
+  PE --> E1[Def9Error]
+  PE --> E2["HTTP: kind → status"]
+  classDef deep fill:#0f172a,color:#e2e8f0,stroke:#0f172a;
+  class PE deep
+      </pre>
+    </div>
+  </div>
+  <p><span class="lbl text-slate-500">Problem</span><br/>Every result kind is mapped to code, message and details twice, with duplicated literals and the retry-after formula; <code>tenantErrors</code> is a one-off partial extraction.</p>
+  <p><span class="lbl text-slate-500">Solution</span><br/>The core owns one result-to-public-error table; transports map only kind to wire format.</p>
+  <ul class="list-disc pl-5 text-sm space-y-1">
+    <li>Locality: new result kind, one place</li>
+    <li>Two adapters justify the seam</li>
+    <li>Tests: one table test</li>
+  </ul>
+</article>
+
+<aside class="rounded-xl border border-slate-200 bg-stone-100 p-6 text-sm text-slate-600 space-y-2">
+  <p class="lbl text-slate-500">Considered, not ranked</p>
+  <p>Database adapter seam: one adapter (SQLite) by choice; core data logic is tested only from the SQLite package, a test-locality cost, not a reason for a second adapter now.</p>
+  <p>Kysely in the core: confined to migration types and helpers, not services.</p>
+</aside>
+
+</section>
+
+<section id="top-recommendation">
+  <a href="#c1" class="block deep rounded-2xl p-10 hover:opacity-95">
+    <p class="lbl text-slate-400">Top recommendation</p>
+    <h2 class="font-serif text-3xl mt-2">01 · Auth owns role grants in every scope</h2>
+    <p class="mt-3 text-slate-300 max-w-3xl">It closes a real privilege escalation in organizations, sits in the two hottest areas, and settles the AuthProvider seam that #2 and #5 build on.</p>
+  </a>
+</section>
+
+</main>
+</body>
+</html>
