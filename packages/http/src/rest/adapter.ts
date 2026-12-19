@@ -79,6 +79,10 @@ export function createRestAdapter(
                 runner.operationRateLimit(name) !== undefined ||
                 definition.errors?.includes("RATE_LIMITED") === true,
               canForbid: runner.operationCanForbid(name),
+              // Only an app with a tenant provider asks callers to name one.
+              tenant: runner.tenantEnabled
+                ? runner.operationTenant(name)
+                : undefined,
               extensionPoints: runner.hasExtensionPoints,
               item,
               created: createsRecord(table, pathname, method),

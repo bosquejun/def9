@@ -1,5 +1,6 @@
 import { z, ZodObject } from "zod"
 
+import type { ResolvedTenant } from "../app/tenant.ts"
 import type { AuthUser } from "../app/auth.ts"
 import type { Logger } from "../app/logger.ts"
 import { AppError } from "../contract/errors.ts"
@@ -204,7 +205,8 @@ export class PolicyDenied extends Error {}
 type HandlerContext = Parameters<Handler<Operation>>[0]
 type CheckPermission = (
   user: AuthUser | null,
-  permission: string
+  permission: string,
+  tenant?: ResolvedTenant
 ) => Promise<boolean>
 type Row = Record<string, unknown> & { id: string }
 type Filter = { where: Conditions }
@@ -277,7 +279,7 @@ export function createResourceHandlers(
     )
   }
 
-  function policyContext({ authUser, actor, use }: HandlerContext) {
+  function policyContext({ authUser, actor, use, tenant }: HandlerContext) {
     return {
       // Operations that aren't public always have a caller.
       authUser: authUser as AuthUser,
@@ -287,7 +289,7 @@ export function createResourceHandlers(
         if (!declaresPermission(module.contract.permissions, permission)) {
           throw new Error(`Unknown module permission "${permission.name}"`)
         }
-        return checkPermission(authUser, permission.name)
+        return checkPermission(authUser, permission.name, tenant)
       },
     }
   }

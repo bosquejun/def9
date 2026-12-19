@@ -95,6 +95,18 @@ export const roles = defineContract({
       output: Role,
       errors: ["ROLE_NOT_FOUND", "ROLE_NAME_TAKEN", "ROLE_PROTECTED"],
     }),
+    listRoleNames: query({
+      path: "/roles/names",
+      auth: permissions.roles.manage,
+      // Inside a tenant, roles held there count, so an organization's owner
+      // can pick which role a member holds without managing roles app-wide.
+      tenant: "optional",
+      label: "List Role Names",
+      description:
+        "Every role's ID and name, by name, to choose one from. Inside a tenant, such as an organization, the roles held there count.",
+      input: z.object({}),
+      output: z.array(Role.pick({ id: true, name: true })),
+    }),
     listPermissions: query({
       path: "/roles/permissions",
       auth: permissions.roles.manage,

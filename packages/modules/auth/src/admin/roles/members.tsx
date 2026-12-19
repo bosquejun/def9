@@ -1,4 +1,4 @@
-import { useModule } from "@def9/admin-kit"
+import { ConfirmDialog, useModule } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { Label } from "@def9/ui/components/label"
@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
-import { Loading03Icon, UserAdd01Icon } from "@hugeicons/core-free-icons"
+import { UserAdd01Icon } from "@hugeicons/core-free-icons"
 import {
   useMutation,
   useQuery,
@@ -44,7 +44,6 @@ export function RoleMembers({ roleId }: { roleId: string }) {
     )
   const members = data.pages.flatMap((page) => page.data)
   const remove = useMutation(q.removeRole.mutationOptions())
-  const removing = remove.isPending ? remove.variables?.userId : undefined
 
   return (
     <div className="grid gap-space-large">
@@ -94,27 +93,24 @@ export function RoleMembers({ roleId }: { roleId: string }) {
                     {formatDate(member.assignedAt)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={remove.isPending}
-                      aria-label={`Take the role away from ${label}`}
-                      onClick={() => {
-                        remove.reset()
-                        remove
-                          .mutateAsync({ userId: member.id, roleId })
-                          .catch(() => {})
-                      }}
-                    >
-                      {removing === member.id ? (
-                        <Icon
-                          icon={Loading03Icon}
-                          data-icon="inline-start"
-                          className="animate-spin"
-                        />
-                      ) : null}
-                      {removing === member.id ? "Removing…" : "Remove"}
-                    </Button>
+                    <ConfirmDialog
+                      trigger={
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          aria-label={`Take the role away from ${label}`}
+                        >
+                          Remove
+                        </Button>
+                      }
+                      title={`Take this role away from ${label}?`}
+                      description="They lose what it grants from their next request. You can give it back here."
+                      confirmLabel="Remove"
+                      pendingLabel="Removing…"
+                      onConfirm={() =>
+                        remove.mutateAsync({ userId: member.id, roleId })
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               )
@@ -126,9 +122,9 @@ export function RoleMembers({ roleId }: { roleId: string }) {
           Nobody holds this role yet.
         </p>
       )}
-      {remove.error || error ? (
+      {error ? (
         <p role="alert" className="text-error">
-          {(remove.error ?? error)?.message}
+          {error.message}
         </p>
       ) : null}
       {hasNextPage ? (

@@ -291,8 +291,19 @@ export const rolesService = defineService(auth, {
 
       listPermissions: () => [...installed],
 
-      async hasPermission(userId: string, permission: string) {
-        const ids = await roleIds(userId)
+      listNames: () =>
+        roles.findMany({ select: ["id", "name"], orderBy: [["name", "asc"]] }),
+
+      /**
+       * Whether the user's roles grant the permission. Roles held in a tenant,
+       * such as an organization, count too, for a check inside that tenant.
+       */
+      async hasPermission(
+        userId: string,
+        permission: string,
+        tenantRoles: readonly string[] = []
+      ) {
+        const ids = [...new Set([...(await roleIds(userId)), ...tenantRoles])]
         if (!ids.length) return false
         const found = await grants.findMany({
           select: ["id"],

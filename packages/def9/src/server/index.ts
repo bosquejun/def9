@@ -35,6 +35,10 @@ export {
   type AuthProviderDefinition,
 } from "./auth-provider.ts"
 export {
+  defineTenantProvider,
+  type TenantProviderDefinition,
+} from "./tenant-provider.ts"
+export {
   buildAdmin,
   defineAdminApp,
   developAdmin,

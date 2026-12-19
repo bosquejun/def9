@@ -3,6 +3,7 @@ import { z, ZodType } from "zod"
 import { paginatedInput, paginationFields } from "../data/pagination.ts"
 import { operationErrorsSchema } from "./errors.ts"
 import { declaredRateLimitSchema } from "../rate-limit/rules.ts"
+import { tenantScopeSchema } from "../app/tenant.ts"
 import {
   operationAuthSchema,
   type defaultOperationAuth,
@@ -36,6 +37,7 @@ const operationFields = {
       'Endpoint path under the module base URL. Use "/" for the collection, "/{id}" for an item, or a path such as "/reports/{id}". Defaults to the hyphenated operation name.'
     ),
   auth: operationAuthSchema,
+  tenant: tenantScopeSchema.optional(),
   rateLimit: declaredRateLimitSchema.optional(),
   input: z
     .instanceof(ZodType)

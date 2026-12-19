@@ -1,13 +1,20 @@
+import { useTenant } from "@def9/admin-kit"
 import type { WidgetSlot } from "@def9/admin-kit/host"
 
 import { ModuleView } from "./module-view.tsx"
+import { runsInTenant } from "../navigation/navigation.ts"
 import { useShell } from "../shell/context.ts"
 
-/** The widgets that modules put in a slot, in the order modules are installed. */
+/**
+ * The widgets that modules put in a slot, in the order modules are installed.
+ * A module whose operations all run in a tenant has nothing to show until one
+ * is open.
+ */
 export function useWidgets(slot: WidgetSlot) {
   const { modules } = useShell()
-  return Object.entries(modules).flatMap(([id, { widgets }]) =>
-    widgets
+  const tenant = useTenant()
+  return Object.entries(modules).flatMap(([id, module]) =>
+    (tenant.id === null && runsInTenant(module) ? [] : module.widgets)
       .map(({ slot, component }, index) => ({
         id,
         slot,

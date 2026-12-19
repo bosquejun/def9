@@ -1,5 +1,9 @@
 import { createId } from "def9"
-import { sessionCookieHeader } from "def9/adapters"
+import {
+  sessionCookieHeader,
+  tenantErrors,
+  tenantHeader,
+} from "def9/adapters"
 import type { Logger, ModuleRunner } from "def9/server"
 import { z } from "zod"
 
@@ -170,6 +174,7 @@ export function createDispatcher(
             secure,
             ip: request.ip,
             userAgent: request.headers?.get("user-agent")?.slice(0, 512),
+            tenant: request.headers?.get(tenantHeader) ?? undefined,
           },
         },
         { requestId }
@@ -181,6 +186,11 @@ export function createDispatcher(
           return fail(401, "UNAUTHENTICATED", "Authentication required")
         case "forbidden":
           return fail(403, "FORBIDDEN", "Permission denied")
+        case "tenant_required":
+        case "tenant_not_found": {
+          const { code, kind, message } = tenantErrors[result.kind]
+          return fail(statusByErrorKind[kind], code, message)
+        }
         case "rate_limited": {
           const response = fail(
             429,

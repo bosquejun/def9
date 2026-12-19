@@ -42,6 +42,7 @@
         "@def9/admin-kit": "workspace:*",
         "@def9/auth": "workspace:*",
         "@def9/fastify": "workspace:*",
+        "@def9/organizations": "workspace:*",
         "@def9/sqlite": "workspace:*",
         "@def9/ui": "workspace:*",
         "@hugeicons/core-free-icons": "catalog:",
@@ -269,6 +270,47 @@
         "react",
       ],
     },
+    "packages/modules/organizations": {
+      "name": "@def9/organizations",
+      "version": "0.0.1",
+      "dependencies": {
+        "def9": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/admin-kit": "workspace:*",
+        "@def9/auth": "workspace:*",
+        "@def9/http": "workspace:*",
+        "@def9/sqlite": "workspace:*",
+        "@def9/ui": "workspace:*",
+        "@hugeicons/core-free-icons": "catalog:",
+        "@hugeicons/react": "catalog:",
+        "@tanstack/react-form": "^1.33.6",
+        "@tanstack/react-query": "^5.108.7",
+        "@types/node": "^24",
+        "@types/react": "^19",
+        "react": "catalog:",
+      },
+      "peerDependencies": {
+        "@def9/admin-kit": "workspace:*",
+        "@def9/auth": "workspace:*",
+        "@def9/ui": "workspace:*",
+        "@hugeicons/core-free-icons": "^4.0.0",
+        "@hugeicons/react": "^1.1.0",
+        "@tanstack/react-form": "^1.33.6",
+        "@tanstack/react-query": "^5.90.0",
+        "react": "^19.0.0",
+      },
+      "optionalPeers": [
+        "@def9/admin-kit",
+        "@def9/ui",
+        "@hugeicons/core-free-icons",
+        "@hugeicons/react",
+        "@tanstack/react-form",
+        "@tanstack/react-query",
+        "react",
+      ],
+    },
     "packages/ui": {
       "name": "@def9/ui",
       "version": "0.0.0",
@@ -455,6 +497,8 @@
     "@def9/http": ["@def9/http@workspace:packages/http"],
 
     "@def9/load-tests": ["@def9/load-tests@workspace:tests/load"],
+
+    "@def9/organizations": ["@def9/organizations@workspace:packages/modules/organizations"],
 
     "@def9/sample": ["@def9/sample@workspace:apps/sample"],
 

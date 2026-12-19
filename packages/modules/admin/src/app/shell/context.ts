@@ -9,6 +9,14 @@ type Shell = {
   access: Access
   /** The sign-in screen and account menu, with the module they came from. */
   account: ({ id: string } & NonNullable<ModuleAdmin["account"]>) | undefined
+  /** The tenant switcher and start screen, with the module they came from. */
+  tenants: ({ id: string } & NonNullable<ModuleAdmin["tenants"]>) | undefined
+  /** The tenant the address names, or null. */
+  tenant: string | null
+  /** The admin's address outside any tenant. */
+  home: string
+  /** Opens another tenant, or none, by loading its address. */
+  open(id: string | null): void
 }
 
 export const ShellContext = createContext<Shell | undefined>(undefined)

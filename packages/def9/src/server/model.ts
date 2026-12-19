@@ -212,8 +212,10 @@ export function defineModel(module: Module, model?: unknown): unknown {
       foreignKeys: options.foreignKeys,
       unique: options.unique,
       indexes: options.indexes,
+      tenant: options.tenant,
     })
   }
+  if (parsed.tenant) parsed = withTenantColumn(moduleId, parsed)
   const keySchema = parsed.schema.shape[parsed.primaryKey.column]
   const table = `${"name" in options ? `${moduleId}__` : ""}${parsed.name.replaceAll("-", "_")}`
   const defined = {
@@ -231,6 +233,30 @@ export function defineModel(module: Module, model?: unknown): unknown {
   if (models) models.push(defined)
   else registry.set(module, [defined])
   return defined
+}
+
+/** The column a tenant model keeps its rows' tenant in. */
+export const tenantColumn = "tenantId"
+
+function withTenantColumn(moduleId: string, model: ModelOptions) {
+  if (Object.hasOwn(model.schema.shape, tenantColumn)) {
+    throw new Error(
+      `Model ${model.name} of ${moduleId} declares ${tenantColumn} itself. Def9 adds it to a model with tenant: true.`
+    )
+  }
+  const indexes = model.indexes ?? []
+  return modelSchema.parse({
+    ...model,
+    schema: model.schema.safeExtend({
+      [tenantColumn]: z
+        .string()
+        .min(1)
+        .describe("The tenant the row belongs to, such as an organization."),
+    }),
+    indexes: indexes.includes(tenantColumn)
+      ? indexes
+      : [...indexes, tenantColumn],
+  })
 }
 
 function extendModelSchema(

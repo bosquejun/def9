@@ -10,6 +10,38 @@ export const ModulesContext = createContext<
   ReadonlyMap<Contract, InstalledModule> | undefined
 >(undefined)
 
+/** The tenant the admin works in, such as an organization. */
+export type TenantState = {
+  /** The open tenant's ID, or null when none is open. */
+  id: string | null
+  /** Whether the person may use the admin app-wide, such as staff. */
+  staff: boolean
+  /** The tenant opened last on this device, to offer it first. */
+  last: string | null
+  /** The address of the admin outside any tenant, to build links to share. */
+  home: string
+  /** Opens another tenant, or none, which reloads the admin under its address. */
+  open(id: string | null): void
+}
+
+export const TenantContext = createContext<TenantState>({
+  id: null,
+  staff: true,
+  last: null,
+  home: "/",
+  open() {
+    throw new Error("This admin has no tenants")
+  },
+})
+
+/**
+ * The tenant the admin works in, such as an organization. Every call a page
+ * makes is sent in it, as the Def9-Tenant header.
+ */
+export function useTenant() {
+  return useContext(TenantContext)
+}
+
 /** The ID of the module whose page or widget is being rendered. */
 export const ModuleIdContext = createContext<string | undefined>(undefined)
 

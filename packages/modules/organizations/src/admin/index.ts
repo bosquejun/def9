@@ -1,0 +1,62 @@
+import { defineAdmin } from "@def9/admin-kit"
+import {
+  Building06Icon,
+  MailAdd01Icon,
+  Settings02Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons"
+
+import { contract } from "../contract.ts"
+
+const organizationsAdmin = defineAdmin(contract, {
+  nav: [
+    {
+      label: "All organizations",
+      icon: Building06Icon,
+      to: "/all",
+      staffOnly: true,
+      inTenant: false,
+    },
+  ],
+  pages: {
+    "/all": () => import("./browse.tsx"),
+    "/new": () => import("./create.tsx"),
+    "/join": () => import("./join.tsx"),
+  },
+  settings: {
+    nav: [
+      {
+        label: "General",
+        icon: Settings02Icon,
+        to: "/general",
+        group: "Organization",
+        inTenant: true,
+      },
+      {
+        label: "Members",
+        icon: UserGroupIcon,
+        to: "/members",
+        group: "Organization",
+        inTenant: true,
+      },
+      {
+        label: "Invites",
+        icon: MailAdd01Icon,
+        to: "/invites",
+        group: "Organization",
+        inTenant: true,
+      },
+    ],
+    pages: {
+      "/general": () => import("./general.tsx"),
+      "/members": () => import("./members.tsx"),
+      "/invites": () => import("./invites.tsx"),
+    },
+  },
+  tenants: {
+    switcher: () => import("./switcher.tsx"),
+    start: () => import("./start.tsx"),
+  },
+})
+
+export default organizationsAdmin

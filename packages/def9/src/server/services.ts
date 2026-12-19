@@ -25,6 +25,7 @@ import type { JobDefinition } from "../jobs/definition.ts"
 import type { EnqueueOptions, JobQueue } from "../jobs/queue.ts"
 import type { ContractEvents, EventDefinition } from "../contract/events.ts"
 import { emitEvent, type EventBus } from "./events.ts"
+import type { Tenant } from "../app/tenant.ts"
 
 /** Emits the module's own events. */
 export type ServiceEvents<Definition extends Module> = {
@@ -130,6 +131,12 @@ type ServiceContext<
   ? { use: UseService<Definition, Lifetime> }
   : {
       /**
+       * The tenant the current operation runs in, such as an organization,
+       * when it declares `tenant`. Models defined with `tenant: true` keep to
+       * it on their own.
+       */
+      tenant: Tenant | undefined
+      /**
        * Gets another service of the module, or a function that calls one of
        * the module's extension points. Call extension points that send,
        * charge or notify after the transaction that they follow.
@@ -205,7 +212,10 @@ type Extensions = ReadonlyMap<ExtensionPoint, ResolvedExtension>
 function createServiceScope(
   module: Module,
   lifetime: ServiceLifetime,
-  context: Omit<ServiceContext<Module, "module">, "use"> & { api?: UseApi },
+  context: Omit<ServiceContext<Module, "module">, "use"> & {
+    api?: UseApi
+    tenant?: Tenant
+  },
   extensions: Extensions,
   useModule?: UseService<Module>
 ): UseService<Module> {
@@ -325,11 +335,17 @@ export function createServiceResolver(
   }
   const useModule = createServiceScope(module, "module", context, extensions)
   return Object.assign(
-    (logger: Logger, api: UseApi) =>
+    (logger: Logger, api: UseApi, tenant?: Tenant) =>
       createServiceScope(
         module,
         "context",
-        { ...context, logger, api },
+        {
+          ...context,
+          logger,
+          api,
+          tenant: tenant && Object.freeze({ id: tenant.id }),
+          model: createModelAccess(module, getDatabase, tenant?.id),
+        },
         extensions,
         useModule
       ),

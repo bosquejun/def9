@@ -65,6 +65,18 @@ const navItemSchema = z.strictObject({
     .describe(
       "Label of the sidebar group it belongs to, such as Content. Items of any module with the same label share one group, in install order. Items without one come first, unlabelled."
     ),
+  staffOnly: z
+    .boolean()
+    .optional()
+    .describe(
+      "Shown only to people who may open the admin app-wide, such as staff, and not to someone who only runs their own organization. The API still decides what anyone can do."
+    ),
+  inTenant: z
+    .boolean()
+    .optional()
+    .describe(
+      "Shown only while a tenant, such as an organization, is open. Defaults to whether every operation of the module's contract runs in one."
+    ),
 })
 
 const navItems = z
@@ -120,6 +132,19 @@ export const adminSchema = z
       })
       .optional()
       .describe("How people sign in. The module that provides auth sets it."),
+    tenants: z
+      .strictObject({
+        switcher: load().describe(
+          "Sits at the top of the sidebar, shows the open tenant and opens another. Read and change it with useTenant()."
+        ),
+        start: load().describe(
+          "Shown to someone who can only use the admin inside a tenant, before they open one: a list to pick from, or a way to create one."
+        ),
+      })
+      .optional()
+      .describe(
+        "How people pick the tenant, such as an organization, the admin works in. The module that provides tenants sets it."
+      ),
   })
   .superRefine(({ nav, pages, settings }, context) => {
     const check = (

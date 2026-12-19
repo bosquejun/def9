@@ -6,7 +6,17 @@ export {
   type LogRecord,
   type LoggerAdapter,
 } from "./app/logger.ts"
-export type { AuthCredentials, AuthProvider } from "./app/auth.ts"
+export type {
+  AuthCredentials,
+  AuthProvider,
+  PermissionScope,
+} from "./app/auth.ts"
+export {
+  tenantErrors,
+  tenantHeader,
+  type ResolvedTenant,
+  type TenantProvider,
+} from "./app/tenant.ts"
 export {
   readSessionToken,
   sessionCookieHeader,

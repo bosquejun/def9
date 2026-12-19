@@ -1,6 +1,7 @@
 import {
   isModuleAdmin,
   ModulesContext,
+  TenantContext,
   type ModuleAdmin,
 } from "@def9/admin-kit/host"
 import { createClient } from "@def9/client"
@@ -13,6 +14,7 @@ import { contract } from "../contract.ts"
 import { createAccess } from "./access/access.ts"
 import { createAdminRouter } from "./router.tsx"
 import { ShellContext } from "./shell/context.ts"
+import { rememberTenant, tenantAddress } from "./tenants.ts"
 
 /** Builds the whole admin from the installed modules' screens. */
 export function createAdmin({
@@ -33,7 +35,11 @@ export function createAdmin({
   const contracts = Object.fromEntries(
     Object.entries(modules).map(([id, module]) => [id, module.contract])
   )
-  const api = createClient({ modules: contracts })
+  // The open tenant, such as an organization, is part of the address, so a
+  // shared link opens in it. Every call is sent in it.
+  const tenants = Object.entries(modules).find(([, admin]) => admin.tenants)
+  const { tenant, base } = tenantAddress(path, Boolean(tenants))
+  const api = createClient({ modules: contracts, tenant: tenant ?? undefined })
   const q = createQueryOptions(api)
   const installed = new Map(
     Object.entries(modules).map(([id, module]) => [
@@ -41,12 +47,22 @@ export function createAdmin({
       { id, api: api[id], q: q[id] },
     ])
   )
-  const access = createAccess(
-    createQueryOptions(createClient({ modules: { admin: contract } })).admin
-      .getAccess
-  )
+  const accessQuery = (tenant?: string) =>
+    createQueryOptions(createClient({ modules: { admin: contract }, tenant }))
+      .admin.getAccess
+  const access = createAccess({
+    app: accessQuery(),
+    tenant: tenant === null ? undefined : accessQuery(tenant),
+    tenants: Boolean(tenants),
+  })
   const account = Object.entries(modules).find(([, { account }]) => account)
-  const router = createAdminRouter({ path, modules })
+  const router = createAdminRouter({ path: base, modules })
+  const open = (id: string | null) => {
+    const target =
+      id === null ? `${path}/` : `${path}/o/${encodeURIComponent(id)}/`
+    if (id !== null) rememberTenant(id)
+    window.location.assign(target)
+  }
 
   return (
     <ModulesContext value={installed}>
@@ -56,6 +72,10 @@ export function createAdmin({
           modules,
           access,
           account: account && { id: account[0], ...account[1].account! },
+          tenants: tenants && { id: tenants[0], ...tenants[1].tenants! },
+          tenant,
+          open,
+          home: `${window.location.origin}${path}`,
         }}
       >
         <QueryClientProvider client={access.queryClient}>

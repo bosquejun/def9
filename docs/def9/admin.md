@@ -89,6 +89,7 @@ export default function FeedbackDetail() {
 | `useModule(contract)`                                    | The module's [client](client.md): `api` for calls and `q` for TanStack Query options |
 | `ModuleLink`, `useModuleNavigate()`, `useModuleParams()` | Moving between the module's pages, or its settings pages                             |
 | `AdminPage`, `PageTabs`                                  | Page layouts, below                                                                  |
+| `ConfirmDialog`                                          | Asks before every delete or remove, below                                            |
 | `UnsavedChanges`                                         | The bar that holds many unsaved choices until Save                                   |
 | `TextField`, `submitErrors()`                            | Forms                                                                                |
 
@@ -119,7 +120,7 @@ Every page starts with `AdminPage`: an `h1` title, a description under it, and `
 </AdminPage>
 ```
 
-The columns follow the page's width, not the window's. Below 48rem the aside moves under the main column, and below 640px the tabs run across the top. The first tab opens unless `defaultValue` names another. To keep the open tab in the URL, pass `value` and `onValueChange`. A tab's `meta`, such as a count, shows beside its label. Pass `orientation="horizontal"` to keep the tabs across the top: next to an `aside`, so the page doesn't get three columns, and on a record with a few tabs whose content needs the width, such as a role's permissions.
+The columns follow the page's width, not the window's. Below 48rem the aside moves under the main column, and below 640px the tabs run across the top. The first tab opens unless `defaultValue` names another. To keep the open tab in the URL, pass `value` and `onValueChange`. A tab's `meta`, such as a count, shows beside its label. Pass `orientation="horizontal"` to keep the tabs across the top: next to an `aside`, so the page doesn't get three columns, and on a record with a few tabs whose content needs the width. Pass `width="narrow"` to keep the open tab's content to 48rem, centered under the tabs, so a row's label stays close to what sits at its right, as on a role's tabs. The tab list keeps the full width.
 
 A page below a nav item's own page, such as `/$id` or `/new`, passes `back={{ to: "/roles", label: "Roles" }}` for a link above its title to the page it belongs to. The admin also adds the page's title as the last breadcrumb, after the nav item.
 
@@ -131,9 +132,9 @@ Every module follows the same pattern, so people find the same controls in the s
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Creating a record | Its own page at `/new` under the list, such as `/roles/new`, opened by a **New role** button in the list's `actions`. The page is `width="narrow"`, with a `back` link to the list, titled **New role**, with a sentence on what happens next. The form ends with **Create role** and a **Cancel** link back to the list. Once created, it opens the new record's page, or the list if records have none. Declare `/new` beside `/$id`: the admin tries a fixed path first. |
 | Editing a record  | On the record's own page, never a separate `/edit` page. A few fields save with their own button. Many choices, such as permissions, wait in the unsaved changes bar until **Save**.                                                                                                                                                                                                                                                                                        |
-| Removing a record | At the end of the record's page, or its **General** tab, with a sentence on what is lost. The button asks again in place, in a bordered box, then returns to the list.                                                                                                                                                                                                                                                                                                      |
+| Removing a record | At the end of the record's page, or its **General** tab, with a sentence on what is lost. Every delete or remove, of a record or of a row such as a role's member, and signing out a session, uses `<Button variant="destructive">` and asks first in `ConfirmDialog` from `@def9/admin-kit`, titled **Remove <thing>?**, with what is lost and the action's own destructive button. Removing a record then returns to the list. |
 
-A page rather than a dialog, because a page keeps its address, so a reload, the back button and a shared link all work; it has room for the fields a record gains later; it works the same on a phone; and it loads lazily like every other page. Use a dialog only to create something without leaving another task, such as a new tag from inside a picker, and only for one to three fields.
+A page rather than a dialog, because a page keeps its address, so a reload, the back button and a shared link all work; it has room for the fields a record gains later; it works the same on a phone; and it loads lazily like every other page. Besides confirming a delete or remove, use a dialog only to create something without leaving another task, such as a new tag from inside a picker, and only for one to three fields.
 
 A record people configure, like a role, puts its work in tabs, with name, facts and removal last under **General**. A record people mostly read, like a feedback request, keeps its facts in an `aside` instead.
 
@@ -186,6 +187,18 @@ The admin calls `GET /api/v1/admin/access`, which requires the `admin:access` pe
 - **A visitor** sees the sign-in screen, at whatever page they asked for.
 - **Someone without the permission** sees why they can't enter, and can sign out.
 - **Every operation still checks its own permission.** Opening the admin grants nothing else. The sidebar shows every module's pages for now, including those whose calls the person isn't allowed to make.
+
+### Organizations
+
+With [organizations](organizations.md) installed, the admin also asks inside the open organization, so someone who holds `admin:access` only in their own organization can run it there. People who hold it app-wide are staff. The open organization is in the address, `/admin/o/<id>/…`, and `useTenant()` from the kit reads it and opens another.
+
+- A nav item with `staffOnly: true` is hidden from people who aren't staff, such as auth's Roles.
+- A module whose operations all run in a tenant shows its nav items and widgets only while an organization is open. A nav item's `inTenant` overrides that.
+- The module that provides tenants adds `tenants: { switcher, start }` to its `defineAdmin()`: the switcher at the top of the sidebar, and the screen shown to someone who isn't staff before they open an organization.
+
+Both only shape what the admin shows. The API decides what anyone can do.
+
+### Sign-in
 
 Sign-in comes from the module that provides auth, through `account` in its `defineAdmin()`:
 

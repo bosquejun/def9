@@ -61,9 +61,10 @@ export default function RoleSettings() {
     >
       <PageTabs
         label="Role"
-        // Three tabs fit across the top, which leaves the content the whole
-        // width.
+        // Three tabs fit across the top. The content keeps a reading width,
+        // so each permission stays close to its name at the right.
         orientation="horizontal"
+        width="narrow"
         tabs={[
           {
             value: "permissions",

@@ -1,21 +1,33 @@
 import { Button } from "@def9/ui/components/button"
 import { SplashLoader } from "@def9/ui/components/loader"
 import { Skeleton } from "@def9/ui/components/skeleton"
+import { TenantContext } from "@def9/admin-kit/host"
 import { useQuery } from "@tanstack/react-query"
+import type { ReactNode } from "react"
 
 import { AdminLayout } from "../shell/layout.tsx"
 import { Centered, ErrorMessage, Message } from "../shell/messages.tsx"
 import { loadedComponent, ModuleView } from "../modules/module-view.tsx"
 import { useShell } from "../shell/context.ts"
+import { lastTenant } from "../tenants.ts"
 
 /** Decides between the admin, the sign-in screen, and a reason for neither. */
 export function Gate() {
-  const { access } = useShell()
+  const { access, tenant, open, home } = useShell()
   const { data, error, refetch, isFetching } = useQuery(access.options)
+  const inTenant = (staff: boolean, children: ReactNode) => (
+    <TenantContext
+      value={{ id: tenant, staff, open, home, last: lastTenant() }}
+    >
+      {children}
+    </TenantContext>
+  )
 
-  if (data === "allowed") return <AdminLayout />
-  if (data === "signed-out") return <SignIn />
-  if (data === "denied") return <Denied />
+  if (data?.kind === "allowed") return inTenant(data.staff, <AdminLayout />)
+  if (data?.kind === "signed-out") return <SignIn />
+  if (data?.kind === "denied") return <Denied />
+  if (data?.kind === "choose") return inTenant(false, <ChooseTenant />)
+  if (data?.kind === "tenant-denied") return <TenantDenied />
   if (!error || isFetching) return <SplashLoader />
   return (
     <Centered>
@@ -49,6 +61,44 @@ function SignIn() {
         <Screen onSignedIn={access.refresh} />
       </Centered>
     </ModuleView>
+  )
+}
+
+/** Someone who may only use the admin inside a tenant picks or creates one. */
+function ChooseTenant() {
+  const { tenants } = useShell()
+  if (!tenants) return <Denied />
+  const Start = loadedComponent(tenants.start)
+  return (
+    <ModuleView id={tenants.id} fallback={<SplashLoader />}>
+      <Centered>
+        <div className="grid w-full max-w-sm gap-space-xlarge">
+          <Start />
+          {/* Lines the avatar up with the text above it. */}
+          <div className="-mx-space-small">
+            <AccountMenu />
+          </div>
+        </div>
+      </Centered>
+    </ModuleView>
+  )
+}
+
+/** The address names a tenant that's gone, or that the visitor can't open. */
+function TenantDenied() {
+  const { open } = useShell()
+  return (
+    <Centered>
+      <Message title="You can’t open this one">
+        <p className="text-sm text-pretty text-muted-foreground">
+          It was removed, or you aren’t a member. Ask someone in it for an
+          invite.
+        </p>
+        <Button size="lg" onClick={() => open(null)}>
+          Go to the admin
+        </Button>
+      </Message>
+    </Centered>
   )
 }
 

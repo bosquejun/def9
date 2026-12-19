@@ -45,7 +45,7 @@ Email waits until we choose a provider. Until then, the work below avoids it: in
 | Module | What it covers | Needs first |
 | --- | --- | --- |
 | `auth`, next stage | Listing and revoking your own sessions has shipped, with an admin screen. Next: TOTP two-factor with recovery codes, OAuth sign-in (Google, GitHub), passkeys | Nothing new. The `identities` table already allows delegated strategies. |
-| `organizations` | Orgs, memberships, roles within an org, invite links, switching orgs | `ctx.tenant` and grants scoped to an org. Settle this before billing. |
+| `organizations` | Organizations, members holding an auth role in each, single-use invite links, and tenants in the core (`tenant` on operations and models, the `Def9-Tenant` header) have shipped. See [organizations.md](organizations.md). Next: admin screens and an organization switcher, jobs that run in a tenant, personal organizations | Done: `ctx.tenant` and grants scoped to an org. |
 | `billing` | Stripe checkout and customer portal, subscriptions, plans, webhooks that are safe to receive twice | Links and `resolveCustomer`. The customer is usually an org. |
 | `jobs` | Shipped in the core as `defineJob`, with memory and SQLite stores. See [jobs.md](jobs.md). A module may later add admin screens for failed jobs. | Nothing |
 

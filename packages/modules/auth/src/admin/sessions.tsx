@@ -1,4 +1,4 @@
-import { AdminPage, useModule } from "@def9/admin-kit"
+import { AdminPage, ConfirmDialog, useModule } from "@def9/admin-kit"
 import { Badge } from "@def9/ui/components/badge"
 import { Button } from "@def9/ui/components/button"
 import { FormMessage } from "@def9/ui/components/form-message"
@@ -25,20 +25,25 @@ export default function SessionsSettings() {
       description="Where you're signed in. Sign out a device you don't recognize, then change your password."
       actions={
         others ? (
-          <Button
-            variant="outline"
-            disabled={revokeOthers.isPending}
-            onClick={() => revokeOthers.mutate({})}
-          >
-            {revokeOthers.isPending
-              ? "Signing out…"
-              : "Sign out other sessions"}
-          </Button>
+          <ConfirmDialog
+            trigger={
+              <Button variant="destructive">Sign out other sessions</Button>
+            }
+            title={
+              others === 1
+                ? "Sign out the other session?"
+                : `Sign out ${others} other sessions?`
+            }
+            description="Those devices are signed out at once and need the password to sign in again. This browser stays signed in."
+            confirmLabel="Sign out"
+            pendingLabel="Signing out…"
+            onConfirm={() => revokeOthers.mutateAsync({})}
+          />
         ) : null
       }
     >
       <div className="grid gap-space-medium">
-        <FormMessage error={(error ?? revokeOthers.error)?.message} />
+        <FormMessage error={error?.message} />
         {isPending ? (
           <Skeleton className="h-32 w-full" />
         ) : (
@@ -86,17 +91,20 @@ function SessionRow({ session }: { session: Session }) {
         <p className="truncate text-xs text-muted-foreground">
           {details.join(" · ")}
         </p>
-        <FormMessage error={revoke.error?.message} />
       </div>
       {session.current ? null : (
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={revoke.isPending}
-          onClick={() => revoke.mutate({ id: session.id })}
-        >
-          {revoke.isPending ? "Signing out…" : "Sign out"}
-        </Button>
+        <ConfirmDialog
+          trigger={
+            <Button variant="destructive" size="sm">
+              Sign out
+            </Button>
+          }
+          title={`Sign out ${device.name}?`}
+          description="That device is signed out at once and needs the password to sign in again."
+          confirmLabel="Sign out"
+          pendingLabel="Signing out…"
+          onConfirm={() => revoke.mutateAsync({ id: session.id })}
+        />
       )}
     </li>
   )

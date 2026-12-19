@@ -27,6 +27,12 @@ const moduleFieldsSchema = z
       .describe(
         'Loads the module\'s auth provider on demand, as () => import("./server/provider.ts"). Its default export is a defineAuthProvider() result. At most one installed module may supply an auth provider.'
       ),
+    tenantProvider: z
+      .custom<() => Promise<unknown>>((value) => typeof value === "function")
+      .optional()
+      .describe(
+        'Loads the module\'s tenant provider on demand, as () => import("./server/tenant.ts"). Its default export is a defineTenantProvider() result. Installing it makes the app multi-tenant. At most one installed module may supply a tenant provider.'
+      ),
     admin: z
       .custom<() => Promise<unknown>>((value) => typeof value === "function")
       .optional()

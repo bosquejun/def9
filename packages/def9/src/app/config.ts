@@ -337,6 +337,23 @@ export const appConfigSchema = z
         message: `Modules ${providers[0].id} and ${providers[1].id} both provide an auth provider. Install one auth module.`,
       })
     }
+    const tenants = modules
+      .map(unwrapModule)
+      .filter((module) => module.tenantProvider)
+    if (tenants.length > 1) {
+      context.addIssue({
+        code: "custom",
+        path: ["modules"],
+        message: `Modules ${tenants[0].id} and ${tenants[1].id} both provide a tenant provider. Install one of them.`,
+      })
+    }
+    if (tenants.length && !providers.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["modules"],
+        message: `Module ${tenants[0].id} provides tenants, which need signed-in callers. Install an auth module too, such as auth() from @def9/auth.`,
+      })
+    }
     const admins = findAdminSources(modules)
     if (admins.length > 1) {
       context.addIssue({

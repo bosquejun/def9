@@ -1,5 +1,5 @@
 import { defineModule, rateLimitSchema } from "def9"
-import type { AuthProvider } from "def9/adapters"
+import type { AuthProvider, PermissionScope } from "def9/adapters"
 import { z } from "zod"
 
 import { contract } from "./contract.ts"
@@ -29,12 +29,13 @@ const authOptionsSchema = z
       .custom<
         (
           userId: string,
-          permission: `${string}:${string}`
+          permission: `${string}:${string}`,
+          scope?: PermissionScope
         ) => boolean | Promise<boolean>
       >((value) => typeof value === "function")
       .optional()
       .describe(
-        "Checks a qualified permission such as report:read for a user ID, in place of the module's roles. Setting it also turns off first-admin setup."
+        "Checks a qualified permission such as report:read for a user ID, in place of the module's roles. Inside a tenant, scope names it and the roles the user holds there. Setting it also turns off first-admin setup."
       ),
     provider: z
       .custom<AuthProvider>(

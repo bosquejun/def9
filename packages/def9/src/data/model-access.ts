@@ -4,6 +4,7 @@ import { createRowCodec } from "./codecs.ts"
 import {
   conditionsSchema,
   modelConditions,
+  type Conditions,
   scalarValueSchema,
   type Condition,
   type ScalarValue,
@@ -67,6 +68,7 @@ type ModelReference<
   schema: Schema
   primaryKey: { column: Key }
   createId?: () => string
+  tenant?: boolean
 }
 type Generated = "createdAt" | "updatedAt"
 /** A new row: generated IDs and timestamps may be left out. */
@@ -162,12 +164,24 @@ const modelReferenceSchema = z
     schema: z
       .instanceof(ZodObject)
       .describe("Zod schema that defines the model's database columns."),
+    tenant: z
+      .boolean()
+      .optional()
+      .describe("Whether each row belongs to a tenant."),
   })
   .describe("Model metadata used to validate and execute reads.")
 
+/** The column a tenant model keeps its rows' tenant in. */
+const tenantColumn = "tenantId"
+
+/**
+ * Gives a module typed access to its own models. With a tenant, a model
+ * defined with `tenant: true` only ever sees and writes that tenant's rows.
+ */
 export function createModelAccess(
   module: Module,
-  getDatabase?: () => DatabaseConnection | undefined
+  getDatabase?: () => DatabaseConnection | undefined,
+  tenant?: string
 ): ModelAccess<Module> {
   return function model<Schema extends ZodObject, const Key extends string>(
     definition: ModelReference<Module, Schema, Key>
@@ -175,8 +189,24 @@ export function createModelAccess(
     if (definition.module !== module) {
       throw new Error(`Module ${module.id} can only access its own models`)
     }
-    const { table, schema, primaryKey, createId } =
-      modelReferenceSchema.parse(definition)
+    const {
+      table,
+      schema,
+      primaryKey,
+      createId,
+      tenant: tenantOwned,
+    } = modelReferenceSchema.parse(definition)
+
+    /** Keeps a tenant model's conditions to the current tenant. */
+    function scoped(where: Conditions | undefined): Conditions | undefined {
+      if (!tenantOwned) return where
+      if (tenant === undefined) {
+        throw new Error(
+          `Model ${table} belongs to a tenant, but this call runs outside one. Call it from an operation that declares tenant: "required".`
+        )
+      }
+      return [...(where ?? []), [tenantColumn, tenant]]
+    }
     const column = z
       .string()
       .refine((name) => Object.hasOwn(schema.shape, name), {
@@ -217,7 +247,8 @@ export function createModelAccess(
         )
       )
       const { encode, encodeConditions, decodeRow } = rowCodec()
-      const { where, after, orderBy } = options
+      const { after, orderBy } = options
+      const where = scoped(options.where)
       const rows = await database.findMany(table, {
         ...options,
         ...(where && { where: encodeConditions(where) }),
@@ -317,6 +348,8 @@ export function createModelAccess(
         ...(hasColumn("createdAt") ? { createdAt: now } : {}),
         ...(hasColumn("updatedAt") ? { updatedAt: now } : {}),
         ...values,
+        // A row always lands in the current tenant, whatever the caller passed.
+        ...(tenantOwned ? { [tenantColumn]: scoped([])?.[0]?.[1] } : {}),
       })
       await writableDatabase().insert(table, rowCodec().encodeRow(row))
       return row as z.output<Schema>
@@ -324,7 +357,10 @@ export function createModelAccess(
 
     function keyConditions(id: string | number, where: unknown = []) {
       const key = cursorValueSchema.parse(keySchema.parse(id))
-      return [[primaryKey.column, key] as const, ...conditions.parse(where)]
+      return scoped([
+        [primaryKey.column, key] as const,
+        ...conditions.parse(where),
+      ]) as Conditions
     }
 
     async function update(
@@ -342,7 +378,12 @@ export function createModelAccess(
         .strictObject(
           Object.fromEntries(
             Object.entries(schema.shape)
-              .filter(([name]) => name !== primaryKey.column)
+              // A row's tenant never changes.
+              .filter(
+                ([name]) =>
+                  name !== primaryKey.column &&
+                  !(tenantOwned && name === tenantColumn)
+              )
               .map(([name, field]) => [name, field.optional()])
           )
         )

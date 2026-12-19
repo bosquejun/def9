@@ -1,0 +1,19 @@
+import { combineContracts } from "def9"
+
+import { invites } from "./contract/invites.ts"
+import { members } from "./contract/members.ts"
+import { organizations } from "./contract/organizations.ts"
+
+export { permissions } from "./contract/permissions.ts"
+export { CreatedInvite } from "./contract/invites.ts"
+export {
+  Invite,
+  Member,
+  Organization,
+  OrganizationSummary,
+} from "./contract/schemas.ts"
+
+/** The module's public contract, combined from one contract per feature. */
+export const contract = combineContracts({
+  contracts: { organizations, members, invites },
+})

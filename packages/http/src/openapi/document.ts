@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { tenantErrors } from "def9/adapters"
 import { errorEnvelopeSchema, successEnvelopeSchema } from "../envelopes.ts"
 import { healthPath, healthSchema } from "../health.ts"
 import type { RestAdapter } from "../rest/adapter.ts"
@@ -121,6 +122,18 @@ export function createOpenApiDocument(
     403,
     "Permission denied"
   )
+  const tenantRequired = describeError(
+    "ErrorEnvelope",
+    tenantErrors.tenant_required.code,
+    400,
+    tenantErrors.tenant_required.message
+  )
+  const tenantNotFound = describeError(
+    "ErrorEnvelope",
+    tenantErrors.tenant_not_found.code,
+    404,
+    tenantErrors.tenant_not_found.message
+  )
   const originNotAllowed = describeError(
     "ErrorEnvelope",
     "ORIGIN_NOT_ALLOWED",
@@ -207,6 +220,7 @@ export function createOpenApiDocument(
       rateLimited,
       canForbid,
       extensionPoints,
+      tenant,
       item,
       created,
     } of routes) {
@@ -242,17 +256,32 @@ export function createOpenApiDocument(
               schema,
             }))
           : []
-      const parameters = item
+      const tenantParameters = tenant
         ? [
             {
-              name: "id",
-              in: "path",
-              required: true,
-              schema: id ?? { type: "string" },
+              name: "Def9-Tenant",
+              in: "header",
+              required: tenant === "required",
+              description:
+                "The tenant, such as an organization, the request acts in.",
+              schema: { type: "string" },
             },
-            ...queryParameters,
           ]
-        : queryParameters
+        : []
+      const parameters = [
+        ...(item
+          ? [
+              {
+                name: "id",
+                in: "path",
+                required: true,
+                schema: id ?? { type: "string" },
+              },
+            ]
+          : []),
+        ...queryParameters,
+        ...tenantParameters,
+      ]
       const bodyRequired = item
         ? shape.required?.filter((name) => name !== "id")
         : shape.required
@@ -269,6 +298,8 @@ export function createOpenApiDocument(
       if (item) operationErrors.push(idTooLong)
       if (definition.auth !== "public") operationErrors.push(unauthenticated)
       if (canForbid) operationErrors.push(forbidden)
+      if (tenant === "required") operationErrors.push(tenantRequired)
+      if (tenant) operationErrors.push(tenantNotFound)
       if (rateLimited) operationErrors.push(tooManyRequests)
       if (extensionPoints) operationErrors.push(extensionFailed)
       for (const [code, error] of errors ?? []) {
@@ -308,7 +339,7 @@ export function createOpenApiDocument(
         summary: definition.label ?? operationTitle(name),
         description: definition.description,
         "x-badges": [accessBadge(moduleId, definition.auth)],
-        ...(method === "GET" || item ? { parameters } : {}),
+        ...(method === "GET" || item || tenant ? { parameters } : {}),
         ...(method !== "GET" &&
         (!item || Object.keys(bodyProperties).length > 0)
           ? {

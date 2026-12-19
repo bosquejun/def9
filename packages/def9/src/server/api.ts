@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { tenantErrors, type ResolvedTenant } from "../app/tenant.ts"
 import { authUserSchema, systemUserId, type AuthUser } from "../app/auth.ts"
 import type { Logger } from "../app/logger.ts"
 import type { SessionEffect } from "../app/session.ts"
@@ -28,7 +29,14 @@ export type InvokeSuccess = {
 
 export type InvokeResult =
   | InvokeSuccess
-  | { readonly kind: "not_found" | "unauthenticated" | "forbidden" }
+  | {
+      readonly kind:
+        | "not_found"
+        | "unauthenticated"
+        | "forbidden"
+        | "tenant_required"
+        | "tenant_not_found"
+    }
   | { readonly kind: "rate_limited"; readonly retryAfterMs: number }
   | {
       /** A binding or default threw, or returned what its output schema refused. */
@@ -65,6 +73,10 @@ export type InvocationContext = {
   readonly ip?: string
   /** The caller's User-Agent header. */
   readonly userAgent?: string
+  /** The tenant ID the caller named, before the tenant provider checks it. */
+  readonly requestedTenant?: string
+  /** The tenant an enclosing operation already resolved, which nested calls keep. */
+  readonly tenant?: ResolvedTenant
 }
 
 export function userContext(authUser: AuthUser | null) {
@@ -210,6 +222,9 @@ function toError(
         details: { extension: result.extension },
         operation,
       })
+    case "tenant_required":
+    case "tenant_not_found":
+      return new Def9Error({ ...tenantErrors[result.kind], operation })
     case "not_found":
       return new Error(`Unknown operation ${operation}`)
     case "operation_error":

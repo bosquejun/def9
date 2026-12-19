@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { tenantScopeSchema } from "../app/tenant.ts"
 import { entitySchema } from "./entity.ts"
 import { extensionPointsSchema } from "./extensions.ts"
 import { eventsSchema } from "./events.ts"
@@ -50,6 +51,11 @@ const contractShapeSchema = z
       .optional()
       .describe(
         "Default naming for collections, model tables, and singular resources."
+      ),
+    tenant: tenantScopeSchema
+      .optional()
+      .describe(
+        "Whether the contract's operations run inside a tenant, such as an organization. An operation's own tenant field overrides it."
       ),
     entity: entitySchema
       .optional()
@@ -281,16 +287,38 @@ export function defineContract<const Definition extends ContractDefinition>(
     }
 ): ResolvedContract<Definition> {
   const parsed = contractDefinitionSchema.parse(definition)
-  const { entity, operations } = parsed
+  const { entity, operations, tenant } = parsed
+  // Each operation carries the contract's tenant scope, so a combined
+  // contract and a client see it too.
+  const scoped = <Operation extends { tenant?: unknown }>(
+    operation: Operation
+  ) =>
+    tenant && operation.tenant === undefined
+      ? { ...operation, tenant }
+      : operation
   const resolvedOperations = Object.fromEntries(
     Object.entries(operations).map(([name, operation]) => {
       if ("kind" in operation) {
-        return [name, resolveResource(name, operation)]
+        const resource = resolveResource(name, operation)
+        return [
+          name,
+          {
+            ...resource,
+            operations: Object.fromEntries(
+              Object.entries(resource.operations).map(([key, definition]) => [
+                key,
+                scoped(definition),
+              ])
+            ),
+          },
+        ]
       }
-      if (operation.output !== undefined || !entity) return [name, operation]
+      if (operation.output !== undefined || !entity) {
+        return [name, scoped(operation)]
+      }
       const output =
         "paginate" in operation && operation.paginate ? entity.array() : entity
-      return [name, { ...operation, output }]
+      return [name, scoped({ ...operation, output })]
     })
   )
 

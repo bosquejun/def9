@@ -1,4 +1,5 @@
 import { Icon, type IconData } from "@def9/ui/components/icon"
+import { cn } from "@def9/ui/lib/utils"
 import {
   Tabs,
   TabsContent,
@@ -32,6 +33,8 @@ const sideBySide = 640
  * state; pass it with `onValueChange` to keep the open tab in the URL. Pass
  * `orientation="horizontal"` to keep the tabs across the top: next to an
  * `aside`, or when a record has a few tabs whose content needs the width.
+ * Pass `width="narrow"` to keep the content to the reading width of a narrow
+ * `AdminPage`, so a list's labels stay close to what sits at its right.
  */
 export function PageTabs({
   label,
@@ -40,6 +43,7 @@ export function PageTabs({
   defaultValue = tabs[0]?.value,
   onValueChange,
   orientation = "auto",
+  width = "full",
 }: {
   /** What the tabs are, for screen readers, such as "Feedback settings". */
   label: string
@@ -49,6 +53,8 @@ export function PageTabs({
   onValueChange?: (value: string) => void
   /** Down the left when there's room (auto), or always across the top. */
   orientation?: "auto" | "horizontal"
+  /** How wide the open tab's content may grow. The tabs keep the full width. */
+  width?: "full" | "narrow"
 }) {
   const root = useRef<HTMLDivElement>(null)
   const wide = useWiderThan(root, sideBySide)
@@ -88,7 +94,10 @@ export function PageTabs({
         <TabsContent
           key={tab.value}
           value={tab.value}
-          className="grid min-w-0 gap-space-large text-sm"
+          className={cn(
+            "grid min-w-0 gap-space-large text-sm",
+            width === "narrow" && "mx-auto w-full max-w-3xl"
+          )}
         >
           {tab.content}
         </TabsContent>

@@ -86,6 +86,7 @@ export function deferredAuthProvider(get: () => AuthProvider | undefined) {
   }
   return {
     resolve: (credentials) => provider().resolve(credentials),
-    hasPermission: (user, name) => provider().hasPermission(user, name),
+    hasPermission: (user, name, scope) =>
+      provider().hasPermission(user, name, scope),
   } satisfies AuthProvider
 }

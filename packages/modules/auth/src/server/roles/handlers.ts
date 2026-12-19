@@ -8,6 +8,7 @@ export const roleHandlers: AuthHandlers = {
   createRole: ({ input, use }) => use(rolesService).create(input.name),
   renameRole: ({ input, use }) =>
     use(rolesService).rename(input.id, input.name),
+  listRoleNames: ({ use }) => use(rolesService).listNames(),
   listPermissions: ({ use }) => use(rolesService).listPermissions(),
   getRolePermissions: ({ input, use }) =>
     use(rolesService).getPermissions(input.id),

@@ -1,4 +1,5 @@
 import {
+  ConfirmDialog,
   submitErrors,
   TextField,
   useModule,
@@ -158,64 +159,27 @@ function Rename({ role }: { role: Role }) {
   )
 }
 
-/** Removing asks once more in place, since people lose what the role grants. */
+/** Removing asks first in a dialog, since people lose what the role grants. */
 function Remove({ role }: { role: Role }) {
   const { q } = useModule(contract)
   const navigate = useModuleNavigate()
-  const [confirming, setConfirming] = useState(false)
   const remove = useMutation(q.roles.remove.mutationOptions())
 
-  if (!confirming) {
-    return (
-      <Button
-        variant="destructive"
-        className="justify-self-start"
-        onClick={() => setConfirming(true)}
-      >
-        Remove role
-      </Button>
-    )
-  }
   return (
-    <div
-      role="group"
-      aria-label="Remove role"
-      className="grid animate-in gap-space-small rounded-lg border border-destructive/30 p-space-medium text-sm duration-200 fade-in"
-    >
-      <p className="text-pretty">
-        Remove <strong className="font-semibold">{role.name}</strong>? Everyone
-        who holds it loses its permissions.
-      </p>
-      {remove.error ? (
-        <p role="alert" className="text-error">
-          {remove.error.message}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-space-small">
-        <Button
-          variant="destructive"
-          autoFocus
-          disabled={remove.isPending}
-          onClick={() =>
-            remove
-              .mutateAsync({ id: role.id })
-              .then(() => navigate("/roles"))
-              .catch(() => {})
-          }
-        >
-          {remove.isPending ? "Removing…" : "Remove"}
+    <ConfirmDialog
+      trigger={
+        <Button variant="destructive" className="justify-self-start">
+          Remove role
         </Button>
-        <Button
-          variant="ghost"
-          disabled={remove.isPending}
-          onClick={() => {
-            remove.reset()
-            setConfirming(false)
-          }}
-        >
-          Keep it
-        </Button>
-      </div>
-    </div>
+      }
+      title={`Remove ${role.name}?`}
+      description="Everyone who holds it loses its permissions. A removed role can’t be brought back."
+      confirmLabel="Remove role"
+      pendingLabel="Removing…"
+      onConfirm={async () => {
+        await remove.mutateAsync({ id: role.id })
+        await navigate("/roles")
+      }}
+    />
   )
 }

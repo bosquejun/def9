@@ -67,6 +67,12 @@ export const modelKeyFields = {
     .describe(
       "Columns to index for filtering and sorting. An array is one index over several columns, in order. Foreign keys are indexed without being listed."
     ),
+  tenant: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether each row belongs to a tenant, such as an organization. Def9 adds an indexed tenantId column, fills it on create, and keeps every read and write to the current operation's tenant."
+    ),
 }
 const modelKeysSchema = z.object(modelKeyFields)
 type ModelKeysInput = z.infer<typeof modelKeysSchema>
@@ -79,6 +85,8 @@ export type ModelKeys<Column extends string> = {
   foreignKeys?: { readonly [Name in Column]?: ForeignKey }
   unique?: ColumnLists<Column>
   indexes?: ColumnLists<Column>
+  /** Whether each row belongs to a tenant. Adds an indexed `tenantId` column that Def9 fills and filters on. */
+  tenant?: boolean
 }
 
 export type ModelConstraints = {

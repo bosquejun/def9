@@ -286,7 +286,7 @@ The rounded inset is a defining feature, not optional decoration. It holds the p
 | Narrow page | 48rem, centered in the workspace, for forms, settings and reading |
 | Vertical tabs | 192px list with a 1px track on its right and a blue indicator on the open tab; across the top under 640px |
 | Unsaved changes bar | A pill in the solid accent (`bg-blueprint-solid`, white text), 24px above the bottom of the workspace inset, centered on it and staying put while the page scrolls, while a form has unsaved choices: the count, a ghost Discard and a white Save. It rises in with a short fade and scale |
-| Inline confirm | A destructive action asks again in place, in a bordered box with the destructive and a keep button, instead of a dialog |
+| Confirm dialog | Every delete or remove, and signing out a session: the trigger uses the destructive button, and `ConfirmDialog` from `@def9/admin-kit` asks "Remove <thing>?", says what is lost, and runs the action from its own destructive button beside Cancel |
 | Navigation row | 32px |
 | Table row | 36–40px |
 
@@ -385,7 +385,7 @@ Support filtering, sorting, searching, selection and contextual row actions wher
 
 ### Create, edit and remove
 
-Creating a record is a page of its own at `/new` under its list, never a modal: a narrow page with a back link to the list, titled "New <thing>", one sentence on what happens next, the fields, then the primary "Create <thing>" button with a ghost Cancel link back to the list. The list's primary header button opens it, and creating opens the new record. Editing happens on the record's page: a few fields save with their own button, many choices wait in the unsaved changes bar. Removing sits last on the record's page, or its General tab, with a sentence on what is lost, and confirms inline. A dialog is only for creating something without leaving another task, such as a new tag from a picker, with one to three fields.
+Creating a record is a page of its own at `/new` under its list, never a modal: a narrow page with a back link to the list, titled "New <thing>", one sentence on what happens next, the fields, then the primary "Create <thing>" button with a ghost Cancel link back to the list. The list's primary header button opens it, and creating opens the new record. Editing happens on the record's page: a few fields save with their own button, many choices wait in the unsaved changes bar. Removing sits last on the record's page, or its General tab, with a sentence on what is lost. Every delete or remove, of a record or of a row such as a role's member, and signing out a session, uses the destructive button and confirms in `ConfirmDialog`. Besides confirming, a dialog is only for creating something without leaving another task, such as a new tag from a picker, with one to three fields.
 
 Records people configure (roles) put their work in tabs across the top, with name, facts and removal last under General. Records people mostly read (requests) keep their facts in the aside. Settings lists use the narrow page, so a short table's columns stay close.
 

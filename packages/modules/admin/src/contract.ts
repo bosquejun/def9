@@ -16,8 +16,12 @@ export const contract = defineContract({
     getAccess: query({
       path: "/access",
       auth: permissions.access,
+      // Inside a tenant, roles held there count, so an organization's owner
+      // can open the admin to run it.
+      tenant: "optional",
       label: "Get Access",
-      description: "Succeeds when the caller may open the admin.",
+      description:
+        "Succeeds when the caller may open the admin, app-wide or, with the Def9-Tenant header, inside that tenant.",
       input: z.object({}),
       output: successOutput,
     }),

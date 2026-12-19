@@ -1,6 +1,12 @@
 // What a module needs to add screens to the admin. The admin app itself uses
 // @def9/admin-kit/host, and nothing here may import a server.
-export { useModule } from "./context.ts"
+export { ConfirmDialog } from "./confirm-dialog.tsx"
+export {
+  useModule,
+  useModuleId,
+  useTenant,
+  type TenantState,
+} from "./context.ts"
 export {
   defineAdmin,
   type AccountMenuProps,

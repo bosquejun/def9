@@ -1,4 +1,9 @@
-import { modulePath, settingsPath } from "@def9/admin-kit/host"
+import {
+  modulePath,
+  settingsPath,
+  type ModuleAdmin,
+} from "@def9/admin-kit/host"
+import { useTenant } from "@def9/admin-kit"
 import type { IconData } from "@def9/ui/components/icon"
 import { Home01Icon, PaintBoardIcon } from "@hugeicons/core-free-icons"
 import { useLocation } from "@tanstack/react-router"
@@ -31,13 +36,40 @@ export const appearance: NavItem = {
 export const isSettings = (path: string) =>
   path === settingsHome.to || path.startsWith(`${settingsHome.to}/`)
 
+/** Whether every operation of a module's contract runs in a tenant. */
+export function runsInTenant({ contract }: ModuleAdmin) {
+  const operations = Object.values(contract.operations).flatMap((entry) =>
+    "kind" in entry ? Object.values(entry.operations) : [entry]
+  )
+  return (
+    operations.length > 0 &&
+    operations.every((operation) => operation?.tenant === "required")
+  )
+}
+
+type ModuleNavItem = ModuleAdmin["nav"][number]
+
+/**
+ * Leaves out what the person can't use here: staff-only items for someone
+ * who only runs their own tenant, and tenant items while none is open.
+ */
+function useVisible() {
+  const { id, staff } = useTenant()
+  return (module: ModuleAdmin, item: ModuleNavItem) =>
+    (staff || !item.staffOnly) &&
+    (id !== null || !(item.inTenant ?? runsInTenant(module)))
+}
+
 /** Every settings page in the sidebar, the admin's own first. */
 export function useSettingsItems(): NavItem[] {
   const { modules } = useShell()
+  const visible = useVisible()
   return [
     appearance,
-    ...Object.entries(modules).flatMap(([id, { settings }]) =>
-      settings.nav.map((item) => ({ ...item, to: settingsPath(id, item.to) }))
+    ...Object.entries(modules).flatMap(([id, module]) =>
+      module.settings.nav
+        .filter((item) => visible(module, item))
+        .map((item) => ({ ...item, to: settingsPath(id, item.to) }))
     ),
   ]
 }
@@ -48,6 +80,7 @@ export function useSettingsItems(): NavItem[] {
  */
 export function useNavigation() {
   const { modules } = useShell()
+  const visible = useVisible()
   const settingsItems = useSettingsItems()
   const { pathname } = useLocation()
   const path = pathname.replace(/(?<=.)\/$/, "")
@@ -57,8 +90,10 @@ export function useNavigation() {
       ? settingsItems
       : [
           home,
-          ...Object.entries(modules).flatMap(([id, { nav }]) =>
-            nav.map((item) => ({ ...item, to: modulePath(id, item.to) }))
+          ...Object.entries(modules).flatMap(([id, module]) =>
+            module.nav
+              .filter((item) => visible(module, item))
+              .map((item) => ({ ...item, to: modulePath(id, item.to) }))
           ),
         ]
   // The longest match wins, so /feedback/archive isn't also /feedback.

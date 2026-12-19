@@ -98,10 +98,10 @@ const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
         }
         return null
       },
-      hasPermission: async (user, name) =>
+      hasPermission: async (user, name, scope) =>
         options.hasPermission
-          ? (await options.hasPermission(user.id, name)) === true
-          : roles.hasPermission(user.id, name),
+          ? (await options.hasPermission(user.id, name, scope)) === true
+          : roles.hasPermission(user.id, name, scope?.roles),
     }
   })
 

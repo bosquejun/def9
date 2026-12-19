@@ -27,6 +27,7 @@ Key each contract by the ID its module is installed with, because the default UR
 | `modules` | The contracts to call, by module ID |
 | `baseUrl` | Where the app is served, before `/api`. Defaults to the page's origin. Required outside a browser. |
 | `headers` | Headers for every call, or a function that returns them, such as `authorization` with an [API key](auth.md#api-keys) |
+| `tenant` | The tenant every call acts in, such as an organization ID, or a function that returns the current one. Sent as the `Def9-Tenant` header. See [Organizations and tenants](organizations.md). |
 | `fetch` | Replaces the global `fetch` |
 
 - **Results** are `{ data, meta }`, as for the in-process [`ctx.api()`](composition.md#app-level-calls). `meta.pagination` is present for paginated queries, and `meta` is `null` otherwise.

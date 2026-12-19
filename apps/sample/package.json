@@ -22,6 +22,7 @@
     "@def9/admin-kit": "workspace:*",
     "@def9/auth": "workspace:*",
     "@def9/fastify": "workspace:*",
+    "@def9/organizations": "workspace:*",
     "@def9/sqlite": "workspace:*",
     "@def9/ui": "workspace:*",
     "@hugeicons/core-free-icons": "catalog:",

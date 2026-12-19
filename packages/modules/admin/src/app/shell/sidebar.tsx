@@ -29,7 +29,10 @@ import {
 import { Link, useLocation } from "@tanstack/react-router"
 import { useEffect, useId, useState, type ReactNode } from "react"
 
+import { Skeleton } from "@def9/ui/components/skeleton"
+
 import { AccountMenu } from "../access/gate.tsx"
+import { loadedComponent, ModuleView } from "../modules/module-view.tsx"
 import { groupNavItems } from "../navigation/groups.ts"
 import {
   settingsHome,
@@ -100,6 +103,7 @@ export function AdminSidebar() {
         className={cn("flex min-h-0 flex-1 flex-col", motionClass[motion])}
       >
         {inSettings ? <SettingsHeader back={back} /> : <SidebarBrand />}
+        {inSettings ? null : <TenantSwitcher />}
         <SidebarContent>
           <nav
             aria-label={inSettings ? "Settings" : "Admin"}
@@ -241,6 +245,24 @@ function SidebarBrand() {
         <LogoWordmark className="h-8" />
       </Link>
       <CloseSidebar />
+    </SidebarHeader>
+  )
+}
+
+/** The module that provides tenants shows the open one and opens others. */
+function TenantSwitcher() {
+  const { tenants } = useShell()
+  if (!tenants) return null
+  const Switcher = loadedComponent(tenants.switcher)
+  return (
+    <SidebarHeader className="pt-0">
+      <ModuleView
+        id={tenants.id}
+        part="section"
+        fallback={<Skeleton className="h-10 w-full" />}
+      >
+        <Switcher />
+      </ModuleView>
     </SidebarHeader>
   )
 }

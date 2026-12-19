@@ -10,6 +10,8 @@ export const FeedbackItem = defineEntity({
 })
 
 export const contract = defineContract({
+  // Each organization has its own feedback.
+  tenant: "required",
   entity: FeedbackItem,
   errors: {
     FEEDBACK_NOT_FOUND: error({

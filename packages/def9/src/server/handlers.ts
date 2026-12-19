@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import type { ResolvedTenant } from "../app/tenant.ts"
 import type { AuthProvider, AuthUser } from "../app/auth.ts"
 import type { Logger } from "../app/logger.ts"
 import type { ErrorDetails } from "../contract/errors.ts"
@@ -46,6 +47,11 @@ export type Handler<
   ip: string | undefined
   /** The caller's User-Agent header, when the host passes it. */
   userAgent: string | undefined
+  /**
+   * The tenant the operation runs in, such as an organization, when it
+   * declares `tenant`. The default tenant in an app without a tenant provider.
+   */
+  tenant: ResolvedTenant | undefined
   authUser: "public" extends DefinitionOperation["auth"]
     ? AuthUser | null
     : AuthUser

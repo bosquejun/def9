@@ -2,6 +2,12 @@
 // Migration helpers live in def9/migrations, provider contracts for database,
 // framework, and auth adapters in def9/adapters, and the runtime in def9/server.
 export { type AuthUser } from "./app/auth.ts"
+export {
+  defaultTenantId,
+  tenantHeader,
+  type Tenant,
+  type TenantScope,
+} from "./app/tenant.ts"
 export { bind, type Binding } from "./app/bindings.ts"
 export { defineConfig, type AppConfig } from "./app/config.ts"
 export { on, type Listener, type ListenerContext } from "./app/listeners.ts"

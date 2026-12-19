@@ -34,6 +34,11 @@ import { createJobQueue } from "../jobs/queue.ts"
 import { listenerJobs, type EventBus } from "./events.ts"
 import { memoryJobs } from "../jobs/store.ts"
 import { deferredAuthProvider, loadAuthProvider } from "./auth-provider.ts"
+import {
+  deferredTenantProvider,
+  loadTenantProvider,
+} from "./tenant-provider.ts"
+import type { TenantProvider } from "../app/tenant.ts"
 import { announceAdmin, mountAdmin } from "./admin/index.ts"
 import { findHandlerSources, loadModuleHandlers } from "./discovery.ts"
 import { createActorApi } from "./api.ts"
@@ -85,6 +90,12 @@ export function createApp<const Config extends AppConfig>(
   let loadedAuth: AuthProvider | undefined
   const auth =
     authSource && (authSource.auth ?? deferredAuthProvider(() => loadedAuth))
+  // Installing a module with a tenant provider makes the app multi-tenant.
+  const tenantSource = config.modules
+    .map((entry) => installedModule(entry))
+    .find(({ module }) => module.tenantProvider)
+  let loadedTenant: TenantProvider | undefined
+  const tenant = tenantSource && deferredTenantProvider(() => loadedTenant)
   const moduleOptions = new Map(
     config.modules.map((entry) => {
       const { module, options } = installedModule(entry)
@@ -146,7 +157,8 @@ export function createApp<const Config extends AppConfig>(
           rateLimiter,
           config.bindings,
           getJobs,
-          getEvents
+          getEvents,
+          tenant
         )
   let framework: FrameworkRuntime | undefined
   let startup: Promise<string | undefined> | undefined
@@ -184,6 +196,19 @@ export function createApp<const Config extends AppConfig>(
       configuredModules.flatMap(({ id, contract }) =>
         installedPermissions(id, contract.permissions)
       )
+    )
+  }
+
+  async function startTenants(runners: readonly ModuleRunner[]) {
+    if (!tenantSource) return
+    const { module, options } = tenantSource
+    const runner = runners.find(({ id }) => id === module.id)
+    if (!runner) throw new Error(`Missing module runner for ${module.id}`)
+    loadedTenant = await loadTenantProvider(
+      module,
+      options,
+      moduleServices(runner),
+      runner.logger
     )
   }
 
@@ -225,7 +250,8 @@ export function createApp<const Config extends AppConfig>(
       rateLimiter,
       config.bindings,
       getJobs,
-      getEvents
+      getEvents,
+      tenant
     )
   }
 
@@ -254,6 +280,7 @@ export function createApp<const Config extends AppConfig>(
     await rateLimiter.start()
     const runners = await assembleRunners()
     await startAuth(runners)
+    await startTenants(runners)
     jobs.register([
       ...registeredJobs(runners),
       ...listenerJobs(

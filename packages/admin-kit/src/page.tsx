@@ -110,7 +110,7 @@ function PageHeader({
             params={back.params}
             className="mb-space-small -ml-space-xsmall flex w-fit items-center gap-space-xsmall rounded-sm px-space-xsmall text-sm text-muted-foreground transition-colors duration-100 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <Icon icon={ArrowLeft01Icon} />
+            <Icon icon={ArrowLeft01Icon} className="size-4" />
             {back.label}
           </ModuleLink>
         ) : null}

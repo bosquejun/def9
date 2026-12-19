@@ -13,6 +13,7 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 | [contract.md](contract.md) | Contracts, operations, handlers, raw routes |
 | [http.md](http.md) | Response envelope, errors, pagination |
 | [jobs.md](jobs.md) | Background jobs, schedules, retries and job stores |
+| [organizations.md](organizations.md) | Single- and multi-tenant apps, tenants in the core, and the organizations module |
 | [client.md](client.md) | The typed client, TanStack Query options, forms and sessions |
 | [admin.md](admin.md) | The admin module, and how modules add screens to it |
 | [auth.md](auth.md) | The auth module: users, sessions, passwords, roles |

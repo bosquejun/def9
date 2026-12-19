@@ -6,11 +6,15 @@ import {
   useModule,
   useModuleNavigate,
 } from "@def9/admin-kit"
-import { Alert, AlertAction, AlertDescription } from "@def9/ui/components/alert"
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@def9/ui/components/alert"
 import { Button, buttonVariants } from "@def9/ui/components/button"
 import { FormMessage } from "@def9/ui/components/form-message"
 import { Icon } from "@def9/ui/components/icon"
-import { Label } from "@def9/ui/components/label"
 import {
   Select,
   SelectContent,
@@ -18,7 +22,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@def9/ui/components/select"
-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  Copy01Icon,
+} from "@hugeicons/core-free-icons"
 import { useForm } from "@tanstack/react-form"
 import {
   useMutation,
@@ -139,7 +147,8 @@ export default function NewRole() {
             people.length === 1 ? "1 person" : `${people.length} people`,
           ]
           return (
-            <div className="grid gap-space-xlarge">
+            // Like a role's tabs: the steps keep a reading width, centered.
+            <div className="mx-auto grid w-full max-w-3xl gap-space-xlarge">
               <Stepper
                 steps={steps.map((label, index) => ({
                   label,
@@ -182,17 +191,19 @@ export default function NewRole() {
               ) : null}
 
               {step === 1 ? (
-                <PermissionChecklist
-                  installed={installed}
-                  chosen={chosen}
-                  // Nothing is saved yet, so no row is marked as a change.
-                  saved={chosen}
-                  locked={() => false}
-                  onToggle={(names, on) =>
-                    setChosen((current) => toggled(current, names, on))
-                  }
-                  note={<CopyFrom known={known} onCopy={setChosen} />}
-                />
+                <div className="grid gap-space-large">
+                  <CopyFrom known={known} onCopy={setChosen} />
+                  <PermissionChecklist
+                    installed={installed}
+                    chosen={chosen}
+                    // Nothing is saved yet, so no row is marked as a change.
+                    saved={chosen}
+                    locked={() => false}
+                    onToggle={(names, on) =>
+                      setChosen((current) => toggled(current, names, on))
+                    }
+                  />
+                </div>
               ) : null}
 
               {step === 2 ? (
@@ -305,34 +316,43 @@ function CopyFrom({
     label: role.name,
   }))
   return (
-    <div className="flex flex-wrap items-center gap-x-space-small gap-y-space-xsmall">
-      <Label htmlFor={id} className="font-normal text-muted-foreground">
-        Start from what another role grants
-      </Label>
-      <Select
-        items={options}
-        value={null}
-        onValueChange={(next) => {
-          if (!next) return
-          void client
-            .fetchQuery(q.getRolePermissions.queryOptions({ id: String(next) }))
-            .then(({ permissions }) =>
-              onCopy(new Set(permissions.filter((name) => known.has(name))))
-            )
-            .catch(() => {})
-        }}
-      >
-        <SelectTrigger id={id} className="w-44">
-          <SelectValue placeholder="Copy from a role…" />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <Alert variant="info">
+      <Icon icon={Copy01Icon} />
+      <div className="col-start-2 flex flex-wrap items-center justify-between gap-x-space-large gap-y-space-small">
+        <div className="grid min-w-0 gap-space-xsmall">
+          <AlertTitle id={id}>Start from what another role grants</AlertTitle>
+          <AlertDescription>
+            Replaces what's checked now. It's a one-time copy, so later changes
+            to either role stay apart.
+          </AlertDescription>
+        </div>
+        <Select
+          items={options}
+          value={null}
+          onValueChange={(next) => {
+            if (!next) return
+            void client
+              .fetchQuery(
+                q.getRolePermissions.queryOptions({ id: String(next) })
+              )
+              .then(({ permissions }) =>
+                onCopy(new Set(permissions.filter((name) => known.has(name))))
+              )
+              .catch(() => {})
+          }}
+        >
+          <SelectTrigger aria-labelledby={id} className="w-44">
+            <SelectValue placeholder="Copy from a role…" />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </Alert>
   )
 }

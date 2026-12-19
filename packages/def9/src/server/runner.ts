@@ -55,6 +55,8 @@ import type { JobQueue, RegisteredJob } from "../jobs/queue.ts"
 import type { EventBus } from "./events.ts"
 import { parseJobs } from "./handlers.ts"
 import { parseHandlers, type Handler, type HandlerGroup } from "./handlers.ts"
+import type { ResolvedTenant, TenantProvider } from "../app/tenant.ts"
+import { createTenancy } from "./tenancy.ts"
 import { createResourceHandlers, PolicyDenied } from "./resources.ts"
 
 const invocationOptionsSchema = z.strictObject({
@@ -80,7 +82,8 @@ function buildModuleRunner(
   rateLimiter: RateLimiter = createRateLimiter({ logger: appLogger }),
   bindings: readonly Binding[] = [],
   getJobs?: () => JobQueue | undefined,
-  getEvents?: () => EventBus | undefined
+  getEvents?: () => EventBus | undefined,
+  tenantProvider?: TenantProvider
 ) {
   const { id, contract } = moduleSchema.parse(module)
   const logger = appLogger.child({ moduleId: id })
@@ -101,11 +104,26 @@ function buildModuleRunner(
     { handler: Handler<Operation>; policyCanDeny?: boolean }
   >()
 
-  async function isPermitted(user: AuthUser | null, permission: string) {
+  async function isPermitted(
+    user: AuthUser | null,
+    permission: string,
+    tenant?: ResolvedTenant
+  ) {
     if (!user || !authProvider) return false
     const name = `${id}:${permission}` as const
-    return (await authProvider.hasPermission(user, name)) === true
+    return (
+      (await authProvider.hasPermission(
+        user,
+        name,
+        permissionScope(tenant)
+      )) === true
+    )
   }
+
+  const { tenantFor, permissionScope } = createTenancy(
+    tenantProvider,
+    authProvider
+  )
 
   for (const group of groups) {
     if (group.module !== module) {
@@ -188,9 +206,12 @@ function buildModuleRunner(
     if (access !== "public" && !authUser) {
       return { kind: "unauthenticated" } as const
     }
+    const scoped = await tenantFor(definition, context)
+    if ("kind" in scoped) return scoped
+    const { tenant } = scoped
     if (
       typeof access !== "string" &&
-      !(await isPermitted(authUser, access.name))
+      !(await isPermitted(authUser, access.name, tenant))
     ) {
       return { kind: "forbidden" } as const
     }
@@ -211,16 +232,13 @@ function buildModuleRunner(
         effect = { session: null }
       },
     })
+    // Nested calls run in the same tenant.
+    const nested = tenant ? { ...context, tenant } : context
     // A nested call's session change reaches this operation's transport.
     const api: UseApi = (target) =>
-      createModuleApi(
-        target,
-        getRunners?.() ?? [runner],
-        context,
-        (session) => {
-          effect = { session }
-        }
-      )
+      createModuleApi(target, getRunners?.() ?? [runner], nested, (session) => {
+        effect = { session }
+      })
     let result: unknown
     try {
       result = await handler({
@@ -228,11 +246,12 @@ function buildModuleRunner(
         input: parsed.data,
         logger: operationLogger,
         session,
-        use: createServiceContext(operationLogger, api),
+        use: createServiceContext(operationLogger, api, tenant),
         api,
         actor,
         ip: context.ip,
         userAgent: context.userAgent,
+        tenant,
         error: (code: string, details?: unknown) =>
           new AppError(code, code, details),
       })
@@ -298,6 +317,13 @@ function buildModuleRunner(
         operation?.policyCanDeny === true
       )
     },
+    /** Whether the app has a tenant provider, so callers name a tenant. */
+    tenantEnabled: tenantProvider !== undefined,
+    /** Whether the operation runs inside a tenant. */
+    operationTenant(name: string) {
+      const operation = operations.get(name)
+      return operation?.definition.tenant
+    },
     /** The limit on requests to the operation, with the app's override applied. */
     operationRateLimit,
     operationErrors(name: string) {
@@ -341,6 +367,7 @@ function buildModuleRunner(
         requestId,
         ip,
         userAgent: credentials?.userAgent,
+        requestedTenant: credentials?.tenant,
         token: readSessionToken(credentials?.cookie, credentials?.secure),
       })
     },
@@ -413,7 +440,8 @@ export function assembleModules(
   rateLimiter: RateLimiter = createRateLimiter({ logger }),
   bindings: readonly Binding[] = [],
   getJobs?: () => JobQueue | undefined,
-  getEvents?: () => EventBus | undefined
+  getEvents?: () => EventBus | undefined,
+  tenant?: TenantProvider
 ) {
   const registrations = new Map<Module, HandlerRegistration[]>()
   for (const module of configuredModules) {
@@ -443,7 +471,8 @@ export function assembleModules(
         rateLimiter,
         bindings,
         getJobs,
-        getEvents
+        getEvents,
+        tenant
       )
     )
   )

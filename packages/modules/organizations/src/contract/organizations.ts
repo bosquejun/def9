@@ -1,0 +1,85 @@
+import { defineContract, error, mutation, query } from "def9"
+import { z } from "zod"
+
+import { sharedErrors } from "./errors.ts"
+import { permissions } from "./permissions.ts"
+import {
+  Organization,
+  OrganizationSummary,
+  organizationName,
+} from "./schemas.ts"
+
+export const organizations = defineContract({
+  permissions,
+  errors: {
+    LAST_OWNER: sharedErrors.LAST_OWNER,
+    SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
+    CREATE_DISABLED: error({
+      kind: "forbidden",
+      message: "This app doesn't let people create organizations.",
+    }),
+  },
+  operations: {
+    listOrganizations: query({
+      path: "/",
+      label: "List Organizations",
+      description: "The organizations you belong to, by name.",
+      input: z.object({}),
+      output: z.array(Organization),
+    }),
+    createOrganization: mutation({
+      path: "/",
+      label: "Create Organization",
+      description:
+        "Creates an organization with you as its first member, holding the owner role.",
+      input: z.object({ name: organizationName }),
+      output: Organization,
+      errors: ["CREATE_DISABLED", "SIGN_IN_REQUIRED"],
+    }),
+    browseOrganizations: query({
+      path: "/all",
+      auth: permissions.organizations.enter,
+      paginate: true,
+      label: "Browse Organizations",
+      description: "Every organization in the app, by name, for staff.",
+      output: z.array(OrganizationSummary),
+    }),
+    getOrganization: query({
+      path: "/current",
+      tenant: "required",
+      label: "Get Organization",
+      description: "The organization the Def9-Tenant header names.",
+      input: z.object({}),
+      output: Organization,
+    }),
+    renameOrganization: mutation({
+      path: "/current",
+      method: "PATCH",
+      tenant: "required",
+      auth: permissions.organization.manage,
+      label: "Rename Organization",
+      input: z.object({ name: organizationName }),
+      output: Organization,
+    }),
+    removeOrganization: mutation({
+      path: "/current",
+      method: "DELETE",
+      tenant: "required",
+      auth: permissions.organization.manage,
+      label: "Remove Organization",
+      description:
+        "Removes the organization, its members and its invites. Data other modules keep for it stays until they remove it.",
+      input: z.object({}),
+      output: z.object({ id: z.string() }),
+    }),
+    leaveOrganization: mutation({
+      path: "/current/leave",
+      tenant: "required",
+      label: "Leave Organization",
+      description: "Takes you out of the organization.",
+      input: z.object({}),
+      output: z.object({ id: z.string() }),
+      errors: ["LAST_OWNER"],
+    }),
+  },
+})

@@ -11,7 +11,15 @@ const authCredentialsSchema = z.strictObject({
   userAgent: z
     .string()
     .optional()
-    .describe("The caller's User-Agent header, such as to tell sessions apart."),
+    .describe(
+      "The caller's User-Agent header, such as to tell sessions apart."
+    ),
+  tenant: z
+    .string()
+    .optional()
+    .describe(
+      "The Def9-Tenant header: which tenant, such as an organization, the request is for."
+    ),
   secure: z
     .boolean()
     .optional()
@@ -42,12 +50,26 @@ export type AuthCredentials = z.infer<typeof authCredentialsSchema>
 export type AuthUser = z.infer<typeof authUserSchema>
 type Awaitable<T> = T | Promise<T>
 
+/**
+ * The tenant a permission is checked in, for an operation that runs in one.
+ * The roles are those the tenant provider says the user holds there, and they
+ * grant their permissions inside that tenant only.
+ */
+export type PermissionScope = Readonly<{
+  tenant: string
+  roles: readonly string[]
+}>
+
 export const authProviderSchema = z.strictObject({
   resolve: z.custom<
     (credentials: AuthCredentials) => Awaitable<AuthUser | null>
   >((value) => typeof value === "function"),
   hasPermission: z.custom<
-    (user: AuthUser, name: `${string}:${string}`) => Awaitable<boolean>
+    (
+      user: AuthUser,
+      name: `${string}:${string}`,
+      scope?: PermissionScope
+    ) => Awaitable<boolean>
   >((value) => typeof value === "function"),
 })
 export type AuthProvider = z.infer<typeof authProviderSchema>

@@ -44,6 +44,14 @@ const clientOptionsSchema = z.strictObject({
     .describe(
       "Headers for every call, or a function that returns them for each call, such as an authorization header with an API key."
     ),
+  tenant: z
+    .custom<string | (() => string | undefined)>(
+      (value) => typeof value === "string" || typeof value === "function"
+    )
+    .optional()
+    .describe(
+      "The tenant, such as an organization, every call acts in, sent as the Def9-Tenant header. Pass a function to read the current one on each call, such as after switching organizations."
+    ),
   fetch: z
     .custom<typeof globalThis.fetch>((value) => typeof value === "function")
     .optional()
@@ -62,7 +70,10 @@ export type ClientOptions<Modules extends ModuleContracts = ModuleContracts> =
 export function createClient<const Modules extends ModuleContracts>(
   options: ClientOptions<Modules>
 ): Client<Modules> {
-  const { modules, ...transport } = clientOptionsSchema.parse(options)
+  const { modules, tenant, ...settings } = clientOptionsSchema.parse(options)
+  const transport = tenant
+    ? { ...settings, headers: withTenant(settings.headers, tenant) }
+    : settings
 
   function createModule(id: string, contract: Contract) {
     const { byOperation } = createRouteTable(listOperations(id, contract))
@@ -115,4 +126,19 @@ export function createClient<const Modules extends ModuleContracts>(
       ])
     )
   ) as Client<Modules>
+}
+
+/** Adds the Def9-Tenant header to the headers every call sends. */
+function withTenant(
+  shared: Transport["headers"],
+  tenant: string | (() => string | undefined)
+): Transport["headers"] {
+  return async () => {
+    const headers = new Headers(
+      typeof shared === "function" ? await shared() : shared
+    )
+    const id = typeof tenant === "function" ? tenant() : tenant
+    if (id) headers.set("def9-tenant", id)
+    return headers
+  }
 }

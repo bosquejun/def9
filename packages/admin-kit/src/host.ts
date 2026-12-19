@@ -5,7 +5,9 @@ export {
   ModuleIdContext,
   ModulesContext,
   PageTitleContext,
+  TenantContext,
   type ModuleArea,
+  type TenantState,
 } from "./context.ts"
 export {
   isModuleAdmin,
