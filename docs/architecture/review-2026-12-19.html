@@ -11,7 +11,7 @@
 <style>
   .seam { border-style: dashed !important; }
   .deep { background: linear-gradient(135deg, #0f172a, #1e293b); color: #e2e8f0; }
-  .lbl { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; }
+  .lbl { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
   .diagram { min-height: 300px; }
   pre.mermaid { background: transparent; }
 </style>
@@ -120,17 +120,17 @@ flowchart TB
       <p class="lbl text-slate-500 mb-3">Before · 11 handlers, each guarding</p>
       <div class="grid grid-cols-4 gap-2">
         <!-- 11 shallow handler boxes -->
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">signIn<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">signOut<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">sessions<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">revoke<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">password<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">keys<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">createKey<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">…<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">createOrg<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">accept<br/><span class="text-red-600">isService?</span></div>
-        <div class="border-2 border-red-400 rounded p-1 text-[10px] text-center">…<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">signIn<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">signOut<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">sessions<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">revoke<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">password<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">keys<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">createKey<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">…<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">createOrg<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">accept<br/><span class="text-red-600">isService?</span></div>
+        <div class="border-2 border-red-400 rounded p-1 text-xs text-center">…<br/><span class="text-red-600">isService?</span></div>
       </div>
       <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
         <div class="border border-slate-400 rounded p-2">auth/caller.ts<br/><code>isService</code></div>
@@ -194,7 +194,7 @@ flowchart TB
         <div class="deep rounded-lg p-4 h-36">
           <p class="lbl text-slate-300">capabilities</p>
           <p class="mt-2 text-sm">declare · unique · depends on · lazy load · defer · start order</p>
-          <div class="mt-3 flex gap-2 text-[10px] text-slate-400">
+          <div class="mt-3 flex gap-2 text-xs text-slate-400">
             <span class="border border-slate-600 rounded px-2 py-0.5">auth</span>
             <span class="border border-slate-600 rounded px-2 py-0.5">tenant</span>
             <span class="border border-slate-600 rounded px-2 py-0.5">admin</span>
@@ -304,7 +304,7 @@ flowchart LR
         <p class="lbl text-slate-300">permission value</p>
         <p class="text-sm mt-1"><code>permissions.items.moderate.fullName</code></p>
       </div>
-      <div class="grid grid-cols-4 gap-2 text-[10px] text-center text-slate-500">
+      <div class="grid grid-cols-4 gap-2 text-xs text-center text-slate-500">
         <div class="border border-slate-300 rounded p-1">contract</div>
         <div class="border border-slate-300 rounded p-1">runner</div>
         <div class="border border-slate-300 rounded p-1">OpenAPI</div>
