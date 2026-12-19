@@ -1,4 +1,4 @@
-import { logoSrc, markSrc } from "@def9/ui/lib/logo"
+import { logoSrc, markSrc, wordmarkSrc } from "@def9/ui/lib/logo"
 import { cn } from "@def9/ui/lib/utils"
 import type { ComponentProps } from "react"
 
@@ -25,6 +25,22 @@ export function LogoMark({ className, ...props }: Props) {
   return (
     <img
       src={markSrc}
+      alt=""
+      draggable={false}
+      className={cn(artwork, className)}
+      {...props}
+    />
+  )
+}
+
+/**
+ * The mark with the name beside it, for a link or heading that already names
+ * the app. Set a height, and the width follows.
+ */
+export function LogoWordmark({ className, ...props }: Props) {
+  return (
+    <img
+      src={wordmarkSrc}
       alt=""
       draggable={false}
       className={cn(artwork, className)}

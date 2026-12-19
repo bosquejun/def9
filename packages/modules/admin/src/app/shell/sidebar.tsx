@@ -1,4 +1,4 @@
-import { LogoMark } from "@def9/ui/components/logo"
+import { LogoMark, LogoWordmark } from "@def9/ui/components/logo"
 import { Icon } from "@def9/ui/components/icon"
 import { cn } from "@def9/ui/lib/utils"
 import {
@@ -237,8 +237,8 @@ function SidebarBrand() {
         onClick={() => setOpenMobile(false)}
         className="rounded-sm ring-sidebar-ring outline-hidden focus-visible:ring-2"
       >
-        {/* The app's name is in the browser tab and for screen readers. */}
-        <LogoMark className="h-8" />
+        {/* The link's label names the app, so the image adds nothing to read. */}
+        <LogoWordmark className="h-8" />
       </Link>
       <CloseSidebar />
     </SidebarHeader>
