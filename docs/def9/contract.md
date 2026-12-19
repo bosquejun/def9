@@ -26,7 +26,7 @@ The contract has these parts:
 | `operations` | Every query, mutation and resource |
 | `errors` | Module-specific errors with a kind, default public message, and optional details schema. See [http.md](http.md). |
 | `extensionPoints` | The shape of each gap the app can fill. Defaults live on the server. |
-| `events` | Later: events the module publishes |
+| `events` | Events from `event()` that the module's services emit. The app reacts to them with listeners. See [composition.md](composition.md#events-and-listeners). |
 
 The module's `id` identifies a mounted instance and goes in `defineModule()`. Declare shared naming defaults in `defineContract({ naming, operations })`. The `singular` value sets the singular resource name, and `plural` sets the collection and table name.
 

@@ -2,7 +2,9 @@
 // Migration helpers live in def9/migrations, provider contracts for database,
 // framework, and auth adapters in def9/adapters, and the runtime in def9/server.
 export { type AuthUser } from "./app/auth.ts"
+export { bind, type Binding } from "./app/bindings.ts"
 export { defineConfig, type AppConfig } from "./app/config.ts"
+export { on, type Listener, type ListenerContext } from "./app/listeners.ts"
 export { defineLogger } from "./app/logger.ts"
 export {
   defineEnv,
@@ -24,6 +26,14 @@ export {
 export { combineContracts, type CombinedContract } from "./contract/combine.ts"
 export { defineContract, type Contract } from "./contract/contract.ts"
 export { defineEntity } from "./contract/entity.ts"
+export { event, type EventDefinition } from "./contract/events.ts"
+export {
+  extension,
+  type CallExtension,
+  type ExtensionContext,
+  type ExtensionImplementation,
+  type ExtensionPoint,
+} from "./contract/extensions.ts"
 export {
   Def9Error,
   error,
@@ -65,4 +75,5 @@ export {
   type RateLimit,
 } from "./rate-limit/rules.ts"
 export { memoryRateLimit } from "./rate-limit/store.ts"
+export { memoryJobs } from "./jobs/store.ts"
 export { createId, id } from "./data/id.ts"

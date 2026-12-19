@@ -1,6 +1,8 @@
 import { z } from "zod"
 
 import { entitySchema } from "./entity.ts"
+import { extensionPointsSchema } from "./extensions.ts"
+import { eventsSchema } from "./events.ts"
 import {
   getErrorDefinition,
   moduleErrorsSchema,
@@ -63,6 +65,16 @@ const contractShapeSchema = z
       .optional()
       .describe(
         "Permissions from definePermissions() that operations in this module can require."
+      ),
+    extensionPoints: extensionPointsSchema
+      .optional()
+      .describe(
+        "Things the module asks the app for, declared with extension(). Services call them with use(), and the app fills them with bind()."
+      ),
+    events: eventsSchema
+      .optional()
+      .describe(
+        "Things that happen in the module, declared with event(). Services emit them, and listeners the app sets up with on() react."
       ),
     operations: z
       .record(routeSegment, z.union([operationSchema, resourceSchema]))
@@ -138,6 +150,8 @@ interface ContractOptions extends ContractDefinition {
   entity?: Contract["entity"]
   permissions?: Contract["permissions"]
   errors?: Contract["errors"]
+  extensionPoints?: Contract["extensionPoints"]
+  events?: Contract["events"]
   operations: ContractDefinition["operations"]
 }
 

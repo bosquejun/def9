@@ -32,6 +32,12 @@ export type {
   RateLimitStore,
   RateLimitStoreContext,
 } from "./rate-limit/store.ts"
+export type {
+  JobProvider,
+  JobStore,
+  JobStoreContext,
+  StoredJob,
+} from "./jobs/store.ts"
 export { paginationMetaSchema } from "./data/pagination.ts"
 export {
   ForeignKeyConflictError,

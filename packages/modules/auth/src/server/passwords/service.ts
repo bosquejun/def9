@@ -2,7 +2,7 @@ import { defineService } from "def9/server"
 
 import auth from "../../index.ts"
 import { usersService } from "../users/service.ts"
-import { sessionsService } from "../sessions/service.ts"
+import { sessionsService, type Client } from "../sessions/service.ts"
 import { createPasswordHasher, pepperFromEnv } from "./hasher.ts"
 import { signInRules } from "./limits.ts"
 import { resetsService } from "./resets.ts"
@@ -81,13 +81,13 @@ export const passwordsService = defineService(auth, {
       },
 
       /** Checks a password as check() does, and starts a session. */
-      async signIn(email: string, password: string, ip: string | undefined) {
-        const found = await verify(email, password, ip)
+      async signIn(email: string, password: string, client: Client = {}) {
+        const found = await verify(email, password, client.ip)
         if (!found) return null
         const { user, passwordHash } = found
         let session: Awaited<ReturnType<typeof sessions.start>>
         try {
-          session = await sessions.start(user.id)
+          session = await sessions.start(user.id, client)
         } catch (error) {
           // The user was removed while their password was being checked.
           if ((await users.findPasswordHash(user.id)) === null) return null
@@ -143,7 +143,7 @@ export const passwordsService = defineService(auth, {
         return resets.issue(id, issuerId)
       },
 
-      async reset(token: string, password: string) {
+      async reset(token: string, password: string, client: Client = {}) {
         const invalidToken = () =>
           appError("INVALID_TOKEN", "The token is unknown, used or expired.")
         const reset = await resets.find(token)
@@ -161,7 +161,7 @@ export const passwordsService = defineService(auth, {
           const { passwordHash: _, ...user } = await users.getWithHash(id)
           return {
             authUser: await users.toAuthUser(user),
-            session: await sessions.start(id),
+            session: await sessions.start(id, client),
           }
         })
       },

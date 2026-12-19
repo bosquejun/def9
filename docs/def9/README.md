@@ -8,10 +8,11 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 | [philosophy.md](philosophy.md) | The principles every decision is checked against |
 | [lexicon.md](lexicon.md) | One word per concept, and the wording rules |
 | [architecture.md](architecture.md) | Modules, the core, the request pipeline, adapters, headless mode |
-| [composition.md](composition.md) | Links, extension points, app-level calls and actors |
+| [composition.md](composition.md) | Links, extension points, events, app-level calls and actors |
 | [data-layer.md](data-layer.md) | Models, type mapping, migrations, relations |
 | [contract.md](contract.md) | Contracts, operations, handlers, raw routes |
 | [http.md](http.md) | Response envelope, errors, pagination |
+| [jobs.md](jobs.md) | Background jobs, schedules, retries and job stores |
 | [client.md](client.md) | The typed client, TanStack Query options, forms and sessions |
 | [admin.md](admin.md) | The admin module, and how modules add screens to it |
 | [auth.md](auth.md) | The auth module: users, sessions, passwords, roles |
@@ -39,7 +40,7 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 - **No hard dependencies:** every module works alone. The app connects modules with links and fills extension points with bindings.
 - **Ownership:** custom operations check ownership in their services. Resources use `defineResourcePolicy` on the server: `scope` filters queries (rows outside it are `NOT_FOUND`), `can` decides `update` and `remove` per row, and `ownedBy` sets the owner on `create`. `def9 check` warns about unprotected resources.
 - **Handlers:** `defineHandlers` / `def9.handlers`. Handlers are transport-free, so the same ones serve HTTP, MCP and any later transport (SSE, WebSockets, GraphQL), each added as an adapter. `api` only ever means the caller (`ctx.api()`, `useApi()`).
-- **Services:** handlers call services, and only services call extension points. Lifetimes are `'context'` (default, once per request, job or script, with `ctx` in `setup`) or `'module'` (once, no `ctx`). No DI container, and no `AsyncLocalStorage` except inside `transaction()`, where it lets calls in other services join in.
+- **Services:** handlers call services, and only context services call extension points. Lifetimes are `'context'` (default, once per request, job or script, with `ctx` in `setup`) or `'module'` (once, no `ctx`). No DI container, and no `AsyncLocalStorage` except inside `transaction()`, where it lets calls in other services join in.
 - **Extension points:** declared in the contract, defaults on the server, bound in config with `bind()`, side effects after the commit. They ship on Day 1 with email, not in v0.1.
 - **App-level calls:** `ctx.api(module)` inside a request, `app.api(module).as(user)` or `.asSystem(reason)` outside one.
 - **Admin:** a module, `@def9/admin`, in React. Modules add screens with an `admin` loader and `@def9/admin-kit`. See [admin.md](admin.md).

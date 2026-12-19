@@ -16,13 +16,23 @@ export const usersModel = defineModel(auth, {
 
 export const sessionsModel = defineModel(auth, {
   name: "sessions",
-  primaryKey: { column: "id" },
+  primaryKey: { column: "id", prefix: "ses" },
   schema: z.object({
-    id: z.string().describe("SHA-256 hex digest of the cookie token."),
+    id: id("ses"),
+    tokenHash: z.string().describe("SHA-256 hex digest of the cookie token."),
     userId: z.string(),
+    ip: z.string().nullable().describe("Where the session was started."),
+    userAgent: z
+      .string()
+      .nullable()
+      .describe("The browser the session was started in."),
+    lastSeenAt: timestamp.describe(
+      "When the session was last used, to within a few minutes."
+    ),
     expiresAt: timestamp,
     createdAt: timestamp,
   }),
+  unique: ["tokenHash"],
   foreignKeys: { userId: fk(usersModel, { onDelete: "cascade" }) },
 })
 

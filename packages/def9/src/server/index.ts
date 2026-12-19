@@ -1,4 +1,8 @@
 export { AppError } from "../contract/errors.ts"
+export {
+  ExtensionFailedError,
+  type ExtensionDefaults,
+} from "../contract/extensions.ts"
 export { createLogger, type Logger } from "../app/logger.ts"
 export { Page, page } from "../data/pagination.ts"
 export {
@@ -6,7 +10,17 @@ export {
   UniqueConflictError,
 } from "../data/conflicts.ts"
 export { fk } from "../data/keys.ts"
-export { defineService } from "./services.ts"
+export {
+  defineService,
+  type ServiceEvents,
+  type ServiceJobs,
+} from "./services.ts"
+export {
+  defineJob,
+  type JobContext,
+  type JobDefinition,
+} from "../jobs/definition.ts"
+export type { EnqueueOptions } from "../jobs/queue.ts"
 export { createApp } from "./app.ts"
 export { createMigration } from "./create-migration.ts"
 export {

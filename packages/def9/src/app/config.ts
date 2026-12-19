@@ -13,6 +13,8 @@ import {
   databaseEnv,
 } from "./env.ts"
 import { adminEnv, findAdminSources } from "./admin.ts"
+import { bindingIssues, bindingSchema } from "./bindings.ts"
+import { listenerIssues, listenerSchema } from "./listeners.ts"
 import { loggerAdapterSchema } from "./logger.ts"
 import { originSchema } from "./origins.ts"
 import {
@@ -25,6 +27,7 @@ import {
   type OperationRateLimit,
 } from "../rate-limit/rules.ts"
 import { rateLimitProviderSchema } from "../rate-limit/store.ts"
+import { jobProviderSchema } from "../jobs/store.ts"
 import {
   appSetupSchema,
   databaseProviderSchema,
@@ -104,10 +107,12 @@ export function configEnvDeclarations(config: {
   framework?: { env?: EnvDefinition }
   database?: { env?: EnvDefinition }
   security?: { rateLimit?: false | { store?: { env?: EnvDefinition } } }
+  jobs?: { store?: { env?: EnvDefinition } }
   modules: readonly (Module | ServerModule)[]
 }) {
   const rateLimit = config.security?.rateLimit
   return [
+    config.jobs?.store?.env,
     databaseEnv,
     adminEnv,
     config.env,
@@ -162,6 +167,38 @@ const securitySchema = z
   })
   .describe("App-wide security settings. Every protection is on by default.")
 
+export const jobsSchema = z
+  .strictObject({
+    store: jobProviderSchema
+      .optional()
+      .describe(
+        "Where queued jobs live. Defaults to memoryJobs(), which loses them when the app stops. Use a database store, such as sqliteJobs(), in production."
+      ),
+    worker: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether this instance runs jobs and fires schedules. Defaults to true. Set false for instances that only queue them."
+      ),
+    concurrency: z
+      .int()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe("How many jobs this instance runs at once. Defaults to 5."),
+    pollMs: z
+      .int()
+      .min(100)
+      .max(60_000)
+      .optional()
+      .describe(
+        "How often the worker checks for due jobs and schedules, in milliseconds. Defaults to 1000. Jobs queued in this instance start sooner."
+      ),
+  })
+  .describe(
+    "Background jobs: where they are kept and how this instance runs them."
+  )
+
 export const appConfigSchema = z
   .strictObject({
     env: envDefinitionSchema
@@ -191,6 +228,21 @@ export const appConfigSchema = z
         'What startup does with pending migrations: "apply" runs them, "check" refuses to start until "def9 migrate" has. Defaults to DEF9_DATABASE_MIGRATIONS, else "check" when NODE_ENV is production and "apply" otherwise.'
       ),
     security: securitySchema.optional(),
+    jobs: jobsSchema.optional(),
+    listeners: z
+      .array(listenerSchema)
+      .readonly()
+      .optional()
+      .describe(
+        "The app's reactions to module events, made with on(). Each runs as a background job, on the job store."
+      ),
+    bindings: z
+      .array(bindingSchema)
+      .readonly()
+      .optional()
+      .describe(
+        "The app's implementations of module extension points, made with bind(). One binding per extension point."
+      ),
     setup: appSetupSchema
       .optional()
       .describe(
@@ -228,6 +280,18 @@ export const appConfigSchema = z
       })
     }
     const { modules } = config
+    for (const { index, message } of bindingIssues(
+      modules.map(unwrapModule),
+      config.bindings ?? []
+    )) {
+      context.addIssue({ code: "custom", path: ["bindings", index], message })
+    }
+    for (const { index, message } of listenerIssues(
+      modules.map(unwrapModule),
+      config.listeners ?? []
+    )) {
+      context.addIssue({ code: "custom", path: ["listeners", index], message })
+    }
     const rateLimit = config.security?.rateLimit
     const limits = rateLimit ? (rateLimit.operations ?? {}) : {}
     const known = new Set(

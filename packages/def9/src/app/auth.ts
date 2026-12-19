@@ -8,6 +8,10 @@ const authCredentialsSchema = z.strictObject({
     .min(1)
     .optional()
     .describe("IP address the request came from, for rate limits."),
+  userAgent: z
+    .string()
+    .optional()
+    .describe("The caller's User-Agent header, such as to tell sessions apart."),
   secure: z
     .boolean()
     .optional()

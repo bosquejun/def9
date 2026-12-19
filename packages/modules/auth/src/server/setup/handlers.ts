@@ -3,10 +3,10 @@ import type { AuthHandlers } from "../types.ts"
 import { setupService } from "./service.ts"
 
 export const setupHandlers: AuthHandlers = {
-  async completeSetup({ input, use, session, ip }) {
+  async completeSetup({ input, use, session, ip, userAgent }) {
     const { authUser, session: started } = await use(setupService).complete(
       input,
-      ip
+      { ip, userAgent }
     )
     if (started) session.set(started.token, { expiresAt: started.expiresAt })
     return use(sessionsService).describe(authUser)

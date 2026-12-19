@@ -52,6 +52,10 @@ const access: Record<string, string> = {
   "POST /api/v1/notes/purge": "notes:moderate",
   "GET /api/v1/notes/fail": "public",
   "GET /api/health": "public",
+  "GET /api/v1/auth/sessions": "signed-in",
+  "DELETE /api/v1/auth/sessions/{id}": "signed-in",
+  // Near the end, because it ends every other session of the caller.
+  "POST /api/v1/auth/sessions/revoke-others": "signed-in",
   // Last, because it ends the session the other calls use.
   "POST /api/v1/auth/sign-out": "signed-in",
 }
@@ -71,6 +75,9 @@ const peopleOnly: Record<string, Record<string, unknown> | undefined> = {
   "GET /api/v1/auth/api-keys": undefined,
   "POST /api/v1/auth/api-keys": { name: "minted" },
   "POST /api/v1/auth/api-keys/revoke": { id: "missing" },
+  "GET /api/v1/auth/sessions": undefined,
+  "DELETE /api/v1/auth/sessions/{id}": {},
+  "POST /api/v1/auth/sessions/revoke-others": {},
 }
 
 /**

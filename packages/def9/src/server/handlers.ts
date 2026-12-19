@@ -3,6 +3,8 @@ import { z } from "zod"
 import type { AuthProvider, AuthUser } from "../app/auth.ts"
 import type { Logger } from "../app/logger.ts"
 import type { ErrorDetails } from "../contract/errors.ts"
+import type { ExtensionDefaults } from "../contract/extensions.ts"
+import { isJob, type JobDefinition } from "../jobs/definition.ts"
 import type { Page } from "../data/pagination.ts"
 import type { AppSetup, DatabaseProvider } from "../app/providers.ts"
 import { serverModuleSchema, type ServerModule } from "../app/config.ts"
@@ -42,6 +44,8 @@ export type Handler<
   ): Error
   /** The IP address the request came from, when the host passes it. */
   ip: string | undefined
+  /** The caller's User-Agent header, when the host passes it. */
+  userAgent: string | undefined
   authUser: "public" extends DefinitionOperation["auth"]
     ? AuthUser | null
     : AuthUser
@@ -110,16 +114,71 @@ export function parseHandlers(module: Module, handlers: unknown) {
   ])
 }
 
-/** Implements declared operations with handler input and return types inferred from their Zod schemas. */
+/** Checks a module's extension point defaults: declared names and functions. */
+export function parseExtensionDefaults(module: Module, defaults: unknown) {
+  const points = module.contract.extensionPoints ?? {}
+  return z
+    .record(
+      z
+        .string()
+        .refine(
+          (name) => Object.hasOwn(points, name),
+          `Expected an extension point that ${module.id}'s contract declares`
+        ),
+      z.custom<(...args: never[]) => unknown>(
+        (value) => typeof value === "function",
+        "Expected a function that implements the extension point"
+      )
+    )
+    .describe(
+      "Implementations used when the app doesn't bind the extension point, keyed by its name."
+    )
+    .parse(defaults ?? {})
+}
+
+/** Checks a module's jobs: names, and jobs defined for this module. */
+export function parseJobs(module: Module, jobs: unknown) {
+  return z
+    .record(
+      z.string().regex(/^[a-z][A-Za-z0-9]*$/, "Name jobs in camelCase"),
+      z.custom<JobDefinition>(
+        (value) => isJob(value) && value.module === module,
+        `Expected a job from defineJob(${module.id}, ...)`
+      )
+    )
+    .describe(
+      "The module's jobs from defineJob(), keyed by a name that never changes."
+    )
+    .parse(jobs ?? {})
+}
+
+/**
+ * Implements declared operations with handler input and return types inferred
+ * from their Zod schemas. `options.extensions` supplies the module's defaults
+ * for its extension points, used when the app doesn't bind them.
+ * `options.jobs` registers the module's jobs, keyed by a name stored with each
+ * queued run, so keep it stable.
+ */
 export function defineHandlers<const Definition extends Module>(
   module: Definition,
-  handlers: Handlers<NoInfer<Definition>>
+  handlers: Handlers<NoInfer<Definition>>,
+  options: {
+    extensions?: ExtensionDefaults<NoInfer<Definition>>
+    jobs?: Record<string, JobDefinition<NoInfer<Definition>, z.ZodType>>
+  } = {}
 ) {
   moduleSchema.parse(module)
   // This checks operation names, callability, and resource models. Each
   // operation's schemas establish its specific handler signature.
   parseHandlers(module, handlers)
-  return { module, handlers: { ...handlers } as Handlers<Definition> }
+  parseExtensionDefaults(module, options.extensions)
+  parseJobs(module, options.jobs)
+  return {
+    module,
+    handlers: { ...handlers } as Handlers<Definition>,
+    ...(options.extensions ? { extensions: { ...options.extensions } } : {}),
+    ...(options.jobs ? { jobs: { ...options.jobs } } : {}),
+  }
 }
 
 /** Installs a module with server options: the auth provider it supplies, a database override, or custom handler setup. */

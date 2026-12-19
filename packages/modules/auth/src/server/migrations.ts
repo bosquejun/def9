@@ -1,3 +1,4 @@
+import { createId } from "def9"
 import { addEntityColumns, type Migration } from "def9/migrations"
 
 const migrations: Record<string, Migration> = {
@@ -192,6 +193,52 @@ const migrations: Record<string, Migration> = {
           .column(column)
           .execute()
       }
+    },
+  },
+  "0007_session_details": {
+    async up(db) {
+      // Sessions were keyed by the digest of their token. They get a public
+      // ID, so a person can list and end them without seeing the digest.
+      await db.schema
+        .createTable("auth__sessions_next")
+        .addColumn("id", "text", (column) => column.primaryKey().notNull())
+        .addColumn("tokenHash", "text", (column) => column.notNull().unique())
+        .addColumn("userId", "text", (column) =>
+          column.notNull().references("auth__users.id").onDelete("cascade")
+        )
+        .addColumn("ip", "text")
+        .addColumn("userAgent", "text")
+        .addColumn("lastSeenAt", "text", (column) => column.notNull())
+        .addColumn("expiresAt", "text", (column) => column.notNull())
+        .addColumn("createdAt", "text", (column) => column.notNull())
+        .execute()
+      const rows = await db
+        .selectFrom("auth__sessions")
+        .select(["id", "userId", "expiresAt", "createdAt"])
+        .execute()
+      for (const row of rows) {
+        await db
+          .insertInto("auth__sessions_next")
+          .values({
+            id: createId("ses"),
+            tokenHash: row.id,
+            userId: row.userId,
+            lastSeenAt: row.createdAt,
+            expiresAt: row.expiresAt,
+            createdAt: row.createdAt,
+          })
+          .execute()
+      }
+      await db.schema.dropTable("auth__sessions").execute()
+      await db.schema
+        .alterTable("auth__sessions_next")
+        .renameTo("auth__sessions")
+        .execute()
+      await db.schema
+        .createIndex("auth__sessions_user")
+        .on("auth__sessions")
+        .column("userId")
+        .execute()
     },
   },
 }

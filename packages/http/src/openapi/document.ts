@@ -157,6 +157,17 @@ export function createOpenApiDocument(
     500,
     "Internal server error"
   )
+  const extensionFailed = describeError(
+    "ErrorEnvelope",
+    "EXTENSION_FAILED",
+    500,
+    "An extension the app configured failed",
+    z.object({
+      extension: z
+        .string()
+        .describe("The extension point that failed, such as auth.sendEmail."),
+    })
+  )
 
   const paths: Record<string, Record<string, object>> = {}
   const tags = new Map<
@@ -195,6 +206,7 @@ export function createOpenApiDocument(
       errors,
       rateLimited,
       canForbid,
+      extensionPoints,
       item,
       created,
     } of routes) {
@@ -258,6 +270,7 @@ export function createOpenApiDocument(
       if (definition.auth !== "public") operationErrors.push(unauthenticated)
       if (canForbid) operationErrors.push(forbidden)
       if (rateLimited) operationErrors.push(tooManyRequests)
+      if (extensionPoints) operationErrors.push(extensionFailed)
       for (const [code, error] of errors ?? []) {
         if (code === "RATE_LIMITED") continue
         operationErrors.push(

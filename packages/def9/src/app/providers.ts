@@ -177,7 +177,12 @@ export const frameworkProviderSchema = z
 
 export type FrameworkProvider = z.infer<typeof frameworkProviderSchema>
 
-export type HandlerRegistration = { module: Module; handlers: unknown }
+export type HandlerRegistration = {
+  module: Module
+  handlers: unknown
+  extensions?: unknown
+  jobs?: unknown
+}
 
 export type AppSetup<Provider extends DatabaseProvider | undefined> =
   (context: {

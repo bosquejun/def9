@@ -16,6 +16,8 @@ type Transaction = {
   failure?: { cause: unknown }
   /** A transaction on another connection that this one started in. */
   parent?: Transaction
+  /** Work to do once the outermost transaction commits, dropped if it rolls back. */
+  afterCommit: (() => Promise<void>)[]
 }
 
 // Services keep their models for longer than one request, so the transaction
@@ -46,6 +48,40 @@ function joinable(module: Module, connection: DatabaseConnection) {
     )
   }
   return transaction
+}
+
+/**
+ * Runs the task now, or, inside a transaction, once it commits. A rollback
+ * drops it. Use it for side effects that must not happen for a change that
+ * was never stored, such as queuing a job.
+ */
+export async function afterCommit(task: () => Promise<void>) {
+  const transaction = current.getStore()
+  if (!transaction) return task()
+  if (transaction.ended) {
+    throw new Error(
+      "Work was queued after its transaction ended. Await every call inside transaction()."
+    )
+  }
+  transaction.afterCommit.push(task)
+}
+
+/** Hands committed work to the enclosing transaction, or runs it. */
+async function runAfterCommit(module: Module, transaction: Transaction) {
+  if (transaction.parent) {
+    transaction.parent.afterCommit.push(...transaction.afterCommit)
+    return
+  }
+  for (const task of transaction.afterCommit) {
+    try {
+      await task()
+    } catch (cause) {
+      throw new Error(
+        `A transaction of module ${module.id} committed, but work queued to follow it failed`,
+        { cause }
+      )
+    }
+  }
 }
 
 /** The row operations a module's model call runs on. */
@@ -153,6 +189,7 @@ export function createRunTransaction(
     }
 
     let result!: Result
+    let committed: Transaction | undefined
     await connection.transaction(async (database) => {
       const { tracked, settle } = trackCalls(database)
       const transaction: Transaction = {
@@ -161,7 +198,9 @@ export function createRunTransaction(
         database: tracked,
         ended: false,
         parent: current.getStore(),
+        afterCommit: [],
       }
+      committed = transaction
       try {
         result = await withTimeLimit(module, timeoutMs, () =>
           current.run(transaction, run)
@@ -177,6 +216,7 @@ export function createRunTransaction(
         )
       }
     })
+    if (committed) await runAfterCommit(module, committed)
     return result
   }
 }

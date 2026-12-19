@@ -2,7 +2,25 @@ import { defineContract, error, mutation, query, successOutput } from "def9"
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
-import { Session, email, password } from "./schemas.ts"
+import { Session, email, password, recordId } from "./schemas.ts"
+
+/** One of the signed-in user's cookie sessions, such as a browser on a device. */
+export const SignedInSession = z.object({
+  id: z.string().min(1),
+  current: z
+    .boolean()
+    .describe("Whether this is the session the request was made with."),
+  ip: z.string().nullable().describe("Where the session was started."),
+  userAgent: z
+    .string()
+    .nullable()
+    .describe("The browser the session was started in."),
+  lastSeenAt: z.iso
+    .datetime()
+    .describe("When the session was last used, to within a few minutes."),
+  createdAt: z.iso.datetime(),
+  expiresAt: z.iso.datetime(),
+})
 
 export const sessions = defineContract({
   errors: {
@@ -21,6 +39,10 @@ export const sessions = defineContract({
       message: "The email or password is incorrect.",
     }),
     SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
+    SESSION_NOT_FOUND: error({
+      kind: "not_found",
+      message: "You have no session with this ID.",
+    }),
     SESSIONS_DISABLED: error({
       kind: "forbidden",
       message: "Cookie sessions are turned off for this app.",
@@ -77,6 +99,36 @@ export const sessions = defineContract({
       description: "Ends the current cookie session.",
       input: z.object({}),
       output: successOutput,
+      errors: ["SIGN_IN_REQUIRED"],
+    }),
+    listSessions: query({
+      path: "/sessions",
+      label: "List Sessions",
+      description:
+        "Your own cookie sessions that haven't expired, most recently used first.",
+      input: z.object({}),
+      output: z.array(SignedInSession),
+      errors: ["SIGN_IN_REQUIRED"],
+    }),
+    revokeSession: mutation({
+      path: "/sessions/{id}",
+      method: "DELETE",
+      label: "Revoke Session",
+      description:
+        "Ends one of your own sessions, which is signed out at once. Ending the current one signs you out here too.",
+      input: z.object({ id: recordId }),
+      output: z.object({ id: z.string() }),
+      errors: ["SESSION_NOT_FOUND", "SIGN_IN_REQUIRED"],
+    }),
+    revokeOtherSessions: mutation({
+      path: "/sessions/revoke-others",
+      label: "Revoke Other Sessions",
+      description:
+        "Ends every session of yours except the one the request was made with.",
+      input: z.object({}),
+      output: z.object({
+        revoked: z.int().describe("How many sessions were ended."),
+      }),
       errors: ["SIGN_IN_REQUIRED"],
     }),
   },

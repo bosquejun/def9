@@ -79,6 +79,7 @@ export function createRestAdapter(
                 runner.operationRateLimit(name) !== undefined ||
                 definition.errors?.includes("RATE_LIMITED") === true,
               canForbid: runner.operationCanForbid(name),
+              extensionPoints: runner.hasExtensionPoints,
               item,
               created: createsRecord(table, pathname, method),
             }

@@ -14,10 +14,11 @@ export const passwordHandlers: AuthHandlers = {
     if (isService(authUser)) throw error("SIGN_IN_REQUIRED")
     return use(passwordsService).createResetToken(authUser.id, input.userId)
   },
-  async resetPassword({ input, use, session }) {
+  async resetPassword({ input, use, session, ip, userAgent }) {
     const { authUser, session: started } = await use(passwordsService).reset(
       input.token,
-      input.password
+      input.password,
+      { ip, userAgent }
     )
     if (started) session.set(started.token, { expiresAt: started.expiresAt })
     return use(sessionsService).describe(authUser)

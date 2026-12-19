@@ -84,7 +84,7 @@ These codes are reserved. Module error codes can't reuse them.
 | `METHOD_NOT_ALLOWED` | 405    | The path exists, but the HTTP method is unsupported. `Allow` lists supported methods.                   |
 | `URI_TOO_LONG`       | 414    | The ID in the URL is over 100 characters                                                                |
 | `RATE_LIMITED`       | 429    | Too many requests. `Retry-After` gives the seconds to wait. See [Rate limits](security.md#rate-limits). |
-| `EXTENSION_FAILED`   | 500    | A binding threw. `details` names the extension point and link.                                          |
+| `EXTENSION_FAILED`   | 500    | A binding or default threw, or returned the wrong shape. `details.extension` names the extension point. |
 | `REQUEST_TIMEOUT` | 408 | The request took over 30 seconds to arrive |
 | `HEADERS_TOO_LARGE` | 431 | The request headers are over 16 KiB |
 | `UNAVAILABLE` | 503 | The [health check](#health-check) failed |

@@ -19,6 +19,7 @@ import {
 import {
   appConfigSchema,
   configEnvDeclarations,
+  jobsSchema,
   findAuthSource,
   installedModule,
   unwrapModule,
@@ -29,6 +30,9 @@ import type { Module } from "../contract/module.ts"
 import { installedPermissions } from "../contract/permissions.ts"
 import { createRateLimiter } from "../rate-limit/limiter.ts"
 import { memoryRateLimit } from "../rate-limit/store.ts"
+import { createJobQueue } from "../jobs/queue.ts"
+import { listenerJobs, type EventBus } from "./events.ts"
+import { memoryJobs } from "../jobs/store.ts"
 import { deferredAuthProvider, loadAuthProvider } from "./auth-provider.ts"
 import { announceAdmin, mountAdmin } from "./admin/index.ts"
 import { findHandlerSources, loadModuleHandlers } from "./discovery.ts"
@@ -37,6 +41,7 @@ import type { HandlerGroup } from "./handlers.ts"
 import {
   assembleModules,
   moduleServices,
+  registeredJobs,
   type ModuleRunner,
   type ModuleSetup,
 } from "./runner.ts"
@@ -116,6 +121,18 @@ export function createApp<const Config extends AppConfig>(
         database: databases.shared,
       }),
   })
+  const jobSettings = jobsSchema.parse(config.jobs ?? {})
+  const jobs = createJobQueue({
+    provider: jobSettings.store ?? memoryJobs(),
+    logger,
+    getDatabase: () => databases.shared,
+    worker: jobSettings.worker ?? true,
+    concurrency: jobSettings.concurrency ?? 5,
+    pollMs: jobSettings.pollMs ?? 1_000,
+  })
+  const getJobs = () => jobs
+  const events: EventBus = { listeners: config.listeners ?? [], queue: jobs }
+  const getEvents = () => events
   let modules =
     setup || setupModules.length || handlerSources.size
       ? undefined
@@ -126,7 +143,10 @@ export function createApp<const Config extends AppConfig>(
           logger,
           auth,
           getOptions,
-          rateLimiter
+          rateLimiter,
+          config.bindings,
+          getJobs,
+          getEvents
         )
   let framework: FrameworkRuntime | undefined
   let startup: Promise<string | undefined> | undefined
@@ -136,6 +156,8 @@ export function createApp<const Config extends AppConfig>(
     const errors: unknown[] = []
     const providers = [
       ...(framework ? [framework] : []),
+      // Stops running jobs before the databases they use close.
+      jobs,
       rateLimiter,
       ...databases.opened.map(({ connection }) => connection).reverse(),
     ]
@@ -200,7 +222,10 @@ export function createApp<const Config extends AppConfig>(
       logger,
       auth,
       getOptions,
-      rateLimiter
+      rateLimiter,
+      config.bindings,
+      getJobs,
+      getEvents
     )
   }
 
@@ -229,6 +254,16 @@ export function createApp<const Config extends AppConfig>(
     await rateLimiter.start()
     const runners = await assembleRunners()
     await startAuth(runners)
+    jobs.register([
+      ...registeredJobs(runners),
+      ...listenerJobs(
+        events.listeners,
+        configuredModules,
+        () => runners,
+        logger
+      ),
+    ])
+    await jobs.start()
     return runners
   }
 
@@ -286,6 +321,18 @@ export function createApp<const Config extends AppConfig>(
     api<Definition extends InstalledIn<Config>>(module: Definition) {
       return createActorApi(module, startedModules())
     },
+    /** The app's background jobs. Start the app first. */
+    jobs: Object.freeze({
+      /**
+       * Runs every job that is due, and those that become due meanwhile,
+       * and resolves with how many tries it made. `now` stands in for the
+       * current time when it checks schedules and due times.
+       */
+      run(options?: { now?: Date }) {
+        startedModules()
+        return jobs.run(options)
+      },
+    }),
     start() {
       if (shutdown) {
         return Promise.reject(new Error("The app has been closed"))

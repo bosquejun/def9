@@ -91,6 +91,9 @@ All paths are under `/api/v1/auth`.
 | `signUp`       | `POST /sign-up`         | public                | Creates the account. With `session()`, also starts a session and sets the cookie. Errors: `EMAIL_TAKEN`, `WEAK_PASSWORD`, `SIGN_UP_DISABLED`.                                                                                                                         |
 | `signIn`       | `POST /sign-in`         | public                | Starts a session and sets the cookie. Errors: `INVALID_CREDENTIALS`, the same for an unknown email and a wrong password; `SESSIONS_DISABLED` without `session()`.                                                                                                     |
 | `signOut`      | `POST /sign-out`        | authenticated         | Deletes the current cookie session, clears the cookie and returns `{ success: true }`                                                                                                                                                                                 |
+| `listSessions` | `GET /sessions`         | authenticated         | Your own unexpired sessions as `{ id, current, ip, userAgent, lastSeenAt, createdAt, expiresAt }`, most recently used first. `current` marks the one the request came with. See [Sessions](#sessions). |
+| `revokeSession` | `DELETE /sessions/{id}` | authenticated        | Ends one of your own sessions and returns `{ id }`. Ending the current one also clears the cookie. Another user's session answers like a missing one. Error: `SESSION_NOT_FOUND`. |
+| `revokeOtherSessions` | `POST /sessions/revoke-others` | authenticated | Ends every session of yours except the current one and returns `{ revoked }`, the number ended. |
 | `listApiKeys`  | `GET /api-keys`         | `auth:apiKeys.manage` | Every API key of the app as `{ id, name, roles, createdBy, createdAt, expiresAt }`, newest first and paginated. Never includes the keys themselves.                                                                                                                   |
 | `createApiKey` | `POST /api-keys`        | `auth:apiKeys.manage` | Takes `{ name, roleIds?, expiresInDays? }` and returns the fields above with `key`, which appears only in this response. See [API keys](#api-keys). Errors: `API_KEY_TTL_TOO_LONG` with `details.maxDays`, `API_KEYS_DISABLED`, `ROLE_NOT_FOUND`, `ROLE_NOT_ALLOWED`. |
 | `revokeApiKey` | `POST /api-keys/revoke` | `auth:apiKeys.manage` | Takes `{ id }`, deletes the key and returns `{ success: true }`. Error: `API_KEY_NOT_FOUND`.                                                                                                                                                                          |
@@ -141,7 +144,7 @@ const { data } = await app
 - **It has the permissions of its roles and no others.** The roles are the same ones users hold. Without any, a key reaches public operations and those that only need a signed-in caller. Changing what a role grants applies to its keys on their next request. To give a key other roles, create a new one.
 - **Nobody can create a key with more access than they have.** The creator needs every permission the roles grant, or `auth:roles.manage`. With your own `hasPermission`, Def9 can't compare permissions and skips this check, and your function receives the key's ID.
 - **Handlers see a service.** `actor` is `{ kind: 'service', id }`, and `authUser` is `{ id, principal: 'service', name, roles }` with a `key_` ID. Records a key creates through `ownedBy` belong to the key, so don't point an owner column at `auth__users` with a foreign key if keys may write to it.
-- **It can't act on accounts or keys.** `getSession`, `signOut`, `changePassword`, `createResetToken` and the key operations answer `SIGN_IN_REQUIRED`, whatever the key's roles. A stolen key therefore can't replace itself, and revoking it ends the access. The exception is a key with `auth:roles.manage`, which can make any account an admin, so avoid giving it to one.
+- **It can't act on accounts or keys.** `getSession`, `signOut`, the session operations, `changePassword`, `createResetToken` and the key operations answer `SIGN_IN_REQUIRED`, whatever the key's roles. A stolen key therefore can't replace itself, and revoking it ends the access. The exception is a key with `auth:roles.manage`, which can make any account an admin, so avoid giving it to one.
 - **It outlives its creator.** Removing a user leaves the keys they made. `listApiKeys` shows who created each.
 
 Migration `0006_app_api_keys` deletes keys made before they had roles of their own. Create new ones.
@@ -173,7 +176,7 @@ See the [password reset tests](../../packages/modules/auth/tests/password-resets
 
 ```
 auth__users     id (usr_), email (unique), name?, passwordHash?, createdAt, updatedAt
-auth__sessions  id = sha256(token), userId → users (cascade), expiresAt, createdAt
+auth__sessions  id (ses_), tokenHash = sha256(token) (unique), userId → users (cascade), ip?, userAgent?, lastSeenAt, expiresAt, createdAt
 auth__api_keys  id (key_), name, createdBy, keyHash (unique), expiresAt, createdAt
 auth__api_key_roles     id = keyId:roleId, keyId → api_keys (cascade), roleId → roles (cascade), createdAt
 auth__roles     id (rol_), name (unique), createdAt, updatedAt
@@ -229,7 +232,7 @@ Ending every session at once and listing your own sessions are upcoming. The sec
 ```
 users            id, email (unique, lowercased), name?, createdAt, updatedAt
                  + passwordHash (server-only, added in the model)
-sessions         id = sha256(token), userId → users (cascade), expiresAt, lastSeenAt, userAgent?, createdAt
+sessions         id (ses_), tokenHash (unique), userId → users (cascade), ip?, userAgent?, lastSeenAt, expiresAt, createdAt
 identities       id, userId → users (cascade), provider, providerUserId      unique (provider, providerUserId)
 password_resets  id = userId → users (cascade), tokenHash, issuedBy, expiresAt
 roles            id, name (unique)                                           'system_admin' is built in, with a fixed ID
@@ -253,8 +256,9 @@ user_roles       userId → users (cascade), roleId → roles (cascade)         
 | `signIn`                   | public         | Signs the user in                                                                                               |
 | `signOut`                  | user           | Ends the current session                                                                                        |
 | `signOutEverywhere`        | user           | Ends every session of the current user                                                                          |
-| `listMySessions`           | user           | Scoped to your own sessions by policy                                                                           |
-| `revokeSession`            | user           | Scoped to your own sessions by policy                                                                           |
+| `listSessions`             | user           | Your own sessions only                                                                                          |
+| `revokeSession`            | user           | Your own sessions only; another user's session answers `SESSION_NOT_FOUND`                                      |
+| `revokeOtherSessions`      | user           | Ends every session but the current one                                                                          |
 | `changePassword`           | user           | Needs the current password; ends your other sessions                                                            |
 | `createResetToken`         | `users.update` | Returns a single-use token, valid for one hour, for the admin to pass on                                        |
 | `resetPassword`            | public         | Takes the token and a new password; ends every session of that user                                             |
@@ -320,6 +324,8 @@ A successful invocation reports the change as `result.session`: the token and ex
 - **Cookie:** `__Host-def9_session` with `httpOnly`, `Secure`, `SameSite=Lax` and `Path=/`. Development over plain HTTP can opt out with `DEF9_SECURE_COOKIES=false` for browsers, such as Safari, that won't set Secure cookies on `http://localhost`.
 - **Expiry:** `session({ ttlDays })` from sign-in. Using a session doesn't extend it, because sliding expiry is [not built yet](#secrets).
 - **Ending sessions:** signing out deletes one row. Changing or resetting a password deletes the user's other sessions or all of them. Removing a user cascades to their sessions.
+- **Listing your sessions:** each session has a public `ses_` ID, separate from its token hash, which never leaves the server. It records the IP address and `User-Agent` it was started from, and `lastSeenAt`, which a request updates at most every 5 minutes, so most requests only read. `listSessions`, `revokeSession` and `revokeOtherSessions` work on your own sessions only. The admin shows them under Settings → Sessions. A custom `session({ findSession })` lookup keeps sessions elsewhere, so these operations see only the module's own table.
+- **Migration `0007_session_details`** rebuilds `auth__sessions` with those columns. Existing sessions keep working: each gets a new ID, with `lastSeenAt` set to when it started and no IP address or browser.
 - **CSRF** is covered by the core: mutations only accept `application/json` bodies and pass an [origin check](security.md#origins), and queries have no side effects.
 
 ## Passwords
@@ -373,8 +379,8 @@ A permission passes only if one of the user's roles has a grant row for it. This
 
 ## Later
 
-- **With email (Day 1):** extension points and `bind()` arrive, auth declares `sendEmail`, and the email module fills it. That enables email verification (`requireEmailVerification`, a `verify` token purpose) and self-service password reset (`requestPasswordReset`, which always answers OK so it never reveals whether an account exists). Requiring verification without a bound `sendEmail` stops the app at startup.
+- **With email, once a provider is chosen:** auth declares a `sendEmail` [extension point](composition.md#extension-points-and-bindings), and the email module fills it. That enables email verification (`requireEmailVerification`, a `verify` token purpose) and self-service password reset (`requestPasswordReset`, which always answers OK so it never reveals whether an account exists). Requiring verification without a bound `sendEmail` stops the app at startup.
 - **Agent tokens:** opaque, hashed, scoped tokens for MCP.
 - **Strategies:** a generic OIDC strategy (Auth0, Okta, Keycloak, Cognito), a Clerk preset, and Auth.js once a Next.js integration exists.
-- **UI:** sign-up and reset pages, an account page with sessions, and admin screens for users. The admin already has sign-in, a password page, and [role screens](admin.md#settings-pages) that also give roles to people.
+- **UI:** sign-up and reset pages, and admin screens for users. The admin already has sign-in, a password page, a sessions page, and [role screens](admin.md#settings-pages) that also give roles to people.
 - **More:** magic links and two-factor authentication.

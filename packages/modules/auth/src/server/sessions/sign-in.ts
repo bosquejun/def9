@@ -4,7 +4,7 @@ import auth from "../../index.ts"
 import { passwordsService } from "../passwords/service.ts"
 import { setupService } from "../setup/service.ts"
 import { usersService, type NewUser } from "../users/service.ts"
-import { sessionsService } from "./service.ts"
+import { sessionsService, type Client } from "./service.ts"
 
 /** Signs users up and in. */
 export const signInService = defineService(auth, {
@@ -24,7 +24,7 @@ export const signInService = defineService(auth, {
     }
 
     return {
-      async signUp({ password, ...input }: NewUser) {
+      async signUp({ password, ...input }: NewUser, client: Client = {}) {
         if (!options.signUp) {
           throw appError(
             "SIGN_UP_DISABLED",
@@ -41,12 +41,12 @@ export const signInService = defineService(auth, {
           const user = await users.create({ ...input, passwordHash })
           return {
             authUser: await users.toAuthUser(user),
-            session: await sessions.start(user.id),
+            session: await sessions.start(user.id, client),
           }
         })
       },
 
-      async signIn(email: string, password: string, ip: string | undefined) {
+      async signIn(email: string, password: string, client: Client = {}) {
         // Checked first so the response never reveals whether the password was right.
         if (!sessions.enabled) {
           throw appError(
@@ -55,7 +55,7 @@ export const signInService = defineService(auth, {
           )
         }
         await requireSetup()
-        const signedIn = await passwords.signIn(email, password, ip)
+        const signedIn = await passwords.signIn(email, password, client)
         if (!signedIn) {
           throw appError(
             "INVALID_CREDENTIALS",

@@ -11,6 +11,7 @@ import { users } from "./contract/users.ts"
 export { permissions } from "./contract/permissions.ts"
 export { Permission, Role, RolePermissions } from "./contract/roles.ts"
 export { Session, User } from "./contract/schemas.ts"
+export { SignedInSession } from "./contract/sessions.ts"
 export { ApiKey } from "./contract/api-keys.ts"
 
 /** The module's public contract, combined from one contract per feature. */

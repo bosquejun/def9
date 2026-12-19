@@ -47,17 +47,18 @@ When the admin is installed and both modules have screens, a link adds a widget 
 
 ## Extension points and bindings
 
-*Ships on Day 1, together with email. Not in v0.1.*
+A module that can't finish its job without something from outside declares a gap: an **extension point**. The app fills it with a **binding**. If the app doesn't, the module's default runs.
 
-A module that can't finish its job without something from outside declares a gap: an **extension point**. The app fills it with a **binding**.
-
-The first real case is auth's email. Password reset needs mail sent, but auth can't depend on an email module.
+The planned first case is auth's email: password reset needs mail sent, but auth can't depend on an email module. Auth declares `sendEmail` once an email provider is chosen.
 
 ```ts
-// auth's contract declares the shape
-defineContract({
+// contract.ts: the module declares the shape
+import { defineContract, extension } from "def9"
+
+export const contract = defineContract({
   extensionPoints: {
     sendEmail: extension({
+      description: "Sends one email.",
       input: z.object({ to: z.string(), subject: z.string(), body: z.string() }),
       output: z.void(),
     }),
@@ -65,31 +66,43 @@ defineContract({
   // ...
 })
 
-// auth's server code supplies the default, used when nothing binds it
-defineExtensionDefaults(auth, { sendEmail: printToConsole })
+// server/services.ts: a context service calls it through use()
+const mail = defineService(auth, {
+  setup: ({ use }) => ({ send: use(auth.contract.extensionPoints.sendEmail) }),
+})
 
-// the app binds it in config
-defineConfig({
+// server/handlers.ts: the module's default, used when nothing binds it
+export default defineHandlers(auth, handlers, {
+  extensions: { sendEmail: printToConsole },
+})
+
+// def9.config.ts: the app binds it
+import { bind, defineConfig } from "def9"
+
+export default defineConfig({
   modules: [auth(), email()],
   bindings: [
-    bind(auth.sendEmail, (input, ctx) =>
-      ctx.api(email).send({ to: input.to, subject: input.subject, html: input.body })),
+    bind(auth.contract.extensionPoints.sendEmail, async (input, { api }) => {
+      await api(email).send({ to: input.to, subject: input.subject, html: input.body })
+    }),
   ],
 })
 ```
 
 ### Rules
 
-- **Only services call extension points**, through `use()`: `const sendEmail = use(auth.sendEmail)`. Handlers call services and never touch extension points.
+- **Only context services call extension points**, through `use()`. Handlers call services and never touch extension points. Module services can't either, because they have no caller for the binding to act as. Both fail at type-check and at runtime.
 - **Side effects come after the commit.** Commit the database work first, then call an extension point that sends, charges or notifies. If it fails, what's left behind (an unused reset token) must be harmless.
-- **Bindings are always async**, receive the call's `ctx` as their second argument, and have their output validated with Zod.
-- **One binding per extension point.** Two fail at startup.
-- **When a binding throws**, the error is raised as `EXTENSION_FAILED`, naming the extension point. It never falls back to the default silently.
+- **Bindings are always async.** They receive the validated input, and a context with the calling operation's `api` and `logger`. Def9 validates their output against the extension point's `output` schema before the module sees it.
+- **One binding per extension point.** Two fail when the config is defined, and so does a binding for a module that isn't installed.
+- **Every extension point needs a binding or a default.** One with neither stops the app at startup, naming the extension point.
+- **When a binding or default throws**, or returns what the output schema refuses, the operation fails with `500 EXTENSION_FAILED`, whose `details.extension` names the extension point, such as `auth.sendEmail`. The error itself goes to the log, never to the caller. Def9 never falls back to the default. A service that can carry on without it can catch `ExtensionFailedError` from `def9/server`.
+- **Bad input from the module** fails as `500 INTERNAL`, because it's a bug in the module, not in the binding.
 - **Add extension points only when a real module needs one.**
 
 ### Extension points, events and workflows
 
-| | Extension point | Event (later) | Workflow (maybe, much later) |
+| | Extension point | Event | Workflow (maybe, much later) |
 | --- | --- | --- | --- |
 | What it is | The module **asks** the app for one thing | The module **announces** something happened | Several ordered steps with saved state |
 | Listeners | Exactly one, or the default | Zero to many | One process |
@@ -98,6 +111,59 @@ defineConfig({
 | Example | `auth.sendEmail` | `auth.userSignedUp` | checkout: reserve stock, charge, create order |
 
 Rule of thumb: if the module can't finish without the answer, it's an extension point. If it's only telling the world, it's an event.
+
+## Events and listeners
+
+A module **announces** what happened with an event. The app decides who reacts, with a **listener**. The module never knows who listens, and listeners never change what the operation returns.
+
+```ts
+// contract.ts: the module declares the event and what it carries
+import { defineContract, event } from "def9"
+
+export const contract = defineContract({
+  events: {
+    userSignedUp: event({
+      description: "Someone created an account.",
+      payload: z.object({ userId: z.string() }),
+    }),
+  },
+  // ...
+})
+
+// server/services.ts: a service emits it
+await transaction(async () => {
+  const user = await model.users.insert(values)
+  await events.emit(auth.contract.events.userSignedUp, { userId: user.id })
+})
+
+// def9.config.ts: the app reacts to it
+import { defineConfig, on } from "def9"
+
+export default defineConfig({
+  modules: [auth(), feedback()],
+  jobs: { store: sqliteJobs() },
+  listeners: [
+    on(auth.contract.events.userSignedUp, {
+      name: "createFeedbackProfile",
+      run: async ({ userId }, { api }) => {
+        await api(feedback).createProfile({ userId })
+      },
+    }),
+  ],
+})
+```
+
+### Rules
+
+- **Services emit** the module's own events with `events.emit(event, payload)`, which resolves with the event's `evt_` ID. The payload is checked by the event's schema and must survive JSON. A bad payload, or another module's event, throws.
+- **Inside `transaction()`**, delivery waits for the commit. A rollback drops the event, so no listener hears about a change that was never stored.
+- **Each listener runs as a background [job](jobs.md)**, one per event, as the system actor with `listener:<name>` as the reason. It gets the payload and a context with `event` (`id`, `name`, `emittedAt`), `attempt`, `signal`, `api` and `logger`.
+- **A failing listener never fails the operation.** It is retried with backoff, 5 tries by default, then marked failed in the job store and logged. Set `attempts`, `backoffMs` and `timeoutMs` in `on()`.
+- **Listeners are durable when the job store is.** With the default `memoryJobs()`, events waiting for a listener are lost when the app stops. Use `sqliteJobs()` in production.
+- **A listener can run more than once** for one event, after a crash or a lost lease. `event.id` is the same each time, so use it to skip work already done.
+- **Name each listener**, in camelCase and unique in the app. Its name is stored with each queued delivery, so keep it stable.
+- **An event nobody listens to costs nothing**: emitting checks the payload and stores nothing. Outside an app, as in `createModuleRunner()`, there are no listeners.
+- **Name events in the past tense**, for what happened: `userSignedUp`, `orderPlaced`.
 
 ### Binding through a link (with links)
 

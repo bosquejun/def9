@@ -1,4 +1,4 @@
-import type { AuthUser } from "def9"
+import { id as idSchema, type AuthUser } from "def9"
 import { defineService } from "def9/server"
 
 import { Session } from "../../contract.ts"
@@ -9,13 +9,30 @@ import { daysFromNow, isExpired } from "../expiry.ts"
 import { sessionsModel } from "../models.ts"
 import { createSessionToken, hashToken } from "../secrets.ts"
 
-/** Starts, resolves, and ends cookie sessions. */
+/** Where a request came from, recorded when it starts a session. */
+export type Client = { ip?: string; userAgent?: string }
+
+const sessionId = idSchema("ses")
+
+/** How stale lastSeenAt may get before a request updates it. */
+const lastSeenStepMs = 5 * 60_000
+
+/** Starts, resolves, lists, and ends cookie sessions. */
 export const sessionsService = defineService(auth, {
   lifetime: "module",
-  setup: ({ model, options, use }) => {
+  setup: ({ model, options, use, appError }) => {
     const sessions = model(sessionsModel)
     const users = use(usersService)
     const strategy = findStrategy(options.strategies, "session")
+
+    async function findByToken(token: string) {
+      const [row] = await sessions.findMany({
+        select: ["id", "userId", "expiresAt", "lastSeenAt"],
+        where: ["tokenHash", hashToken(token)],
+        limit: 1,
+      })
+      return row
+    }
 
     return {
       /** Whether the app installed session(). */
@@ -27,42 +44,114 @@ export const sessionsService = defineService(auth, {
       },
 
       /** Starts a cookie session, or returns undefined when session() isn't installed. */
-      async start(userId: string) {
+      async start(userId: string, client: Client = {}) {
         if (!strategy) return undefined
         const { token, tokenHash } = createSessionToken()
         const expiresAt = daysFromNow(strategy.ttlDays)
-        await sessions.create({ id: tokenHash, userId, expiresAt })
+        await sessions.create({
+          tokenHash,
+          userId,
+          ip: client.ip ?? null,
+          userAgent: client.userAgent ?? null,
+          lastSeenAt: new Date().toISOString(),
+          expiresAt,
+        })
         return { token, expiresAt }
       },
 
       /** Resolves an unexpired session by the digest of its token. */
       async findUser(tokenHash: string) {
-        const session = await sessions.findById(tokenHash, {
-          select: ["userId", "expiresAt"],
+        const [session] = await sessions.findMany({
+          select: ["id", "userId", "expiresAt", "lastSeenAt"],
+          where: ["tokenHash", tokenHash],
+          limit: 1,
         })
         if (!session) return null
         if (isExpired(session.expiresAt)) {
-          await sessions.delete(tokenHash)
+          await sessions.delete(session.id)
           return null
+        }
+        const now = Date.now()
+        // Written at most every few minutes, so most requests only read.
+        if (now - Date.parse(session.lastSeenAt) > lastSeenStepMs) {
+          await sessions.update(session.id, {
+            lastSeenAt: new Date(now).toISOString(),
+          })
         }
         return users.findAuthUser(session.userId)
       },
 
-      /** Ends the session a cookie token belongs to. */
-      async end(token: string | undefined) {
-        if (token) await sessions.delete(hashToken(token))
+      /** The user's unexpired sessions, most recently used first. */
+      async list(userId: string, currentToken: string | undefined) {
+        const current = currentToken && (await findByToken(currentToken))
+        const data = await sessions.findMany({
+          select: [
+            "id",
+            "ip",
+            "userAgent",
+            "lastSeenAt",
+            "createdAt",
+            "expiresAt",
+          ],
+          where: ["userId", userId],
+          orderBy: [["lastSeenAt", "desc"]],
+        })
+        return data
+          .filter(({ expiresAt }) => !isExpired(expiresAt))
+          .map((session) => ({
+            ...session,
+            current: current ? current.id === session.id : false,
+          }))
       },
 
-      /** Ends a user's sessions, except the one a cookie token belongs to. */
+      /**
+       * Ends one of the user's sessions by its ID, and says whether it was
+       * the one the token belongs to.
+       */
+      async revoke(userId: string, id: string, currentToken?: string) {
+        const parsed = sessionId.safeParse(id)
+        const found =
+          parsed.success &&
+          (await sessions.findById(parsed.data, {
+            select: ["userId", "tokenHash"],
+          }))
+        // Another user's session looks the same as a missing one.
+        if (!found || found.userId !== userId) {
+          throw appError(
+            "SESSION_NOT_FOUND",
+            "You have no session with this ID."
+          )
+        }
+        await sessions.delete(id)
+        return {
+          id,
+          wasCurrent:
+            currentToken !== undefined &&
+            hashToken(currentToken) === found.tokenHash,
+        }
+      },
+
+      /** Ends the session a cookie token belongs to. */
+      async end(token: string | undefined) {
+        if (!token) return
+        const session = await findByToken(token)
+        if (session) await sessions.delete(session.id)
+      },
+
+      /** Ends a user's sessions, except the one a cookie token belongs to, and counts them. */
       async endAll(userId: string, keepToken?: string) {
         const kept = keepToken === undefined ? undefined : hashToken(keepToken)
-        const rows = await sessions.findMany({
-          select: ["id"],
+        const data = await sessions.findMany({
+          select: ["id", "tokenHash"],
           where: ["userId", userId],
         })
-        for (const { id } of rows) {
-          if (id !== kept) await sessions.delete(id)
+        let ended = 0
+        for (const { id, tokenHash } of data) {
+          if (tokenHash === kept) continue
+          await sessions.delete(id)
+          ended += 1
         }
+        return ended
       },
     }
   },

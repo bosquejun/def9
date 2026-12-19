@@ -169,6 +169,7 @@ export function createDispatcher(
             cookie: request.headers?.get("cookie") ?? undefined,
             secure,
             ip: request.ip,
+            userAgent: request.headers?.get("user-agent")?.slice(0, 512),
           },
         },
         { requestId }
@@ -198,6 +199,13 @@ export function createDispatcher(
               message,
             })),
           })
+        case "extension_failed":
+          return fail(
+            500,
+            "EXTENSION_FAILED",
+            "An extension the app configured failed",
+            { extension: result.extension }
+          )
         case "operation_error":
           return fail(
             statusByErrorKind[result.errorKind],

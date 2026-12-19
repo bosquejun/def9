@@ -15,6 +15,46 @@ import type { Logger } from "../app/logger.ts"
 import type { ServiceRateLimit } from "../rate-limit/limiter.ts"
 import type { UseApi } from "./api.ts"
 import {
+  isExtensionPoint,
+  type CallExtension,
+  type ContractExtensionPoints,
+  type ExtensionPoint,
+} from "../contract/extensions.ts"
+import { callExtension, type ResolvedExtension } from "./extensions.ts"
+import type { JobDefinition } from "../jobs/definition.ts"
+import type { EnqueueOptions, JobQueue } from "../jobs/queue.ts"
+import type { ContractEvents, EventDefinition } from "../contract/events.ts"
+import { emitEvent, type EventBus } from "./events.ts"
+
+/** Emits the module's own events. */
+export type ServiceEvents<Definition extends Module> = {
+  /**
+   * Announces that something happened, after checking the payload. Each
+   * listener the app set up gets it in the background, once any transaction
+   * around the call commits. Resolves with the event's ID.
+   */
+  emit<
+    Event extends ContractEvents<Definition>[keyof ContractEvents<Definition>] &
+      EventDefinition,
+  >(
+    event: Event,
+    payload: z.input<Event["payload"]>
+  ): Promise<{ id: string }>
+}
+
+/** Queues the module's own jobs. */
+export type ServiceJobs<Definition extends Module> = {
+  /**
+   * Queues one of the module's registered jobs, after checking its input.
+   * Inside `transaction()`, the job is stored once it commits.
+   */
+  enqueue<Input extends z.ZodType>(
+    job: JobDefinition<Definition, Input>,
+    input: z.input<Input>,
+    options?: EnqueueOptions
+  ): Promise<{ id: string }>
+}
+import {
   moduleSchema,
   type Module,
   type ModuleOptions,
@@ -53,11 +93,19 @@ type ServiceError<Definition extends Module> = <
   ...details: ErrorDetails<Definition["contract"]["errors"], Code>
 ) => AppError
 
+/** Calls one of the module's own extension points from a context service. */
+export type UseExtension<Definition extends Module> = <
+  Point extends
+    ContractExtensionPoints<Definition>[keyof ContractExtensionPoints<Definition>] &
+      ExtensionPoint,
+>(
+  point: Point
+) => CallExtension<Point>
+
 type ServiceContext<
   Definition extends Module,
   Lifetime extends ServiceLifetime = ServiceLifetime,
 > = {
-  use: UseService<Definition, Lifetime>
   /** Structured logger scoped to the service's module or current operation. */
   logger: Logger
   model: ModelAccess<Definition>
@@ -74,9 +122,19 @@ type ServiceContext<
   appError: ServiceError<Definition>
   /** Limits how often something can be attempted, such as guessing a password. */
   rateLimit: ServiceRateLimit
+  /** Queues the module's background jobs. */
+  jobs: ServiceJobs<Definition>
+  /** Emits the module's events. */
+  events: ServiceEvents<Definition>
 } & ([Lifetime] extends ["module"]
-  ? unknown
+  ? { use: UseService<Definition, Lifetime> }
   : {
+      /**
+       * Gets another service of the module, or a function that calls one of
+       * the module's extension points. Call extension points that send,
+       * charge or notify after the transaction that they follow.
+       */
+      use: UseService<Definition, Lifetime> & UseExtension<Definition>
       /** Calls another installed module's operations as the current operation's actor. */
       api: UseApi
     })
@@ -142,17 +200,50 @@ export function defineService(
   return Object.freeze({ ...serviceSchema.parse(options), module })
 }
 
+type Extensions = ReadonlyMap<ExtensionPoint, ResolvedExtension>
+
 function createServiceScope(
   module: Module,
   lifetime: ServiceLifetime,
   context: Omit<ServiceContext<Module, "module">, "use"> & { api?: UseApi },
+  extensions: Extensions,
   useModule?: UseService<Module>
 ): UseService<Module> {
   type Definition = ServiceDefinition<Module, ServiceLifetime, ServiceInstance>
   const instances = new Map<Definition, ServiceInstance>()
   const resolving = new Set<Definition>()
 
-  return function use(service) {
+  function extensionCaller(point: ExtensionPoint) {
+    const resolved = extensions.get(point)
+    if (!resolved) {
+      throw new Error(
+        `Module ${module.id} can only call its own extension points`
+      )
+    }
+    const { api } = context
+    if (lifetime === "module" || !api) {
+      throw new Error(
+        `A module service cannot call extension point ${resolved.name}. Call it from a context service.`
+      )
+    }
+    return (input: unknown) =>
+      callExtension(point, resolved, input, { api, logger: context.logger })
+  }
+
+  /** What services receive: their own services and extension points. */
+  function useInService(service: Definition | ExtensionPoint) {
+    return isExtensionPoint(service) ? extensionCaller(service) : use(service)
+  }
+
+  /** What handlers and other callers receive: services only. */
+  function use<Instance extends ServiceInstance>(
+    service: ServiceDefinition<Module, ServiceLifetime, Instance>
+  ): Instance {
+    if (isExtensionPoint(service)) {
+      throw new Error(
+        `Only services call extension points. Call it from a service of ${module.id}.`
+      )
+    }
     if (service.module !== module) {
       throw new Error(`Module ${module.id} can only use its own services`)
     }
@@ -164,7 +255,7 @@ function createServiceScope(
     }
 
     const cached = instances.get(service)
-    if (cached) return cached as ReturnType<typeof service.setup>
+    if (cached) return cached as Instance
     if (resolving.has(service)) {
       throw new Error(`Circular service dependency in module ${module.id}`)
     }
@@ -174,8 +265,11 @@ function createServiceScope(
       // This scope enforces the module and lifetime restrictions of the typed use().
       const setup = service.setup as (
         context: ServiceContext<Module>
-      ) => ReturnType<typeof service.setup>
-      const instance = setup({ ...context, use } as ServiceContext<Module>)
+      ) => Instance
+      const instance = setup({
+        ...context,
+        use: useInService,
+      } as unknown as ServiceContext<Module>)
       serviceInstanceSchema.parse(instance)
       instances.set(service, instance)
       return instance
@@ -183,6 +277,7 @@ function createServiceScope(
       resolving.delete(service)
     }
   }
+  return use
 }
 
 export function createServiceResolver(
@@ -190,10 +285,32 @@ export function createServiceResolver(
   logger: Logger,
   rateLimit: ServiceRateLimit,
   getDatabase?: () => DatabaseConnection | undefined,
-  options?: unknown
+  options?: unknown,
+  extensions: Extensions = new Map(),
+  getJobs: () => JobQueue | undefined = () => undefined,
+  getEvents: () => EventBus | undefined = () => undefined
 ) {
   const errors = module.contract.errors ?? {}
+  const jobs: ServiceJobs<Module> = {
+    enqueue(job, input, enqueueOptions) {
+      if (job.module !== module) {
+        throw new Error(`Module ${module.id} can only queue its own jobs`)
+      }
+      const queue = getJobs()
+      if (!queue) {
+        throw new Error(
+          `Module ${module.id} queued a job outside an app. Jobs need createApp().`
+        )
+      }
+      return queue.enqueue(job, input, enqueueOptions)
+    },
+  }
+  const events: ServiceEvents<Module> = {
+    emit: (event, payload) => emitEvent(module, event, payload, getEvents()),
+  }
   const context = {
+    jobs,
+    events,
     logger,
     rateLimit,
     model: createModelAccess(module, getDatabase),
@@ -206,13 +323,14 @@ export function createServiceResolver(
       return new PublicAppError(code, message, details)
     },
   }
-  const useModule = createServiceScope(module, "module", context)
+  const useModule = createServiceScope(module, "module", context, extensions)
   return Object.assign(
     (logger: Logger, api: UseApi) =>
       createServiceScope(
         module,
         "context",
         { ...context, logger, api },
+        extensions,
         useModule
       ),
     { module: useModule }

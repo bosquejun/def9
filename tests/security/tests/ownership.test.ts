@@ -166,3 +166,34 @@ test("an API key owns what it creates and sees nothing of its creator's", async 
   }
   assert.deepEqual(await list(other.bearer), [])
 })
+
+test("one user's sessions can't be seen or ended by another", async (t) => {
+  const server = await startServer(t)
+  const ada = await server.signUp("ada")
+  const eve = await server.signUp("eve")
+  const own = await server.must("GET", "/api/v1/auth/sessions", {
+    headers: ada.session,
+  })
+  const [session] = rows.parse(own.data)
+  assert.ok(session)
+  const theirs = await server.must("GET", "/api/v1/auth/sessions", {
+    headers: eve.session,
+  })
+  assert.ok(rows.parse(theirs.data).every(({ id }) => id !== session.id))
+
+  // The answer for a real session must match the one for an unknown ID.
+  const unknown = await server.call(
+    "DELETE",
+    "/api/v1/auth/sessions/ses_unknown",
+    { headers: eve.session, body: {} }
+  )
+  const attack = await server.call(
+    "DELETE",
+    `/api/v1/auth/sessions/${session.id}`,
+    { headers: eve.session, body: {} }
+  )
+  assert.equal(attack.status, 404)
+  assert.equal(attack.code, unknown.code)
+  assert.equal(attack.message, unknown.message)
+  await server.must("GET", "/api/v1/auth/session", { headers: ada.session })
+})

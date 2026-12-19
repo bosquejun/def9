@@ -28,6 +28,9 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Role | A named set of grants assigned to users; `system_admin` is built in and seeded with every permission as normal grants | auth module |
 | Policy | A resource's server-side ownership rules: a `scope` and per-row `can` checks | `defineResourcePolicy` |
 | Extension point | A gap a module declares for the app to fill | `extension` |
+| Job | Background work a module queues from a service or runs on a schedule | `defineJob` |
+| Event | Something that happened in a module, which it announces for others to react to | `event`, `events.emit` |
+| Listener | The app's reaction to a module's event, run in the background | `on()` in config |
 
 ## Connecting modules
 

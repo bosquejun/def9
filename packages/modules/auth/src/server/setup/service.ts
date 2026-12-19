@@ -9,7 +9,7 @@ import { setupModel } from "../models.ts"
 import { passwordsService } from "../passwords/service.ts"
 import { rolesService } from "../roles/service.ts"
 import { createSessionToken, hashToken } from "../secrets.ts"
-import { sessionsService } from "../sessions/service.ts"
+import { sessionsService, type Client } from "../sessions/service.ts"
 
 const setupId = "setup"
 
@@ -74,7 +74,7 @@ export const setupService = defineService(auth, {
       /** Creates the first system admin, or promotes the account whose password matches. */
       async complete(
         { token, password, ...input }: NewUser & { token: string },
-        ip: string | undefined
+        client: Client = {}
       ) {
         if (await isDone()) {
           throw appError("SETUP_DONE", "This app already has a system admin.")
@@ -85,7 +85,7 @@ export const setupService = defineService(auth, {
         if (!(await isValid(token))) throw invalidToken()
         const existing = await users.findByEmail(input.email)
         if (existing) {
-          if (!(await passwords.check(input.email, password, ip))) {
+          if (!(await passwords.check(input.email, password, client.ip))) {
             throw appError(
               "EMAIL_TAKEN",
               "An account with this email exists. Use its password to promote it."
@@ -104,7 +104,7 @@ export const setupService = defineService(auth, {
           await roles.assign(id, systemAdminRole.id)
           const authUser = await users.findAuthUser(id)
           if (!authUser) throw new Error("The new system admin was removed")
-          return { authUser, session: await sessions.start(id) }
+          return { authUser, session: await sessions.start(id, client) }
         })
       },
     }

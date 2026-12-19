@@ -25,15 +25,60 @@ v0.1 ships the module system, an admin and three modules. It's done when someone
 
 ## Later
 
-- **Day 1, with email:** extension points and config `bind()`, auth's `sendEmail`, an email module (Resend), email verification and self-service password reset.
+- **With email, once a provider is chosen:** auth's `sendEmail` extension point, an email module (Resend), email verification and self-service password reset.
 
 - **Right after v0.1, with billing:** links, `link.bind()` with `onMissing`, link widgets in admin, and the link startup checks. Billing's `resolveCustomer` is their first real use.
 
 - Auth strategies: generic OIDC (Auth0, Okta, Keycloak, Cognito), a Clerk preset, Auth.js once a Next.js integration exists
 - `@def9/docs` preset: `DocsLayout`, MDX content models, search. This tests whether the core is really generic.
-- More modules: `billing`, `waitlist`, `feedback`, `changelog`, `assistant`
 - Express and Next.js server adapters, and a Next.js client integration
-- `defineJob`, cross-module events (which also enable cascading deletes across links), chained extension points, workflows (only if a module needs them), a role management UI, multi-tenancy (`ctx.tenant` is reserved now)
+- Cascading deletes across links, built on events, chained extension points, workflows (only if a module needs them), a role management UI, multi-tenancy (`ctx.tenant` is reserved now)
+
+### Modules after v0.1
+
+These are the modules a SaaS app expects. Each row names what it needs first.
+
+Email waits until we choose a provider. Until then, the work below avoids it: invites are links an admin copies and shares, and password resets stay admin-initiated.
+
+**What every SaaS needs on day one**
+
+| Module | What it covers | Needs first |
+| --- | --- | --- |
+| `auth`, next stage | Listing and revoking your own sessions has shipped, with an admin screen. Next: TOTP two-factor with recovery codes, OAuth sign-in (Google, GitHub), passkeys | Nothing new. The `identities` table already allows delegated strategies. |
+| `organizations` | Orgs, memberships, roles within an org, invite links, switching orgs | `ctx.tenant` and grants scoped to an org. Settle this before billing. |
+| `billing` | Stripe checkout and customer portal, subscriptions, plans, webhooks that are safe to receive twice | Links and `resolveCustomer`. The customer is usually an org. |
+| `jobs` | Shipped in the core as `defineJob`, with memory and SQLite stores. See [jobs.md](jobs.md). A module may later add admin screens for failed jobs. | Nothing |
+
+**What makes an app production-ready**
+
+| Module | What it covers | Needs first |
+| --- | --- | --- |
+| `audit-log` | Who did what to which resource, and when, recorded from the operation runner, with an admin screen | Events |
+| `webhooks` | Outgoing events: endpoints customers subscribe, HMAC signatures, retries with backoff, a log of each delivery, replay from the admin | `jobs` and events |
+| `notifications` | In-app notifications first, with a preference for each user and channel. Email and push come later. | Events |
+| `storage` | Uploads to local disk, S3 or R2, signed URLs, checks on size and type, files linked to the records that own them | Links |
+| `entitlements` | Plan limits, usage metering and feature flags for each org | `billing` and `organizations` |
+
+**What sets Def9 apart**
+
+| Module | What it covers | Needs first |
+| --- | --- | --- |
+| `assistant` | Module operations exposed as MCP tools with the same permissions, and an assistant that uses them | The MCP adapter |
+| `waitlist`, `changelog` | Small modules for launch, which also test whether the docs are enough to build a module | Nothing new |
+| `privacy` | A person can export their data or delete their account, and each module adds what it holds | Extension points, and events for cascading deletes |
+| `analytics` | Product events and admin widgets, or an adapter for a hosted service | Events |
+
+**Once there is an email provider**
+
+| Module | What it covers | Needs first |
+| --- | --- | --- |
+| `email` | A transport contract with provider and console adapters, templates and a log of what was sent | Extension points, `bind()` and a chosen provider |
+| `auth`, email features | Email verification, self-service password reset, magic links | `email` |
+| Email delivery elsewhere | Org invites and notifications sent by email | `email` |
+
+**Order:** core primitives (extension points, `bind()`, `defineJob` and events, which have all shipped), then auth's next stage, then `organizations`, then `billing` and `entitlements`, then `audit-log`, `webhooks` and `notifications`, then `storage`, `assistant` and the small modules. `email` and its features fit in whenever a provider is chosen.
+
+**Sample app:** make it multi-tenant to exercise most of these: feedback boards that belong to an org, members who join through invite links, a paid plan that lifts a limit, and an audit log of moderation.
 
 ## How to validate it
 

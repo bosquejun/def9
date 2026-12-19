@@ -37,6 +37,7 @@ import {
   actorLogFields,
   createModuleApi,
   internalsOf,
+  systemContext,
   registerRunner,
   userContext,
   type InvocationContext,
@@ -47,6 +48,12 @@ import {
 import { createRateLimiter, type RateLimiter } from "../rate-limit/limiter.ts"
 import { RateLimitError } from "../rate-limit/rules.ts"
 import { createServiceResolver } from "./services.ts"
+import type { Binding } from "../app/bindings.ts"
+import { ExtensionFailedError } from "../contract/extensions.ts"
+import { resolveExtensions } from "./extensions.ts"
+import type { JobQueue, RegisteredJob } from "../jobs/queue.ts"
+import type { EventBus } from "./events.ts"
+import { parseJobs } from "./handlers.ts"
 import { parseHandlers, type Handler, type HandlerGroup } from "./handlers.ts"
 import { createResourceHandlers, PolicyDenied } from "./resources.ts"
 
@@ -70,7 +77,10 @@ function buildModuleRunner(
   authProvider?: AuthProvider,
   options: unknown = parseModuleOptions(module),
   getRunners?: () => readonly object[],
-  rateLimiter: RateLimiter = createRateLimiter({ logger: appLogger })
+  rateLimiter: RateLimiter = createRateLimiter({ logger: appLogger }),
+  bindings: readonly Binding[] = [],
+  getJobs?: () => JobQueue | undefined,
+  getEvents?: () => EventBus | undefined
 ) {
   const { id, contract } = moduleSchema.parse(module)
   const logger = appLogger.child({ moduleId: id })
@@ -80,7 +90,10 @@ function buildModuleRunner(
     logger,
     rateLimiter.forModule(id),
     getDatabase,
-    options
+    options,
+    resolveExtensions(module, groups, bindings),
+    getJobs,
+    getEvents
   )
   const registered = new Set<string>()
   const handlers = new Map<
@@ -219,12 +232,23 @@ function buildModuleRunner(
         api,
         actor,
         ip: context.ip,
+        userAgent: context.userAgent,
         error: (code: string, details?: unknown) =>
           new AppError(code, code, details),
       })
     } catch (failure) {
       if (failure instanceof PolicyDenied) return { kind: "forbidden" } as const
       if (failure instanceof RateLimitError) return rateLimited(failure)
+      if (failure instanceof ExtensionFailedError) {
+        operationLogger.error(failure.message, {
+          extension: failure.extension,
+          err: failure.cause,
+        })
+        return {
+          kind: "extension_failed",
+          extension: failure.extension,
+        } as const
+      }
       if (!(failure instanceof AppError)) throw failure
       const error = operation.errors.get(failure.code)
       if (!error) throw failure
@@ -264,6 +288,8 @@ function buildModuleRunner(
     logger,
     singularName: contract.naming?.singular ?? id,
     authEnabled: authProvider !== undefined,
+    /** Whether the module declares extension points, so its operations can answer EXTENSION_FAILED. */
+    hasExtensionPoints: Object.keys(contract.extensionPoints ?? {}).length > 0,
     /** Whether the operation can answer FORBIDDEN, by permission or by policy. */
     operationCanForbid(name: string) {
       const operation = operations.get(name)
@@ -282,7 +308,7 @@ function buildModuleRunner(
       input: unknown,
       caller?: z.input<typeof operationCallerSchema>,
       options?: z.input<typeof invocationOptionsSchema>
-    ) {
+    ): Promise<InvokeResult> {
       if (!operations.has(name)) return { kind: "not_found" } as const
       const { requestId } = invocationOptionsSchema.parse(options ?? {})
       const context = operationCallerSchema.parse(caller)
@@ -314,13 +340,51 @@ function buildModuleRunner(
         ...userContext(authUser),
         requestId,
         ip,
+        userAgent: credentials?.userAgent,
         token: readSessionToken(credentials?.cookie, credentials?.secure),
       })
     },
   }
+  const jobs: RegisteredJob[] = []
+  for (const group of groups) {
+    for (const [key, definition] of Object.entries(
+      parseJobs(module, group.jobs)
+    )) {
+      const name = `${id}.${key}`
+      if (
+        jobs.some((job) => job.name === name || job.definition === definition)
+      ) {
+        throw new Error(`Job ${name} is registered more than once`)
+      }
+      jobs.push({
+        name,
+        definition,
+        run(input, { attempt, signal }) {
+          const context = systemContext(`job:${name}`)
+          const jobLogger = logger.child({
+            job: name,
+            attempt,
+            ...actorLogFields(context.actor),
+          })
+          const api: UseApi = (target) =>
+            createModuleApi(target, getRunners?.() ?? [runner], context)
+          return definition.run({
+            input,
+            attempt,
+            signal,
+            logger: jobLogger,
+            use: createServiceContext(jobLogger, api),
+            api,
+          })
+        },
+      })
+    }
+  }
+
   registerRunner(runner, {
     module,
     services: createServiceContext.module,
+    jobs,
     execute,
   })
   return runner
@@ -329,6 +393,11 @@ function buildModuleRunner(
 /** The module-lifetime service scope of a runner that assembleModules built. */
 export function moduleServices(runner: object) {
   return internalsOf(runner).services
+}
+
+/** The jobs every runner registered. */
+export function registeredJobs(runners: readonly object[]) {
+  return runners.flatMap((runner) => internalsOf(runner).jobs)
 }
 
 export type ModuleRunner = ReturnType<typeof createModuleRunner>
@@ -341,7 +410,10 @@ export function assembleModules(
   logger: Logger,
   auth?: AuthProvider,
   getOptions: (module: Module) => unknown = parseModuleOptions,
-  rateLimiter: RateLimiter = createRateLimiter({ logger })
+  rateLimiter: RateLimiter = createRateLimiter({ logger }),
+  bindings: readonly Binding[] = [],
+  getJobs?: () => JobQueue | undefined,
+  getEvents?: () => EventBus | undefined
 ) {
   const registrations = new Map<Module, HandlerRegistration[]>()
   for (const module of configuredModules) {
@@ -368,7 +440,10 @@ export function assembleModules(
         auth,
         getOptions(module),
         () => runners,
-        rateLimiter
+        rateLimiter,
+        bindings,
+        getJobs,
+        getEvents
       )
     )
   )

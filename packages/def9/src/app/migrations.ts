@@ -29,7 +29,7 @@ const migrationExports = z.union([
 
 /** Migrations from one source, with the database and ledger that record them. */
 export type MigrationSet = {
-  /** A module's ID, `app`, or `database` for ones passed to the database provider. */
+  /** A module's ID, `app`, `jobs` for the job store's, or `database` for ones passed to the database provider. */
   source: string
   database: DatabaseConnection
   provider: MigrationProvider
@@ -98,7 +98,7 @@ async function loadModuleMigrations(module: Module): Promise<Migrations> {
 
 /**
  * Finds every migration in the order they apply: the database providers' own,
- * each module's, then the app's, which may reference module tables. Each
+ * the job store's, each module's, then the app's, which may reference module tables. Each
  * source has its own ledger, so their histories never interleave.
  */
 export async function findMigrations(
@@ -117,6 +117,18 @@ export async function findMigrations(
       ),
       provider: provider.migrations,
       ledger: ledgerTables("kysely_config_migration"),
+    })
+  }
+  const jobs = config.jobs?.store?.migrations
+  if (jobs) {
+    sets.push({
+      source: "jobs",
+      database: migrationCapable(
+        databases.shared,
+        "The job store has migrations and requires a migration-capable database"
+      ),
+      provider: jobs,
+      ledger: ledgerTables("def9_jobs_migrations"),
     })
   }
   for (const module of config.modules.map(unwrapModule)) {

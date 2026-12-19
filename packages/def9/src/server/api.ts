@@ -16,6 +16,7 @@ import type { Module } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
 import { isResource } from "../contract/resource.ts"
 import type { UseService } from "./services.ts"
+import type { RegisteredJob } from "../jobs/queue.ts"
 
 /** A successful invocation, with any session cookie change the handler requested. */
 export type InvokeSuccess = {
@@ -29,6 +30,12 @@ export type InvokeResult =
   | InvokeSuccess
   | { readonly kind: "not_found" | "unauthenticated" | "forbidden" }
   | { readonly kind: "rate_limited"; readonly retryAfterMs: number }
+  | {
+      /** A binding or default threw, or returned what its output schema refused. */
+      readonly kind: "extension_failed"
+      /** The extension point's full name, such as `auth.sendEmail`. */
+      readonly extension: string
+    }
   | {
       readonly kind: "invalid_input"
       readonly issues: z.core.$ZodIssue[]
@@ -56,6 +63,8 @@ export type InvocationContext = {
   readonly token?: string
   /** The IP address the request came from. */
   readonly ip?: string
+  /** The caller's User-Agent header. */
+  readonly userAgent?: string
 }
 
 export function userContext(authUser: AuthUser | null) {
@@ -72,7 +81,7 @@ const systemReasonSchema = z
   .trim()
   .min(1, "Expected a reason for acting as the system")
 
-function systemContext(reason: string): InvocationContext {
+export function systemContext(reason: string): InvocationContext {
   return {
     authUser: { id: systemUserId },
     actor: Object.freeze({
@@ -86,6 +95,8 @@ function systemContext(reason: string): InvocationContext {
 type RunnerInternals = {
   readonly module: Module
   readonly services: UseService<Module, "module">
+  /** The module's registered jobs, ready to run as the system. */
+  readonly jobs: readonly RegisteredJob[]
   execute(
     name: string,
     input: unknown,
@@ -189,6 +200,14 @@ function toError(
         kind: "rate_limited",
         message: "Too many requests. Try again later.",
         retryAfterSeconds: Math.max(Math.ceil(result.retryAfterMs / 1000), 1),
+        operation,
+      })
+    case "extension_failed":
+      return new Def9Error({
+        code: "EXTENSION_FAILED",
+        kind: "internal",
+        message: "An extension the app configured failed",
+        details: { extension: result.extension },
         operation,
       })
     case "not_found":

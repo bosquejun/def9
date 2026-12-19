@@ -8,6 +8,7 @@ import auth, { bearer, session } from "@def9/auth"
 import { sqlite, sqliteDb } from "@def9/sqlite"
 
 import { startApp } from "./support/app.ts"
+import { rewindSessionDetails } from "./support/rewind.ts"
 
 test("keys that acted as a user stop working when keys get their own roles", async () => {
   const directory = mkdtempSync(join(tmpdir(), "def9-api-keys-"))
@@ -25,6 +26,8 @@ test("keys that acted as a user stop working when keys get their own roles", asy
       filename: join(directory, "app.sqlite"),
     }).open()
     try {
+      // Later migrations are undone too, so 0006 runs again before them.
+      await rewindSessionDetails(connection)
       const db = sqliteDb<{ def9_module_auth_migrations: { name: string } }>(
         connection
       )

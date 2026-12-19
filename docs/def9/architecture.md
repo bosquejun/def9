@@ -51,7 +51,7 @@ In-process calls skip only what belongs to HTTP: routing, rate limits and body s
 
 An installed module supplies the app's `AuthProvider`, such as `modules: [auth()]` from `@def9/auth`. A module does this with a lazy `authProvider: () => import("./server/provider.ts")` loader in `defineModule()`. That file default-exports `defineAuthProvider(module, ({ options, use }) => provider)` from `def9/server`. Def9 calls it at startup, after migrations, with the module's parsed options, its module-lifetime services and the `permissions` every installed module declares, so the provider can read the module's own tables. A custom provider can be attached to any module with `defineServerModule(module, { auth })`. At most one module may supply one. HTTP passes the authorization and cookie headers as credential strings. The provider resolves a user with a string ID or returns `null`. For permission-protected operations, the runner calls `hasPermission(user, name)` with a qualified name such as `feedback:items.read`.
 
-Public handlers receive `authUser: AuthUser | null`. Every other handler, whether its operation omits `auth`, sets `auth: 'authenticated'` or requires a permission, receives an authenticated `AuthUser`. Server code that has already resolved a user calls operations with [`app.api(module).as(user)`](composition.md#app-level-calls), which enforces the same permission check. Transport adapters use the untyped runners in `app.modules`.
+Handlers also receive `ip` and `userAgent` from the request when the host passes them: the REST adapter reads the connection's address and the `User-Agent` header, cut to 512 characters. Both are `undefined` for in-process calls. Public handlers receive `authUser: AuthUser | null`. Every other handler, whether its operation omits `auth`, sets `auth: 'authenticated'` or requires a permission, receives an authenticated `AuthUser`. Server code that has already resolved a user calls operations with [`app.api(module).as(user)`](composition.md#app-level-calls), which enforces the same permission check. Transport adapters use the untyped runners in `app.modules`.
 
 The core declares permissions and checks them. The auth module owns sign-in, sessions and API keys, and will own grants.
 
@@ -68,7 +68,8 @@ The core refuses to start when:
 - any operation that isn't `auth: 'public'` runs without an auth provider (operations default to `'authenticated'`)
 - a module's `server` loader fails, or returns handlers for a different module instance
 - a link points at a module that isn't installed, or at a model without `get` and `getMany`
-- an extension point has more than one binding
+- an extension point has more than one binding, or neither a binding nor a default
+- a binding fills an extension point of a module that isn't installed
 - a migration is pending in production, unless the app applies them at startup
 - an applied migration is missing or the migration history is out of order
 - a module's supported core version range (`peerDependencies`) doesn't match
