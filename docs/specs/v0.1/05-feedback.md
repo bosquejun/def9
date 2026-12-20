@@ -22,6 +22,9 @@ A public feedback SaaS launch or an automatic commitment to support feedback as 
 ```sh
 bun run --filter @def9/sample test
 bun run --filter @def9/client-tests test
+bun run check:packages
+# With a local registry serving the packed preview dependencies
+node scripts/check-npm-install.mjs http://127.0.0.1:39861/
 ```
 
 Record results and remaining manual checks in the [milestone tracker](../../milestones/v0.1.md).

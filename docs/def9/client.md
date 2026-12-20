@@ -13,7 +13,7 @@ Every module gets a typed client from its contract, for any UI framework or none
 import { contract as auth } from "@def9/auth/contract"
 import { createClient } from "@def9/client"
 
-import { contract as feedback } from "./modules/feedback/contract.ts"
+import { contract as feedback } from "@def9/feedback/contract"
 
 export const api = createClient({ modules: { auth, feedback } })
 

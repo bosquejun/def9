@@ -55,6 +55,12 @@ export const serverModuleSchema = z
       .describe(
         "Auth provider this module supplies to the app. At most one module may supply one."
       ),
+    migrations: z
+      .literal("app")
+      .optional()
+      .describe(
+        "Use the shared app migration history for this module instead of its bundled migrations."
+      ),
     admin: z
       .literal(false)
       .optional()
@@ -315,6 +321,8 @@ export const appConfigSchema = z
     for (const [index, entry] of modules.entries()) {
       try {
         const { module, providesAuth } = installedModule(entry)
+        if ("module" in entry && entry.migrations === "app" && entry.database)
+          throw new Error("App migrations require the shared database")
         if (providesAuth) providers.push({ index, id: module.id })
       } catch (error) {
         context.addIssue({

@@ -6,6 +6,7 @@ import {
   defineContract,
   defineEntity,
   definePermissions,
+  query,
   resource,
   crud,
 } from "def9"
@@ -204,4 +205,29 @@ test("optional tenant resources choose the active scope and skip disabled action
   assert.equal(permitted(notes, "list", "book", grants, "a"), true)
   assert.equal(permitted(notes, "get", "book", grants, "a"), false)
   assert.equal(permitted(notes, "create", "book", grants, "a"), false)
+})
+
+test("implicit tenant pages work in a solo app and wait for selection in a multi-tenant app", () => {
+  const module = defineAdmin(
+    defineContract({
+      tenant: "required",
+      operations: {
+        list: query({
+          path: "/",
+          label: "List",
+          input: z.object({}),
+          output: z.array(z.object({ title: z.string() })),
+        }),
+      },
+    }),
+    { pages: { "/": Page } }
+  )
+  const grants = { global: [], current: [] }
+  assert.equal(visibleTo("board", module, {}, true, null, grants, false), true)
+  assert.equal(visibleTo("board", module, {}, true, null, grants, true), false)
+  assert.equal(visibleTo("board", module, {}, true, "a", grants, true), true)
+  assert.equal(
+    visibleTo("board", module, { inTenant: true }, true, null, grants, false),
+    false
+  )
 })

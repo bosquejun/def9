@@ -30,7 +30,7 @@ The contract has these parts:
 
 The module's `id` identifies a mounted instance and goes in `defineModule()`. Declare shared naming defaults in `defineContract({ naming, operations })`. The `singular` value sets the singular resource name, and `plural` sets the collection and table name.
 
-The feedback sample sets `idPrefix` on `defineEntity()`. The same entity validates public IDs and provides the derived model with its ID schema and optional prefix. [Feedback contract](../../apps/sample/src/modules/feedback/contract.ts) · [Module entry](../../apps/sample/src/modules/feedback/index.ts)
+The feedback sample sets `idPrefix` on `defineEntity()`. The same entity validates public IDs and provides the derived model with its ID schema and optional prefix. [Feedback contract](../../packages/modules/feedback/src/contract.ts) · [Module entry](../../packages/modules/feedback/src/index.ts)
 
 Use `api.baseSegment` in `defineContract()` to override the REST base for all operations. When it is omitted, the REST adapter uses `naming.plural` or the pluralized module ID. Model table and key names follow the contract's `naming`.
 

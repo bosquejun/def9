@@ -43,35 +43,17 @@ node ../cli/bin/def9.mjs check
 node ../cli/bin/def9.mjs describe
 ```
 
-The [sample config](apps/sample/src/def9.config.ts) installs the [feedback module](apps/sample/src/modules/feedback/index.ts). Its lazy server loader registers handlers that delegate to a [service](apps/sample/src/modules/feedback/server/services.ts).
+The [sample config](apps/sample/src/def9.config.ts) installs the [feedback module](packages/modules/feedback/src/index.ts). Its lazy server loader registers handlers that delegate to a [service](packages/modules/feedback/src/server/services.ts).
 
 The build generates `dist/server.js` from the standard Def9 entry. Add `src/server.ts` to use a custom entry. The same start command runs either entry.
 
 See the [REST API standards](docs/api-standards.md) for route naming, resource conventions, and response envelopes.
 
-```text
-apps/sample/
-├── migrations/
-│   ├── 0001_init.ts
-│   └── 0002_organizations.ts
-└── src/
-    ├── def9.config.ts
-    ├── seed.ts
-    └── modules/feedback/
-        ├── contract.ts
-        ├── index.ts
-        ├── admin/
-        │   ├── index.ts
-        │   └── …pages and widgets
-        └── server/
-            ├── handlers.ts
-            ├── models.ts
-            └── services.ts
-```
+For a new app, run `def9 add feedback` and `def9 migrate` against the preview registry. The package owns its migrations. The sample keeps its [existing migrations](apps/sample/migrations) and uses [app-managed storage](docs/def9/data-layer.md#migrations) to preserve existing boards.
 
 ### Admin
 
-The sample installs [`@def9/admin`](docs/def9/admin.md), so `bun run start:api` also serves an admin at `http://localhost:39490/admin`. On a new database, its sign-in screen lets you create the first admin with the token the API logs. With `bun run dev --filter=@def9/sample`, the admin reloads as you edit `apps/sample/src/modules/feedback/admin`.
+The sample installs [`@def9/admin`](docs/def9/admin.md), so `bun run start:api` also serves an admin at `http://localhost:39490/admin`. On a new database, its sign-in screen lets you create the first admin with the token the API logs. After editing `packages/modules/feedback/src/admin`, rebuild the package and the sample with `bun run build`.
 
 ### Web app
 

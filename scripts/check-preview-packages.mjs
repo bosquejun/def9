@@ -28,6 +28,7 @@ const paths = [
   "packages/frameworks/fastify",
   "packages/databases/sqlite",
   "packages/modules/auth",
+  "packages/modules/feedback",
   "packages/modules/organizations",
   "packages/modules/admin",
   "packages/ui",
@@ -115,6 +116,7 @@ try {
     })
   )
   command("init")
+  command("add", "feedback")
   command("add", "organizations")
   command("add", "admin")
   command("add", "admin")
@@ -123,7 +125,7 @@ try {
   const report = JSON.parse(command("describe"))
   assert.deepEqual(
     report.modules.map((m) => m.id),
-    ["waitlist", "auth", "organizations", "admin"]
+    ["waitlist", "auth", "feedback", "organizations", "admin"]
   )
   assert.ok(!existsSync(env.DEF9_SQLITE_PATH), "Inspection opened the database")
   command("build")

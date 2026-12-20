@@ -3,7 +3,7 @@ import { contract as auth } from "@def9/auth/contract"
 import { createClient } from "@def9/client"
 import { createQueryOptions } from "@def9/client/query"
 import { contract as organizations } from "@def9/organizations/contract"
-import { contract as feedback } from "@def9/sample/feedback/contract"
+import { contract as feedback } from "@def9/feedback/contract"
 
 /** Calls the sample app, which Vite's proxy serves from this page's origin. */
 export const api = createClient({ modules: { auth, organizations } })

@@ -118,7 +118,7 @@ A `GET` carries its input in the URL, where everything is text. Def9 reads each 
 
 Set `paginate: true` on a query with an array output. If the contract declares an entity, you can omit `output` to use its array schema. Def9 accepts `cursor` and `limit` as flat query parameters. Handlers receive their parsed values as `input.pagination.cursor` and `input.pagination.limit`. Other input fields retain their declared shape. The first page omits `cursor`. The page size defaults to 20 and accepts integers from 1 through 100.
 
-Pass `input.pagination` to `model().findMany({ select, orderBy, pagination })` and return its result from the handler. Supply one sort column containing strings or numbers. Def9 adds the model’s string primary key as an ascending tie-breaker, fetches one extra row, and builds the next cursor. For custom data sources, `page()` from `def9/server` builds a page from rows fetched with a one-row lookahead. See the [feedback service](../../apps/sample/src/modules/feedback/server/services.ts).
+Pass `input.pagination` to `model().findMany({ select, orderBy, pagination })` and return its result from the handler. Supply one sort column containing strings or numbers. Def9 adds the model’s string primary key as an ascending tie-breaker, fetches one extra row, and builds the next cursor. For custom data sources, `page()` from `def9/server` builds a page from rows fetched with a one-row lookahead. See the [feedback service](../../packages/modules/feedback/src/server/services.ts).
 
 The response includes `meta.pagination`.
 

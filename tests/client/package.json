@@ -11,6 +11,7 @@
     "@def9/auth": "workspace:*",
     "@def9/client": "workspace:*",
     "@def9/fastify": "workspace:*",
+    "@def9/feedback": "workspace:*",
     "@def9/sqlite": "workspace:*",
     "@tanstack/query-core": "^5.108.7",
     "@tanstack/react-query": "^5.108.7",

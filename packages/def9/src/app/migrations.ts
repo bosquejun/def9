@@ -131,7 +131,9 @@ export async function findMigrations(
       ledger: ledgerTables("def9_jobs_migrations"),
     })
   }
-  for (const module of config.modules.map(unwrapModule)) {
+  for (const entry of config.modules) {
+    if ("module" in entry && entry.migrations === "app") continue
+    const module = unwrapModule(entry)
     const migrations = await loadModuleMigrations(module)
     if (!Object.keys(migrations).length) continue
     sets.push({

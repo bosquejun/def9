@@ -3,9 +3,6 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "exports": {
-    "./feedback/contract": "./src/modules/feedback/contract.ts"
-  },
   "engines": {
     "node": ">=24"
   },
@@ -20,19 +17,13 @@
   },
   "dependencies": {
     "@def9/admin": "workspace:*",
-    "@def9/admin-kit": "workspace:*",
     "@def9/auth": "workspace:*",
     "@def9/fastify": "workspace:*",
+    "@def9/feedback": "workspace:*",
     "@def9/organizations": "workspace:*",
     "@def9/sqlite": "workspace:*",
-    "@def9/ui": "workspace:*",
-    "@hugeicons/core-free-icons": "catalog:",
-    "@hugeicons/react": "catalog:",
-    "@tanstack/react-form": "^1.33.6",
-    "@tanstack/react-query": "^5.108.7",
     "def9": "workspace:*",
     "fastify": "catalog:",
-    "react": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

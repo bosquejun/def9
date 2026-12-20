@@ -6,11 +6,12 @@ import { build } from "vite"
 
 const entry = "virtual:entry"
 const source = `
+  import { contract as feedback } from "@def9/feedback/contract"
   import { contract as auth } from "@def9/auth/contract"
   import { createSessionOptions } from "@def9/auth/client"
   import { createClient } from "@def9/client"
   import { createQueryOptions } from "@def9/client/query"
-  const q = createQueryOptions(createClient({ modules: { auth } }))
+  const q = createQueryOptions(createClient({ modules: { auth, feedback } }))
   console.log(createSessionOptions(q.auth))
 `
 
@@ -44,7 +45,7 @@ test("the client and a contract bundle for a browser without server code", async
   })
   assert.ok(bundled.some((id) => id.includes("/client/dist/")))
   const server =
-    /kysely|@tanstack|fastify|\/dist\/server\/|browser-external|node:/
+    /kysely|sqlite|\/dist\/admin\/|@tanstack|fastify|\/dist\/server\/|browser-external|node:/
   assert.deepEqual(
     bundled.filter((id) => server.test(id)),
     []

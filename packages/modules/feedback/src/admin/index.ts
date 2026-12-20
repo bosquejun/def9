@@ -3,7 +3,6 @@ import { Message01Icon } from "@hugeicons/core-free-icons"
 
 import { contract } from "../contract.ts"
 import { TopFeedback } from "./top-feedback.tsx"
-import { TopRequest } from "./top-request.tsx"
 
 const feedbackAdmin = defineAdmin(contract, {
   nav: { label: "Feedback", icon: Message01Icon, group: "Product" },
@@ -11,10 +10,7 @@ const feedbackAdmin = defineAdmin(contract, {
     "/": () => import("./list.tsx"),
     "/$id": () => import("./detail.tsx"),
   },
-  widgets: [
-    { slot: "home", component: TopFeedback },
-    // { slot: "topbar.end", component: TopRequest },
-  ],
+  widgets: [{ slot: "home", component: TopFeedback }],
 })
 
 export default feedbackAdmin

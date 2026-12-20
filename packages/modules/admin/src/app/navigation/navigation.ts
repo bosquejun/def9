@@ -60,9 +60,10 @@ export function visibleTo(
   rule: Rule,
   staff: boolean,
   tenant: string | null,
-  grants: Grants
+  grants: Grants,
+  hasTenantSelector = true
 ) {
-  const scoped = rule.inTenant ?? runsInTenant(module)
+  const scoped = rule.inTenant ?? (hasTenantSelector && runsInTenant(module))
   if ((rule.staffOnly && !staff) || (scoped === true && tenant === null))
     return false
   return (
@@ -75,9 +76,10 @@ export function visibleTo(
 
 export function useVisible() {
   const { id: tenant, staff } = useTenant()
+  const { tenants } = useShell()
   const grants = useContext(GrantsContext)
   return (id: string, module: ModuleAdmin, rule: Rule) =>
-    visibleTo(id, module, rule, staff, tenant, grants)
+    visibleTo(id, module, rule, staff, tenant, grants, Boolean(tenants))
 }
 
 /** Detail and edit routes inherit the nearest navigation entry's access rule. */

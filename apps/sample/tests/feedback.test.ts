@@ -6,6 +6,7 @@ import { test } from "node:test"
 
 import adminModule from "@def9/admin"
 import auth from "@def9/auth"
+import feedback from "@def9/feedback"
 import { createRestAdapter } from "@def9/http"
 import organizations from "@def9/organizations"
 import { openSqlite, sqlite } from "@def9/sqlite"
@@ -14,7 +15,6 @@ import { createApp } from "def9/server"
 
 import baseline from "../migrations/0001_init.ts"
 import organizationsMigration from "../migrations/0002_organizations.ts"
-import feedback from "../src/modules/feedback/index.ts"
 
 test("adding tenantId to populated feedback preserves the original records on replay", async (t) => {
   const db = openSqlite(":memory:")
@@ -75,6 +75,7 @@ test("a single-tenant board survives an upgrade without becoming the first signu
   }
   let token: string | undefined
 
+  const board = { ...feedback(), migrations: "app" as const }
   async function start(multi: boolean) {
     const app = createApp(
       defineConfig({
@@ -85,8 +86,8 @@ test("a single-tenant board survives an upgrade without becoming the first signu
           },
         }),
         modules: multi
-          ? [auth(), organizations(), feedback(), adminModule()]
-          : [auth(), feedback()],
+          ? [auth(), organizations(), board, adminModule()]
+          : [auth(), board],
       })
     )
     await app.start()

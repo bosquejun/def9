@@ -59,8 +59,12 @@ const createMigrationSchema = z.strictObject({
 /** The models of every module whose tables the app's migrations create. */
 async function appModels(appRoot: string, config: AppConfig) {
   const modules = config.modules
+    .filter(
+      (entry) =>
+        ("module" in entry && entry.migrations === "app") ||
+        !unwrapModule(entry).migrations
+    )
     .map(unwrapModule)
-    .filter((module) => !module.migrations)
   // Models register themselves when the handlers that use them load.
   for (const [module, load] of findHandlerSources(appRoot, modules)) {
     await loadModuleHandlers(module, load)

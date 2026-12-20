@@ -22,6 +22,8 @@ Public publishing, purchasing a domain or creating registry accounts.
 ```sh
 bun run build
 node scripts/check-preview-packages.mjs
+# With a seeded local registry running on this port
+node scripts/check-npm-install.mjs http://127.0.0.1:4873/
 ```
 
 Record results and remaining manual checks in the [milestone tracker](../../milestones/v0.1.md).

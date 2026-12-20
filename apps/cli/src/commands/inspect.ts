@@ -46,7 +46,7 @@ const modules = defineConfig(config).modules.map(entry => {
       paginated: op.paginate === true,
     }
   })
-  return { id: module.id, admin: !!module.admin, migrations: !!module.migrations, operations }
+  return { id: module.id, admin: !!module.admin, migrations: entry.migrations !== "app" && !!module.migrations, operations }
 })
 process.send({version: 1, modules})
 `

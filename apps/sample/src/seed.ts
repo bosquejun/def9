@@ -4,7 +4,7 @@ import { createApp } from "def9/server"
 import type { z } from "zod"
 
 import config from "./def9.config.ts"
-import type { FeedbackItem } from "./modules/feedback/contract.ts"
+import type { FeedbackItem } from "@def9/feedback/contract"
 
 const demoFeedback = [
   { id: "fbi_VmtB1dIH5eECbn8hKHWil", title: "Dark mode", votes: 2 },
