@@ -47,6 +47,10 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
+      - name: Verify SQLite backups and membership after restore
+        run: |
+          node --test scripts/snapshot-sqlite.test.mjs
+          node scripts/check-recovery.mjs
       - name: Verify packed modules and the authoring tutorial
         run: node scripts/check-preview-packages.mjs
 

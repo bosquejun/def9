@@ -4,6 +4,8 @@ Build a TypeScript SaaS application one feature at a time. A module can bring it
 
 Def9 is in development. Start from this checkout. See the [preview scope](docs/specs/v0.1/README.md), [verification log](docs/milestones/v0.1.md) and [architecture](docs/def9/architecture.md).
 
+Run `bun run check:recovery` to verify SQLite backups with disposable data. See [recovery and invitation walkthrough](docs/def9/recovery.md).
+
 ## Running the sample app
 
 Use Node 24 or newer and the Bun version in the root package manifest. From the repository root, run
