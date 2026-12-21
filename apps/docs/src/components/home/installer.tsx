@@ -25,6 +25,15 @@ import { count, moduleIcons, type ModuleId } from "@/lib/modules"
  */
 const places = [
   {
+    id: "yours",
+    at: [-100, 100],
+    joined: [-76, 76],
+    from: [-132, 106],
+    to: 166,
+    label: [-132, 166],
+    anchor: "max-md:col-span-full",
+  },
+  {
     id: "admin",
     at: [0, -50],
     joined: [0, -38],
@@ -55,20 +64,33 @@ const places = [
     id: "auth",
     at: [0, 50],
     joined: [0, 38],
-    from: [-50, 69],
+    from: [50, 69],
     to: 109,
-    label: [-46, 109],
-    anchor: "md:-translate-x-full",
+    label: [46, 109],
+    anchor: "",
   },
 ] as const satisfies readonly {
-  id: ModuleId | "billing"
+  id: ModuleId | "billing" | "yours"
   [key: string]: unknown
 }[]
 
-/** Billing is planned, so it has a place in the drawing but no block. */
 type Place = (typeof places)[number]["id"]
 
-const available = (id: Place): id is ModuleId => id !== "billing"
+/** Places with no block yet: a planned module, and the visitor's own. */
+const open = {
+  billing: {
+    href: "/docs/roadmap",
+    label: (
+      <>
+        <span className="font-mono">billing</span>
+        <span className="font-normal text-muted-foreground">planned</span>
+      </>
+    ),
+  },
+  yours: { href: "/docs/waitlist", label: "Build your own" },
+}
+
+const available = (id: Place): id is ModuleId => !(id in open)
 
 type Added = Exclude<ModuleId, "auth">
 
@@ -76,7 +98,7 @@ const isBlock = <T extends { id: Place }>(
   place: T
 ): place is Extract<T, { id: ModuleId }> => available(place.id)
 
-const view = { x: -200, y: -112, width: 400, height: 244 }
+const view = { x: -200, y: -100, width: 400, height: 286 }
 
 const move = ([x, y]: readonly [number, number]) => ({
   transform: `translate(${x}px, ${y}px)`,
@@ -147,7 +169,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
   )
 
   function toggle(id: Place) {
-    if (id === "auth" || id === "billing") return
+    if (id === "auth" || !available(id)) return
     touch(true)
     // Shows the tick or plus until the pointer comes back.
     aim(undefined)
@@ -272,9 +294,9 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
                   />
                   <Installed id={id} operations={facts[id].operations} />
                 </span>
-              ) : id === "billing" ? (
+              ) : !available(id) ? (
                 <Link
-                  href="/docs/roadmap"
+                  href={open[id].href}
                   onFocus={() => aim(id)}
                   onBlur={() => aim(undefined)}
                   className={cn(
@@ -282,10 +304,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
                     "border-dashed bg-background max-md:w-full max-md:justify-start dark:bg-background dark:hover:bg-muted"
                   )}
                 >
-                  <span className="font-mono">{id}</span>
-                  <span className="font-normal text-muted-foreground">
-                    planned
-                  </span>
+                  {open[id].label}
                 </Link>
               ) : (
                 <Button

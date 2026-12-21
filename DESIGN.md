@@ -454,7 +454,7 @@ Use Fumadocs' native navigation, search, sidebar, table of contents, code blocks
 
 The landing page demonstrates the product instead of describing it:
 
-1. **Hero.** The tagline runs across the top. Below it, the visitor installs modules onto the drawing, and `def9.config.ts` beside it changes the way `def9 add` would change it. Auth is there from the start, because `def9 create` installs it. Billing is a dashed footprint marked planned, linked to the roadmap. With every available module in, the blocks, their footprints and the construction lines close into one app.
+1. **Hero.** The tagline runs across the top. Below it, the visitor installs modules onto the drawing, and `def9.config.ts` beside it changes the way `def9 add` would change it. Auth is there from the start, because `def9 create` installs it. Two footprints stay dashed: billing, marked planned and linked to the roadmap, and the visitor's own module, linked to the tutorial. With every available module in, the blocks, their footprints and the construction lines close into one app.
 2. **One module, taken apart.** The contract, the layers Def9 makes from it and the code you write, in the order a request goes through them. Pointing at a layer lights its edges and marks the lines of the contract it comes from. The code is graphite and white like the config above it, so the marked lines are the only blue.
 3. **The modules that exist,** as a list with their counts, then dashed places for billing and the reader's own.
 4. **The start.** The assembled app with room beside it, and the way to the install guide.
