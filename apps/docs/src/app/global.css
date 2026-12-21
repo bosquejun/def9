@@ -61,10 +61,23 @@ html > body[data-scroll-locked] {
   align-self: start;
 }
 
-/* Leaves room for organizations, which goes in by itself. */
+/* As tall as the config gets, so adding a module moves nothing else. Its lines
+   wrap on a phone and in the narrower of the two column layouts. */
 .installer-config {
   grid-area: config;
-  min-height: 18rem;
+  min-height: 29rem;
+}
+
+@media (width >= 22.5rem) {
+  .installer-config {
+    min-height: 26.5rem;
+  }
+}
+
+@media (width >= 40rem) {
+  .installer-config {
+    min-height: 21.5rem;
+  }
 }
 
 /* The drawing is large here, and the usual stroke would grow heavy. */
@@ -73,9 +86,8 @@ html > body[data-scroll-locked] {
 }
 
 @media (width >= 64rem) {
-  /* As tall as the config gets, so adding a module moves nothing else. */
   .installer-config {
-    min-height: 21.5rem;
+    min-height: 24.5rem;
   }
 
   .installer {
@@ -89,6 +101,10 @@ html > body[data-scroll-locked] {
 @media (width >= 80rem) {
   .installer {
     grid-template-columns: 28rem minmax(0, 1fr);
+  }
+
+  .installer-config {
+    min-height: 21.5rem;
   }
 }
 
@@ -107,22 +123,22 @@ html > body[data-scroll-locked] {
   transition-delay: 700ms;
 }
 
-/* A block drops onto its footprint, and lifts off it again. */
+/* A block slides along the sheet onto its footprint, and back off it. */
 .plate-block {
   transition:
-    transform 620ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 160ms ease-out;
+    transform 800ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 240ms ease-out;
 }
 
 .plate-block[data-installed="false"] {
-  transform: translateY(-110px);
+  transform: var(--enter);
   opacity: 0;
   pointer-events: none;
   transition-duration: 260ms;
 }
 
 .plate-block[data-first] {
-  animation: plate-drop 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: plate-enter 800ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .plate-rim {
@@ -146,6 +162,12 @@ html > body[data-scroll-locked] {
   transition: stroke-dashoffset 1200ms 1250ms ease-in-out;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .installer-plate * {
+    transition-delay: 0ms !important;
+  }
+}
+
 /* Indents the rest of the line when it wraps. */
 .config-modules {
   padding-left: 4ch;
@@ -157,9 +179,9 @@ html > body[data-scroll-locked] {
   animation: config-new 1400ms ease-out;
 }
 
-@keyframes plate-drop {
+@keyframes plate-enter {
   from {
-    transform: translateY(-110px);
+    transform: var(--enter);
     opacity: 0;
   }
 }

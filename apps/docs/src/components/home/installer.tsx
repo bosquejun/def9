@@ -22,15 +22,29 @@ import { configImports } from "@/lib/app-config"
 import type { ModuleFacts } from "@/lib/module-facts"
 import { count, moduleIcons, type ModuleId } from "@/lib/modules"
 
+/** The visitor's own module, which has a puzzle piece instead of a block. */
+const yours = {
+  id: "yours",
+  enters: [-96, -48],
+  at: [-100, 0],
+  joined: [-76, 0],
+  from: [-132, 0],
+  to: -69,
+  label: [-132, -69],
+  anchor: "md:-translate-y-full",
+} as const
+
 /**
  * Where each block and its label sit, in the drawing's units. Back to front, so
  * a block in front covers the ones behind it. A leader runs from a point on the
  * block, straight up or down as on an axonometric drawing, to its label. The
- * point is on the block or its footprint wherever the block stands.
+ * point is on the block or its footprint wherever the block stands. A block
+ * enters from its own side, along the sheet's construction lines.
  */
 const places = [
   {
     id: "admin",
+    enters: [96, -48],
     at: [0, -50],
     joined: [0, -38],
     from: [40, -38],
@@ -38,17 +52,10 @@ const places = [
     label: [40, -77],
     anchor: "md:-translate-y-full",
   },
-  {
-    id: "yours",
-    at: [-100, 0],
-    joined: [-76, 0],
-    from: [-132, 0],
-    to: -69,
-    label: [-132, -69],
-    anchor: "md:-translate-y-full",
-  },
+  yours,
   {
     id: "organizations",
+    enters: [96, 48],
     at: [100, 0],
     joined: [76, 0],
     from: [112, 38],
@@ -58,6 +65,7 @@ const places = [
   },
   {
     id: "auth",
+    enters: [-96, 48],
     at: [0, 50],
     joined: [0, 38],
     from: [-50, 69],
@@ -82,6 +90,9 @@ const isBlock = <T extends { id: Place }>(
 ): place is Extract<T, { id: ModuleId }> => available(place.id)
 
 const view = { x: -200, y: -112, width: 400, height: 244 }
+
+const enter = ([x, y]: readonly [number, number]) =>
+  ({ "--enter": `translate(${x}px, ${y}px)` }) as CSSProperties
 
 const move = ([x, y]: readonly [number, number]) => ({
   transform: `translate(${x}px, ${y}px)`,
@@ -123,25 +134,51 @@ function Config({ added }: { added: readonly Added[] }) {
   )
 }
 
+/** What goes in by itself, and how long after the drawing or the last one. */
+const sequence = [
+  { id: "organizations", after: 1200 },
+  { id: "admin", after: 1600 },
+] as const satisfies readonly { id: Added; after: number }[]
+
 /**
- * The hero's drawing, its labels and the config file they edit. Organizations
- * goes in once by itself, to show what the buttons do.
+ * The hero's drawing, its labels and the config file they edit. Once it's in
+ * view the modules go in by themselves, one time, and close into one app. A
+ * click ends that, and pointing at a label or focusing it holds it.
  */
 export function Installer({ facts }: { facts: ModuleFacts }) {
   const [added, setAdded] = useState<readonly Added[]>([])
   const [aimed, aim] = useState<Place>()
+  const [seen, see] = useState(false)
+  const [held, hold] = useState(false)
   const [touched, touch] = useState(false)
-  const played = useRef(false)
+  const plate = useRef<HTMLDivElement>(null)
+  const labels = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
-    if (touched || played.current) return
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const timer = setTimeout(() => {
-      played.current = true
-      setAdded(["organizations"])
-    }, 1200)
+    if (!plate.current) return
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return
+        observer.disconnect()
+        if (still) setAdded(sequence.map(({ id }) => id))
+        else see(true)
+      },
+      { threshold: still ? 0 : 0.5 }
+    )
+    observer.observe(plate.current)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const next = sequence[added.length]
+    if (!seen || held || touched || !next) return
+    const timer = setTimeout(
+      () => setAdded((current) => [...current, next.id]),
+      next.after
+    )
     return () => clearTimeout(timer)
-  }, [touched])
+  }, [seen, held, touched, added])
 
   const installed = new Set<Place>(["auth", ...added])
   const joined = places.every(({ id }) => !available(id) || installed.has(id))
@@ -150,6 +187,13 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
     (total, id) => total + facts[id].operations,
     0
   )
+
+  function startOver() {
+    touch(true)
+    setAdded([])
+    // The button goes away, so focus moves to the first module to add.
+    labels.current?.querySelector("button")?.focus()
+  }
 
   function toggle(id: Place) {
     if (id === "auth" || id === "yours") return
@@ -165,7 +209,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
 
   return (
     <>
-      <div className="installer-plate relative min-w-0">
+      <div ref={plate} className="installer-plate relative min-w-0">
         <svg
           aria-hidden
           viewBox={Object.values(view).join(" ")}
@@ -198,9 +242,12 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
           ))}
           <g
             className="plate-place"
-            style={move(joined ? [-76, 0] : [-100, 0])}
+            style={move(joined ? yours.joined : yours.at)}
           >
             <g
+              className="plate-block"
+              style={enter(yours.enters)}
+              data-first
               onPointerEnter={() => aim("yours")}
               onPointerLeave={() => aim(undefined)}
             >
@@ -212,32 +259,38 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
               />
             </g>
           </g>
-          {places.filter(isBlock).map(({ id, at, joined: together }) => (
-            <g
-              key={id}
-              className="plate-place"
-              style={move(joined ? together : at)}
-            >
+          {places
+            .filter(isBlock)
+            .map(({ id, at, enters, joined: together }) => (
               <g
-                className={cn("plate-block", id !== "auth" && "cursor-pointer")}
-                data-installed={installed.has(id)}
-                data-first={id === "auth" || undefined}
-                onClick={() => toggle(id)}
+                key={id}
+                className="plate-place"
+                style={move(joined ? together : at)}
               >
-                <Block
-                  icon={moduleIcons[id]}
-                  tone={id === "auth" ? "accent" : "neutral"}
-                />
-                <Footprint
-                  className="plate-rim fill-none stroke-blueprint-hover"
-                  strokeDasharray="1 1"
-                  strokeWidth={1.2}
-                  pathLength={1}
-                  vectorEffect="none"
-                />
+                <g
+                  className={cn(
+                    "plate-block",
+                    id !== "auth" && "cursor-pointer"
+                  )}
+                  style={enter(enters)}
+                  data-installed={installed.has(id)}
+                  data-first={id === "auth" || undefined}
+                  onClick={() => toggle(id)}
+                >
+                  <Block
+                    icon={moduleIcons[id]}
+                    tone={id === "auth" ? "accent" : "neutral"}
+                  />
+                  <Footprint
+                    className="plate-rim fill-none stroke-blueprint-hover"
+                    strokeDasharray="1 1"
+                    strokeWidth={1.2}
+                    pathLength={1}
+                    vectorEffect="none"
+                  />
+                </g>
               </g>
-            </g>
-          ))}
+            ))}
           <path
             d="M-76 -38L0 -76L152 0L0 76L-76 38L0 0Z"
             pathLength={1}
@@ -265,7 +318,14 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
             ))}
           </g>
         </svg>
-        <ul className="grid gap-space-small pt-space-large min-[22.5rem]:grid-cols-[1fr_10.75rem] md:contents">
+        <ul
+          ref={labels}
+          onPointerEnter={() => hold(true)}
+          onPointerLeave={() => hold(false)}
+          onFocus={() => hold(true)}
+          onBlur={() => hold(false)}
+          className="grid gap-space-small pt-space-large min-[22.5rem]:grid-cols-[1fr_10.75rem] md:contents"
+        >
           {places.toReversed().map(({ id, label: [x, y], anchor }) => (
             <li
               key={id}
@@ -342,20 +402,32 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
           {last ? `npx def9 add ${last}` : "npx @def9/cli create my-app"}
         </p>
         <Config added={added} />
-        <p
-          aria-live={touched ? "polite" : "off"}
-          className="text-sm text-muted-foreground"
-        >
-          {count(operations, "operation")} under{" "}
-          <code className="font-mono text-[0.8125rem]">/api/v1</code>
-          {installed.has("admin") ? (
-            <>
-              , and an admin at{" "}
-              <code className="font-mono text-[0.8125rem]">/admin</code>
-            </>
+        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-space-medium pointer-coarse:min-h-11">
+          <p
+            aria-live={touched ? "polite" : "off"}
+            className="text-sm text-muted-foreground"
+          >
+            {count(operations, "operation")} under{" "}
+            <code className="font-mono text-[0.8125rem]">/api/v1</code>
+            {installed.has("admin") ? (
+              <>
+                , and an admin at{" "}
+                <code className="font-mono text-[0.8125rem]">/admin</code>
+              </>
+            ) : null}
+            .
+          </p>
+          {joined || (touched && added.length > 0) ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={startOver}
+              className="-ms-space-small"
+            >
+              Start over
+            </Button>
           ) : null}
-          .
-        </p>
+        </div>
       </div>
     </>
   )
