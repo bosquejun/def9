@@ -46,6 +46,7 @@ export {
   type AdminAppContext,
   type AdminEntry,
 } from "./admin/index.ts"
+export type { UserAccess } from "./grants.ts"
 export { defineHandlers, defineServerModule } from "./handlers.ts"
 export type { ServerModule } from "../app/config.ts"
 export type { InstalledPermission } from "../contract/permissions.ts"

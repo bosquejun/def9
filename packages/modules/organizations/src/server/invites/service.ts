@@ -2,6 +2,8 @@ import type { AuthUser } from "def9"
 import { defineService } from "def9/server"
 
 import organizations from "../../index.ts"
+import { permissions } from "../../contract/permissions.ts"
+import type { AccessOf, CanGrantRoles } from "../caller.ts"
 import { membersService } from "../members/service.ts"
 import { invitesModel } from "../models.ts"
 import { organizationsService } from "../organizations/service.ts"
@@ -27,6 +29,35 @@ export const invitesService = defineService(organizations, {
         "The invite is unknown, used or expired. Ask for a new one."
       )
 
+    async function findValid(token: string) {
+      const [invite] = await invites.findMany({
+        select: ["id", "organizationId", "roleId", "createdBy", "expiresAt"],
+        where: ["tokenHash", hashToken(token)],
+        limit: 1,
+      })
+      if (!invite || invite.expiresAt <= new Date().toISOString()) {
+        throw invalid()
+      }
+      return invite
+    }
+
+    /** Whether the invite's creator could still make it today. */
+    async function creatorMayInvite(
+      invite: { organizationId: string; roleId: string; createdBy: string },
+      accessOf: AccessOf
+    ) {
+      const { organizationId, roleId, createdBy } = invite
+      const membership = await members.find(organizationId, createdBy)
+      const creator = accessOf(createdBy, {
+        id: organizationId,
+        roles: membership ? [membership.roleId] : [],
+      })
+      return (
+        (await creator.can(permissions.members.manage)) &&
+        (await creator.canGrantRoles([roleId]))
+      )
+    }
+
     return {
       /** Invites nobody has used, newest first. Expired ones are dropped. */
       async list(organizationId: string) {
@@ -41,7 +72,18 @@ export const invitesService = defineService(organizations, {
         return rows.filter(({ expiresAt }) => expiresAt > now)
       },
 
-      async create(organizationId: string, roleId: string, createdBy: string) {
+      async create(
+        organizationId: string,
+        roleId: string,
+        createdBy: string,
+        canGrant: CanGrantRoles
+      ) {
+        if (!(await canGrant([roleId]))) {
+          throw appError(
+            "ROLE_NOT_ALLOWED",
+            "This role grants permissions you don't have."
+          )
+        }
         const { token, tokenHash } = createInviteToken()
         const expiresAt = new Date(
           Date.now() + options.inviteDays * 86_400_000
@@ -76,23 +118,23 @@ export const invitesService = defineService(organizations, {
         return { id }
       },
 
-      /** Joins the invite's organization and uses the invite up. */
-      accept(token: string, user: AuthUser) {
-        return transaction(async () => {
-          const [invite] = await invites.findMany({
-            select: ["id", "organizationId", "roleId", "expiresAt"],
-            where: ["tokenHash", hashToken(token)],
-            limit: 1,
-          })
-          if (!invite) throw invalid()
+      /**
+       * Joins the invite's organization and uses the invite up. Whoever made
+       * it must still be able to, so losing access also ends their invites.
+       */
+      async accept(token: string, user: AuthUser, accessOf: AccessOf) {
+        const invite = await findValid(token)
+        if (!(await creatorMayInvite(invite, accessOf))) {
+          // Dropped, so it can't work again if they regain access.
           await invites.delete(invite.id)
-          if (invite.expiresAt <= new Date().toISOString()) throw invalid()
-          const member = await members.join(
-            invite.organizationId,
-            user,
-            invite.roleId
-          )
-          return orgs.describe(invite.organizationId, member.roleId)
+          throw invalid()
+        }
+        return transaction(async () => {
+          // Read again, since someone else may have used it meanwhile.
+          const { id, organizationId, roleId } = await findValid(token)
+          await invites.delete(id)
+          const member = await members.join(organizationId, user, roleId)
+          return orgs.describe(organizationId, member.roleId)
         })
       },
     }

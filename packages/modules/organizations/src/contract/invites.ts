@@ -17,6 +17,7 @@ export const CreatedInvite = Invite.extend({
 export const invites = defineContract({
   permissions,
   errors: {
+    ROLE_NOT_ALLOWED: sharedErrors.ROLE_NOT_ALLOWED,
     SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
     INVITE_NOT_FOUND: error({
       kind: "not_found",
@@ -43,9 +44,10 @@ export const invites = defineContract({
       auth: permissions.members.manage,
       label: "Create Invite",
       description:
-        "Creates a single-use invite to the current organization. Share its token with the person, such as in a link. It expires after a week, or what the app sets.",
+        "Creates a single-use invite to the current organization. Share its token with the person, such as in a link. It expires after a week, or what the app sets. You need every permission the role grants.",
       input: z.object({ roleId }),
       output: CreatedInvite,
+      errors: ["ROLE_NOT_ALLOWED"],
     }),
     revokeInvite: mutation({
       path: "/current/invites/{id}",
@@ -61,7 +63,7 @@ export const invites = defineContract({
       path: "/invites/accept",
       label: "Accept Invite",
       description:
-        "Joins the organization an invite is for, with the role it names, and uses the invite up. You keep your current role if you're already a member.",
+        "Joins the organization an invite is for, with the role it names, and uses the invite up. You keep your current role if you're already a member. The invite stops working if whoever made it could no longer make it.",
       rateLimit: { max: 20, window: "15m" },
       input: z.object({ token: z.string().min(1).max(200) }),
       output: Organization,

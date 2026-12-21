@@ -368,11 +368,12 @@ A setup page is planned: a plain HTML form served as a raw route, with a link in
 
 ## The auth provider
 
-The provider exposes the core's two hooks. The local strategy implements credential resolution.
+The provider exposes the core's three hooks. The local strategy implements credential resolution.
 
 ```ts
 resolve(credentials) // delegates to the strategy
 hasPermission(user, name) // checks grants by user ID
+canGrantRoles(user, roles, scope) // whether the user may give these roles to someone
 ```
 
 A permission passes only if one of the user's roles has a grant row for it. This also applies to `system_admin`.

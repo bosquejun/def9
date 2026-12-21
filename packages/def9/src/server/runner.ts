@@ -31,7 +31,6 @@ import {
   parseModuleOptions,
   type Module,
 } from "../contract/module.ts"
-import { installedPermissions } from "../contract/permissions.ts"
 import { listOperations } from "../contract/listing.ts"
 import type { Operation } from "../contract/operations.ts"
 import {
@@ -57,6 +56,7 @@ import type { EventBus } from "./events.ts"
 import { parseJobs } from "./handlers.ts"
 import { parseHandlers, type Handler, type HandlerGroup } from "./handlers.ts"
 import type { ResolvedTenant, TenantProvider } from "../app/tenant.ts"
+import { operationGrants } from "./grants.ts"
 import { createTenancy } from "./tenancy.ts"
 import { createResourceHandlers, PolicyDenied } from "./resources.ts"
 
@@ -244,25 +244,17 @@ function buildModuleRunner(
     try {
       result = await handler({
         authUser,
-        async grantedPermissions() {
-          if (!authUser || !authProvider) return []
-          const scope = permissionScope(tenant)
-          const granted: string[] = []
-          for (const entry of getRunners?.() ?? [runner]) {
-            const { id, contract } = internalsOf(entry).module
-            for (const { name } of installedPermissions(
-              id,
-              contract.permissions
-            )) {
-              if (
-                (await authProvider.hasPermission(authUser, name, scope)) ===
-                true
-              )
-                granted.push(name)
-            }
-          }
-          return granted
-        },
+        ...operationGrants({
+          auth: authProvider,
+          user: authUser,
+          tenant,
+          permissionScope,
+          isPermitted,
+          modules: () =>
+            (getRunners?.() ?? [runner]).map(
+              (entry) => internalsOf(entry).module
+            ),
+        }),
         input: parsed.data,
         logger: operationLogger,
         session,

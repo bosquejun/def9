@@ -166,12 +166,21 @@ export const rolesService = defineService(auth, {
       return new Set(rows.map(({ permission }) => permission))
     }
 
-    /** Whether the holder has every permission of the roles, or could grant them to themselves. */
-    async function covers(holderId: string, ids: readonly string[]) {
+    /**
+     * Whether the holder has every permission of the roles, or could grant
+     * them to themselves. Roles held in a tenant count for a check inside it,
+     * but managing roles is app-wide, so there it lets nobody skip the check.
+     */
+    async function covers(
+      holderId: string,
+      ids: readonly string[],
+      tenantRoles: readonly string[] = []
+    ) {
       // Def9 can't compare permissions that the app answers itself.
       if (options.hasPermission) return true
-      const held = await grantedBy(await roleIds(holderId))
-      if (held.has(manageRolesPermission)) return true
+      const appWide = await grantedBy(await roleIds(holderId))
+      if (appWide.has(manageRolesPermission)) return true
+      const held = new Set([...appWide, ...(await grantedBy(tenantRoles))])
       return [...(await grantedBy(ids))].every((name) => held.has(name))
     }
 
@@ -209,6 +218,7 @@ export const rolesService = defineService(auth, {
 
     return {
       assign,
+      covers,
       rolesOf,
       hasSystemAdmin,
       releaseSystemAdmin,

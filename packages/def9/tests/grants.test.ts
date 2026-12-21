@@ -1,0 +1,121 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import {
+  defineConfig,
+  defineContract,
+  defineModule,
+  definePermissions,
+  mutation,
+} from "def9"
+import type { AuthProvider } from "def9/adapters"
+import { createApp, defineAuthProvider, defineHandlers } from "def9/server"
+import { z } from "zod"
+
+const permissions = definePermissions({
+  invite: { description: "Invite people" },
+  rename: { description: "Rename the team" },
+})
+
+/** Starts an app whose auth provider is loaded at startup, as auth's is. */
+async function startApp(provider: AuthProvider) {
+  const team = defineModule({
+    id: "team",
+    contract: defineContract({
+      permissions,
+      operations: {
+        inspect: mutation({
+          input: z.object({ userId: z.string() }),
+          output: z.object({
+            invite: z.boolean(),
+            rename: z.boolean(),
+            grant: z.boolean(),
+          }),
+        }),
+        give: mutation({
+          input: z.object({ role: z.string() }),
+          output: z.object({ allowed: z.boolean() }),
+        }),
+      },
+    }),
+    authProvider: async (): Promise<{ default: unknown }> => ({
+      default: defineAuthProvider(team, () => provider),
+    }),
+  })
+  const app = createApp(
+    defineConfig({ modules: [team] }),
+    defineHandlers(team, {
+      inspect: async ({ input, accessOf }) => {
+        const access = accessOf(input.userId)
+        return {
+          invite: await access.can(permissions.invite),
+          rename: await access.can(permissions.rename),
+          grant: await access.canGrantRoles(["viewer"]),
+        }
+      },
+      give: async ({ input, canGrantRoles }) => ({
+        allowed: await canGrantRoles([input.role]),
+      }),
+    })
+  )
+  await app.start()
+  return {
+    give: (role: string) =>
+      app.modules[0].invoke("give", { role }, { authUser: { id: "ada" } }),
+    inspect: (userId: string) =>
+      app.modules[0].invoke("inspect", { userId }, { authUser: { id: "ada" } }),
+    close: () => app.close(),
+  }
+}
+
+const base = { resolve: () => null, hasPermission: () => true }
+
+test("handlers ask the auth provider which roles the caller may give", async () => {
+  const app = await startApp({
+    ...base,
+    canGrantRoles: ({ id }, roles) =>
+      id === "ada" && roles.every((role) => role === "viewer"),
+  })
+  try {
+    for (const [role, allowed] of [
+      ["viewer", true],
+      ["owner", false],
+    ] as const) {
+      assert.deepEqual(await app.give(role), {
+        kind: "success",
+        data: { allowed },
+      })
+    }
+  } finally {
+    await app.close()
+  }
+})
+
+test("a provider that can't compare roles never allows giving one", async () => {
+  const app = await startApp(base)
+  try {
+    await assert.rejects(app.give("viewer"), /must implement canGrantRoles/)
+  } finally {
+    await app.close()
+  }
+})
+
+test("handlers can ask what someone other than the caller may do", async () => {
+  const app = await startApp({
+    ...base,
+    hasPermission: ({ id }, name) => id === "bob" && name === "team:invite",
+    canGrantRoles: ({ id }) => id === "bob",
+  })
+  try {
+    assert.deepEqual(await app.inspect("bob"), {
+      kind: "success",
+      data: { invite: true, rename: false, grant: true },
+    })
+    assert.deepEqual(await app.inspect("eve"), {
+      kind: "success",
+      data: { invite: false, rename: false, grant: false },
+    })
+  } finally {
+    await app.close()
+  }
+})

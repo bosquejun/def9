@@ -13,6 +13,7 @@ import { moduleSchema, type Module } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
 import { isResource } from "../contract/resource.ts"
 import type { Actor, UseApi } from "./api.ts"
+import type { UserAccess } from "./grants.ts"
 import { parseResourceHandler, type ResourceHandler } from "./resources.ts"
 import type { UseService } from "./services.ts"
 
@@ -37,6 +38,18 @@ export type Handler<
   use: UseService<Definition>
   /** Effective grants for this operation's caller and resolved tenant. */
   grantedPermissions(): Promise<string[]>
+  /**
+   * Whether the caller may give these roles to someone, or take them away, in
+   * the operation's tenant. Check it before changing who holds a role, so
+   * nobody can hand out more access than they have.
+   */
+  canGrantRoles(roles: readonly string[]): Promise<boolean>
+  /**
+   * What someone else may do now, by user ID, app-wide or with the roles they
+   * hold in a tenant. Check it before completing what they started earlier,
+   * such as an invite they made, since they may have lost access.
+   */
+  accessOf(userId: string, tenant?: ResolvedTenant): UserAccess
   /** Calls another installed module's operations as this operation's actor. */
   api: UseApi
   /** Who the operation runs as, or null for an anonymous caller. */

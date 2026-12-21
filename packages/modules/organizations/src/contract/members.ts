@@ -10,6 +10,7 @@ export const members = defineContract({
   errors: {
     MEMBER_NOT_FOUND: sharedErrors.MEMBER_NOT_FOUND,
     LAST_OWNER: sharedErrors.LAST_OWNER,
+    ROLE_NOT_ALLOWED: sharedErrors.ROLE_NOT_ALLOWED,
   },
   operations: {
     listMembers: query({
@@ -26,9 +27,11 @@ export const members = defineContract({
       tenant: "required",
       auth: permissions.members.manage,
       label: "Change Member Role",
+      description:
+        "Gives a member another role. You need every permission that their current role and the new one grant.",
       input: z.object({ id: z.string().min(1), roleId }),
       output: Member,
-      errors: ["MEMBER_NOT_FOUND", "LAST_OWNER"],
+      errors: ["MEMBER_NOT_FOUND", "LAST_OWNER", "ROLE_NOT_ALLOWED"],
     }),
     removeMember: mutation({
       path: "/current/members/{id}",
@@ -36,10 +39,11 @@ export const members = defineContract({
       tenant: "required",
       auth: permissions.members.manage,
       label: "Remove Member",
-      description: "Takes someone out of the current organization.",
+      description:
+        "Takes someone out of the current organization. You need every permission their role grants.",
       input: z.object({ id: z.string().min(1) }),
       output: z.object({ id: z.string() }),
-      errors: ["MEMBER_NOT_FOUND", "LAST_OWNER"],
+      errors: ["MEMBER_NOT_FOUND", "LAST_OWNER", "ROLE_NOT_ALLOWED"],
     }),
   },
 })

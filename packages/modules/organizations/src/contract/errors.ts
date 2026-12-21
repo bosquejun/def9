@@ -11,6 +11,10 @@ export const sharedErrors = {
     message:
       "An organization needs at least one member with the owner role. Give it to someone else first.",
   }),
+  ROLE_NOT_ALLOWED: error({
+    kind: "forbidden",
+    message: "This role grants permissions you don't have.",
+  }),
   SIGN_IN_REQUIRED: error({
     kind: "forbidden",
     message: "Only a signed-in person can do this, not an API key.",

@@ -45,23 +45,37 @@ const handlers: ReturnType<typeof defineHandlers<typeof organizations>> =
     removeOrganization: ({ use, tenant }) =>
       use(organizationsService).remove(tenantOf(tenant)),
     leaveOrganization: ({ use, authUser, tenant }) =>
-      use(membersService).remove(tenantOf(tenant), authUser.id),
+      use(membersService).leave(tenantOf(tenant), authUser.id),
 
     listMembers: ({ use, tenant }) =>
       use(membersService).list(tenantOf(tenant)),
-    changeMemberRole: ({ use, tenant, input }) =>
-      use(membersService).changeRole(tenantOf(tenant), input.id, input.roleId),
-    removeMember: ({ use, tenant, input }) =>
-      use(membersService).remove(tenantOf(tenant), input.id),
+    changeMemberRole: ({ use, tenant, input, canGrantRoles }) =>
+      use(membersService).changeRole(
+        tenantOf(tenant),
+        input.id,
+        input.roleId,
+        canGrantRoles
+      ),
+    removeMember: ({ use, tenant, input, canGrantRoles }) =>
+      use(membersService).remove(tenantOf(tenant), input.id, canGrantRoles),
 
     listInvites: ({ use, tenant }) =>
       use(invitesService).list(tenantOf(tenant)),
-    createInvite: ({ use, tenant, input, authUser }) =>
-      use(invitesService).create(tenantOf(tenant), input.roleId, authUser.id),
+    createInvite: ({ use, tenant, input, authUser, canGrantRoles }) =>
+      use(invitesService).create(
+        tenantOf(tenant),
+        input.roleId,
+        authUser.id,
+        canGrantRoles
+      ),
     revokeInvite: ({ use, tenant, input }) =>
       use(invitesService).revoke(tenantOf(tenant), input.id),
-    acceptInvite: ({ use, authUser, input, error }) =>
-      use(invitesService).accept(input.token, requirePerson(authUser, error)),
+    acceptInvite: ({ use, authUser, input, error, accessOf }) =>
+      use(invitesService).accept(
+        input.token,
+        requirePerson(authUser, error),
+        accessOf
+      ),
   })
 
 export default handlers

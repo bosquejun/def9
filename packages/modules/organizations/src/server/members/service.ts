@@ -2,7 +2,7 @@ import type { AuthUser } from "def9"
 import { defineService } from "def9/server"
 
 import organizations from "../../index.ts"
-import { profileOf } from "../caller.ts"
+import { profileOf, type CanGrantRoles } from "../caller.ts"
 import { membersModel, organizationsModel } from "../models.ts"
 
 const memberFields = [
@@ -79,6 +79,53 @@ export const membersService = defineService(organizations, {
       }
     }
 
+    /**
+     * The member, once the caller may act on them: only with every permission
+     * of the member's role, and of the one they are to get.
+     */
+    async function getManageable(
+      organizationId: string,
+      userId: string,
+      canGrant: CanGrantRoles,
+      nextRoles: readonly string[] = []
+    ) {
+      const row = await get(organizationId, userId)
+      if (!(await canGrant([row.roleId, ...nextRoles]))) {
+        throw appError(
+          "ROLE_NOT_ALLOWED",
+          "This member's role, or the one you chose, grants permissions you don't have."
+        )
+      }
+      return row
+    }
+
+    /** Reads the member again for a write, which their checked role must still allow. */
+    async function getUnchanged(
+      organizationId: string,
+      userId: string,
+      checkedRole: string
+    ) {
+      const row = await get(organizationId, userId)
+      if (row.roleId !== checkedRole) {
+        throw appError(
+          "ROLE_NOT_ALLOWED",
+          "This member's role just changed. Reload and try again."
+        )
+      }
+      return row
+    }
+
+    async function removeRow(
+      organizationId: string,
+      row: { id: string; userId: string; roleId: string }
+    ) {
+      if (row.roleId === options.ownerRole) {
+        await keepAnOwner(organizationId, row.userId)
+      }
+      await members.delete(row.id)
+      return { id: row.userId }
+    }
+
     return {
       find,
 
@@ -113,9 +160,17 @@ export const membersService = defineService(organizations, {
         return get(organizationId, user.id)
       },
 
-      changeRole(organizationId: string, userId: string, roleId: string) {
+      async changeRole(
+        organizationId: string,
+        userId: string,
+        roleId: string,
+        canGrant: CanGrantRoles
+      ) {
+        const checked = await getManageable(organizationId, userId, canGrant, [
+          roleId,
+        ])
         return transaction(async () => {
-          const row = await get(organizationId, userId)
+          const row = await getUnchanged(organizationId, userId, checked.roleId)
           if (row.roleId === roleId) return toMember(row)
           if (row.roleId === options.ownerRole) {
             await keepAnOwner(organizationId, userId)
@@ -125,15 +180,25 @@ export const membersService = defineService(organizations, {
         })
       },
 
-      remove(organizationId: string, userId: string) {
-        return transaction(async () => {
-          const row = await get(organizationId, userId)
-          if (row.roleId === options.ownerRole) {
-            await keepAnOwner(organizationId, userId)
-          }
-          await members.delete(row.id)
-          return { id: userId }
-        })
+      async remove(
+        organizationId: string,
+        userId: string,
+        canGrant: CanGrantRoles
+      ) {
+        const checked = await getManageable(organizationId, userId, canGrant)
+        return transaction(async () =>
+          removeRow(
+            organizationId,
+            await getUnchanged(organizationId, userId, checked.roleId)
+          )
+        )
+      },
+
+      /** Takes the caller out. Nobody needs a permission to leave. */
+      leave(organizationId: string, userId: string) {
+        return transaction(async () =>
+          removeRow(organizationId, await get(organizationId, userId))
+        )
       },
     }
   },

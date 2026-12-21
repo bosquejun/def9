@@ -129,6 +129,12 @@ export default defineTenantProvider(organizations, ({ use }) => ({
 
 `resolve` returns null to refuse, and the roles the caller holds in the tenant otherwise. An auth provider's `hasPermission(user, name, scope)` receives them as `scope.roles`, with `scope.tenant`. `can(name)` asks whether the caller holds a permission app-wide.
 
+### Handing out roles
+
+A module that lets callers give roles to others asks `canGrantRoles(roleIds)` in its handler first and passes the answer to its service. The auth provider's `canGrantRoles(user, roles, scope)` decides, counting the roles in `scope` inside a tenant. Without that method the call throws, so a provider that can't compare roles never lets anyone raise their access.
+
+Something that hands out a role later, such as an invite, checks its creator again when it is used. `accessOf(userId, tenant)` answers `can(permission)` and `canGrantRoles(roleIds)` for them as of now. Pass the roles they hold in the tenant as `{ id, roles }`.
+
 ## The organizations module
 
 ```ts
@@ -143,6 +149,10 @@ A member holds one of the app's auth [roles](auth.md#roles-and-permissions) insi
 
 Whoever creates an organization holds its **owner role**, auth's built-in `system_admin` unless `ownerRole` says otherwise. Inside their organization that grants every permission. Outside it, it grants nothing. An organization always keeps at least one member with the owner role: removing, demoting or the leaving of the last one fails with `409 LAST_OWNER`.
 
+**Nobody can give more access than they have.** To invite someone, change a member's role or remove a member, the caller needs every permission granted by the member's current role and by the new one. Otherwise the call fails with `403 ROLE_NOT_ALLOWED`. The caller's role in this organization and their app-wide roles both count. `auth:roles.manage` skips the check only when held app-wide. Leaving needs no permission.
+
+With auth's own `hasPermission` option, Def9 can't compare permissions and skips this check. Anyone you grant `organizations:members.manage` can then hand out any role in their organization, the owner role included.
+
 ### Staff
 
 Someone who holds `organizations:organizations.enter` app-wide, as `system_admin` does, may open any organization, such as to support its members. Inside it they act with their own app-wide roles, and hold none of its roles: `GET /current` gives them `roleId: null`, and they appear in none of its lists. `GET /all` lists every organization for them.
@@ -152,6 +162,8 @@ Owning an organization never makes someone staff, because a role held inside one
 ### Invites
 
 A member who may manage members creates an invite for a role and shares its token, such as in a link. It works once, for a week unless `inviteDays` says otherwise. The person signs in and accepts it. There is no email yet.
+
+Accepting checks the invite's creator again. If they were removed, or their role no longer lets them give the invited role, the invite fails with `400 INVALID_INVITE` and is deleted. The same goes for staff who lose their app-wide role. An admin can create a new one.
 
 ### Endpoints
 

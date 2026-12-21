@@ -102,6 +102,8 @@ const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
         options.hasPermission
           ? (await options.hasPermission(user.id, name, scope)) === true
           : roles.hasPermission(user.id, name, scope?.roles),
+      canGrantRoles: (user, ids, scope) =>
+        roles.covers(user.id, ids, scope?.roles),
     }
   })
 

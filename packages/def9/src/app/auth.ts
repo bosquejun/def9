@@ -71,6 +71,18 @@ export const authProviderSchema = z.strictObject({
       scope?: PermissionScope
     ) => Awaitable<boolean>
   >((value) => typeof value === "function"),
+  canGrantRoles: z
+    .custom<
+      (
+        user: AuthUser,
+        roles: readonly string[],
+        scope?: PermissionScope
+      ) => Awaitable<boolean>
+    >((value) => typeof value === "function")
+    .optional()
+    .describe(
+      "Whether the caller may give these roles to someone, or take them away: only with every permission the roles grant. Inside a tenant, the roles in scope count too. Modules that let callers hand out roles, such as organizations, need it."
+    ),
 })
 export type AuthProvider = z.infer<typeof authProviderSchema>
 

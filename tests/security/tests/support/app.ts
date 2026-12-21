@@ -12,6 +12,7 @@ import type { TestContext } from "node:test"
 import auth, { basic, bearer, session } from "@def9/auth"
 import { fastify } from "@def9/fastify"
 import { responseEnvelopeSchema } from "@def9/http"
+import organizations from "@def9/organizations"
 import { sqlite } from "@def9/sqlite"
 import { defineConfig, defineLogger } from "def9"
 import { createApp } from "def9/server"
@@ -38,11 +39,16 @@ type CallOptions = {
 /**
  * Starts a real app on its own port and SQLite file, and creates its admin.
  * Turn limits off to send more requests than the rate limits allow, or setup
- * off to create the admin in the test.
+ * off to create the admin in the test. Turn tenants on to make the app
+ * multi-tenant.
  */
 export async function startServer(
   t: TestContext,
-  { limits = true, setup = true }: { limits?: boolean; setup?: boolean } = {}
+  {
+    limits = true,
+    setup = true,
+    tenants = false,
+  }: { limits?: boolean; setup?: boolean; tenants?: boolean } = {}
 ) {
   const directory = mkdtempSync(join(tmpdir(), "def9-security-"))
   const logs: string[] = []
@@ -63,6 +69,7 @@ export async function startServer(
       modules: [
         auth({ strategies: [session(), bearer(), basic()], setupToken }),
         notes(),
+        ...(tenants ? [organizations()] : []),
       ],
     }),
     noteHandlers

@@ -88,5 +88,10 @@ export function deferredAuthProvider(get: () => AuthProvider | undefined) {
     resolve: (credentials) => provider().resolve(credentials),
     hasPermission: (user, name, scope) =>
       provider().hasPermission(user, name, scope),
+    // Reads the method when called, because the provider loads at startup.
+    get canGrantRoles() {
+      const current = provider()
+      return current.canGrantRoles?.bind(current)
+    },
   } satisfies AuthProvider
 }

@@ -47,14 +47,14 @@
         "@def9/sqlite": "workspace:*",
         "def9": "workspace:*",
         "fastify": "catalog:",
-        "zod": "catalog:"
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@def9/cli": "workspace:*",
         "@def9/http": "workspace:*",
         "@types/node": "^24",
-        "@types/react": "^19"
-      }
+        "@types/react": "^19",
+      },
     },
     "apps/web": {
       "name": "@def9/web",
@@ -73,7 +73,7 @@
         "def9": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",
-        "zod": "catalog:"
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@eslint/js": "^10",
@@ -88,8 +88,8 @@
         "globals": "^17",
         "typescript": "~6.0.2",
         "typescript-eslint": "^8",
-        "vite": "^8"
-      }
+        "vite": "^8",
+      },
     },
     "packages/admin-kit": {
       "name": "@def9/admin-kit",
@@ -272,7 +272,7 @@
       "version": "0.0.1",
       "dependencies": {
         "def9": "workspace:*",
-        "zod": "catalog:"
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@def9/admin-kit": "workspace:*",
@@ -282,7 +282,7 @@
         "@tanstack/react-query": "^5.108.7",
         "@types/node": "^24",
         "@types/react": "^19",
-        "react": "catalog:"
+        "react": "catalog:",
       },
       "peerDependencies": {
         "@def9/admin-kit": "workspace:*",
@@ -290,7 +290,7 @@
         "@hugeicons/core-free-icons": "^4.0.0",
         "@hugeicons/react": "^1.1.0",
         "@tanstack/react-query": "^5.90.0",
-        "react": "^19.0.0"
+        "react": "^19.0.0",
       },
       "optionalPeers": [
         "@def9/admin-kit",
@@ -298,8 +298,8 @@
         "@hugeicons/core-free-icons",
         "@hugeicons/react",
         "@tanstack/react-query",
-        "react"
-      ]
+        "react",
+      ],
     },
     "packages/modules/organizations": {
       "name": "@def9/organizations",
@@ -400,8 +400,8 @@
         "react-dom": "catalog:",
         "vite": "^8",
         "vue": "^3.5.0",
-        "zod": "catalog:"
-      }
+        "zod": "catalog:",
+      },
     },
     "tests/load": {
       "name": "@def9/load-tests",
@@ -423,6 +423,7 @@
         "@def9/auth": "workspace:*",
         "@def9/fastify": "workspace:*",
         "@def9/http": "workspace:*",
+        "@def9/organizations": "workspace:*",
         "@def9/sqlite": "workspace:*",
         "@types/node": "^24",
         "ajv": "^8.20.0",
