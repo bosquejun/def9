@@ -1,41 +1,54 @@
+import { Block, BlockDrawing, Footprint } from "@def9/ui/components/block"
 import { buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
-import { Logo } from "@def9/ui/components/logo"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
-import { ServerCodeBlock } from "fumadocs-ui/components/codeblock.rsc"
 import Link from "next/link"
 import { Fragment } from "react"
 
-import { exampleEndpoints, readExample } from "@/lib/example"
+import { Guides } from "@/components/home/guides"
+import { Installer } from "@/components/home/installer"
+import { ModuleLayers } from "@/components/home/module-layers"
+import { readModuleFacts, type ModuleFacts } from "@/lib/module-facts"
+import { count, moduleIcons, type ModuleId } from "@/lib/modules"
 import { tagline } from "@/lib/shared"
 
-const modules = [
+const modules: { id: ModuleId; name: string; description: string }[] = [
   {
+    id: "auth",
     name: "Auth",
     description:
       "Accounts, sessions, passwords, roles, permissions and API keys.",
   },
   {
+    id: "organizations",
     name: "Organizations",
     description:
       "Teams with members, roles and invites, each with its own data.",
   },
   {
+    id: "feedback",
     name: "Feedback",
     description: "A board where people post ideas and list the top ones.",
   },
   {
+    id: "admin",
     name: "Admin",
     description:
       "A React admin made of the screens your installed modules bring.",
   },
 ]
 
-function Hero() {
+const heading =
+  "font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl"
+
+const textLink =
+  "text-foreground underline underline-offset-4 decoration-input-outline hover:decoration-current"
+
+function Hero({ facts }: { facts: ModuleFacts }) {
   return (
-    <section className="landing-section relative grid items-center gap-space-xxlarge lg:grid-cols-[3fr_2fr]">
-      <div className="flex flex-col items-start gap-space-xlarge">
-        <h1 className="font-display text-5xl font-bold tracking-tight text-balance sm:text-6xl">
+    <section className="hero blueprint-sheet overflow-hidden border-b">
+      <div className="landing-width installer gap-x-space-xxlarge">
+        <h1 className="installer-title font-display font-bold tracking-tight text-balance">
           {/* Wrap between the sentences, not inside one. */}
           {tagline.split(/(?<=\.) /).map((sentence) => (
             <Fragment key={sentence}>
@@ -43,118 +56,166 @@ function Hero() {
             </Fragment>
           ))}
         </h1>
-        <p className="max-w-[60ch] text-base text-pretty text-muted-foreground">
-          Def9 (pronounced “define”) is a TypeScript framework of installable
-          full-stack features. Each module ships its own database tables, API
-          and optional admin screens, all typed from one Zod contract.
-        </p>
-        <Link href="/docs/install" className={buttonVariants({ size: "lg" })}>
-          Get started
-          <Icon icon={ArrowRight01Icon} data-icon="inline-end" />
-        </Link>
-      </div>
-      <div className="relative hidden justify-center lg:flex">
-        <div className="blueprint-grid absolute -inset-20" aria-hidden />
-        <Logo className="relative h-72" />
+        <div className="installer-intro relative flex flex-col items-start gap-space-xlarge">
+          <p className="max-w-[60ch] text-base text-pretty text-muted-foreground">
+            Def9 (pronounced “define”) is a TypeScript framework of installable
+            full-stack features. Each module ships its own database tables, API
+            and optional admin screens, all typed from one Zod contract.
+          </p>
+          <Link href="/docs/install" className={buttonVariants({ size: "lg" })}>
+            Get started
+            <Icon icon={ArrowRight01Icon} data-icon="inline-end" />
+          </Link>
+        </div>
+        <Installer facts={facts} />
       </div>
     </section>
   )
 }
 
-async function Example() {
-  const [contract, client] = await Promise.all(
-    ["waitlist", "client"].map(readExample)
-  )
+function Example() {
   return (
-    <section className="landing-section flex flex-col gap-space-xlarge border-t">
-      <div className="flex max-w-[65ch] flex-col gap-space-small">
-        <h2 className="font-display text-3xl font-bold tracking-tight">
-          Write the contract, get the rest
-        </h2>
-        <p className="text-muted-foreground">
+    <section className="landing-width landing-section flex flex-col gap-space-xxlarge">
+      <div className="flex max-w-[65ch] flex-col gap-space-medium">
+        <h2 className={heading}>Write the contract, get the rest</h2>
+        <p className="text-pretty text-muted-foreground">
           You describe the data and who may use it, then write what each
           operation does. Def9 handles routes, validation, permission checks and
           client types.
         </p>
       </div>
-      <div className="grid items-start gap-space-xlarge *:min-w-0 lg:grid-cols-2">
-        <ServerCodeBlock
-          lang="ts"
-          code={contract}
-          codeblock={{
-            title: "waitlist.ts",
-            className: "my-0",
-            viewportProps: { className: "max-h-none" },
-          }}
-        />
-        <div className="flex flex-col gap-space-xlarge lg:sticky lg:top-20">
-          <div className="flex flex-col gap-space-small">
-            <h3 className="font-semibold">Endpoints</h3>
-            <ul className="divide-y border-y text-sm">
-              {exampleEndpoints().map(({ name, method, pathname, caller }) => (
-                <li
-                  key={name}
-                  className="flex flex-wrap items-baseline justify-between gap-x-space-large gap-y-space-xsmall py-space-small"
-                >
-                  <code className="font-mono text-[0.8125rem] break-all">
-                    <span className="text-muted-foreground">{method}</span>{" "}
-                    {pathname}
-                  </code>
-                  <span className="text-muted-foreground">{caller}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex flex-col gap-space-small">
-            <h3 className="font-semibold">A typed client</h3>
-            <ServerCodeBlock
-              lang="ts"
-              code={client}
-              codeblock={{ className: "my-0" }}
-            />
-          </div>
+      <ModuleLayers />
+    </section>
+  )
+}
+
+function Modules({ facts }: { facts: ModuleFacts }) {
+  const row =
+    "grid grid-cols-[4rem_1fr] items-center gap-x-space-large gap-y-space-xsmall py-space-large md:grid-cols-[5rem_12rem_1fr_auto] md:gap-x-space-xlarge"
+  return (
+    <section className="border-t">
+      <div className="landing-width landing-section flex flex-col gap-space-xxlarge">
+        <div className="flex max-w-[65ch] flex-col gap-space-medium">
+          <h2 className={heading}>Four modules so far</h2>
+          <p className="text-pretty text-muted-foreground">
+            Install the ones you need with{" "}
+            <code className="font-mono text-[0.8125rem] whitespace-nowrap text-foreground">
+              npx def9 add
+            </code>
+            . Yours are built the same way.
+          </p>
         </div>
+        <ul className="divide-y border-y">
+          {modules.map(({ id, name, description }) => (
+            <li key={id} className={row}>
+              <BlockDrawing className="w-full max-md:row-span-3 max-md:self-start">
+                <Block
+                  icon={moduleIcons[id]}
+                  tone={id === "auth" ? "accent" : "neutral"}
+                />
+              </BlockDrawing>
+              <h3 className="font-semibold">
+                <Link
+                  href={`/docs/${id}`}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {name}
+                </Link>
+              </h3>
+              <p className="text-pretty text-muted-foreground max-md:col-start-2">
+                {description}
+              </p>
+              <p className="text-sm text-muted-foreground tabular-nums max-md:col-start-2 md:text-right">
+                {count(facts[id].operations, "operation")}
+                {facts[id].permissions
+                  ? `, ${count(facts[id].permissions, "permission")}`
+                  : null}
+              </p>
+            </li>
+          ))}
+          <li className={row}>
+            <BlockDrawing className="w-full max-md:row-span-2 max-md:self-start">
+              <Footprint />
+            </BlockDrawing>
+            <h3 className="font-semibold">Yours</h3>
+            <p className="text-pretty text-muted-foreground max-md:col-start-2">
+              <Link href="/docs/waitlist" className={textLink}>
+                Build a waitlist
+              </Link>{" "}
+              in the tutorial, from contract to database.
+            </p>
+          </li>
+        </ul>
       </div>
     </section>
   )
 }
 
-function Modules() {
+/** The four modules as one app, with room beside them for the reader's own. */
+function Assembled() {
+  const placed: [ModuleId, number, number][] = [
+    ["admin", 0, -38],
+    ["feedback", -76, 0],
+    ["organizations", 76, 0],
+    ["auth", 0, 38],
+  ]
   return (
-    <section className="landing-section grid gap-space-xlarge border-t lg:grid-cols-[2fr_3fr]">
-      <div className="flex max-w-[45ch] flex-col gap-space-small">
-        <h2 className="font-display text-3xl font-bold tracking-tight">
-          Start with four modules
-        </h2>
-        <p className="text-muted-foreground">
-          Install the ones you need with{" "}
-          <code className="font-mono text-[0.8125rem] whitespace-nowrap text-foreground">
-            npx def9 add
-          </code>
-          . Yours are built the same way.
-        </p>
+    <svg
+      aria-hidden
+      viewBox="-154 -78 384 217"
+      className="mx-auto h-auto w-full max-w-xl overflow-visible"
+    >
+      <Guides offsets={[-76, 0, 76, 152]} />
+      <g transform="translate(152 62)">
+        <Footprint />
+      </g>
+      {placed.map(([id, x, y]) => (
+        <g key={id} transform={`translate(${x} ${y})`}>
+          <Block
+            icon={moduleIcons[id]}
+            tone={id === "auth" ? "accent" : "neutral"}
+          />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function Close() {
+  return (
+    <section className="close blueprint-sheet border-t">
+      <div className="landing-width landing-section grid items-center gap-space-xxlarge lg:grid-cols-2">
+        <div className="flex flex-col items-start gap-space-xlarge">
+          <h2 className="max-w-[20ch] font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+            Start with auth. Add more when you need it.
+          </h2>
+          <p className="max-w-[60ch] text-pretty text-muted-foreground">
+            Def9 is in preview, so its APIs can still change. Apps run on Node
+            with Fastify and store data in SQLite.{" "}
+            <Link href="/docs/roadmap" className={textLink}>
+              See what’s missing
+            </Link>
+            .
+          </p>
+          <Link href="/docs/install" className={buttonVariants({ size: "lg" })}>
+            Create an app
+            <Icon icon={ArrowRight01Icon} data-icon="inline-end" />
+          </Link>
+        </div>
+        <Assembled />
       </div>
-      <dl className="divide-y border-y">
-        {modules.map(({ name, description }) => (
-          <div
-            key={name}
-            className="grid gap-space-xsmall py-space-large sm:grid-cols-[10rem_1fr] sm:gap-space-large"
-          >
-            <dt className="font-semibold">{name}</dt>
-            <dd className="text-muted-foreground">{description}</dd>
-          </div>
-        ))}
-      </dl>
     </section>
   )
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const facts = await readModuleFacts()
   return (
-    <div className="mx-auto w-full max-w-(--fd-layout-width,1400px) px-space-large md:px-space-xxlarge">
-      <Hero />
+    <>
+      <Hero facts={facts} />
       <Example />
-      <Modules />
-    </div>
+      <Modules facts={facts} />
+      <Close />
+    </>
   )
 }

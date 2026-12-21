@@ -12,16 +12,288 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0 !important;
 }
 
-/* A drafting grid for the landing page, faded at its edges. */
-.blueprint-grid {
-  background-image:
-    linear-gradient(var(--blueprint) 1px, transparent 1px),
-    linear-gradient(90deg, var(--blueprint) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(closest-side, black 30%, transparent);
-  opacity: 0.12;
+.landing-width {
+  width: 100%;
+  max-width: var(--fd-layout-width, 1400px);
+  margin-inline: auto;
+  padding-inline: var(--spacing-space-large);
 }
 
 .landing-section {
-  padding-block: clamp(3rem, 8vw, 6rem);
+  padding-block: clamp(4rem, 8vw, 7rem);
+}
+
+@media (width >= 48rem) {
+  .landing-width {
+    padding-inline: var(--spacing-space-xxlarge);
+  }
+}
+
+/* The hero: the headline across the sheet, the drawing under it on the right. */
+.hero {
+  --sheet-fade: radial-gradient(
+    ellipse 75% 85% at 68% 55%,
+    var(--foreground),
+    transparent
+  );
+}
+
+.installer {
+  display: grid;
+  grid-template: "title" "intro" "plate" "config" / minmax(0, 1fr);
+  row-gap: var(--spacing-space-xlarge);
+  padding-block: clamp(2rem, 5vw, 3.5rem);
+}
+
+.installer-title {
+  grid-area: title;
+  font-size: clamp(2.75rem, 7.4vw, 6rem);
+  line-height: 1;
+}
+
+.installer-intro {
+  grid-area: intro;
+}
+
+/* No taller than the drawing, since the labels are placed by percentage. */
+.installer-plate {
+  grid-area: plate;
+  align-self: start;
+}
+
+/* Leaves room for feedback, which goes in by itself. */
+.installer-config {
+  grid-area: config;
+  min-height: 18rem;
+}
+
+/* The drawing is large here, and the usual stroke would grow heavy. */
+.installer-plate [data-slot="icon"] * {
+  stroke-width: 1.5;
+}
+
+@media (width >= 64rem) {
+  /* As tall as the config gets, so adding a module moves nothing else. */
+  .installer-config {
+    min-height: 24rem;
+  }
+
+  .installer {
+    grid-template: "title title" "intro plate" auto "config plate" 1fr / 22rem minmax(
+        0,
+        1fr
+      );
+  }
+}
+
+@media (width >= 80rem) {
+  .installer {
+    grid-template-columns: 28rem minmax(0, 1fr);
+  }
+}
+
+.installer-config b {
+  font-weight: 400;
+  color: var(--foreground);
+}
+
+/* Once all four are in, they close into one app, and so do the lines around. */
+.plate-place,
+.installer-plate .guide {
+  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.installer-plate [data-joined="true"] :is(.plate-place, .guide) {
+  transition-delay: 700ms;
+}
+
+/* A block drops onto its footprint, and lifts off it again. */
+.plate-block {
+  transition:
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms ease-out;
+}
+
+.plate-block[data-installed="false"] {
+  transform: translateY(-110px);
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 260ms;
+}
+
+.plate-block[data-first] {
+  animation: plate-drop 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.plate-rim {
+  opacity: 0;
+}
+
+.plate-block[data-installed="true"] .plate-rim {
+  animation: plate-rim 900ms 260ms ease-out backwards;
+}
+
+.plate-outline {
+  stroke-width: 1.2;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+[data-joined="true"] > .plate-outline {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 1200ms 1250ms ease-in-out;
+}
+
+/* Indents the rest of the line when it wraps. */
+.config-modules {
+  padding-left: 4ch;
+  text-indent: -4ch;
+}
+
+/* Lines that def9 add just wrote. */
+.config-new {
+  animation: config-new 1400ms ease-out;
+}
+
+@keyframes plate-drop {
+  from {
+    transform: translateY(-110px);
+    opacity: 0;
+  }
+}
+
+@keyframes plate-rim {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes config-new {
+  from {
+    background: var(--blueprint-muted);
+  }
+}
+
+/* A module taken apart. The dashed axes show how the layers fit together. */
+.layers-stack {
+  --slab: 6.5rem;
+  --row: 6.5rem;
+}
+
+.layers-row {
+  position: relative;
+  min-height: var(--row);
+}
+
+.layers-stack::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--row) / 2) auto calc(var(--row) / 2) 0;
+  width: var(--slab);
+  border-inline: 1px dashed var(--input-outline);
+  opacity: 0.6;
+}
+
+/* A leader from the slab's corner to its label, with the dot on the corner. */
+.layers-row::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - var(--slab) * 0.03);
+  left: calc(var(--slab) - 2px);
+  width: 1rem;
+  height: 5px;
+  translate: 0 -50%;
+  background:
+    radial-gradient(circle, currentColor 2px, transparent 2.5px) left / 5px 5px
+      no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+  color: var(--sidebar-foreground);
+  transition: color 100ms;
+}
+
+@media (width >= 40rem) {
+  .layers-stack {
+    --slab: 13rem;
+    --row: 7.25rem;
+  }
+}
+
+/* Pointing at a layer lights its edges and marks the contract lines it's from. */
+.layers-row:is(:hover, :focus-within)::before {
+  color: var(--blueprint-hover);
+}
+
+.layers-row:is(:hover, :focus-within) .layers-slab > g:first-child path,
+.layers-row:is(:hover, :focus-within) .layers-slab > path {
+  stroke: var(--blueprint-hover);
+}
+
+.layers :is([data-layers]) {
+  transition: background-color 100ms;
+}
+
+.layers:has([data-layer="client"]:is(:hover, :focus-within))
+  [data-layers~="client"],
+.layers:has([data-layer="endpoints"]:is(:hover, :focus-within))
+  [data-layers~="endpoints"],
+.layers:has([data-layer="access"]:is(:hover, :focus-within))
+  [data-layers~="access"],
+.layers:has([data-layer="input"]:is(:hover, :focus-within))
+  [data-layers~="input"],
+.layers:has([data-layer="code"]:is(:hover, :focus-within))
+  [data-layers~="code"] {
+  background-color: var(--blueprint-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .layers-slab {
+      animation: layers-open linear both;
+      animation-timeline: --layers;
+      animation-range: entry 35% cover 45%;
+    }
+
+    .layers-stack {
+      view-timeline: --layers;
+    }
+  }
+}
+
+@keyframes layers-open {
+  from {
+    transform: translateY(calc(var(--from) * (var(--row) - 1.5rem)));
+  }
+}
+
+/* The grid rises from behind the page's title, and stops at the text. */
+.docs-header {
+  --sheet-fade: radial-gradient(
+    ellipse 55% 100% at 68% 100%,
+    var(--foreground),
+    transparent
+  );
+}
+
+/* Up to the top of the window. */
+.docs-header::before {
+  top: -5rem;
+}
+
+.close {
+  overflow: hidden;
+  --sheet-fade: radial-gradient(
+    ellipse 60% 100% at 85% 60%,
+    var(--foreground),
+    transparent
+  );
 }

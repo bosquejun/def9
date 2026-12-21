@@ -1,5 +1,6 @@
-// Writes the tables that module and reference pages include, from the
-// contracts and environment declarations, so the pages can't fall behind them.
+// Writes the tables that module and reference pages include, and the counts on
+// the landing page, from the contracts and environment declarations, so the
+// site can't fall behind them.
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 
@@ -108,8 +109,22 @@ async function write(path: string, text: string) {
   await writeFile(file, text + "\n")
 }
 
+/** How many operations and permissions each module has, for the landing page. */
+function facts({ id, contract }: Module) {
+  const permissions = Object.values(contract.permissions ?? {})
+  return {
+    id,
+    operations: listOperations(id, contract).operationNames.length,
+    permissions: permissions.flatMap((entry) =>
+      "name" in entry ? [entry] : Object.values(entry)
+    ).length,
+  }
+}
+
+const modules = [auth, organizations, feedback, admin] as Module[]
+
 await rm(output, { recursive: true, force: true })
-for (const module of [auth, organizations, feedback, admin] as Module[]) {
+for (const module of modules) {
   for (const { name, text } of operationTables(module))
     await write(`${module.id}/${name}`, text)
   const permissions = permissionTable(module)
@@ -117,6 +132,10 @@ for (const module of [auth, organizations, feedback, admin] as Module[]) {
   const errors = errorTable(module)
   if (errors) await write(`${module.id}/errors`, errors)
 }
+await writeFile(
+  join(output, "modules.json"),
+  JSON.stringify(modules.map(facts), null, 2) + "\n"
+)
 for (const [name, definition] of Object.entries({
   auth: authEnv,
   server: fastifyEnv,

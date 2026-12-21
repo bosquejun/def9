@@ -1,3 +1,4 @@
+import { Block, BlockDrawing } from "@def9/ui/components/block"
 import {
   DocsBody,
   DocsDescription,
@@ -10,6 +11,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { getMDXComponents } from "@/components/mdx"
+import { isModuleId, moduleIcons } from "@/lib/modules"
 import { markdownUrl, source } from "@/lib/source"
 
 type Props = { params: Promise<{ slug?: string[] }> }
@@ -21,16 +23,26 @@ async function findPage({ params }: Props) {
 export default async function Page(props: Props) {
   const page = await findPage(props)
   const { body: MDX, toc } = await page.data.load()
+  const [module] = page.slugs
 
   return (
     <DocsPage toc={toc}>
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription className="mb-0">
-        {page.data.description}
-      </DocsDescription>
-      <div className="flex border-b pb-space-xlarge">
-        <MarkdownCopyButton markdownUrl={markdownUrl(page.url)} />
-      </div>
+      <header className="docs-header blueprint-sheet flex justify-between gap-space-xlarge border-b pb-space-xlarge max-sm:flex-col-reverse sm:items-center">
+        <div className="flex min-w-0 flex-col items-start gap-space-large">
+          <DocsTitle className="font-display text-4xl font-bold tracking-tight text-balance">
+            {page.data.title}
+          </DocsTitle>
+          <DocsDescription className="mb-0 text-pretty">
+            {page.data.description}
+          </DocsDescription>
+          <MarkdownCopyButton markdownUrl={markdownUrl(page.url)} />
+        </div>
+        {isModuleId(module) ? (
+          <BlockDrawing className="w-24 sm:w-40">
+            <Block icon={moduleIcons[module]} tone="accent" />
+          </BlockDrawing>
+        ) : null}
+      </header>
       <DocsBody>
         <MDX
           components={getMDXComponents({ a: createRelativeLink(source, page) })}

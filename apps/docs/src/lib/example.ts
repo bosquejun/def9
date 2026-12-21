@@ -21,13 +21,9 @@ export function exampleEndpoints() {
     createRouteTable(listing).byOperation,
     ([name, { method, pathname }]) => {
       const auth = listing.operationDefinition(name)?.auth
-      const permission = typeof auth === "object" ? auth.name : undefined
-      return {
-        name,
-        method,
-        pathname,
-        caller: permission ? `Needs ${id}:${permission}` : "Anyone",
-      }
+      const permission =
+        typeof auth === "object" ? `${id}:${auth.name}` : undefined
+      return { name, method, pathname, permission }
     }
   )
 }

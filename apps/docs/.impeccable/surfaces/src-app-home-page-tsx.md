@@ -1,0 +1,30 @@
+---
+version: 1
+slug: "src-app-home-page-tsx"
+primary_target: "src/app/(home)/page.tsx"
+related_targets: []
+---
+
+# Landing page
+
+Mode: Persuade. Audience: solo TypeScript developers deciding whether to try Def9, often from a link in an editor or README. Action: open the install guide. Proof: the real config file, route table, contract and counts, all read from code at build time. No users, testimonials or benchmarks exist, so none appear.
+
+Confirmed with the user: the hero is "Install it yourself", built from the sign-in page's blocks. The blueprint stays around the work, so tables and forms stay clean. Avoid anything that feels generated.
+
+## Direction contract
+
+THESIS: Def9 is an app you assemble, so the hero is the assembly. The visitor installs modules onto a drawing and the real config changes. It refuses the framework-site default of a centred headline over a glowing terminal and feature cards.
+
+OWN-WORLD: Graphite Blueprint. Graphite blocks with 1px edges on a faint square drafting grid, crossed by dashed 2:1 construction lines that run off the sheet. A dashed outline means not there yet, solid means installed, and blue marks the one that leads. League Spartan headline, Geist text, Geist Mono for code only.
+
+STORY: They understand that features install one at a time into one app, see that one contract produces the layers of a module, check what exists today, and open the install guide.
+
+FIRST VIEWPORT: The tagline runs across the top as one line. Under it on the left: one paragraph, the Get started button, then def9.config.ts set straight on the sheet. On the right, the plate fills two thirds of the width: auth in blue at the front, three dashed footprints, each with its own Add button on a leader line. Feedback drops in once by itself. All four together close into a single slab.
+
+FORM: Interactive axonometric drawing, then an exploded view, then a parts schedule. seed: none (pinned) "Consider using as inspiration to have a cool landing page specially the hero section", and the chosen option "Install it yourself".
+
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Constraints
+
+Code-led: no image generation here. Fumadocs' own navigation, search and theme switch stay. The config text must match what `def9 create` and `def9 add` write. A test compares them.
