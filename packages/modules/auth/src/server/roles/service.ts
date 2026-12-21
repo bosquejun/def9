@@ -304,6 +304,25 @@ export const rolesService = defineService(auth, {
       listNames: () =>
         roles.findMany({ select: ["id", "name"], orderBy: [["name", "asc"]] }),
 
+      /** The roles the caller may give, and the names of those they ask for by ID. */
+      async listChoices(
+        canGrant: (roles: readonly string[]) => Promise<boolean>,
+        ids: readonly string[] = []
+      ) {
+        const all = await roles.findMany({
+          select: ["id", "name"],
+          orderBy: [["name", "asc"]],
+        })
+        const choices = []
+        for (const role of all) {
+          const grantable = await canGrant([role.id])
+          if (grantable || ids.includes(role.id)) {
+            choices.push({ ...role, grantable })
+          }
+        }
+        return choices
+      },
+
       /**
        * Whether the user's roles grant the permission. Roles held in a tenant,
        * such as an organization, count too, for a check inside that tenant.

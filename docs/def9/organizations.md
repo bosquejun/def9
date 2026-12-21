@@ -199,13 +199,12 @@ The open organization is part of the admin's address, `/admin/o/<id>/…`, so a 
 
 - **Staff** may open the admin app-wide. They start outside any organization, see the app-wide screens, such as Roles and All organizations, and open any organization from that list.
 - **Owners** may open the admin only inside their organization, through the roles they hold there. The admin takes them back to the one they opened last, or their only one, or asks them to create their first. Screens that are app-wide are hidden from them, and the API still refuses their calls.
-- **Organization settings** have General, to rename, leave or remove it, Members, to change roles or remove people, and Invites, whose link opens a page to join.
+- **Organization settings** have General, to rename, leave or remove it, Members, to change roles or remove people, and Invites, whose link opens a page to join. They offer only the roles the person may give, and no actions on members with more access than they have.
 
 A module's nav items and widgets show only while an organization is open when every operation of its contract runs in a tenant. A nav item sets `staffOnly` or `inTenant` to decide for itself. See [the admin docs](admin.md#organizations).
 
 ## Not yet
 
 - **Labels in the admin.** The screens say organization, whatever `labels` says.
-- **Owners with a custom owner role** need `auth:roles.manage` in it to see role names. Without it they see role IDs.
 - **Jobs and listeners in a tenant.** They run outside one, so they can't use tenant models yet.
 - **Personal organizations** for every new account, and nested ones such as workspaces inside a company.

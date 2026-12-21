@@ -45,6 +45,16 @@ export const RoleMember = z.object({
   assignedAt: z.iso.datetime().describe("When the user got the role."),
 })
 
+export const RoleChoice = Role.pick({ id: true, name: true }).extend({
+  grantable: z
+    .boolean()
+    .describe("Whether you may give this role to someone, or take it away."),
+})
+const roleIdList = z
+  .union([z.array(z.string()), z.string().transform((ids) => ids.split(","))])
+  .pipe(z.array(z.string().min(1)).min(1).max(100))
+  .describe("Role IDs separated by commas, at most 100.")
+
 const roleAssignment = z.object({
   userId: z.string().min(1),
   roleId: z.string().min(1),
@@ -98,14 +108,21 @@ export const roles = defineContract({
     listRoleNames: query({
       path: "/roles/names",
       auth: permissions.roles.manage,
-      // Inside a tenant, roles held there count, so an organization's owner
-      // can pick which role a member holds without managing roles app-wide.
-      tenant: "optional",
       label: "List Role Names",
-      description:
-        "Every role's ID and name, by name, to choose one from. Inside a tenant, such as an organization, the roles held there count.",
+      description: "Every role's ID and name, by name, to choose one from.",
       input: z.object({}),
       output: z.array(Role.pick({ id: true, name: true })),
+    }),
+    listRoleChoices: query({
+      path: "/roles/choices",
+      // Roles held in a tenant count there, so someone who manages an
+      // organization's members can choose a role without managing roles.
+      tenant: "optional",
+      label: "List Role Choices",
+      description:
+        "The roles you may give to someone, by name: those that grant only permissions you have. Add ids to also get the names of roles you already know the IDs of, such as those members hold.",
+      input: z.object({ ids: roleIdList.optional() }),
+      output: z.array(RoleChoice),
     }),
     listPermissions: query({
       path: "/roles/permissions",

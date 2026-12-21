@@ -27,6 +27,8 @@ const access: Record<string, string> = {
   "PATCH /api/v1/auth/roles/{id}": "auth:roles.manage",
   "DELETE /api/v1/auth/roles/{id}": "auth:roles.manage",
   "GET /api/v1/auth/roles/names": "auth:roles.manage",
+  // Lists only roles the caller could give without raising anyone's access.
+  "GET /api/v1/auth/roles/choices": "signed-in",
   "GET /api/v1/auth/roles/permissions": "auth:roles.manage",
   "GET /api/v1/auth/roles/permissions/{id}": "auth:roles.manage",
   "PUT /api/v1/auth/roles/permissions/{id}": "auth:roles.manage",

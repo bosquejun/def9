@@ -33,7 +33,7 @@ import { useId, useState } from "react"
 import { contract } from "../contract.ts"
 import { formatDate } from "./format.ts"
 import { RoleSelect } from "./role-select.tsx"
-import { useRoles } from "./roles.ts"
+import { useRoles, type Roles } from "./roles.ts"
 
 /**
  * Invite links into the open organization. A new link shows once, to copy
@@ -41,17 +41,17 @@ import { useRoles } from "./roles.ts"
  */
 export default function Invites() {
   const { q } = useModule(contract)
-  const { nameOf } = useRoles()
   const { data: invites } = useSuspenseQuery(q.listInvites.queryOptions({}))
+  const roles = useRoles(invites.map(({ roleId }) => roleId))
   const revoke = useMutation(q.revokeInvite.mutationOptions())
 
   return (
     <AdminPage
       title="Invites"
-      description="Each link lets one person join with the role you pick. It stops working once used, or when it expires."
+      description="Each link lets one person join with the role you pick. It stops working once used, when it expires, or if its creator can no longer invite people with that role."
     >
       <div className="grid gap-space-large">
-        <NewInvite />
+        <NewInvite roles={roles} />
         {invites.length ? (
           <Table>
             <TableHeader>
@@ -70,7 +70,7 @@ export default function Invites() {
               {invites.map((invite) => (
                 <TableRow key={invite.id}>
                   <TableCell className="font-medium">
-                    {nameOf(invite.roleId)}
+                    {roles.nameOf(invite.roleId)}
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
                     {formatDate(invite.createdAt)}
@@ -105,7 +105,7 @@ export default function Invites() {
 }
 
 /** Picks a role and creates a link, which shows once. */
-function NewInvite() {
+function NewInvite({ roles }: { roles: Roles }) {
   const id = useId()
   const { q } = useModule(contract)
   const moduleId = useModuleId()
@@ -132,6 +132,7 @@ function NewInvite() {
         <div className="grid gap-space-xsmall">
           <Label htmlFor={id}>Role</Label>
           <RoleSelect
+            roles={roles}
             id={id}
             value={roleId}
             onChange={setRoleId}
@@ -143,6 +144,11 @@ function NewInvite() {
           {create.isPending ? "Creating…" : "Create invite link"}
         </Button>
       </form>
+      {roles.error ? (
+        <p role="alert" className="text-sm text-error">
+          {roles.error.message}
+        </p>
+      ) : null}
       {create.error ? (
         <p role="alert" className="text-sm text-error">
           {create.error.message}

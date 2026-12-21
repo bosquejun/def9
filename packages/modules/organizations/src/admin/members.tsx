@@ -19,12 +19,14 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { contract, permissions } from "../contract.ts"
 import { formatDate, initials } from "./format.ts"
 import { RoleSelect } from "./role-select.tsx"
+import { useRoles } from "./roles.ts"
 
 /** Everyone in the open organization, the role each holds there, and a way to remove them. */
 export default function Members() {
   const manage = usePermission(contract, permissions.members.manage, "current")
   const { q } = useModule(contract)
   const { data: members } = useSuspenseQuery(q.listMembers.queryOptions({}))
+  const roles = useRoles(members.map(({ roleId }) => roleId))
   const change = useMutation(q.changeMemberRole.mutationOptions())
   const remove = useMutation(q.removeMember.mutationOptions())
 
@@ -50,6 +52,8 @@ export default function Members() {
           <TableBody>
             {members.map((member) => {
               const label = member.name ?? member.email ?? member.id
+              // The API refuses acting on someone with more access.
+              const canManage = manage && roles.canManage(member.roleId)
               return (
                 <TableRow key={member.id}>
                   <TableCell className="whitespace-normal">
@@ -70,8 +74,9 @@ export default function Members() {
                     </span>
                   </TableCell>
                   <TableCell>
-                    {manage ? (
+                    {canManage ? (
                       <RoleSelect
+                        roles={roles}
                         label={`Role of ${label}`}
                         value={member.roleId}
                         disabled={change.isPending}
@@ -83,14 +88,14 @@ export default function Members() {
                         }}
                       />
                     ) : (
-                      member.roleId
+                      roles.nameOf(member.roleId)
                     )}
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
                     {formatDate(member.joinedAt)}
                   </TableCell>
                   <TableCell className="text-right">
-                    {manage && (
+                    {canManage && (
                       <ConfirmDialog
                         trigger={
                           <Button
@@ -114,6 +119,11 @@ export default function Members() {
             })}
           </TableBody>
         </Table>
+        {roles.error ? (
+          <p role="alert" className="text-sm text-error">
+            {roles.error.message}
+          </p>
+        ) : null}
         {change.error ? (
           <p role="alert" className="text-sm text-error">
             {change.error.message}

@@ -97,3 +97,38 @@ test("staff grant any role, and anyone may leave", async () => {
     await team.close()
   }
 })
+
+test("people choose only from roles they may give, and see names of known ones", async () => {
+  const team = await startTeam()
+  try {
+    const { call, manager, viewer, owner, org, roles } = team
+    async function choices(as: string, query = "") {
+      const path = `/auth/roles/choices${query}`
+      const { status, body } = await call(path, { as, org })
+      assert.equal(status, 200)
+      return body.data.map((role: { name: string; grantable: boolean }) => [
+        role.name,
+        role.grantable,
+      ])
+    }
+    assert.deepEqual(await choices(manager), [
+      ["manager", true],
+      ["viewer", true],
+    ])
+    assert.deepEqual(await choices(owner), [
+      ["manager", true],
+      ["renamer", true],
+      ["system_admin", true],
+      ["viewer", true],
+    ])
+    // Knowing an ID, such as another member's role, reveals its name only.
+    const known = `?ids=${ownerRole},${roles.manager},rol_missing`
+    assert.deepEqual(await choices(viewer, known), [
+      ["manager", false],
+      ["system_admin", false],
+      ["viewer", true],
+    ])
+  } finally {
+    await team.close()
+  }
+})

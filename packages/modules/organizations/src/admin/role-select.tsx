@@ -6,10 +6,11 @@ import {
   SelectValue,
 } from "@def9/ui/components/select"
 
-import { useRoles } from "./roles.ts"
+import type { Roles } from "./roles.ts"
 
-/** Picks one of the app's roles. Without access to their names, it shows the ID. */
+/** Picks one of the roles the caller may give. */
 export function RoleSelect({
+  roles,
   id,
   value,
   disabled = false,
@@ -17,6 +18,7 @@ export function RoleSelect({
   className,
   onChange,
 }: {
+  roles: Roles
   id?: string
   value: string | null
   disabled?: boolean
@@ -25,10 +27,10 @@ export function RoleSelect({
   className?: string
   onChange: (roleId: string) => void
 }) {
-  const { roles, isPending, nameOf } = useRoles()
-  const items = roles.map((role) => ({ value: role.id, label: role.name }))
-  // The current role stays listed, even when the names can't be read.
-  if (value && !roles.some((role) => role.id === value)) {
+  const { choices, isPending, nameOf } = roles
+  const items = choices.map((role) => ({ value: role.id, label: role.name }))
+  // The current role stays listed, even when it was deleted.
+  if (value && !choices.some((role) => role.id === value)) {
     items.push({ value, label: nameOf(value) })
   }
   return (
