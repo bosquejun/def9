@@ -145,15 +145,14 @@ function Config({ added }: { added: readonly Added[] }) {
 const sequence = [
   { id: "organizations", after: 1200 },
   { id: "admin", after: 1600 },
-  // Once the others have closed into one app.
-  { id: "yours", after: 2000 },
+  { id: "yours", after: 1600 },
 ] as const satisfies readonly { id: Added | "yours"; after: number }[]
 
 /**
  * The hero's drawing, its labels and the config file they edit. Once it's in
- * view the modules go in by themselves, one time, and close into one app. The
- * puzzle piece comes last. A click ends that, and pointing at a label or
- * focusing it holds it.
+ * view the modules go in by themselves, one time, and the puzzle piece last.
+ * Then all four close into one app. A click ends that, and pointing at a label
+ * or focusing it holds it.
  */
 export function Installer({ facts }: { facts: ModuleFacts }) {
   const [added, setAdded] = useState<readonly Added[]>([])
@@ -197,11 +196,11 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
   }, [seen, held, touched, ended, added])
 
   const installed = new Set<Place>(["auth", ...added])
-  const joined = places.every(({ id }) => !available(id) || installed.has(id))
   const last = added.at(-1)
   // Someone who clicks before the end gets the whole drawing at once.
   const complete = ended || touched
-  const drawn = joined && complete
+  const joined =
+    complete && places.every(({ id }) => !available(id) || installed.has(id))
   // A label follows its own block in, and stays from then on.
   const labelled = (id: Place) =>
     complete || (id === "auth" ? seen : installed.has(id))
@@ -323,13 +322,6 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
             // Around all four, the puzzle piece's tabs included.
             d="M-76 -38L0 -76L152 0L0 76L-76 38L-107 22.5A15.556 7.778 0 1 1 -121 15.5L-152 0L-121 -15.5A15.556 7.778 0 1 1 -107 -22.5Z"
             pathLength={1}
-            data-drawn={drawn}
-            // After the piece lands, or after the blocks close again.
-            style={
-              drawn
-                ? { transitionDelay: touched ? "1750ms" : "850ms" }
-                : undefined
-            }
             className="plate-outline fill-none stroke-blueprint-hover"
           />
           <g

@@ -201,10 +201,10 @@ html > body[data-scroll-locked] {
   opacity: 0;
 }
 
-.plate-outline[data-drawn="true"] {
+[data-joined="true"] .plate-outline {
   stroke-dashoffset: 0;
   opacity: 1;
-  transition: stroke-dashoffset 1200ms ease-in-out;
+  transition: stroke-dashoffset 1200ms 1750ms ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
