@@ -270,10 +270,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
               onPointerLeave={() => aim(undefined)}
             >
               <PuzzlePlaceholder
-                className={cn(
-                  "transition-colors duration-100",
-                  aimed === "yours" && "stroke-blueprint-hover"
-                )}
+                tone={aimed === "yours" ? "active" : "highlight"}
               />
             </g>
           </g>
@@ -325,7 +322,11 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
                   id === "auth"
                     ? "fill-blueprint-foreground stroke-blueprint-hover"
                     : "fill-sidebar-foreground",
-                  id === "yours" && arrives(complete)
+                  id === "yours" &&
+                    cn(
+                      "fill-blueprint-hover stroke-blueprint-hover",
+                      arrives(complete)
+                    )
                 )}
               >
                 <path
@@ -377,7 +378,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
                   onBlur={() => aim(undefined)}
                   className={cn(
                     buttonVariants({ variant: "outline" }),
-                    "border-dashed bg-background max-md:w-full max-md:justify-start dark:bg-background dark:hover:bg-muted"
+                    "border-dashed border-blueprint-hover bg-background max-md:w-full max-md:justify-start dark:border-blueprint-hover dark:bg-background dark:hover:bg-muted"
                   )}
                 >
                   Build your own

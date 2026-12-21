@@ -413,7 +413,7 @@ Def9 is an app you assemble, so its drawings show assembly: blocks on a sheet, s
 | Dashed outline | Something that isn't there yet: a module to add, an empty list, a missing page |
 | Blue block | The one block the drawing is about. One per drawing, never two |
 | Leader with a dot | A label for the block the dot sits on |
-| Dashed puzzle piece | Room for a module of the reader's own |
+| Dashed puzzle piece | Room for a module of the reader's own. Its outline is blue in the hero, which invites them to build one |
 | Dashed line across the sheet | A construction line, on the edges of the footprints it lines up |
 | Faint square grid | The sheet itself |
 
@@ -517,7 +517,7 @@ At narrow widths, collapse the sidebar, stack content and move the inspector int
 - [ ] Loading, empty, error, disabled, hover and focus states are handled.
 - [ ] Keyboard navigation, contrast, reduced motion and responsive reflow are tested.
 - [ ] Documentation and application share the same identity.
-- [ ] Dashed means not there yet, solid means installed, and one block at most is blue.
+- [ ] Dashed means not there yet, solid means installed, and one block at most is solid blue.
 
 ## 18. Coding agent directive
 

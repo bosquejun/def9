@@ -93,19 +93,36 @@ const front = "V-7A11 11 0 1 0 38 7V38H7A11 11 0 1 1 -7 38H-38"
 const piece = `M-38 -38H-7A11 11 0 1 0 7 -38H38${front}V7A11 11 0 1 1 -38 -7Z`
 const layers = Array.from({ length: BLOCK.depth }, (_, y) => BLOCK.depth - y)
 
-/** Room for a module of the reader's own, for use inside an `<svg>`. */
-export function PuzzlePlaceholder({ className }: { className?: string }) {
+const pieceTones = {
+  neutral: {
+    edge: "stroke-sidebar-foreground",
+    top: "fill-blueprint-muted/40",
+  },
+  highlight: { edge: "stroke-blueprint-hover", top: "fill-blueprint-muted" },
+  active: { edge: "stroke-blueprint-hover", top: "fill-blueprint-solid/40" },
+}
+
+/**
+ * Room for a module of the reader's own, for use inside an `<svg>`. Highlight
+ * it where the drawing invites them to build one.
+ */
+export function PuzzlePlaceholder({
+  tone = "neutral",
+}: {
+  tone?: keyof typeof pieceTones
+}) {
+  const color = pieceTones[tone]
   const { depth } = BLOCK
   const flat = "matrix(1 .5 -1 .5 0 0)"
   return (
-    <g className="fill-background stroke-sidebar-foreground">
+    <g className={cn("fill-background", color.edge)}>
       {/* Stacked, they hide what is behind the piece. */}
       <g stroke="none">
         {layers.map((y) => (
           <path key={y} d={piece} transform={`translate(0 ${y}) ${flat}`} />
         ))}
       </g>
-      <g strokeDasharray="3 4" className={className}>
+      <g strokeDasharray="3 4">
         <g transform={`translate(0 ${depth})`}>
           <path
             d={`M38 -38${front}`}
@@ -122,7 +139,7 @@ export function PuzzlePlaceholder({ className }: { className?: string }) {
         <path
           d={piece}
           transform={flat}
-          className="fill-blueprint-muted/40"
+          className={cn("transition-colors duration-100", color.top)}
           {...line}
         />
       </g>
