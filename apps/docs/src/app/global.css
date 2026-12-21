@@ -347,6 +347,14 @@ html > body[data-scroll-locked] {
   color: var(--foreground);
 }
 
+/* Blue marks the icon of the current section and page, as in the admin. */
+:is(#nd-sidebar, #nd-sidebar-mobile)
+  :is([aria-haspopup="menu"], [data-active="true"])
+  [data-slot="icon"],
+[role="menuitem"]:has(.lucide-check) [data-slot="icon"] {
+  color: var(--blueprint-hover);
+}
+
 /* The grid rises from behind the page's title, and stops at the text. */
 .docs-header {
   --sheet-fade: radial-gradient(

@@ -691,7 +691,7 @@ Use Fumadocs' native navigation, search, sidebar, table of contents, code blocks
 
 The page uses Fumadocs' `spacious` layout: it sits in one rounded inset on the shell, 12px like the admin's workspace, with the sidebar on the shell beside it. The page's own menu, at the top right of the inset, holds the theme.
 
-A switcher above search picks one of three sections, and the sidebar lists only that section's pages. Guide is for building and running an app, Modules is for what people can install, and Reference is for looking things up. In the Guide, group names are 12px, 600 and in the foreground, so they stand apart from the muted links. In Modules, each module has its admin icon, and one with more than one page has a menu under its name.
+A switcher above search picks one of three sections, and the sidebar lists only that section's pages. Guide is for building and running an app, Modules is for what people can install, and Reference is for looking things up. In the Guide, group names are 12px, 600 and in the foreground, so they stand apart from the muted links. The current section and page have a blue icon (`blueprint-hover`), in the switcher, its open menu and the sidebar. In Modules, each module has its admin icon, and one with more than one page has a menu under its name.
 
 The landing page demonstrates the product instead of describing it:
 
