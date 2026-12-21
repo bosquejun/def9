@@ -1,0 +1,90 @@
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Hugeicons draws the shield and key as separate strokes. */
+  .shield [data-slot="icon"] path:first-child {
+    stroke-dasharray: 80;
+    animation: draw 850ms 150ms ease-out both;
+  }
+
+  .shield [data-slot="icon"] path:last-child {
+    transform-box: fill-box;
+    transform-origin: 50% 22%;
+    animation: turn 850ms 650ms var(--settle) both;
+  }
+
+  .layout [data-slot="icon"] path {
+    stroke-dasharray: 80;
+    animation: draw 900ms 200ms ease-in-out both;
+  }
+
+  .layout [data-slot="icon"] path:nth-child(2) {
+    animation-delay: 620ms;
+  }
+
+  .layout [data-slot="icon"] path:nth-child(3) {
+    animation-delay: 870ms;
+  }
+
+  .building [data-slot="icon"] path {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: rise 900ms 200ms var(--settle) both;
+  }
+
+  .building [data-slot="icon"] path:nth-child(2) {
+    animation-delay: 480ms;
+  }
+
+  .building [data-slot="icon"] path:nth-child(n + 3) {
+    animation-delay: 810ms;
+  }
+
+  .left,
+  .right {
+    animation: partition 1150ms 260ms ease-in-out both;
+  }
+
+  .right {
+    --shift: -10px;
+  }
+
+  .adopt {
+    animation: adopt 750ms 850ms ease-in-out both;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 80;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: rotate(-90deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes partition {
+  from {
+    transform: translateX(var(--shift, 10px));
+  }
+}
+
+@keyframes adopt {
+  from {
+    transform: translateY(-16px);
+  }
+}

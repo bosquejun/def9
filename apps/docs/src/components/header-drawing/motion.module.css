@@ -1,0 +1,73 @@
+.rim {
+  fill: none;
+  stroke: var(--blueprint-foreground);
+  stroke-dasharray: 1 1;
+  opacity: 0;
+}
+
+/* Keep a complete drawing in the markup for print and reduced motion.
+   Fill both ends so short cues can replay alongside the longer ones. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .figure {
+    --settle: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .slide {
+    animation: slide 950ms var(--settle) both;
+  }
+
+  .write {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: write 520ms var(--settle) both;
+  }
+
+  .rim {
+    animation: rim 1400ms ease-in-out both;
+  }
+
+  .trace {
+    stroke-dasharray: 1 1;
+    animation: trace 700ms ease-in-out both;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: var(--from);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+@keyframes write {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rim {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}

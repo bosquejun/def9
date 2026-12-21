@@ -736,6 +736,7 @@ Use generous whitespace and a strict layout grid. Avoid generic feature-card wal
 | Sheet | 200ms, with its backdrop at 150ms |
 | Unsaved changes bar | 300ms, `cubic-bezier(0.16, 1, 0.3, 1)` |
 | Sidebar collapse | 200ms |
+| Documentation header drawing | Each page shows one action related to its subject, such as a command being typed or two modules locking together. Play once on arrival, finish within 3 seconds and replay on hover or tap after it settles. Show the finished drawing in print and with reduced motion. |
 | A block sliding onto its footprint | 800ms, `cubic-bezier(0.16, 1, 0.3, 1)`, and 260ms to slide off again. Landing page only |
 | The hero's blocks closing into one app | 700ms, 1.2s after the last block starts in, then a line drawn around them in 1.2s |
 | Switching to or from the settings sidebar | 200ms, 12px slide with a fade, `cubic-bezier(0.16, 1, 0.3, 1)` |

@@ -1,12 +1,18 @@
+import { cn } from "@def9/ui/lib/utils"
+
+import motion from "./motion.module.css"
+import styles from "./objects.module.css"
 import {
   Code,
   Disc,
   Figure,
   line,
+  offset,
   Place,
   project,
   Row,
   Slab,
+  Slide,
 } from "./parts.tsx"
 
 /** Three dots and a bar, as on a window. */
@@ -42,14 +48,23 @@ export function Terminal() {
           className="stroke-blueprint-hover"
         />
         <Code x={-23} y={12.5} size={18}>
-          def9
+          {Array.from("def9", (letter, index) => (
+            <tspan
+              key={letter}
+              x={-23 + index * 11}
+              className={styles.letter}
+              style={{ animationDelay: `${260 + index * 220}ms` }}
+            >
+              {letter}
+            </tspan>
+          ))}
         </Code>
         <rect
           x={24}
           y={-2}
           width={9}
           height={17}
-          className="fill-blueprint-solid"
+          className={cn("fill-blueprint-solid", styles.cursor)}
         />
       </Slab>
     </Figure>
@@ -66,24 +81,32 @@ export function Client() {
           api.
         </Code>
       </Slab>
-      <Slab at={project(24, 12)} width={40} height={34} depth={6}>
-        <rect
-          x={-20}
-          y={-17}
-          width={40}
-          height={12}
-          className="fill-blueprint-solid"
-        />
-        <rect
-          x={-15}
-          y={-13}
-          width={22}
-          height={4}
-          className="fill-blueprint-foreground"
-        />
-        <Row x={-15} y={-1} width={28} />
-        <Row x={-15} y={9} width={18} />
-      </Slab>
+      <Slide from={[0, -10]} after={330}>
+        <Slab at={project(24, 12)} width={40} height={34} depth={6}>
+          <rect
+            x={-20}
+            y={-17}
+            width={40}
+            height={12}
+            className={cn("fill-blueprint-solid", styles.selection)}
+          />
+          <rect
+            x={-15}
+            y={-13}
+            width={22}
+            height={4}
+            className={cn("fill-blueprint-foreground", styles.first)}
+          />
+          <rect
+            x={-15}
+            y={-1}
+            width={28}
+            height={4}
+            className={cn("fill-input-outline", styles.second)}
+          />
+          <Row x={-15} y={9} width={18} />
+        </Slab>
+      </Slide>
     </Figure>
   )
 }
@@ -100,12 +123,26 @@ export function Files() {
   return (
     <Figure bottom={44}>
       <Slab width={76} height={76} depth={6}>
-        <path
-          d="M-25 -22V22H-19M-25 -14H-19M-13 -10V10H-7M-13 -2H-7"
-          fill="none"
-          className="stroke-input-outline"
-          {...line}
-        />
+        <g fill="none" className="stroke-input-outline">
+          {[
+            "M-25 -22V-14H-19",
+            "M-13 -10V-2H-7",
+            "M-13 -2V10H-7",
+            "M-25 -14V22H-19",
+          ].map((d, index) => (
+            <path
+              key={d}
+              d={d}
+              pathLength={1}
+              className={motion.trace}
+              style={{
+                animationDelay: `${220 + index * 280}ms`,
+                animationDuration: "350ms",
+              }}
+              {...line}
+            />
+          ))}
+        </g>
         {rows.map(({ indent, width, accent }, index) => (
           <Row
             key={index}
@@ -113,6 +150,7 @@ export function Files() {
             y={-28 + index * 12}
             width={width}
             accent={accent}
+            after={index === 0 ? 0 : 240 + 280 * index}
           />
         ))}
       </Slab>
@@ -129,11 +167,13 @@ export function Handler() {
         <Code x={0} y={-15} size={14}>
           {"{"}
         </Code>
-        <Row x={-26} y={-9} width={46} accent />
-        <Row x={-26} y={2} width={34} accent />
-        <Code x={-39} y={22} size={14}>
-          {"}"}
-        </Code>
+        <Row x={-26} y={-9} width={46} accent after={610} />
+        <Row x={-26} y={2} width={34} accent after={960} />
+        <g className={styles.brace}>
+          <Code x={-39} y={22} size={14}>
+            {"}"}
+          </Code>
+        </g>
       </Slab>
     </Figure>
   )
@@ -144,8 +184,19 @@ export function Database() {
   return (
     <Figure top={48} bottom={52}>
       <Disc at={[0, 16]} radius={56} depth={16} />
-      <Disc at={[0, -3]} radius={56} depth={16} />
-      <Disc at={[0, -22]} radius={56} depth={16} tone="accent" />
+      <Slide from={[0, -14]} after={200}>
+        <Disc at={[0, -3]} radius={56} depth={16} />
+      </Slide>
+      <Slide from={[0, -20]} after={620}>
+        <Disc at={[0, -22]} radius={56} depth={16} tone="accent" />
+        <path
+          d="M-56 -14A56 28 0 0 0 56 -14"
+          className={styles.record}
+          pathLength={1}
+          fill="none"
+          {...line}
+        />
+      </Slide>
     </Figure>
   )
 }
@@ -185,11 +236,17 @@ export function Access() {
                   strokeWidth={2}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className={
+                  pathLength={1}
+                  className={cn(
+                    motion.trace,
                     y === 1
                       ? "stroke-blueprint-foreground"
                       : "stroke-foreground"
-                  }
+                  )}
+                  style={{
+                    animationDelay: `${200 + 510 * y + 165 * x}ms`,
+                    animationDuration: "400ms",
+                  }}
                 />
               ) : null}
             </g>
@@ -204,8 +261,12 @@ export function Access() {
 export function Queue() {
   return (
     <Figure top={42} bottom={50}>
-      <Slab at={project(-35, 0)} width={24} height={48} depth={10} />
-      <Slab at={project(-3, 0)} width={24} height={48} depth={10} />
+      <Slide from={project(-20, 0)} after={570}>
+        <Slab at={project(-35, 0)} width={24} height={48} depth={10} />
+      </Slide>
+      <Slide from={project(-20, 0)} after={200}>
+        <Slab at={project(-3, 0)} width={24} height={48} depth={10} />
+      </Slide>
       <Slab at={project(36, 0)} width={38} height={48} depth={10} tone="accent">
         <g
           fill="none"
@@ -215,7 +276,8 @@ export function Queue() {
           className="stroke-blueprint-foreground"
         >
           <circle r={12} />
-          <path d="M0 -7V0L5 3" />
+          <path d="M0 0L5 3" />
+          <path d="M0 -7V0" className={styles.hand} />
         </g>
       </Slab>
     </Figure>
@@ -235,20 +297,16 @@ export function Server() {
           </g>
           {[7.6, 23, 38.3].map((y, index) => (
             <g key={y}>
-              <rect
-                x={8}
-                y={y - 2}
-                width={34}
-                height={4}
-                className="fill-input-outline"
-              />
+              <Row x={8} y={y - 2} width={34} after={180 + (2 - index) * 390} />
               <circle
                 cx={66}
                 cy={y}
                 r={3}
-                className={
-                  index ? "fill-input-outline" : "fill-blueprint-hover"
-                }
+                className={cn(
+                  index ? "fill-input-outline" : "fill-blueprint-hover",
+                  styles.light
+                )}
+                style={{ animationDelay: `${440 + (2 - index) * 390}ms` }}
               />
             </g>
           ))}
@@ -261,9 +319,9 @@ export function Server() {
 /** Settings: a slider for each, one of them changed. */
 export function Settings() {
   const sliders = [
-    { y: -20, x: 14 },
-    { y: 0, x: -16, accent: true },
-    { y: 20, x: 22 },
+    { y: -20, x: 14, start: -15, after: 180 },
+    { y: 0, x: -16, start: 20, after: 790, accent: true },
+    { y: 20, x: 22, start: -4, after: 410 },
   ]
   return (
     <Figure bottom={46}>
@@ -279,16 +337,21 @@ export function Settings() {
           />
         ))}
       </Slab>
-      {sliders.map(({ x, y, accent }) => {
+      {sliders.map(({ x, y, accent, start, after }) => {
         const [left, top] = project(x, y)
         return (
-          <Disc
+          <g
             key={y}
-            at={[left, top - 7]}
-            radius={10}
-            depth={7}
-            tone={accent ? "accent" : "neutral"}
-          />
+            className={styles.knob}
+            style={offset(project(start - x, 0), after)}
+          >
+            <Disc
+              at={[left, top - 7]}
+              radius={10}
+              depth={7}
+              tone={accent ? "accent" : "neutral"}
+            />
+          </g>
         )
       })}
     </Figure>
@@ -299,18 +362,28 @@ export function Settings() {
 export function Exchange() {
   return (
     <Figure top={48} bottom={52}>
-      <Slab at={project(-6, -21)} width={82} height={36} depth={8}>
-        <Code x={-20} y={8} size={22}>
-          GET
-        </Code>
-      </Slab>
-      <Slab at={project(6, 21)} width={82} height={36} depth={8} tone="accent">
-        <g className="[&_text]:fill-blueprint-foreground">
+      <Slide from={project(-26, 0)} after={180}>
+        <Slab at={project(-6, -21)} width={82} height={36} depth={8}>
           <Code x={-20} y={8} size={22}>
-            200
+            GET
           </Code>
-        </g>
-      </Slab>
+        </Slab>
+      </Slide>
+      <Slide from={project(26, 0)} after={870}>
+        <Slab
+          at={project(6, 21)}
+          width={82}
+          height={36}
+          depth={8}
+          tone="accent"
+        >
+          <g className="[&_text]:fill-blueprint-foreground">
+            <Code x={-20} y={8} size={22}>
+              200
+            </Code>
+          </g>
+        </Slab>
+      </Slide>
     </Figure>
   )
 }

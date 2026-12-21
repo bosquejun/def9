@@ -41,6 +41,26 @@ test("each page has one main heading and a description", () => {
   }
 })
 
+test("each docs page has its own decorative header drawing", () => {
+  const drawings = new Map<string, string>()
+  for (const url of docs) {
+    const header = pages
+      .get(url)!
+      .match(/<header\b[^>]*\bdocs-header\b[^>]*>(.*?)<\/header>/s)?.[1]
+    assert.ok(header, url)
+    const figures = header.match(/<svg\b[^>]*data-slot="header-drawing"[^>]*>/g)
+    assert.equal(figures?.length, 1, url)
+    assert.match(figures[0], /aria-hidden="true"/, url)
+    // The illustration is the last child and can contain nested icon SVGs.
+    const drawing = header.slice(
+      header.indexOf(figures[0]),
+      header.lastIndexOf("</svg>")
+    )
+    assert.ok(!drawings.has(drawing), `${url} repeats ${drawings.get(drawing)}`)
+    drawings.set(drawing, url)
+  }
+})
+
 test("agents can read every page as Markdown", () => {
   const index = read("llms.txt")
   for (const url of docs) {

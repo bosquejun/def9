@@ -1,14 +1,20 @@
 import type { ComponentType } from "react"
 
-import { isModuleId } from "@/lib/modules"
-
+import {
+  Admin,
+  Adopt,
+  Auth,
+  Members,
+  Organizations,
+  Screens,
+  Tenants,
+} from "./module-pages.tsx"
 import {
   App,
   Contract,
   ExistingProject,
   Install,
   LockIn,
-  ModuleBlock,
   OwnModule,
   Planned,
 } from "./modules.tsx"
@@ -40,15 +46,22 @@ const drawings: Record<string, ComponentType> = {
   "jobs-and-events": Queue,
   client: Client,
   deploy: Server,
+  auth: Auth,
+  admin: Admin,
+  "admin/screens": Screens,
+  organizations: Organizations,
+  "organizations/adopt": Adopt,
+  "organizations/members": Members,
+  "organizations/tenants": Tenants,
   cli: Terminal,
   environment: Settings,
   http: Exchange,
   roadmap: Planned,
 }
 
-/** The drawing beside a page's title. A module's pages all show its block. */
-export function HeaderDrawing({ slugs: [page = ""] }: { slugs: string[] }) {
-  if (isModuleId(page)) return <ModuleBlock id={page} />
-  const Drawing = drawings[page]
-  return Drawing ? <Drawing /> : null
+/** Nested pages keep their module's block and illustrate their own topic. */
+export function HeaderDrawing({ slugs }: { slugs: string[] }) {
+  const path = slugs.join("/")
+  const Drawing = drawings[path]
+  return Drawing ? <Drawing key={path} /> : null
 }

@@ -1,4 +1,11 @@
-import type { ReactNode } from "react"
+import { BlockEdge } from "@def9/ui/components/block"
+import type { PieceShape } from "@def9/ui/lib/piece"
+import { cn } from "@def9/ui/lib/utils"
+import type { CSSProperties, ReactNode } from "react"
+
+import motion from "./motion.module.css"
+
+export { Figure } from "./figure.tsx"
 
 const tones = {
   neutral: {
@@ -28,24 +35,40 @@ export const line = {
 /** Where a point on the sheet lands in the drawing. */
 export const project = (x: number, y: number): Point => [x - y, (x + y) / 2]
 
-/** A drawing as wide as a block's, from `top` above the origin to `bottom` below. */
-export function Figure({
-  top = 38,
-  bottom,
+export function offset([x, y]: Point, after: number) {
+  return {
+    "--from": `translate(${x}px, ${y}px)`,
+    animationDelay: `${after}ms`,
+  } as CSSProperties
+}
+
+/** Keep the animated transform separate from the object's fixed projection. */
+export function Slide({
+  from,
+  after = 0,
   children,
 }: {
-  top?: number
-  bottom: number
+  from: Point
+  after?: number
   children: ReactNode
 }) {
   return (
-    <svg
-      aria-hidden
-      viewBox={`-77 ${-top - 1} 154 ${top + bottom + 2}`}
-      className="h-auto w-24 shrink-0 overflow-visible sm:w-40"
-    >
+    <g className={motion.slide} style={offset(from, after)}>
       {children}
-    </svg>
+    </g>
+  )
+}
+
+/** A stroke that follows a block's outline, then clears. */
+export function Rim({ shape, after }: { shape?: PieceShape; after: number }) {
+  return (
+    <BlockEdge
+      shape={shape}
+      pathLength={1}
+      className={motion.rim}
+      style={{ animationDelay: `${after}ms` }}
+      {...line}
+    />
   )
 }
 
@@ -173,11 +196,13 @@ export function Row({
   y,
   width,
   accent,
+  after,
 }: {
   x: number
   y: number
   width: number
   accent?: boolean
+  after?: number
 }) {
   return (
     <rect
@@ -185,7 +210,11 @@ export function Row({
       y={y}
       width={width}
       height={4}
-      className={accent ? "fill-blueprint-solid" : "fill-input-outline"}
+      className={cn(
+        accent ? "fill-blueprint-solid" : "fill-input-outline",
+        after !== undefined && motion.write
+      )}
+      style={after === undefined ? undefined : { animationDelay: `${after}ms` }}
     />
   )
 }

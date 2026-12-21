@@ -1,0 +1,91 @@
+.guides,
+.ink {
+  opacity: 0;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .guides {
+    animation: erase 550ms 650ms ease-out both;
+  }
+
+  .lower {
+    animation: lower 950ms 350ms cubic-bezier(0.7, 0, 0.15, 1) both;
+  }
+
+  .pencil [data-slot="icon"] {
+    overflow: visible;
+  }
+
+  /* Move just the nib, leaving the edit frame on the sheet. */
+  .pencil path:first-child {
+    animation: write 850ms 300ms ease-in-out both;
+  }
+
+  .ink {
+    stroke-dasharray: 1 1;
+    animation:
+      ink 850ms 300ms ease-in-out both,
+      erase 400ms 1300ms ease-out forwards;
+  }
+
+  .socket {
+    --apart: translate(-12px, -6px);
+  }
+
+  .tab {
+    --apart: translate(12px, 6px);
+  }
+
+  .socket,
+  .tab {
+    animation: join 900ms 400ms cubic-bezier(0.65, 0, 0.15, 1) both;
+  }
+
+  .base {
+    --apart: translateY(-11px);
+    animation: join 1100ms 400ms var(--settle) both;
+  }
+
+  .contract {
+    --apart: translateY(11px);
+    animation: join 1100ms 200ms var(--settle) both;
+  }
+}
+
+@keyframes erase {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lower {
+  from {
+    transform: translateY(-22px);
+  }
+}
+
+@keyframes write {
+  from {
+    transform: translateX(-11.75px);
+  }
+}
+
+@keyframes ink {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes join {
+  from {
+    transform: var(--apart);
+  }
+}

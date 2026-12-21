@@ -8,82 +8,73 @@ import {
 import { Icon } from "@def9/ui/components/icon"
 import { File01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons"
 
-import { moduleIcons, moduleShapes, type ModuleId } from "@/lib/modules"
+import { moduleIcons, moduleShapes } from "@/lib/modules"
 
-import { Figure, Flat, line, Place, Row, Slab } from "./parts.tsx"
+import styles from "./modules.module.css"
+import { Figure, Flat, line, Place, Rim, Row, Slab, Slide } from "./parts.tsx"
 
-/** A module's own block. */
-export function ModuleBlock({ id }: { id: ModuleId }) {
-  return (
-    <Figure bottom={62}>
-      <Block icon={moduleIcons[id]} shape={moduleShapes[id]} tone="accent" />
-    </Figure>
-  )
-}
-
-const installed = [
-  { id: "admin", at: [0, -38] },
-  { id: "organizations", at: [76, 0] },
-  { id: "auth", at: [0, 38] },
+const pieces = [
+  { id: "admin", at: [0, -38], from: [0, -28] },
+  { id: "organizations", at: [76, 0], from: [32, 0] },
+  { id: "auth", at: [0, 38], from: [0, 28] },
+  { id: "yours", at: [-76, 0], from: [-32, 0] },
 ] as const
 
-/** Three installed modules and one of the reader's own, closed into one app. */
+/** Bring the four pieces together, drawing every wall before the tops. */
 export function App() {
   return (
     <Figure bottom={50}>
       <Place at={[0, 0]} scale={0.5}>
-        {installed.slice(0, 1).map(({ id, at }) => (
-          <Place key={id} at={at}>
-            <BlockWalls shape={moduleShapes[id]} />
-          </Place>
-        ))}
-        <Place at={[-76, 0]}>
-          <PuzzlePlaceholder tone="highlight" part="walls" />
-        </Place>
-        {installed.slice(1).map(({ id, at }) => (
-          <Place key={id} at={at}>
-            <BlockWalls shape={moduleShapes[id]} />
-          </Place>
-        ))}
-        <Place at={[-76, 0]}>
-          <PuzzlePlaceholder tone="highlight" part="top" />
-        </Place>
-        {installed.map(({ id, at }) => (
-          <Place key={id} at={at}>
-            <BlockTop shape={moduleShapes[id]} icon={moduleIcons[id]} />
-          </Place>
-        ))}
+        {(["walls", "top"] as const).map((part) =>
+          pieces.map(({ id, at, from }, index) => (
+            <Place key={part + id} at={at}>
+              <Slide from={from} after={100 + 260 * index}>
+                {id === "yours" ? (
+                  <PuzzlePlaceholder tone="highlight" part={part} />
+                ) : part === "walls" ? (
+                  <BlockWalls shape={moduleShapes[id]} />
+                ) : (
+                  <BlockTop shape={moduleShapes[id]} icon={moduleIcons[id]} />
+                )}
+              </Slide>
+            </Place>
+          ))
+        )}
       </Place>
     </Figure>
   )
 }
 
-/** The auth module, which a new app starts with, coming down onto its place. */
+/** The auth module descends down the guides until its base meets the footprint. */
 export function Install() {
   return (
-    <Figure top={52} bottom={62}>
-      <Place at={[0, 22]}>
-        <Footprint shape={moduleShapes.auth} />
-      </Place>
-      <path
-        d="M-76 0V22M76 0V22M0 38V60"
-        strokeDasharray="3 4"
-        className="stroke-sidebar-foreground"
-        {...line}
-      />
-      <Place at={[0, -14]}>
-        <Block
-          icon={moduleIcons.auth}
-          shape={moduleShapes.auth}
-          tone="accent"
-          depth={14}
+    <Figure top={44} bottom={54}>
+      <g className={styles.guides}>
+        <Place at={[0, 12]}>
+          <Footprint shape={moduleShapes.auth} />
+        </Place>
+        <path
+          d="M-76 -10V12M76 -10V12M0 28V50"
+          strokeDasharray="3 4"
+          className="stroke-sidebar-foreground"
+          {...line}
         />
+      </g>
+      <Place at={[0, -2]}>
+        <g className={styles.lower}>
+          <Block
+            icon={moduleIcons.auth}
+            shape={moduleShapes.auth}
+            tone="accent"
+            depth={14}
+          />
+        </g>
       </Place>
     </Figure>
   )
 }
 
-/** Code that's already there, with a block set down on it. */
+/** The existing code stays put as the module drops onto the free space. */
 export function ExistingProject() {
   return (
     <Figure top={46} bottom={48}>
@@ -95,80 +86,110 @@ export function ExistingProject() {
         <Row x={-38} y={18} width={24} />
       </Slab>
       <Place at={[22, -2]} scale={0.45}>
-        <Block tone="accent" />
+        <g className={styles.guides}>
+          <Footprint transform="translate(0 24)" />
+        </g>
+        <Slide from={[0, -54]} after={450}>
+          <Block tone="accent" />
+          <Rim after={900} />
+        </Slide>
       </Place>
     </Figure>
   )
 }
 
-/** The dashed piece for a module the reader writes. */
+/** The pencil writes a line on the reader's dashed piece. */
 export function OwnModule() {
   return (
     <Figure bottom={62}>
       <PuzzlePlaceholder tone="highlight" />
       <g className="text-blueprint-hover">
         <Flat>
-          <Icon
-            icon={PencilEdit02Icon}
-            x={-16}
-            y={-16}
-            width={32}
-            height={32}
+          <path
+            d="M-21 5.33H-5.33"
+            className={styles.ink}
+            pathLength={1}
+            stroke="currentColor"
+            strokeWidth={2}
           />
+          <g className={styles.pencil}>
+            <Icon
+              icon={PencilEdit02Icon}
+              x={-16}
+              y={-16}
+              width={32}
+              height={32}
+            />
+          </g>
         </Flat>
       </g>
     </Figure>
   )
 }
 
-/** A module about to lock into the one beside it. */
+/** The tab and socket meet along the sheet's down-right axis. */
 export function LockIn() {
   return (
     <Figure top={42} bottom={56}>
-      <Place at={[-28, -16]} scale={0.58}>
-        <BlockWalls />
-        <Place at={[98, 49]}>
-          <BlockWalls tone="accent" />
-        </Place>
-        <BlockTop />
-        <Place at={[98, 49]}>
-          <BlockTop tone="accent" />
-        </Place>
+      <Place at={[0, -2]} scale={0.58}>
+        {(["walls", "top"] as const).map((part) => (
+          <g key={part}>
+            <Place at={[-38, -19]}>
+              <g className={styles.socket}>
+                {part === "walls" ? <BlockWalls /> : <BlockTop />}
+              </g>
+            </Place>
+            <Place at={[38, 19]}>
+              <g className={styles.tab}>
+                {part === "walls" ? (
+                  <BlockWalls tone="accent" />
+                ) : (
+                  <BlockTop tone="accent" />
+                )}
+              </g>
+            </Place>
+          </g>
+        ))}
       </Place>
     </Figure>
   )
 }
 
-/** The contract, on top of the layers that come from it. */
+/** The contract opens out to show the layers that come from it. */
 export function Contract() {
   return (
     <Figure top={56} bottom={66}>
-      {[19, 0].map((y) => (
-        <Place key={y} at={[0, y]}>
+      <Place at={[0, 19]}>
+        <g className={styles.base}>
           <Block depth={8} />
-        </Place>
-      ))}
+        </g>
+      </Place>
+      <Block depth={8} />
       <Place at={[0, -19]}>
-        <Block icon={File01Icon} tone="accent" depth={8} />
+        <g className={styles.contract}>
+          <Block icon={File01Icon} tone="accent" depth={8} />
+        </g>
       </Place>
     </Figure>
   )
 }
 
-/** One module that works, and room for the ones that don't exist yet. */
+/** Empty places fan out behind the one module that's available. */
 export function Planned() {
   return (
     <Figure top={44} bottom={50}>
       <Place at={[0, 0]} scale={0.44}>
         {(
           [
-            [0, -50],
             [-100, 0],
+            [0, -50],
             [100, 0],
           ] as const
-        ).map((at) => (
-          <Place key={at.join()} at={at}>
-            <Footprint />
+        ).map(([x, y], index) => (
+          <Place key={x} at={[x, y]}>
+            <Slide from={[-x / 2, (50 - y) / 2]} after={260 + index * 320}>
+              <Footprint />
+            </Slide>
           </Place>
         ))}
         <Place at={[0, 50]}>
