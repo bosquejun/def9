@@ -5,6 +5,7 @@ import {
   BLOCK,
   Footprint,
   PuzzlePlaceholder,
+  PuzzleRim,
 } from "@def9/ui/components/block"
 import { Button, buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
@@ -28,18 +29,18 @@ const yours = {
   enters: [-96, -48],
   at: [-100, 0],
   joined: [-76, 0],
-  from: [-132, 0],
+  from: [-116, 0],
   to: -69,
-  label: [-132, -69],
+  label: [-116, -69],
   anchor: "md:-translate-y-full",
 } as const
 
 /**
  * Where each block and its label sit, in the drawing's units. Back to front, so
  * a block in front covers the ones behind it. A leader runs from a point on the
- * block, straight up or down as on an axonometric drawing, to its label. The
- * point is on the block or its footprint wherever the block stands. A block
- * enters from its own side, along the sheet's construction lines.
+ * block, straight up or down as on an axonometric drawing, to its label. Both
+ * move with the block when the modules close into one app. A block enters from
+ * its own side, along the sheet's construction lines.
  */
 const places = [
   {
@@ -91,15 +92,14 @@ const isBlock = <T extends { id: Place }>(
 
 const view = { x: -200, y: -112, width: 400, height: 244 }
 
-/** Shows the puzzle piece's label and leader as the piece slides in. */
-const arrives = (complete: boolean) =>
-  cn(
-    "transition-[opacity,visibility] duration-300",
-    complete ? "delay-300" : "invisible opacity-0"
-  )
-
 const enter = ([x, y]: readonly [number, number]) =>
   ({ "--enter": `translate(${x}px, ${y}px)` }) as CSSProperties
+
+/** How far a block travels when the modules close into one app. */
+const shift = (
+  [x, y]: readonly [number, number],
+  [toX, toY]: readonly [number, number]
+) => [toX - x, toY - y] as const
 
 const move = ([x, y]: readonly [number, number]) => ({
   transform: `translate(${x}px, ${y}px)`,
@@ -146,7 +146,7 @@ const sequence = [
   { id: "organizations", after: 1200 },
   { id: "admin", after: 1600 },
   // Once the others have closed into one app.
-  { id: "yours", after: 1800 },
+  { id: "yours", after: 2000 },
 ] as const satisfies readonly { id: Added | "yours"; after: number }[]
 
 /**
@@ -201,6 +201,10 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
   const last = added.at(-1)
   // Someone who clicks before the end gets the whole drawing at once.
   const complete = ended || touched
+  const drawn = joined && complete
+  // A label follows its own block in, and stays from then on.
+  const labelled = (id: Place) =>
+    complete || (id === "auth" ? seen : installed.has(id))
   const operations = (["auth", ...added] as const).reduce(
     (total, id) => total + facts[id].operations,
     0
@@ -227,12 +231,15 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
 
   return (
     <>
-      <div ref={plate} className="installer-plate relative min-w-0">
+      <div
+        ref={plate}
+        className="installer-plate relative min-w-0"
+        data-joined={joined}
+      >
         <svg
           aria-hidden
           viewBox={Object.values(view).join(" ")}
           className="block h-auto w-full overflow-visible"
-          data-joined={joined}
         >
           <Guides
             offsets={joined ? [-76, 0, 0, 76] : [-88, -12, 12, 88]}
@@ -272,6 +279,12 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
               <PuzzlePlaceholder
                 tone={aimed === "yours" ? "active" : "highlight"}
               />
+              <PuzzleRim
+                className="plate-rim stroke-blueprint-hover"
+                strokeDasharray="1 1"
+                strokeWidth={1.2}
+                pathLength={1}
+              />
             </g>
           </g>
           {places
@@ -307,30 +320,39 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
               </g>
             ))}
           <path
-            d="M-76 -38L0 -76L152 0L0 76L-76 38L0 0Z"
+            // Around all four, the puzzle piece's tabs included.
+            d="M-76 -38L0 -76L152 0L0 76L-76 38L-107 22.5A15.556 7.778 0 1 1 -121 15.5L-152 0L-121 -15.5A15.556 7.778 0 1 1 -107 -22.5Z"
             pathLength={1}
+            data-drawn={drawn}
+            // After the piece lands, or after the blocks close again.
+            style={
+              drawn
+                ? { transitionDelay: touched ? "1750ms" : "850ms" }
+                : undefined
+            }
             className="plate-outline fill-none stroke-blueprint-hover"
           />
           <g
             className="hidden stroke-sidebar-foreground md:block"
             strokeWidth={1}
           >
-            {places.map(({ id, from: [x, y], to }) => (
+            {places.map(({ id, at, joined: together, from: [x, y], to }) => (
               <g
                 key={id}
+                data-shown={labelled(id)}
+                style={move(joined ? shift(at, together) : [0, 0])}
                 className={cn(
+                  "plate-place plate-leader",
                   id === "auth"
                     ? "fill-blueprint-foreground stroke-blueprint-hover"
                     : "fill-sidebar-foreground",
                   id === "yours" &&
-                    cn(
-                      "fill-blueprint-hover stroke-blueprint-hover",
-                      arrives(complete)
-                    )
+                    "fill-blueprint-hover stroke-blueprint-hover"
                 )}
               >
                 <path
                   d={`M${x} ${y}V${to}`}
+                  style={{ transformOrigin: `${x}px ${y}px` }}
                   vectorEffect="non-scaling-stroke"
                 />
                 <circle cx={x} cy={y} r={1.6} stroke="none" />
@@ -346,73 +368,83 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
           onBlur={() => hold(false)}
           className="grid gap-space-small pt-space-large min-[22.5rem]:grid-cols-[1fr_10.75rem] md:contents"
         >
-          {places.toReversed().map(({ id, label: [x, y], anchor }) => (
-            <li
-              key={id}
-              className={cn(
-                "flex min-w-0 md:absolute md:top-(--y) md:left-(--x)",
-                anchor,
-                id === "yours" && arrives(complete)
-              )}
-              style={
-                {
-                  "--x": `${((x - view.x) / view.width) * 100}%`,
-                  "--y": `${((y - view.y) / view.height) * 100}%`,
-                } as CSSProperties
-              }
-              onPointerEnter={() => aim(id)}
-              onPointerLeave={() => aim(undefined)}
-            >
-              {id === "auth" ? (
-                <span className="flex h-8 items-center gap-space-small px-space-medium text-[0.8125rem] pointer-coarse:h-11">
-                  <Icon
-                    icon={Tick02Icon}
-                    className="size-4 text-blueprint-hover"
-                  />
-                  <Installed id={id} operations={facts[id].operations} />
-                </span>
-              ) : id === "yours" ? (
-                <Link
-                  href="/docs/waitlist"
-                  onFocus={() => aim(id)}
-                  onBlur={() => aim(undefined)}
+          {places
+            .toReversed()
+            .map(({ id, at, joined: together, label: [x, y], anchor }) => {
+              const [dx, dy] = joined ? shift(at, together) : [0, 0]
+              return (
+                <li
+                  key={id}
                   className={cn(
-                    buttonVariants({ variant: "outline" }),
-                    "border-dashed border-blueprint-hover bg-background max-md:w-full max-md:justify-start dark:border-blueprint-hover dark:bg-background dark:hover:bg-muted"
+                    "plate-label flex min-w-0 md:absolute md:top-(--y) md:left-(--x)",
+                    anchor
                   )}
+                  data-shown={labelled(id)}
+                  style={
+                    {
+                      "--move-x": (dx / view.width) * 100,
+                      "--move-y": (dy / view.width) * 100,
+                      "--x": `${((x - view.x) / view.width) * 100}%`,
+                      "--y": `${((y - view.y) / view.height) * 100}%`,
+                    } as CSSProperties
+                  }
+                  onPointerEnter={() => aim(id)}
+                  onPointerLeave={() => aim(undefined)}
                 >
-                  Build your own
-                </Link>
-              ) : (
-                <Button
-                  variant="outline"
-                  onClick={() => toggle(id)}
-                  onFocus={() => aim(id)}
-                  onBlur={() => aim(undefined)}
-                  className="bg-background max-md:w-full max-md:justify-start dark:bg-background dark:hover:bg-muted"
-                >
-                  {installed.has(id) ? (
-                    <>
+                  {id === "auth" ? (
+                    <span className="flex h-8 items-center gap-space-small px-space-medium text-[0.8125rem] pointer-coarse:h-11">
                       <Icon
-                        icon={aimed === id ? MinusSignIcon : Tick02Icon}
-                        data-icon="inline-start"
-                        className="text-blueprint-hover"
+                        icon={Tick02Icon}
+                        className="size-4 text-blueprint-hover"
                       />
-                      <span className="sr-only">Remove</span>
                       <Installed id={id} operations={facts[id].operations} />
-                    </>
+                    </span>
+                  ) : id === "yours" ? (
+                    <Link
+                      href="/docs/waitlist"
+                      onFocus={() => aim(id)}
+                      onBlur={() => aim(undefined)}
+                      className={cn(
+                        buttonVariants({ variant: "outline" }),
+                        "border-dashed border-blueprint-hover bg-background max-md:w-full max-md:justify-start dark:border-blueprint-hover dark:bg-background dark:hover:bg-muted"
+                      )}
+                    >
+                      Build your own
+                    </Link>
                   ) : (
-                    <>
-                      <Icon icon={PlusSignIcon} data-icon="inline-start" />
-                      <span>
-                        Add <span className="font-mono">{id}</span>
-                      </span>
-                    </>
+                    <Button
+                      variant="outline"
+                      onClick={() => toggle(id)}
+                      onFocus={() => aim(id)}
+                      onBlur={() => aim(undefined)}
+                      className="bg-background max-md:w-full max-md:justify-start dark:bg-background dark:hover:bg-muted"
+                    >
+                      {installed.has(id) ? (
+                        <>
+                          <Icon
+                            icon={aimed === id ? MinusSignIcon : Tick02Icon}
+                            data-icon="inline-start"
+                            className="text-blueprint-hover"
+                          />
+                          <span className="sr-only">Remove</span>
+                          <Installed
+                            id={id}
+                            operations={facts[id].operations}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <Icon icon={PlusSignIcon} data-icon="inline-start" />
+                          <span>
+                            Add <span className="font-mono">{id}</span>
+                          </span>
+                        </>
+                      )}
+                    </Button>
                   )}
-                </Button>
-              )}
-            </li>
-          ))}
+                </li>
+              )
+            })}
         </ul>
       </div>
       <div className="installer-config grid min-w-0 content-start gap-space-medium lg:content-end">

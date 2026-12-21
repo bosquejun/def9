@@ -116,11 +116,56 @@ html > body[data-scroll-locked] {
 /* Once every module is in, they close into one app, with the lines around. */
 .plate-place,
 .installer-plate .guide {
-  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 700ms var(--close-delay, 0ms)
+    cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.installer-plate [data-joined="true"] :is(.plate-place, .guide) {
-  transition-delay: 700ms;
+/* Lets the last block and its label land first. */
+.installer-plate[data-joined="true"] {
+  --close-delay: 1200ms;
+}
+
+/* Once a block has landed, its leader grows out of it, then its label shows. */
+.plate-leader > circle {
+  transition: opacity 150ms 600ms;
+}
+
+.plate-leader > path {
+  transition: transform 350ms 650ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.plate-label {
+  transition:
+    transform 700ms var(--close-delay, 0ms) cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 250ms 850ms,
+    visibility 0ms 850ms;
+}
+
+.plate-leader[data-shown="false"] > circle {
+  opacity: 0;
+}
+
+.plate-leader[data-shown="false"] > path {
+  transform: scaleY(0);
+}
+
+.plate-label[data-shown="false"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* Beside the drawing, labels move with their blocks, in its own scale. */
+@media (width >= 48rem) {
+  .installer-plate {
+    container-type: inline-size;
+  }
+
+  .plate-label {
+    transform: translate(
+      calc(var(--move-x) * 1cqw),
+      calc(var(--move-y) * 1cqw)
+    );
+  }
 }
 
 /* A block slides along the sheet onto its footprint, and back off it. */
@@ -156,10 +201,10 @@ html > body[data-scroll-locked] {
   opacity: 0;
 }
 
-[data-joined="true"] > .plate-outline {
+.plate-outline[data-drawn="true"] {
   stroke-dashoffset: 0;
   opacity: 1;
-  transition: stroke-dashoffset 1200ms 1250ms ease-in-out;
+  transition: stroke-dashoffset 1200ms ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

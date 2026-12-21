@@ -88,9 +88,11 @@ export function Footprint({ className, ...props }: ComponentProps<"path">) {
 }
 
 // A jigsaw piece as wide as a block's top. Its sockets face the blocks behind
-// and beside it when it stands at the left of a drawing.
-const front = "V-7A11 11 0 1 0 38 7V38H7A11 11 0 1 1 -7 38H-38"
-const piece = `M-38 -38H-7A11 11 0 1 0 7 -38H38${front}V7A11 11 0 1 1 -38 -7Z`
+// and beside it when it stands at the left of a drawing. A circle lying flat
+// on the sheet is an ellipse here.
+const knob = "A15.556 7.778 0 1"
+const front = `L45 15.5${knob} 0 31 22.5L0 38L-31 22.5${knob} 1 -45 15.5L-76 0`
+const piece = `M0 -38L31 -22.5${knob} 0 45 -15.5L76 0${front}L-45 -15.5${knob} 1 -31 -22.5Z`
 const layers = Array.from({ length: BLOCK.depth }, (_, y) => BLOCK.depth - y)
 
 const pieceTones = {
@@ -113,38 +115,36 @@ export function PuzzlePlaceholder({
 }) {
   const color = pieceTones[tone]
   const { depth } = BLOCK
-  const flat = "matrix(1 .5 -1 .5 0 0)"
   return (
     <g className={cn("fill-background", color.edge)}>
       {/* Stacked, they hide what is behind the piece. */}
       <g stroke="none">
         {layers.map((y) => (
-          <path key={y} d={piece} transform={`translate(0 ${y}) ${flat}`} />
+          <path key={y} d={piece} transform={`translate(0 ${y})`} />
         ))}
       </g>
       <g strokeDasharray="3 4">
         <g transform={`translate(0 ${depth})`}>
-          <path
-            d={`M38 -38${front}`}
-            transform={flat}
-            className="fill-none"
-            {...line}
-          />
+          <path d={`M76 0${front}`} className="fill-none" {...line} />
         </g>
         <path
           d={`M${-width} 0v${depth}M-62 23.2v${depth}M-62 -23.2v${depth}M0 ${height}v${depth}`}
           {...line}
         />
-        <path d={piece} transform={flat} stroke="none" />
+        <path d={piece} stroke="none" />
         <path
           d={piece}
-          transform={flat}
           className={cn("transition-colors duration-100", color.top)}
           {...line}
         />
       </g>
     </g>
   )
+}
+
+/** The edge of a puzzle piece's top, for use inside an `<svg>`. */
+export function PuzzleRim(props: Omit<ComponentProps<"path">, "d">) {
+  return <path d={piece} fill="none" {...props} />
 }
 
 /** One block or footprint by itself. Set a width, and the height follows. */
