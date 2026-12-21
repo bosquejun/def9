@@ -626,7 +626,7 @@ Records people configure (roles) put their work in tabs across the top, with nam
 
 At 1024px and wider, divide the full viewport with a 1px vertical rule. The left 55% holds the module illustration over a fading grid. The right 45% centers a form up to 360px wide with a left-aligned 112px wordmark and 44px controls. Keep the theme menu in the upper-right corner. Below 1024px, show the form and theme menu alone.
 
-Keep the 18-second Assembly, Relay and Orbit loop mounted through theme and form changes. Reduced motion shows the static diagram and skips the 200ms form entrance.
+The illustration uses the same pieces as the landing page: admin, organizations and a blue auth, each in its own shape, and a dashed blue piece for the reader's own module. When they stack, the dashed piece is at the bottom and auth is on top. Keep the 18-second Assembly, Relay and Orbit loop mounted through theme and form changes. Reduced motion shows the static diagram and skips the 200ms form entrance.
 
 ### Technical content
 
@@ -665,7 +665,7 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 | `blueprint-sheet-clear` | `globals.css` | The same grid, clear in the middle where a form sits |
 
 - A block's top is 152 by 76 units and its side is 24. Lines stay 1px at every size, so a small block and a large one look like the same drawing.
-- Every block, footprint and layer is a puzzle piece, and nothing else is. A module keeps one shape everywhere, set in `apps/docs/src/lib/modules.ts`, and a drawing without a module uses the default shape in `@def9/ui/lib/piece`.
+- Every block, footprint and layer is a puzzle piece, and nothing else is. A module keeps one shape everywhere, set in `apps/docs/src/lib/modules.ts` and drawn into the sign-in artwork in `packages/ui/assets/source/modules`, and a drawing without a module uses the default shape in `@def9/ui/lib/piece`.
 - A block carries its module's admin icon, laid flat on its top.
 - The grid is 24px, 1px lines at 8% opacity in `sidebar-foreground`. It always fades. Set where with `--sheet-fade`.
 - Labels on a drawing are real text or real buttons, never text inside the image. Code on an object, such as the command on the CLI's terminal, is part of the drawing, not a label. Hide the drawing itself from screen readers.
