@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url"
 import { z } from "zod"
 
 import type { Module } from "../contract/module.ts"
+import type { JobDefinition } from "../jobs/definition.ts"
 
 /** Imports the code that default-exports a module's handlers. */
 export type HandlerSource = () => Promise<unknown>
@@ -55,6 +56,10 @@ export async function loadModuleHandlers(module: Module, load: HandlerSource) {
         .describe(
           "Handler map validated against the module contract during registration."
         ),
+      jobs: z
+        .custom<Record<string, JobDefinition>>()
+        .optional()
+        .describe("The module's jobs, also validated during registration."),
     })
     .describe("Default export of a module's server handler code.")
   try {

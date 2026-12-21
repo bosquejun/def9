@@ -6,7 +6,7 @@ import { test, type TestContext } from "node:test"
 import { pathToFileURL } from "node:url"
 
 import { defineConfig, defineContract, defineModule, query } from "def9"
-import { createApp, defineHandlers } from "def9/server"
+import { createApp, defineHandlers, defineJob } from "def9/server"
 import { z, ZodError } from "zod"
 
 const def9 = JSON.stringify(import.meta.resolve("def9"))
@@ -136,6 +136,36 @@ test("a module without a loader falls back to the app's compiled handlers", asyn
     kind: "success",
     data: { message: "from app" },
   })
+})
+
+test("a module's server loader brings its jobs", async (t) => {
+  await useAppRoot(t)
+  let runs = 0
+  const greet = defineModule({
+    id: "greet",
+    contract,
+    server: async (): Promise<unknown> => ({
+      default: defineHandlers(
+        greet,
+        { hello: () => ({ message: "loaded" }) },
+        {
+          jobs: {
+            nightly: defineJob(greet, {
+              schedule: "0 2 * * *",
+              run: async () => {
+                runs++
+              },
+            }),
+          },
+        }
+      ),
+    }),
+  })
+  const app = createApp(defineConfig({ modules: [greet] }))
+  t.after(() => app.close())
+  await app.start()
+  await app.jobs.run({ now: new Date("2030-01-01T02:00:00Z") })
+  assert.equal(runs, 1)
 })
 
 test("a loader must return handlers for its own module instance", async (t) => {
