@@ -5,6 +5,7 @@ import {
   usePermission,
 } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import { LabelledInput } from "@def9/ui/components/labelled-input"
 import {
   useMutation,
@@ -32,9 +33,7 @@ export default function ApiKeys() {
       }
     >
       {creating && <CreateKey close={() => start(false)} />}
-      {!keys.length && (
-        <p className="text-sm text-muted-foreground">No API keys yet.</p>
-      )}
+      {!keys.length && <EmptyState>No API keys yet.</EmptyState>}
       <ul className="divide-y">
         {keys.map((key) => (
           <li

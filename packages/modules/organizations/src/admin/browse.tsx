@@ -1,5 +1,6 @@
 import { AdminPage, useModule, useTenant } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import {
   Table,
   TableBody,
@@ -66,9 +67,7 @@ export default function AllOrganizations() {
             </TableBody>
           </Table>
         ) : (
-          <p className="text-pretty text-muted-foreground">
-            Nobody has created an organization yet.
-          </p>
+          <EmptyState>Nobody has created an organization yet.</EmptyState>
         )}
         {hasNextPage ? (
           <Button

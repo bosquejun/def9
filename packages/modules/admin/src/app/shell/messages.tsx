@@ -55,7 +55,7 @@ export function ErrorMessage({
 export function Centered({ children }: { children: ReactNode }) {
   const { title } = useShell()
   return (
-    <div className="app-shell flex min-h-svh flex-col">
+    <div className="app-shell blueprint-sheet blueprint-sheet-clear flex min-h-svh flex-col">
       <header className="flex h-13 shrink-0 items-center justify-between gap-space-medium px-space-large">
         <span className="truncate text-sm font-semibold">{title}</span>
         <ThemeMenu />

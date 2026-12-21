@@ -314,7 +314,7 @@ Adapt the example to the installed shadcn version. SidebarInset may already prov
 
 Geist Sans is the primary interface font. Geist Mono is used for code, identifiers, versions, terminal output and technical annotations. Use tabular numerals for comparable numeric values.
 
-League Spartan, bold, is the display font, written `font-display`. Its round, geometric letters echo the wordmark. Use it only for headings of about 32px and larger on the landing page, documentation heroes and onboarding, with slightly tight tracking. Application screens, including page titles, stay in Geist, and the wordmark stays approved artwork rather than set text.
+League Spartan, bold, is the display font, written `font-display`. Its round, geometric letters echo the wordmark. Use it only for headings of about 32px and larger on the landing page, documentation page titles and onboarding, with slightly tight tracking. Application screens, including page titles, stay in Geist, and the wordmark stays approved artwork rather than set text.
 
 | Element | Size | Weight |
 |---|---|---|
@@ -403,17 +403,63 @@ Navigation labels such as Projects, Contracts, Builds, Registry and Releases are
 
 ## 12. Blueprint visual language
 
-Blueprint graphics communicate structure, defined boundaries and modular composition. Use fine drafting grids, construction lines, dashed guides, precise geometric annotations, exploded views and simple dimensional graphite blocks. Use blue sparingly, primarily for meaningful annotations and highlighted connections.
+Def9 is an app you assemble, so its drawings show assembly: blocks on a sheet, seen from above at a 2:1 angle. Every line means something. Keep them quiet enough that people notice the work first and the drawing second.
 
-Suggested grid: 16–24px spacing, 1px lines, approximately 5–12% opacity. Fade grids at their edges if necessary. Keep artwork behind content low-contrast and never interfere with text or controls.
+### What the lines mean
 
-Appropriate placements: documentation heroes, landing-page diagrams, onboarding, empty states, dependency graphs and selected technical project headers. Do not tile blueprint patterns across operational tables, forms or every application surface. Do not use the logo as a repetitive decorative building block.
+| Drawn as | Means |
+|---|---|
+| Solid graphite block | A module that's installed |
+| Dashed outline | Something that isn't there yet: a module to add, an empty list, a missing page |
+| Blue block | The one block the drawing is about. One per drawing, never two |
+| Leader with a dot | A label for the block the dot sits on |
+| Dashed line across the sheet | A construction line, on the edges of the footprints it lines up |
+| Faint square grid | The sheet itself |
+
+Use the same meaning everywhere. A dashed outline is never decoration.
+
+### Parts
+
+| Part | Where | Use |
+|---|---|---|
+| `Block`, `Footprint` | `@def9/ui/components/block` | An installed module and an empty place for one, inside an `<svg>` |
+| `BlockDrawing` | `@def9/ui/components/block` | One block or footprint by itself |
+| `EmptyState` | `@def9/ui/components/empty-state` | A page with nothing to list yet: a footprint beside one sentence on how the first item arrives |
+| `blueprint-sheet` | `globals.css` | The drafting grid behind a page's opening or a screen that stands alone |
+| `blueprint-sheet-clear` | `globals.css` | The same grid, clear in the middle where a form sits |
+
+- A block's top is 152 by 76 units and its side is 24. Lines stay 1px at every size, so a small block and a large one look like the same drawing.
+- A block carries its module's admin icon, laid flat on its top.
+- The grid is 24px, 1px lines at 8% opacity in `sidebar-foreground`. It always fades. Set where with `--sheet-fade`.
+- Labels on a drawing are real text or real buttons, never text inside the image. Hide the drawing itself from screen readers.
+- Write only what's true. Counts and routes on a drawing come from the contracts.
+
+### How much, on which page
+
+| Page | Blueprint |
+|---|---|
+| Landing page | The full drawing: blocks, construction lines, grid |
+| Documentation | The grid behind the title. A module's page also shows its block |
+| Admin sign-in and first-admin setup | The module illustration and its grid in the left panel, as in section 11 |
+| Other account, access and error screens | The grid, clear around the form or message |
+| Empty lists | One footprint beside the sentence |
+| Loading | The Def9 loader, which draws its own guides |
+| Tables, forms, records, settings, long text | None |
+
+Do not tile blueprint patterns across operational tables, forms or every application surface. Do not use the logo as a repetitive decorative building block. Avoid the props of a blueprint, such as title blocks, drawing numbers, revision stamps, compass roses, paper texture and handwriting. They dress a page up without saying anything about it.
 
 ## 13. Documentation and landing page
 
 Use Fumadocs' native navigation, search, sidebar, table of contents, code blocks and MDX components. Share the application typography, palette and brand assets while preserving documentation-specific readability. Use a comfortable reading width around 65–80 characters.
 
-The landing page should communicate the product clearly using the approved tagline, concise positioning, real code examples and a minimal modular architectural illustration. Use generous whitespace and a strict layout grid. Avoid generic feature-card walls, inflated claims, decorative metrics and duplicate calls to action. Only show installation commands or APIs that actually exist.
+The landing page demonstrates the product instead of describing it:
+
+1. **Hero.** The tagline runs across the top. Below it, the visitor installs modules onto the drawing, and `def9.config.ts` beside it changes the way `def9 add` would change it. Auth is there from the start, because `def9 create` installs it. With all four in, the blocks, their footprints and the construction lines close into one app.
+2. **One module, taken apart.** The contract, the layers Def9 makes from it and the code you write, in the order a request goes through them. Pointing at a layer lights its edges and marks the lines of the contract it comes from. The code is graphite and white like the config above it, so the marked lines are the only blue.
+3. **The modules that exist,** as a list with their counts, ending in a dashed place for the reader's own.
+4. **The start.** The assembled app with room beside it, and the way to the install guide.
+
+Use generous whitespace and a strict layout grid. Avoid generic feature-card walls, inflated claims, decorative metrics and duplicate calls to action. Only show installation commands or APIs that actually exist. Show only modules people can install today; the admin sign-in illustration may name planned ones, and the site may not.
 
 ## 14. Motion
 
@@ -425,6 +471,7 @@ The landing page should communicate the product clearly using the approved tagli
 | Dialog | 180ms |
 | Inspector | 200ms |
 | Sidebar collapse | 200ms |
+| A block dropping onto its footprint | 620ms, `cubic-bezier(0.16, 1, 0.3, 1)`, and 260ms to lift off again. Landing page only |
 | Switching to or from the settings sidebar | 200ms, 12px slide with a fade, `cubic-bezier(0.16, 1, 0.3, 1)` |
 
 Use restrained opacity, color and transform transitions with ease-out for entrances. Avoid bouncing, floating decoration, animated gradients and unnecessary layout motion. Respect prefers-reduced-motion and remove nonessential animation when requested.
@@ -446,6 +493,8 @@ At narrow widths, collapse the sidebar, stack content and move the inspector int
 - No generic bento dashboards or cards around every section.
 - No gratuitous badges, pills, icons, shadows or rounded containers.
 - No decorative illustrations unrelated to the workflow.
+- No split hero with copy on one side and a product shot on the other, and no headline centered over a terminal.
+- No small label above a heading, and no numbered sections unless the order matters.
 - No fake metrics, fake commands, fabricated data or unsupported product claims.
 - No arbitrary colors, spacing, typography or corner radii.
 - No excessive whitespace that reduces useful information density.
@@ -467,6 +516,7 @@ At narrow widths, collapse the sidebar, stack content and move the inspector int
 - [ ] Loading, empty, error, disabled, hover and focus states are handled.
 - [ ] Keyboard navigation, contrast, reduced motion and responsive reflow are tested.
 - [ ] Documentation and application share the same identity.
+- [ ] Dashed means not there yet, solid means installed, and one block at most is blue.
 
 ## 18. Coding agent directive
 

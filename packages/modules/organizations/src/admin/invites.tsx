@@ -12,6 +12,7 @@ import {
   AlertTitle,
 } from "@def9/ui/components/alert"
 import { Button } from "@def9/ui/components/button"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
 import { Label } from "@def9/ui/components/label"
 import {
@@ -97,7 +98,7 @@ export default function Invites() {
             </TableBody>
           </Table>
         ) : (
-          <p className="text-pretty text-muted-foreground">No open invites.</p>
+          <EmptyState>No open invites.</EmptyState>
         )}
       </div>
     </AdminPage>

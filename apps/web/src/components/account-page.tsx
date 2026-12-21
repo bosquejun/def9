@@ -12,7 +12,7 @@ export function AccountPage({
   children: ReactNode
 }) {
   return (
-    <div className="app-shell flex min-h-svh flex-col">
+    <div className="app-shell blueprint-sheet blueprint-sheet-clear flex min-h-svh flex-col">
       <p className="flex h-13 shrink-0 items-center px-space-large text-sm font-semibold">
         Def9 Sample
       </p>

@@ -1,5 +1,6 @@
 import { AdminPage, ModuleLink, useModule } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import {
   Table,
   TableBody,
@@ -57,9 +58,9 @@ export default function FeedbackList() {
           </TableBody>
         </Table>
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <EmptyState>
           No feedback yet. New requests show here as people send them.
-        </p>
+        </EmptyState>
       )}
       {error ? (
         <p role="alert" className="text-sm text-error">

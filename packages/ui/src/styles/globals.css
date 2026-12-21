@@ -225,6 +225,42 @@
   background: var(--gradient-shell);
 }
 
+/*
+ * A drafting grid behind a page's opening or a screen that stands alone. Never
+ * put it behind tables, forms or long text. --sheet-fade says where it shows.
+ */
+.blueprint-sheet {
+  position: relative;
+  isolation: isolate;
+}
+
+.blueprint-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, var(--sidebar-foreground) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sidebar-foreground) 1px, transparent 1px);
+  background-position: center top;
+  background-size: 1.5rem 1.5rem;
+  mask-image: var(
+    --sheet-fade,
+    radial-gradient(ellipse at 50% 40%, var(--foreground), transparent 70%)
+  );
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+/* Around a centered form: clear where people read and type, and off the edges. */
+.blueprint-sheet-clear {
+  --sheet-fade: radial-gradient(
+    ellipse farthest-side,
+    transparent 30%,
+    var(--foreground) 120%
+  );
+}
+
 .def9-splash {
   display: grid;
   min-height: 100svh;
@@ -235,7 +271,8 @@
   display: block;
   width: 3.75rem;
   aspect-ratio: 1;
-  background: center / contain no-repeat url("../../assets/source/def9-loader.svg?inline");
+  background: center / contain no-repeat
+    url("../../assets/source/def9-loader.svg?inline");
   filter: invert(1);
 }
 

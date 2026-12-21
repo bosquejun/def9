@@ -28,7 +28,7 @@ Start with developers who maintain their own products. Small agencies and intern
 
 - **Developing.** Support existing ES module projects and new apps. The CLI compiles TypeScript, validates configuration and describes contracts as JSON. [Distribution](docs/def9/distribution.md) distinguishes checkout commands from published packages.
 - **Running.** The preview targets one Node process, Fastify and SQLite. REST lives under `/api/v1`. The optional React admin lives at `/admin`. The client also works without React.
-- **Evaluating.** A new developer should install a feature and build their own module from the docs alone. Test with ten independent developers before expanding infrastructure.
+- **Evaluating.** The documentation site in `apps/docs` opens with a landing page where a visitor installs modules into a real config file. It exists to get them to the install guide. A new developer should install a feature and build their own module from the docs alone. Test with ten independent developers before expanding infrastructure.
 
 ## Capabilities and Constraints
 
@@ -43,13 +43,15 @@ Start with developers who maintain their own products. Small agencies and intern
 - **Tagline:** *Def9 once. Ship everywhere.*
 - **Personality:** confident, built for developers, a tool rather than a corporation.
 - **Voice by surface:** product UI, CLI output and error messages are plain and exact. Marketing (landing page, README hero, social) may be confident and playful. Approved copy is in [docs/def9/brand.md](docs/def9/brand.md).
-- **Assets:** the approved Draft 9 mark and lowercase `def9.` wordmark in `packages/ui/assets/source/`. Use the artwork; never redraw it from memory.
+- **Look:** Graphite Blueprint, quiet on every page. Def9 is an app you assemble, so its drawings show modules as blocks on a drafting sheet. [DESIGN.md](DESIGN.md) §12 says what each line means and how much each page gets.
+- **Assets:** the module illustrations in `packages/ui/assets/source/modules/`, and the approved Draft 9 mark and lowercase `def9.` wordmark in `packages/ui/assets/source/`. Use the artwork; never redraw it from memory.
 - **Avoid:** shipping containers, rockets and anything corporate.
 
 ## Evidence on Hand
 
 - A working sample app (`apps/sample`) with a feedback module, seed data, admin screens and a Scalar API reference.
 - A React web sample (`apps/web`) that uses the API through `@def9/client`.
+- A documentation site (`apps/docs`) whose code runs in the checks. It isn't hosted until the packages are on npm. Its counts of operations and permissions come from the contracts, so quote those instead of writing your own.
 - A v0.1 progress log: [docs/milestones/v0.1.md](docs/milestones/v0.1.md).
 - Logo, mark and loader artwork in `packages/ui/assets/source/`.
 - **None yet:** users, testimonials, download counts, benchmarks, case studies, press or pricing. Don't fabricate any of them. Def9 is open source and has no paid tier.

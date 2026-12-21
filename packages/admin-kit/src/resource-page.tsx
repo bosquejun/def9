@@ -4,6 +4,7 @@ import type {
   QueryOptions,
 } from "@def9/client/query"
 import { Button } from "@def9/ui/components/button"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import {
   useMutation,
   useSuspenseInfiniteQuery,
@@ -84,7 +85,7 @@ export function createResourcePage(
         }
       >
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No records yet.</p>
+          <EmptyState>No records yet.</EmptyState>
         ) : (
           <ul className="divide-y border-y">
             {rows.map((row) => (

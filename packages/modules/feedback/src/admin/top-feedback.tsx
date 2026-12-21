@@ -1,4 +1,5 @@
 import { ModuleLink, useModule } from "@def9/admin-kit"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import { useSuspenseQuery } from "@tanstack/react-query"
 
 import { contract } from "../contract.ts"
@@ -42,9 +43,9 @@ export function TopFeedback() {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <EmptyState>
           No feedback yet. The most wanted requests show here.
-        </p>
+        </EmptyState>
       )}
     </div>
   )

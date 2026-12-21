@@ -1,3 +1,5 @@
+import { EmptyState } from "@def9/ui/components/empty-state"
+
 import { ModuleView } from "../modules/module-view.tsx"
 import { useWidgets } from "../modules/widgets.tsx"
 
@@ -19,9 +21,9 @@ export function Home() {
           ))}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <EmptyState>
           Nothing here yet. Modules can add widgets to this page.
-        </p>
+        </EmptyState>
       )}
     </div>
   )

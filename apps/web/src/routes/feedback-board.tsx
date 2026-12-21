@@ -1,4 +1,5 @@
 import { Button } from "@def9/ui/components/button"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import { FormMessage } from "@def9/ui/components/form-message"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query"
@@ -78,11 +79,7 @@ function FeedbackList({ current }: { current: Board }) {
   const items = data.pages.flatMap((page) => page.data)
 
   if (items.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No feedback yet. Add the first one above.
-      </p>
-    )
+    return <EmptyState>No feedback yet. Add the first one above.</EmptyState>
   }
   return (
     <section aria-label="Feedback by votes" className="grid gap-space-medium">

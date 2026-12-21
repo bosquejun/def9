@@ -1,5 +1,6 @@
 import { ConfirmDialog, useModule, usePermission } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
 import { Label } from "@def9/ui/components/label"
 import {
@@ -121,9 +122,7 @@ export function RoleMembers({ roleId }: { roleId: string }) {
           </TableBody>
         </Table>
       ) : (
-        <p className="text-pretty text-muted-foreground">
-          Nobody holds this role yet.
-        </p>
+        <EmptyState>Nobody holds this role yet.</EmptyState>
       )}
       {error ? (
         <p role="alert" className="text-error">
