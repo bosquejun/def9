@@ -1,4 +1,8 @@
-import { Block, BlockDrawing, Footprint } from "@def9/ui/components/block"
+import {
+  Block,
+  BlockDrawing,
+  PuzzlePlaceholder,
+} from "@def9/ui/components/block"
 import { buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
@@ -129,22 +133,8 @@ function Modules({ facts }: { facts: ModuleFacts }) {
             </li>
           ))}
           <li className={row}>
-            <BlockDrawing className="w-full max-md:row-span-3 max-md:self-start">
-              <Footprint />
-            </BlockDrawing>
-            <h3 className="font-semibold">Billing</h3>
-            <p className="text-pretty text-muted-foreground max-md:col-start-2">
-              Plans, checkout and subscriptions.
-            </p>
-            <p className="text-sm text-muted-foreground max-md:col-start-2 md:text-right">
-              <Link href="/docs/roadmap" className={textLink}>
-                Planned
-              </Link>
-            </p>
-          </li>
-          <li className={row}>
             <BlockDrawing className="w-full max-md:row-span-2 max-md:self-start">
-              <Footprint />
+              <PuzzlePlaceholder />
             </BlockDrawing>
             <h3 className="font-semibold">Yours</h3>
             <p className="text-pretty text-muted-foreground max-md:col-start-2">
@@ -160,7 +150,7 @@ function Modules({ facts }: { facts: ModuleFacts }) {
   )
 }
 
-/** The modules as one app, with room for billing and the reader's own. */
+/** The modules as one app, with room for the reader's own. */
 function Assembled() {
   const placed: [ModuleId, number, number][] = [
     ["admin", 0, -38],
@@ -173,12 +163,9 @@ function Assembled() {
       viewBox="-154 -78 384 217"
       className="mx-auto h-auto w-full max-w-xl overflow-visible"
     >
-      <Guides offsets={[-76, 0, 76, 152]} />
-      <g transform="translate(-76 24)">
-        <Footprint />
-      </g>
-      <g transform="translate(152 62)">
-        <Footprint />
+      <Guides offsets={[-76, 0, 0, 76]} />
+      <g transform="translate(-76 0)">
+        <PuzzlePlaceholder />
       </g>
       {placed.map(([id, x, y]) => (
         <g key={id} transform={`translate(${x} ${y})`}>

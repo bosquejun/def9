@@ -87,6 +87,49 @@ export function Footprint({ className, ...props }: ComponentProps<"path">) {
   )
 }
 
+// A jigsaw piece as wide as a block's top. Its sockets face the blocks behind
+// and beside it when it stands at the left of a drawing.
+const front = "V-7A11 11 0 1 0 38 7V38H7A11 11 0 1 1 -7 38H-38"
+const piece = `M-38 -38H-7A11 11 0 1 0 7 -38H38${front}V7A11 11 0 1 1 -38 -7Z`
+const layers = Array.from({ length: BLOCK.depth }, (_, y) => BLOCK.depth - y)
+
+/** Room for a module of the reader's own, for use inside an `<svg>`. */
+export function PuzzlePlaceholder({ className }: { className?: string }) {
+  const { depth } = BLOCK
+  const flat = "matrix(1 .5 -1 .5 0 0)"
+  return (
+    <g className="fill-background stroke-sidebar-foreground">
+      {/* Stacked, they hide what is behind the piece. */}
+      <g stroke="none">
+        {layers.map((y) => (
+          <path key={y} d={piece} transform={`translate(0 ${y}) ${flat}`} />
+        ))}
+      </g>
+      <g strokeDasharray="3 4" className={className}>
+        <g transform={`translate(0 ${depth})`}>
+          <path
+            d={`M38 -38${front}`}
+            transform={flat}
+            className="fill-none"
+            {...line}
+          />
+        </g>
+        <path
+          d={`M${-width} 0v${depth}M-62 23.2v${depth}M-62 -23.2v${depth}M0 ${height}v${depth}`}
+          {...line}
+        />
+        <path d={piece} transform={flat} stroke="none" />
+        <path
+          d={piece}
+          transform={flat}
+          className="fill-blueprint-muted/40"
+          {...line}
+        />
+      </g>
+    </g>
+  )
+}
+
 /** One block or footprint by itself. Set a width, and the height follows. */
 export function BlockDrawing({
   className,

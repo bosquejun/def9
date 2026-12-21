@@ -1,6 +1,11 @@
 "use client"
 
-import { Block, BLOCK, Footprint } from "@def9/ui/components/block"
+import {
+  Block,
+  BLOCK,
+  Footprint,
+  PuzzlePlaceholder,
+} from "@def9/ui/components/block"
 import { Button, buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { cn } from "@def9/ui/lib/utils"
@@ -25,15 +30,6 @@ import { count, moduleIcons, type ModuleId } from "@/lib/modules"
  */
 const places = [
   {
-    id: "yours",
-    at: [-100, 100],
-    joined: [-76, 76],
-    from: [-132, 106],
-    to: 166,
-    label: [-132, 166],
-    anchor: "max-md:col-span-full",
-  },
-  {
     id: "admin",
     at: [0, -50],
     joined: [0, -38],
@@ -43,10 +39,10 @@ const places = [
     anchor: "md:-translate-y-full",
   },
   {
-    id: "billing",
+    id: "yours",
     at: [-100, 0],
     joined: [-76, 0],
-    from: [-132, 24],
+    from: [-132, 0],
     to: -69,
     label: [-132, -69],
     anchor: "md:-translate-y-full",
@@ -64,33 +60,20 @@ const places = [
     id: "auth",
     at: [0, 50],
     joined: [0, 38],
-    from: [50, 69],
+    from: [-50, 69],
     to: 109,
-    label: [46, 109],
-    anchor: "",
+    label: [-46, 109],
+    anchor: "md:-translate-x-full",
   },
 ] as const satisfies readonly {
-  id: ModuleId | "billing" | "yours"
+  id: ModuleId | "yours"
   [key: string]: unknown
 }[]
 
+/** The visitor's own module is a puzzle piece, not a block to install. */
 type Place = (typeof places)[number]["id"]
 
-/** Places with no block yet: a planned module, and the visitor's own. */
-const open = {
-  billing: {
-    href: "/docs/roadmap",
-    label: (
-      <>
-        <span className="font-mono">billing</span>
-        <span className="font-normal text-muted-foreground">planned</span>
-      </>
-    ),
-  },
-  yours: { href: "/docs/waitlist", label: "Build your own" },
-}
-
-const available = (id: Place): id is ModuleId => !(id in open)
+const available = (id: Place): id is ModuleId => id !== "yours"
 
 type Added = Exclude<ModuleId, "auth">
 
@@ -98,7 +81,7 @@ const isBlock = <T extends { id: Place }>(
   place: T
 ): place is Extract<T, { id: ModuleId }> => available(place.id)
 
-const view = { x: -200, y: -100, width: 400, height: 286 }
+const view = { x: -200, y: -112, width: 400, height: 244 }
 
 const move = ([x, y]: readonly [number, number]) => ({
   transform: `translate(${x}px, ${y}px)`,
@@ -169,7 +152,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
   )
 
   function toggle(id: Place) {
-    if (id === "auth" || !available(id)) return
+    if (id === "auth" || id === "yours") return
     touch(true)
     // Shows the tick or plus until the pointer comes back.
     aim(undefined)
@@ -193,14 +176,11 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
             offsets={joined ? [-76, 0, 0, 76] : [-88, -12, 12, 88]}
             fade={[-250, -110]}
           />
-          {places.map(({ id, at, joined: together }) => (
+          {places.filter(isBlock).map(({ id, at, joined: together }) => (
             <g
               key={id}
               style={move(joined ? together : at)}
-              className={cn(
-                "plate-place",
-                id !== "auth" && available(id) && "cursor-pointer"
-              )}
+              className={cn("plate-place", id !== "auth" && "cursor-pointer")}
               onClick={() => toggle(id)}
               onPointerEnter={() => aim(id)}
               onPointerLeave={() => aim(undefined)}
@@ -216,6 +196,22 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
               />
             </g>
           ))}
+          <g
+            className="plate-place"
+            style={move(joined ? [-76, 0] : [-100, 0])}
+          >
+            <g
+              onPointerEnter={() => aim("yours")}
+              onPointerLeave={() => aim(undefined)}
+            >
+              <PuzzlePlaceholder
+                className={cn(
+                  "transition-colors duration-100",
+                  aimed === "yours" && "stroke-blueprint-hover"
+                )}
+              />
+            </g>
+          </g>
           {places.filter(isBlock).map(({ id, at, joined: together }) => (
             <g
               key={id}
@@ -294,9 +290,9 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
                   />
                   <Installed id={id} operations={facts[id].operations} />
                 </span>
-              ) : !available(id) ? (
+              ) : id === "yours" ? (
                 <Link
-                  href={open[id].href}
+                  href="/docs/waitlist"
                   onFocus={() => aim(id)}
                   onBlur={() => aim(undefined)}
                   className={cn(
@@ -304,7 +300,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
                     "border-dashed bg-background max-md:w-full max-md:justify-start dark:bg-background dark:hover:bg-muted"
                   )}
                 >
-                  {open[id].label}
+                  Build your own
                 </Link>
               ) : (
                 <Button
