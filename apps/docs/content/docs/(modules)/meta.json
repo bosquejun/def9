@@ -1,0 +1,7 @@
+{
+  "title": "Modules",
+  "description": "Features you can install",
+  "icon": "modules",
+  "root": true,
+  "pages": ["auth", "organizations", "admin"]
+}

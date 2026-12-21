@@ -1,11 +1,24 @@
 // Reads code from the documentation site, so checks run what readers copy.
 import { readFileSync, readdirSync } from "node:fs"
 
-const pages = new URL("../apps/docs/content/docs/", import.meta.url)
+const root = new URL("../apps/docs/content/docs/", import.meta.url)
+
+/** Every page's file, by the page's address, such as `organizations/members`. */
+const pages = new Map(
+  readdirSync(root, { recursive: true })
+    .filter((file) => file.endsWith(".mdx"))
+    // A folder in parentheses is a section of the sidebar, not of the address.
+    .map((file) => [
+      file.replace(/(\/index)?\.mdx$/, "").replaceAll(/\([^/]+\)\//g, ""),
+      new URL(file, root),
+    ])
+)
 
 /** A page's fenced code blocks, with the file each one names in its title. */
 function codeBlocks(page) {
-  const text = readFileSync(new URL(`${page}.mdx`, pages), "utf8")
+  const file = pages.get(page)
+  if (!file) throw new Error(`The docs have no page at ${page}`)
+  const text = readFileSync(file, "utf8")
   return Array.from(
     text.matchAll(/^```(\w+)(?: title="([^"]+)")?\n([^]*?)^```$/gm),
     ([, lang, file, code]) => ({ lang, file, code })
@@ -36,9 +49,7 @@ export function pageRequests(page, values) {
 /** Every npm and npx command on the site. */
 export function pageCommands() {
   const commands = new Set()
-  for (const file of readdirSync(pages)) {
-    if (!file.endsWith(".mdx")) continue
-    const page = file.slice(0, -4)
+  for (const page of pages.keys()) {
     for (const { lang, code } of codeBlocks(page)) {
       if (lang !== "bash") continue
       for (const line of code.split("\n")) {

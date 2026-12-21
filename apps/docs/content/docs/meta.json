@@ -1,32 +1,3 @@
 {
-  "pages": [
-    "---Get started---",
-    "index",
-    "install",
-    "existing-project",
-    "project-structure",
-    "---Tutorial---",
-    "waitlist",
-    "---Concepts---",
-    "contracts",
-    "modules",
-    "models",
-    "handlers",
-    "permissions",
-    "tenants",
-    "---Guides---",
-    "client",
-    "admin-screens",
-    "jobs-and-events",
-    "deploy",
-    "---Modules---",
-    "auth",
-    "organizations",
-    "admin",
-    "---Reference---",
-    "cli",
-    "environment",
-    "http",
-    "roadmap"
-  ]
+  "pages": ["(guide)", "(modules)", "(reference)"]
 }

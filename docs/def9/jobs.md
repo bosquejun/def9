@@ -6,7 +6,7 @@ Listeners for [events](composition.md#events-and-listeners) run as jobs too, und
 
 ## Define a job
 
-See [Background jobs and events](../../apps/docs/content/docs/jobs-and-events.mdx) for usage and options.
+See [Background jobs and events](../../apps/docs/content/docs/%28guide%29/jobs-and-events.mdx) for usage and options.
 
 - **The name** is stored with every queued run as `feedback.sendDigest`. A run queued under a name the app no longer registers stays in the store and is never run.
 - **Input** is checked when it's queued and again when it runs. Values must survive JSON, so queue ISO strings, not dates.

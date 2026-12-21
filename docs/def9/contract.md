@@ -34,7 +34,7 @@ The feedback sample sets `idPrefix` on `defineEntity()`. The same entity validat
 
 Use `api.baseSegment` in `defineContract()` to override the REST base for all operations. When it is omitted, the REST adapter uses `naming.plural` or the pluralized module ID. Model table and key names follow the contract's `naming`.
 
-[Contracts](../../apps/docs/content/docs/contracts.mdx) walks through a whole one.
+[Contracts](../../apps/docs/content/docs/%28guide%29/contracts.mdx) walks through a whole one.
 
 | Declared as | HTTP method | Input sent as | [Query options](client.md#tanstack-query) |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ Use `api.baseSegment` in `defineContract()` to override the REST base for all op
 
 `resource(entity, options)` declares the standard operations over an entity from `defineEntity()`. A contract can hold several, each with its own entity. Callers reach them by group: `app.api(feedback).as(user).items.create({ title })`.
 
-[Contracts](../../apps/docs/content/docs/contracts.mdx) lists the options and the six operations.
+[Contracts](../../apps/docs/content/docs/%28guide%29/contracts.mdx) lists the options and the six operations.
 
 - **Inputs are strict.** Sending a read-only or unknown field fails validation instead of being ignored.
 - **Updates change only the fields sent.** An entity field's default applies on `create` and never on `update`.
@@ -79,7 +79,7 @@ The model must belong to the module, use `id` as its primary key, and have a col
 
 ## Combining contracts
 
-A small module keeps one `defineContract()`. A larger one can give each feature its own contract and join them with `combineContracts()`, as [Contracts](../../apps/docs/content/docs/contracts.mdx) shows.
+A small module keeps one `defineContract()`. A larger one can give each feature its own contract and join them with `combineContracts()`, as [Contracts](../../apps/docs/content/docs/%28guide%29/contracts.mdx) shows.
 
 - **The key names the feature.** The API reference lists the operations under it, inside the module's group.
 - **Each feature is checked on its own.** It declares every error and permission its operations use, so a mistake is reported in the feature's file. Its `entity` is the default output of its own queries.
@@ -97,7 +97,7 @@ There's one place to declare permissions and one way to reference them. Full nam
 
 ### Declaring
 
-Each module declares its own with `definePermissions` in `contract.ts`, then passes them to the contract, as [Permissions](../../apps/docs/content/docs/permissions.mdx) shows. A module `feedback` with `items` and `comments` groups and an `export` permission has these full names:
+Each module declares its own with `definePermissions` in `contract.ts`, then passes them to the contract, as [Permissions](../../apps/docs/content/docs/%28guide%29/permissions.mdx) shows. A module `feedback` with `items` and `comments` groups and an `export` permission has these full names:
 
 ```
 feedback:export

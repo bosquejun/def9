@@ -4,7 +4,7 @@ Def9’s REST adapter includes `data`, `error`, and `meta` in every JSON envelop
 
 ## Success
 
-See [Errors and HTTP format](../../apps/docs/content/docs/http.mdx) for the envelopes. `data` contains the handler result validated by the operation's `output` schema. For a paginated result, the schema validates the page's items.
+See [Errors and HTTP format](../../apps/docs/content/docs/%28reference%29/http.mdx) for the envelopes. `data` contains the handler result validated by the operation's `output` schema. For a paginated result, the schema validates the page's items.
 
 ## Errors
 
@@ -47,7 +47,7 @@ The Scalar reference documents the framework responses automatically. All operat
 
 These codes are reserved. Module error codes can't reuse them.
 
-[The reference](../../apps/docs/content/docs/http.mdx) lists every code with its status. `EXTENSION_FAILED` (500) is for a binding or default that threw, or returned the wrong shape. `details.extension` names the extension point.
+[The reference](../../apps/docs/content/docs/%28reference%29/http.mdx) lists every code with its status. `EXTENSION_FAILED` (500) is for a binding or default that threw, or returned the wrong shape. `details.extension` names the extension point.
 
 A body must be JSON nested at most 100 levels, or the request gets `400 INVALID_JSON`.
 
@@ -55,7 +55,7 @@ Unexpected exceptions and invalid error details produce an `INTERNAL` response.
 
 ## Query inputs
 
-A `GET` carries its input in the URL, where everything is text. Def9 reads each parameter as the type its input schema asks for, as [the reference](../../apps/docs/content/docs/http.mdx) shows.
+A `GET` carries its input in the URL, where everything is text. Def9 reads each parameter as the type its input schema asks for, as [the reference](../../apps/docs/content/docs/%28reference%29/http.mdx) shows.
 
 - A schema that also accepts plain strings gets the text unchanged, so `z.union([z.string(), z.number()])` never sees a number.
 - Text that doesn't fit, such as `?open=1`, fails with `VALIDATION_FAILED`. So does a repeated parameter that isn't a list.

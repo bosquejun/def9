@@ -1,6 +1,7 @@
 ---
 title: Auth
 description: Accounts, sessions, passwords, roles, permissions and API keys.
+icon: auth
 ---
 
 `@def9/auth` manages who can use your app and what they may do. Every [new app](/docs/install) has it. In a project without it:
@@ -56,7 +57,7 @@ To accept tokens from a sign-in service you already use, check them in `bearer({
 
 ## Sessions
 
-<include>../generated/auth/sessions.mdx</include>
+<include>../../generated/auth/sessions.mdx</include>
 
 The cookie can't be read by scripts, and is sent only over HTTPS. Chrome and Firefox make an exception for `http://localhost`. Safari doesn't, so set `DEF9_SECURE_COOKIES=false` while you develop in it, and never in production.
 
@@ -64,7 +65,7 @@ The cookie can't be read by scripts, and is sent only over HTTPS. Chrome and Fir
 
 ## Passwords
 
-<include>../generated/auth/passwords.mdx</include>
+<include>../../generated/auth/passwords.mdx</include>
 
 There's no email yet, so an admin starts a password reset: create a token, give it to the person, and have them send it with a new password. Your app needs a page for that last step. To reset someone's password, you need every permission they have.
 
@@ -108,7 +109,7 @@ A pepper from `DEF9_AUTH_PEPPER` has the ID `1`, unless you set `DEF9_AUTH_PEPPE
 
 ## Users
 
-<include>../generated/auth/users.mdx</include>
+<include>../../generated/auth/users.mdx</include>
 
 To remove someone, you need every permission they have. The last admin can't be removed.
 
@@ -118,7 +119,7 @@ For anything more about a person, such as a photo or preferences, make a module 
 
 A role is a set of [permissions](/docs/permissions). People hold any number of roles.
 
-<include>../generated/auth/roles.mdx</include>
+<include>../../generated/auth/roles.mdx</include>
 
 Whoever holds `auth:roles.manage` can give themselves every other permission, so treat it as full access.
 
@@ -132,7 +133,7 @@ An API key lets a program call your app. Turn keys on by adding `bearer()` to `s
 Authorization: Bearer def9_…
 ```
 
-<include>../generated/auth/apiKeys.mdx</include>
+<include>../../generated/auth/apiKeys.mdx</include>
 
 - **A key has its own roles.** It isn't a stand-in for whoever made it, and it keeps working after they leave. Without a role, it can only call operations that need no permission.
 - **You can't give a key more access than you have.**
@@ -141,14 +142,14 @@ Authorization: Bearer def9_…
 
 ## First admin
 
-<include>../generated/auth/setup.mdx</include>
+<include>../../generated/auth/setup.mdx</include>
 
 ## Permissions
 
-<include>../generated/auth/permissions.mdx</include>
+<include>../../generated/auth/permissions.mdx</include>
 
 ## Errors
 
-<include>../generated/auth/errors.mdx</include>
+<include>../../generated/auth/errors.mdx</include>
 
 These come on top of [the ones every operation can return](/docs/http#error-codes). The [kind](/docs/http#error-kinds) sets the HTTP status.

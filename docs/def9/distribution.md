@@ -1,6 +1,6 @@
 # Distribution: install by default, eject to own
 
-Installing Def9, adding modules and what `def9 init` changes are covered on the documentation site, in [Install](../../apps/docs/content/docs/install.mdx) and [Add to an existing project](../../apps/docs/content/docs/existing-project.mdx). These notes cover how it works and what's left.
+Installing Def9, adding modules and what `def9 init` changes are covered on the documentation site, in [Install](../../apps/docs/content/docs/%28guide%29/install.mdx) and [Add to an existing project](../../apps/docs/content/docs/%28guide%29/existing-project.mdx). These notes cover how it works and what's left.
 
 ## Commands
 

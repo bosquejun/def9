@@ -1,6 +1,7 @@
 ---
 title: Admin
 description: A React admin at /admin, made of the screens your modules bring.
+icon: admin
 ---
 
 `@def9/admin` serves an admin for the people who run your app. It has no screens of its own beyond a home page and appearance settings. The rest comes from what you install.
@@ -17,7 +18,7 @@ Then open `http://localhost:39490/admin` and sign in. If the app has no admin ac
 | ------------- | -------------------------------------------------------------------------- |
 | Auth          | Your password and sessions, and for admins: users, roles and API keys      |
 | Organizations | A switcher, settings, members and invites, and a list of all organizations |
-| Yours         | [Whatever you add](/docs/admin-screens)                                    |
+| Yours         | [Whatever you add](/docs/admin/screens)                                    |
 
 ## Options
 
@@ -30,13 +31,13 @@ Then open `http://localhost:39490/admin` and sign in. If the app has no admin ac
 
 Anyone with the `admin:access` permission. Your first admin has it. Give it to others through a role, together with the permissions for the screens they need.
 
-<include>../generated/admin/permissions.mdx</include>
+<include>../../../generated/admin/permissions.mdx</include>
 
 People who hold it only in their organization can open the admin for that organization, and don't see the screens that are about the whole app.
 
 Opening the admin grants nothing else. Each screen calls the same API as everyone else, with the same checks.
 
-<include>../generated/admin/operations.mdx</include>
+<include>../../../generated/admin/operations.mdx</include>
 
 ## Leave it out
 

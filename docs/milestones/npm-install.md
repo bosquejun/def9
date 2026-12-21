@@ -6,7 +6,7 @@ The [smoke test](../../scripts/check-npm-install.mjs) exited successfully. An ea
 
 ## December 21 documentation site
 
-`bun run check:install` passed on Node 26.15.1 with npm 11.21.3. It now follows the [install guide](../../apps/docs/content/docs/install.mdx) and [waitlist tutorial](../../apps/docs/content/docs/waitlist.mdx) as written. It ran every `npm` and `npx` command on the site, sent the pages' `curl` requests with secure cookies on, and ran the tutorial's typed client. Def9 packages came from [local-registry.mjs](../../scripts/local-registry.mjs) and the rest from npm.
+`bun run check:install` passed on Node 26.15.1 with npm 11.21.3. It now follows the [install guide](../../apps/docs/content/docs/%28guide%29/install.mdx) and [waitlist tutorial](../../apps/docs/content/docs/%28guide%29/waitlist.mdx) as written. It ran every `npm` and `npx` command on the site, sent the pages' `curl` requests with secure cookies on, and ran the tutorial's typed client. Def9 packages came from [local-registry.mjs](../../scripts/local-registry.mjs) and the rest from npm.
 
 ## December 20 feedback upgrade
 

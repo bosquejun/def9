@@ -1,0 +1,7 @@
+{
+  "title": "Reference",
+  "description": "Commands and settings",
+  "icon": "reference",
+  "root": true,
+  "pages": ["cli", "environment", "http", "roadmap"]
+}

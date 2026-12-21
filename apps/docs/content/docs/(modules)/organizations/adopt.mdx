@@ -1,0 +1,20 @@
+---
+title: Adopt existing data
+description: Hand the data your app already has to its first organization.
+---
+
+Data from before you installed organizations belongs to a reserved one called `default`. It stays there, and nobody sees it by accident.
+
+## Hand it over
+
+1. [Back up the database](/docs/deploy#back-up).
+2. Decide who should own the data, and sign in as them. They need `organizations:organizations.adopt`, which your first admin has.
+3. Name the organization, which makes them its owner:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/organizations/default/adopt -b cookies.txt \
+  -H 'content-type: application/json' \
+  -d '{"name":"Original team"}'
+```
+
+It can only be adopted once.

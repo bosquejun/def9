@@ -1,0 +1,21 @@
+---
+title: Members and invites
+description: Bring people into an organization, and decide what each may do there.
+---
+
+## Members
+
+Everyone in an organization holds one role there. Roles come from the same list as [everywhere else](/docs/auth#roles), but count only inside that organization. Owning one gives no access to the rest of the app, even though the owner's role is `system_admin`.
+
+<include>../../../generated/organizations/members.mdx</include>
+
+- **Nobody can give more access than they have.** To invite someone, change their role or remove them, you need every permission in their role and in the new one.
+- **Someone always holds the owner role.** The last owner can't leave, be removed or get another role.
+
+## Invites
+
+There's no email yet. Create an invite, then send its token yourself, such as in a link to a page of your app. The person signs in and accepts it.
+
+<include>../../../generated/organizations/invites.mdx</include>
+
+An invite works once. It also stops working if whoever made it leaves, or could no longer give that role.

@@ -1,0 +1,24 @@
+{
+  "title": "Guide",
+  "description": "Build and run your app",
+  "icon": "guide",
+  "root": true,
+  "pages": [
+    "---Get started---",
+    "index",
+    "install",
+    "existing-project",
+    "project-structure",
+    "waitlist",
+    "---Write a module---",
+    "modules",
+    "contracts",
+    "models",
+    "handlers",
+    "permissions",
+    "jobs-and-events",
+    "---Use and run your app---",
+    "client",
+    "deploy"
+  ]
+}

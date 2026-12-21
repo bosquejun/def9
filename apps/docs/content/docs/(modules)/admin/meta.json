@@ -1,0 +1,6 @@
+{
+  "title": "Admin",
+  "icon": "admin",
+  "defaultOpen": true,
+  "pages": ["screens"]
+}

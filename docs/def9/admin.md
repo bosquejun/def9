@@ -14,7 +14,7 @@ export default defineConfig({
 
 `def9 build` bundles it into `dist/admin-app`, and the host serves it. Without `admin()`, nothing is bundled and the modules' screens are ignored.
 
-Its options are on [the Admin page](../../apps/docs/content/docs/admin.mdx), and [Admin screens](../../apps/docs/content/docs/admin-screens.mdx) shows how a module adds its own.
+Its options are on [the Admin page](../../apps/docs/content/docs/%28modules%29/admin/index.mdx), and [Admin screens](../../apps/docs/content/docs/%28modules%29/admin/screens.mdx) shows how a module adds its own.
 
 | Package           | What it is                                                                          |
 | ----------------- | ----------------------------------------------------------------------------------- |
@@ -26,7 +26,7 @@ Its options are on [the Admin page](../../apps/docs/content/docs/admin.mdx), and
 
 Use [Def9 UI](ui.md) for components shared with standalone React websites, including avatars, badges, alerts, toast feedback, and data tables.
 
-[Admin screens](../../apps/docs/content/docs/admin-screens.mdx) shows how to add pages, widgets and generated screens. A module points its `admin` loader at a file that exports a `defineAdmin()` result.
+[Admin screens](../../apps/docs/content/docs/%28modules%29/admin/screens.mdx) shows how to add pages, widgets and generated screens. A module points its `admin` loader at a file that exports a `defineAdmin()` result.
 
 - **Bind it to a const before exporting it.** TypeScript 6.0 doesn't rewrite an `import()` inside an `export default` expression.
 - **Pages** are default-exported components, and each loads when it's first opened.

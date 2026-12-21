@@ -1,6 +1,6 @@
 # Def9 design docs
 
-Def9 (pronounced "define") is an open-source TypeScript meta-framework of installable full-stack features. To learn how to use Def9, read the [documentation site](../../apps/docs/content/docs/index.mdx) (`bun run dev --filter=@def9/docs-site`). These design notes include proposals. See the [preview scope](../specs/v0.1/README.md) and [implementation tracker](../milestones/v0.1.md) for current availability.
+Def9 (pronounced "define") is an open-source TypeScript meta-framework of installable full-stack features. To learn how to use Def9, read the [documentation site](../../apps/docs/content/docs/%28guide%29/index.mdx) (`bun run dev --filter=@def9/docs-site`). These design notes include proposals. See the [preview scope](../specs/v0.1/README.md) and [implementation tracker](../milestones/v0.1.md) for current availability.
 
 | File | Covers |
 | --- | --- |

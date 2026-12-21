@@ -116,7 +116,7 @@ Rule of thumb: if the module can't finish without the answer, it's an extension 
 
 A module **announces** what happened with an event. The app decides who reacts, with a **listener**. The module never knows who listens, and listeners never change what the operation returns.
 
-See [Background jobs and events](../../apps/docs/content/docs/jobs-and-events.mdx) for usage.
+See [Background jobs and events](../../apps/docs/content/docs/%28guide%29/jobs-and-events.mdx) for usage.
 
 ### Rules
 

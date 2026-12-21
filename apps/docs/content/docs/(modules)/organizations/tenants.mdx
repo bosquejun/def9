@@ -1,5 +1,5 @@
 ---
-title: Organizations and tenants
+title: Tenants
 description: Keep each customer's data apart, whether that's one team or thousands.
 ---
 
@@ -17,7 +17,7 @@ modules: [auth(), organizations()] // each organization is a tenant
 
 Write a module once and it works in both. Without organizations, everything belongs to one tenant called `default`, and nobody has to think about it.
 
-This page is about writing modules. To manage members, roles and invites, see [the Organizations module](/docs/organizations).
+This page is about writing modules. To manage the people in one, see [Members and invites](/docs/organizations/members).
 
 ## Make a module keep tenants apart
 
@@ -82,7 +82,7 @@ Roles held in an organization count only in that organization.
 
 ## Add organizations to a running app
 
-The records you already have belong to the `default` tenant. They stay there, out of everyone's sight, until someone takes them over. [Adopt existing data](/docs/organizations#adopt-existing-data) explains how. Back up the database first.
+The records you already have belong to the `default` tenant. They stay there, out of everyone's sight, until someone takes them over. [Adopt existing data](/docs/organizations/adopt) explains how. Back up the database first.
 
 ## What doesn't work yet
 

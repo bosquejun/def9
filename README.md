@@ -33,7 +33,7 @@ Optional demo rows from `bun run seed:sample` belong to the reserved default org
 
 ## Build your own feature
 
-Run `bun run dev --filter=@def9/docs-site` and open [the documentation](http://localhost:3010/docs). Follow [Build a waitlist module](apps/docs/content/docs/waitlist.mdx) to add a second feature with a public form endpoint, permission-protected list, migration and typed client. The package check compiles the tutorial and exercises its API against SQLite.
+Run `bun run dev --filter=@def9/docs-site` and open [the documentation](http://localhost:3010/docs). Follow [Build a waitlist module](apps/docs/content/docs/%28guide%29/waitlist.mdx) to add a second feature with a public form endpoint, permission-protected list, migration and typed client. The package check compiles the tutorial and exercises its API against SQLite.
 
 ## Inspect an app
 

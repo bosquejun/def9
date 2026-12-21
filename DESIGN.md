@@ -645,6 +645,7 @@ Def9 is an app you assemble, so its drawings show assembly: blocks on a sheet, s
 | Solid graphite block | A module that's installed. It's a puzzle piece, with tabs and sockets that lock into its neighbors |
 | Dashed outline | Something that isn't there yet: a module to add, an empty list, a missing page |
 | Blue block | The one block the drawing is about. One per drawing, never two. White on the blue sheet that ends the landing page |
+| Object with straight or round edges | Something that isn't a module: a terminal, a database, a server, a list of settings. What the page is about is blue |
 | Leader with a dot | A label for the block the dot sits on |
 | Dashed piece with sides | Room for a module of the reader's own. Its outline is blue in the hero, which invites them to build one |
 | Dashed line across the sheet | A construction line, on the edges of the footprints it lines up |
@@ -664,10 +665,10 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 | `blueprint-sheet-clear` | `globals.css` | The same grid, clear in the middle where a form sits |
 
 - A block's top is 152 by 76 units and its side is 24. Lines stay 1px at every size, so a small block and a large one look like the same drawing.
-- Every block, footprint and layer is a puzzle piece. A module keeps one shape everywhere, set in `apps/docs/src/lib/modules.ts`, and a drawing without a module uses the default shape in `@def9/ui/lib/piece`.
+- Every block, footprint and layer is a puzzle piece, and nothing else is. A module keeps one shape everywhere, set in `apps/docs/src/lib/modules.ts`, and a drawing without a module uses the default shape in `@def9/ui/lib/piece`.
 - A block carries its module's admin icon, laid flat on its top.
 - The grid is 24px, 1px lines at 8% opacity in `sidebar-foreground`. It always fades. Set where with `--sheet-fade`.
-- Labels on a drawing are real text or real buttons, never text inside the image. Hide the drawing itself from screen readers.
+- Labels on a drawing are real text or real buttons, never text inside the image. Code on an object, such as the command on the CLI's terminal, is part of the drawing, not a label. Hide the drawing itself from screen readers.
 - Write only what's true. Counts and routes on a drawing come from the contracts.
 
 ### How much, on which page
@@ -675,7 +676,7 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 | Page | Blueprint |
 |---|---|
 | Landing page | The full drawing: blocks, construction lines, grid |
-| Documentation | The grid behind the title. A module's page also shows its block |
+| Documentation | The grid behind the title. Beside it, a drawing of what the page is about: a module's block, or an object such as a terminal. They're in `apps/docs/src/components/header-drawing`. A new page gets one only if it's about something you can draw |
 | Admin sign-in and first-admin setup | The module illustration and its grid in the left panel, as in section 11 |
 | Other account, access and error screens | The grid, clear around the form or message |
 | Empty lists | One footprint beside the sentence |
@@ -687,6 +688,10 @@ Do not tile blueprint patterns across operational tables, forms or every applica
 ## 13. Documentation and landing page
 
 Use Fumadocs' native navigation, search, sidebar, table of contents, code blocks and MDX components. Share the application typography, palette and brand assets while preserving documentation-specific readability. Use a comfortable reading width around 65–80 characters.
+
+The page uses Fumadocs' `spacious` layout: it sits in one rounded inset on the shell, 12px like the admin's workspace, with the sidebar on the shell beside it. The page's own menu, at the top right of the inset, holds the theme.
+
+A switcher above search picks one of three sections, and the sidebar lists only that section's pages. Guide is for building and running an app, Modules is for what people can install, and Reference is for looking things up. In the Guide, group names are 12px, 600 and in the foreground, so they stand apart from the muted links. In Modules, each module has its admin icon, and one with more than one page has a menu under its name.
 
 The landing page demonstrates the product instead of describing it:
 

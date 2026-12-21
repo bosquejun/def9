@@ -34,7 +34,7 @@ The primary model uses the plural module name as its SQLite table. Additional na
 
 Define public entities in the module contract. `defineEntity()` returns a Zod object with the declared fields, a NanoID `id`, and UTC `createdAt` and `updatedAt` timestamps.
 
-[Models and migrations](../../apps/docs/content/docs/models.mdx) shows how to define one.
+[Models and migrations](../../apps/docs/content/docs/%28guide%29/models.mdx) shows how to define one.
 
 `defineModel(feedback)` uses the contract entity’s schema for the stored fields, including the `id` column. The entity’s `idPrefix` applies to the ID value. The feedback service returns the stored fields directly.
 
@@ -111,7 +111,7 @@ No Postgres enum types: they're hard to migrate, and text plus CHECK behaves the
 
 ## Services
 
-See [Handlers and services](../../apps/docs/content/docs/handlers.mdx) for usage.
+See [Handlers and services](../../apps/docs/content/docs/%28guide%29/handlers.mdx) for usage.
 
 Services own database queries and domain logic. Handlers receive validated operation input and delegate to services through `use()`. Def9 provides `model()` to service setup so the service can query its own models through the configured adapter. `findMany()` infers selectable and sortable columns from the model schema and returns the selected fields. For a primary-key lookup, use `findById(id, { select })`. It returns one row with the selected fields or `null`.
 
@@ -210,7 +210,7 @@ Run `bun run seed:sample` from the repo root to insert optional demo feedback se
 | Development | Applies them |
 | Production, when `NODE_ENV=production` | Refuses to start, and lists them |
 
-In production, run `def9 migrate` before starting the new version. [Deploy](../../apps/docs/content/docs/deploy.mdx) has the steps.
+In production, run `def9 migrate` before starting the new version. [Deploy](../../apps/docs/content/docs/%28guide%29/deploy.mdx) has the steps.
 
 - **`def9 migrate`** applies every pending migration, from the modules and the app, and prints each one. It doesn't start the app.
 - **`def9 migrate status`** lists pending migrations and [drift](#drift) without changing anything, and exits with 1 if it finds either.

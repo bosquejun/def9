@@ -43,7 +43,7 @@ Each operation needs the strategy that uses what it creates:
 
 ### Other options
 
-The [Auth page](../../apps/docs/content/docs/auth.mdx) lists them. Each setting except `hasPermission` can also come from an [environment variable](../../apps/docs/content/docs/environment.mdx). A value in the config wins. `hasPermission` also turns off [first-admin setup](#first-start-system-admin-setup), and `asSystem()` calls pass it the user ID `system`.
+The [Auth page](../../apps/docs/content/docs/%28modules%29/auth.mdx) lists them. Each setting except `hasPermission` can also come from an [environment variable](../../apps/docs/content/docs/%28reference%29/environment.mdx). A value in the config wins. `hasPermission` also turns off [first-admin setup](#first-start-system-admin-setup), and `asSystem()` calls pass it the user ID `system`.
 
 ### Sign-in limits
 
@@ -61,7 +61,7 @@ Limits by IP address need the real address, so set [`trustProxy`](security.md#be
 
 ### Operations
 
-The [Auth page](../../apps/docs/content/docs/auth.mdx) lists every operation, permission and error, from the contract.
+The [Auth page](../../apps/docs/content/docs/%28modules%29/auth.mdx) lists every operation, permission and error, from the contract.
 
 Emails are compared in lowercase. `roles` holds the names of the user's roles. A user without a name has `name: null`. Until the first system admin exists, `signUp` and `signIn` return `403 SETUP_REQUIRED`.
 

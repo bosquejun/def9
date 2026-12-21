@@ -1,0 +1,6 @@
+{
+  "title": "Organizations",
+  "icon": "organizations",
+  "defaultOpen": true,
+  "pages": ["members", "tenants", "adopt"]
+}

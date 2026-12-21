@@ -1,18 +1,17 @@
-import { Block, BlockDrawing } from "@def9/ui/components/block"
 import {
   DocsBody,
   DocsDescription,
   DocsPage,
   DocsTitle,
   MarkdownCopyButton,
-} from "fumadocs-ui/layouts/docs/page"
+} from "fumadocs-ui/layouts/spacious/page"
 import { createRelativeLink } from "fumadocs-ui/mdx"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { HeaderDrawing } from "@/components/header-drawing"
 import { getMDXComponents } from "@/components/mdx"
 import { pageMetadata } from "@/lib/metadata"
-import { isModuleId, moduleIcons, moduleShapes } from "@/lib/modules"
 import { markdownUrl, source } from "@/lib/source"
 
 type Props = { params: Promise<{ slug?: string[] }> }
@@ -24,7 +23,6 @@ async function findPage({ params }: Props) {
 export default async function Page(props: Props) {
   const page = await findPage(props)
   const { body: MDX, toc } = await page.data.load()
-  const [module] = page.slugs
 
   return (
     <DocsPage toc={toc}>
@@ -38,15 +36,7 @@ export default async function Page(props: Props) {
           </DocsDescription>
           <MarkdownCopyButton markdownUrl={markdownUrl(page.url)} />
         </div>
-        {isModuleId(module) ? (
-          <BlockDrawing className="w-24 sm:w-40">
-            <Block
-              icon={moduleIcons[module]}
-              shape={moduleShapes[module]}
-              tone="accent"
-            />
-          </BlockDrawing>
-        ) : null}
+        <HeaderDrawing slugs={page.slugs} />
       </header>
       <DocsBody>
         <MDX

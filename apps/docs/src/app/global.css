@@ -1,6 +1,8 @@
 @import "@def9/ui/globals.css";
 @import "fumadocs-ui/css/shadcn.css";
 @import "fumadocs-ui/css/preset.css";
+/* The preset covers every layout but this one. */
+@import "fumadocs-ui/css/generated/spacious.css";
 
 html {
   scrollbar-gutter: stable;
@@ -326,6 +328,23 @@ html > body[data-scroll-locked] {
   from {
     transform: translateY(calc(var(--from) * (var(--row) - 1.5rem)));
   }
+}
+
+/* The page sits in an inset on the shell, like the admin's workspace. */
+#fd-spacious-layout {
+  --radius-2xl: var(--radius-xl);
+  --color-fd-card: var(--surface-shell);
+}
+
+#nd-page {
+  --color-fd-card: var(--card);
+}
+
+/* Group names in the sidebar, set apart from the links under them. */
+:is(#nd-sidebar, #nd-sidebar-mobile) p {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--foreground);
 }
 
 /* The grid rises from behind the page's title, and stops at the text. */

@@ -9,7 +9,7 @@ Every module gets a typed client from its contract, for any UI framework or none
 
 ## Calling an app
 
-See [Typed client](../../apps/docs/content/docs/client.mdx) for usage.
+See [Typed client](../../apps/docs/content/docs/%28guide%29/client.mdx) for usage.
 
 - **URLs come from the module ID** a contract is keyed by, through `@def9/http/routes`, which the REST adapter shares.
 - **Dates** arrive as ISO strings, and the types say so: an output field declared as `z.date()` is a `string` here.
@@ -18,7 +18,7 @@ See [Typed client](../../apps/docs/content/docs/client.mdx) for usage.
 
 ## Failures
 
-Every failure is a `Def9Error`. `isError()` takes the operation because only the operation knows which codes it declares, so a misspelled code is a type error. See [Handle errors](../../apps/docs/content/docs/client.mdx).
+Every failure is a `Def9Error`. `isError()` takes the operation because only the operation knows which codes it declares, so a misspelled code is a type error. See [Handle errors](../../apps/docs/content/docs/%28guide%29/client.mdx).
 
 ### In a form
 

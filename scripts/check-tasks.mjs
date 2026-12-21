@@ -13,7 +13,7 @@ import { dirname, join } from "node:path"
 import { pageFiles } from "./docs-pages.mjs"
 
 const concepts = ["contracts", "modules", "models", "handlers", "permissions"]
-const guides = ["client", "admin-screens", "jobs-and-events", "deploy", "cli"]
+const guides = ["client", "admin/screens", "jobs-and-events", "deploy", "cli"]
 const config = "src/def9.config.ts"
 
 function writePages(root, pages) {

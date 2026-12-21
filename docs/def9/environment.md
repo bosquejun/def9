@@ -1,6 +1,6 @@
 # Environment variables
 
-Def9 reads a few settings from the environment so a deployment can change them without editing `def9.config.ts`. [The reference](../../apps/docs/content/docs/environment.mdx) lists every variable. Its tables come from the declarations, through [the docs app's generator](../../apps/docs/scripts/generate.ts). To declare your own, see [Modules](../../apps/docs/content/docs/modules.mdx).
+Def9 reads a few settings from the environment so a deployment can change them without editing `def9.config.ts`. [The reference](../../apps/docs/content/docs/%28reference%29/environment.mdx) lists every variable. Its tables come from the declarations, through [the docs app's generator](../../apps/docs/scripts/generate.ts). To declare your own, see [Modules](../../apps/docs/content/docs/%28guide%29/modules.mdx).
 
 ## How declarations work
 

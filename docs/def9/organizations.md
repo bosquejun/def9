@@ -25,7 +25,7 @@ A row in `organizations__organizations` is the organization and the tenant. Ther
 
 ### Operations that run in a tenant
 
-`tenant` is `"required"`, `"optional"` or left out, on a contract or one operation. It is in the contract so the client and the admin see it too. See [Organizations and tenants](../../apps/docs/content/docs/tenants.mdx) for usage.
+`tenant` is `"required"`, `"optional"` or left out, on a contract or one operation. It is in the contract so the client and the admin see it too. See [Tenants](../../apps/docs/content/docs/%28modules%29/organizations/tenants.mdx) for usage.
 
 The `Def9-Tenant` header keeps API URLs the same in both kinds of app, so installing `organizations()` later doesn't change a single route.
 
@@ -122,13 +122,13 @@ Accepting checks the invite's creator again. If they were removed, or their role
 
 ### Endpoints
 
-The [Organizations page](../../apps/docs/content/docs/organizations.mdx) lists every operation and who may call it, from the contract.
+The [Organizations page](../../apps/docs/content/docs/%28modules%29/organizations/index.mdx) and the pages under it list every operation and who may call it, from the contract.
 
 A member's email and name are copied from their own session when they join, and refreshed when they next act in the organization, so listing members needs no call to the auth module.
 
 ### Options
 
-See the [Organizations page](../../apps/docs/content/docs/organizations.mdx).
+See the [Organizations page](../../apps/docs/content/docs/%28modules%29/organizations/index.mdx).
 
 ## In the admin
 
