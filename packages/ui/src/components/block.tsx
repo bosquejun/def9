@@ -1,4 +1,12 @@
 import { Icon, type IconData } from "@def9/ui/components/icon"
+import {
+  defaultShape,
+  draw,
+  outline,
+  wall,
+  walls,
+  type PieceShape,
+} from "@def9/ui/lib/piece"
 import { cn } from "@def9/ui/lib/utils"
 import type { ComponentProps, ReactNode } from "react"
 
@@ -6,7 +14,6 @@ import type { ComponentProps, ReactNode } from "react"
 export const BLOCK = { width: 76, height: 38, depth: 24 } as const
 
 const { width, height } = BLOCK
-const top = `M${-width} 0L0 ${-height}L${width} 0L0 ${height}Z`
 
 const tones = {
   neutral: {
@@ -32,37 +39,75 @@ const line = {
   vectorEffect: "non-scaling-stroke",
 } as const
 
-/**
- * An installed module, for use inside an `<svg>`. Its top is centered on the
- * origin. Blue marks the one block a drawing is about.
- */
-export function Block({
-  icon,
-  tone = "neutral",
-  depth = BLOCK.depth,
-}: {
-  icon?: IconData
+type Drawn = {
+  shape?: PieceShape
   tone?: keyof typeof tones
-  depth?: number
+}
+
+/** Each wall covers what's behind it, so only the edges in view show. */
+function Walls({
+  shape,
+  depth,
+  fill,
+  ridge,
+}: {
+  shape: PieceShape
+  depth: number
+  fill: { left: string; right: string }
+  /** The line near the bottom of an installed block. */
+  ridge?: boolean
 }) {
-  const color = tones[tone]
-  const side = (x: number, y: number) =>
-    `M${x} ${y}L0 ${y + height}V${height + depth}L${x} ${depth}Z`
-  return (
-    <>
-      <g className={color.edge} {...line}>
-        <path d={side(-width, 0)} className={color.left} {...line} />
-        <path d={side(width, 0)} className={color.right} {...line} />
-        <path d={top} className={color.top} {...line} />
+  return walls(outline(shape)).map(({ face, points, ends }, index) => (
+    <g key={index}>
+      <path d={wall(points, depth)} className={fill[face]} stroke="none" />
+      <path d={draw(points, depth)} fill="none" {...line} />
+      {ridge ? (
         <path
-          d={`M${-width} ${depth * 0.75}L0 ${height + depth * 0.75}L${width} ${depth * 0.75}`}
-          className="fill-none"
+          d={draw(points, depth * 0.75)}
+          fill="none"
           opacity={0.48}
           {...line}
         />
-      </g>
+      ) : null}
+      <path
+        d={ends.map(({ x, y }) => `M${x} ${y}v${depth}`).join("")}
+        {...line}
+      />
+    </g>
+  ))
+}
+
+/**
+ * The walls of a block. Where blocks meet, draw all their walls before any
+ * top, since a tab sits inside its neighbor.
+ */
+export function BlockWalls({
+  shape = defaultShape,
+  tone = "neutral",
+  depth = BLOCK.depth,
+}: Drawn & { depth?: number }) {
+  return (
+    <g className={tones[tone].edge}>
+      <Walls shape={shape} depth={depth} fill={tones[tone]} ridge />
+    </g>
+  )
+}
+
+/** The top of a block, with the module's icon lying flat on it. */
+export function BlockTop({
+  shape = defaultShape,
+  tone = "neutral",
+  icon,
+}: Drawn & { icon?: IconData }) {
+  const color = tones[tone]
+  return (
+    <>
+      <BlockEdge
+        shape={shape}
+        className={cn(color.edge, color.top)}
+        {...line}
+      />
       {icon ? (
-        // Lays the icon flat on the block's top.
         <g transform="matrix(1 .5 -1 .5 0 0)" className={color.ink}>
           <Icon icon={icon} x={-16} y={-16} width={32} height={32} />
         </g>
@@ -71,11 +116,38 @@ export function Block({
   )
 }
 
-/** Where a module would go, for use inside an `<svg>`. Dashed means not there. */
-export function Footprint({ className, ...props }: ComponentProps<"path">) {
+/** The outline of a block's top. */
+export function BlockEdge({
+  shape = defaultShape,
+  ...props
+}: Omit<ComponentProps<"path">, "d"> & { shape?: PieceShape }) {
+  return <path d={`${draw(outline(shape))}Z`} {...props} />
+}
+
+/**
+ * An installed module, for use inside an `<svg>`: a puzzle piece whose top is
+ * centered on the origin. Blue marks the one block a drawing is about.
+ */
+export function Block({
+  depth,
+  icon,
+  ...drawn
+}: Drawn & { icon?: IconData; depth?: number }) {
   return (
-    <path
-      d={top}
+    <>
+      <BlockWalls depth={depth} {...drawn} />
+      <BlockTop icon={icon} {...drawn} />
+    </>
+  )
+}
+
+/** Where a module would go, for use inside an `<svg>`. Dashed means not there. */
+export function Footprint({
+  className,
+  ...props
+}: ComponentProps<typeof BlockEdge>) {
+  return (
+    <BlockEdge
       strokeDasharray="3 4"
       className={cn(
         "fill-blueprint-muted/30 stroke-sidebar-foreground",
@@ -87,13 +159,7 @@ export function Footprint({ className, ...props }: ComponentProps<"path">) {
   )
 }
 
-// A jigsaw piece as wide as a block's top. Its sockets face the blocks behind
-// and beside it when it stands at the left of a drawing. A circle lying flat
-// on the sheet is an ellipse here.
-const knob = "A15.556 7.778 0 1"
-const front = `L45 15.5${knob} 0 31 22.5L0 38L-31 22.5${knob} 1 -45 15.5L-76 0`
-const piece = `M0 -38L31 -22.5${knob} 0 45 -15.5L76 0${front}L-45 -15.5${knob} 1 -31 -22.5Z`
-const layers = Array.from({ length: BLOCK.depth }, (_, y) => BLOCK.depth - y)
+const hidden = { left: "fill-background", right: "fill-background" }
 
 const pieceTones = {
   neutral: {
@@ -110,41 +176,31 @@ const pieceTones = {
  */
 export function PuzzlePlaceholder({
   tone = "neutral",
+  part,
+  depth = BLOCK.depth,
 }: {
   tone?: keyof typeof pieceTones
+  depth?: number
+  /** Draws only the walls or the top, for a piece that others fit into. */
+  part?: "walls" | "top"
 }) {
   const color = pieceTones[tone]
-  const { depth } = BLOCK
   return (
-    <g className={cn("fill-background", color.edge)}>
-      {/* Stacked, they hide what is behind the piece. */}
-      <g stroke="none">
-        {layers.map((y) => (
-          <path key={y} d={piece} transform={`translate(0 ${y})`} />
-        ))}
-      </g>
-      <g strokeDasharray="3 4">
-        <g transform={`translate(0 ${depth})`}>
-          <path d={`M76 0${front}`} className="fill-none" {...line} />
-        </g>
-        <path
-          d={`M${-width} 0v${depth}M-62 23.2v${depth}M-62 -23.2v${depth}M0 ${height}v${depth}`}
-          {...line}
-        />
-        <path d={piece} stroke="none" />
-        <path
-          d={piece}
-          className={cn("transition-colors duration-100", color.top)}
-          {...line}
-        />
-      </g>
+    <g className={color.edge} strokeDasharray="3 4">
+      {part === "top" ? null : (
+        <Walls shape={defaultShape} depth={depth} fill={hidden} />
+      )}
+      {part === "walls" ? null : (
+        <>
+          <BlockEdge className="fill-background" stroke="none" />
+          <BlockEdge
+            className={cn("transition-colors duration-100", color.top)}
+            {...line}
+          />
+        </>
+      )}
     </g>
   )
-}
-
-/** The edge of a puzzle piece's top, for use inside an `<svg>`. */
-export function PuzzleRim(props: Omit<ComponentProps<"path">, "d">) {
-  return <path d={piece} fill="none" {...props} />
 }
 
 /** One block or footprint by itself. Set a width, and the height follows. */

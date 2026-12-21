@@ -47,8 +47,9 @@ html > body[data-scroll-locked] {
 
 .installer-title {
   grid-area: title;
-  font-size: clamp(2.75rem, 7.4vw, 6rem);
-  line-height: 1;
+  /* Small enough on a phone that each sentence keeps to one line. */
+  font-size: min(10vw, clamp(2.75rem, 7.4vw, 6rem));
+  line-height: 0.95;
 }
 
 .installer-intro {
@@ -61,22 +62,26 @@ html > body[data-scroll-locked] {
   align-self: start;
 }
 
-/* As tall as the config gets, so adding a module moves nothing else. Its lines
-   wrap on a phone and in the narrower of the two column layouts. */
 .installer-config {
   grid-area: config;
-  min-height: 29rem;
+  align-self: end;
+}
+
+/* As tall as the change gets, so adding a module moves nothing else. Its lines
+   wrap on a phone and in the narrower of the two column layouts. */
+.config-change {
+  min-height: 8.5rem;
 }
 
 @media (width >= 22.5rem) {
-  .installer-config {
-    min-height: 26.5rem;
+  .config-change {
+    min-height: 7.25rem;
   }
 }
 
 @media (width >= 40rem) {
-  .installer-config {
-    min-height: 21.5rem;
+  .config-change {
+    min-height: 6rem;
   }
 }
 
@@ -86,8 +91,8 @@ html > body[data-scroll-locked] {
 }
 
 @media (width >= 64rem) {
-  .installer-config {
-    min-height: 24.5rem;
+  .config-change {
+    min-height: 7.25rem;
   }
 
   .installer {
@@ -103,14 +108,9 @@ html > body[data-scroll-locked] {
     grid-template-columns: 28rem minmax(0, 1fr);
   }
 
-  .installer-config {
-    min-height: 21.5rem;
+  .config-change {
+    min-height: 6rem;
   }
-}
-
-.installer-config b {
-  font-weight: 400;
-  color: var(--foreground);
 }
 
 /* Once every module is in, they close into one app, with the lines around. */
@@ -213,17 +213,6 @@ html > body[data-scroll-locked] {
   }
 }
 
-/* Indents the rest of the line when it wraps. */
-.config-modules {
-  padding-left: 4ch;
-  text-indent: -4ch;
-}
-
-/* Lines that def9 add just wrote. */
-.config-new {
-  animation: config-new 1400ms ease-out;
-}
-
 @keyframes plate-enter {
   from {
     transform: var(--enter);
@@ -242,12 +231,6 @@ html > body[data-scroll-locked] {
   }
   to {
     opacity: 0;
-  }
-}
-
-@keyframes config-new {
-  from {
-    background: var(--blueprint-muted);
   }
 }
 
@@ -300,7 +283,10 @@ html > body[data-scroll-locked] {
   color: var(--blueprint-hover);
 }
 
-.layers-row:is(:hover, :focus-within) .layers-slab > g:first-child path,
+.layers-row:is(:hover, :focus-within)
+  .layers-slab
+  > g:first-child
+  path:not([stroke="none"]),
 .layers-row:is(:hover, :focus-within) .layers-slab > path {
   stroke: var(--blueprint-hover);
 }
@@ -356,11 +342,61 @@ html > body[data-scroll-locked] {
   top: -5rem;
 }
 
-.close {
-  overflow: hidden;
+/* The page's one blue surface. Its accent block turns white to stand out. */
+.close.dark {
+  --sheet: var(--blueprint-solid);
+  --ink: var(--blueprint-foreground);
   --sheet-fade: radial-gradient(
-    ellipse 60% 100% at 85% 60%,
-    var(--foreground),
+    ellipse 80% 100% at 100% 0%,
+    var(--ink),
     transparent
   );
+  --background: transparent;
+  --foreground: var(--ink);
+  --sidebar-foreground: var(--ink);
+  --primary: var(--ink);
+  --ring: var(--ink);
+  --border: color-mix(in srgb, var(--ink) 28%, transparent);
+  background: linear-gradient(
+    160deg,
+    var(--sheet) 25%,
+    color-mix(in srgb, var(--sheet) 62%, black)
+  );
+  color: var(--ink);
+}
+
+.close::before {
+  opacity: 0.12;
+}
+
+.close :is(ol, li) {
+  border-color: var(--border);
+}
+
+.close svg {
+  /* Close to the sheet behind it, so a dashed piece hides its far edges. */
+  --background: color-mix(in srgb, var(--sheet) 80%, black);
+  --blueprint-solid: var(--ink);
+  --blueprint-foreground: var(--sheet);
+  --blueprint-hover: var(--ink);
+  --blueprint-pressed: color-mix(in srgb, var(--ink) 86%, var(--sheet));
+  --blueprint-muted: color-mix(in srgb, var(--ink) 72%, var(--sheet));
+}
+
+.close-lead {
+  padding: clamp(1.5rem, 4vw, 3rem);
+}
+
+.close-steps > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-space-medium);
+  padding: clamp(1.5rem, 3vw, 2rem) clamp(1.5rem, 4vw, 3rem);
+}
+
+/* The page ends on the logo, cut off by the bottom edge like a sheet. */
+.footer-wordmark {
+  margin-bottom: -6%;
+  opacity: 0.14;
 }

@@ -1,12 +1,5 @@
 "use client"
 
-import {
-  Block,
-  BLOCK,
-  Footprint,
-  PuzzlePlaceholder,
-  PuzzleRim,
-} from "@def9/ui/components/block"
 import { Button, buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { cn } from "@def9/ui/lib/utils"
@@ -18,128 +11,19 @@ import {
 import Link from "next/link"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 
-import { Guides } from "@/components/home/guides"
-import { configImports } from "@/lib/app-config"
+import { ConfigChange } from "@/components/home/config-change"
+import { Plate } from "@/components/home/plate"
+import {
+  available,
+  places,
+  shift,
+  view,
+  type Place,
+} from "@/components/home/places"
 import type { ModuleFacts } from "@/lib/module-facts"
-import { count, moduleIcons, type ModuleId } from "@/lib/modules"
-
-/** The visitor's own module, which has a puzzle piece instead of a block. */
-const yours = {
-  id: "yours",
-  enters: [-96, -48],
-  at: [-100, 0],
-  joined: [-76, 0],
-  from: [-116, 0],
-  to: -69,
-  label: [-116, -69],
-  anchor: "md:-translate-y-full",
-} as const
-
-/**
- * Where each block and its label sit, in the drawing's units. Back to front, so
- * a block in front covers the ones behind it. A leader runs from a point on the
- * block, straight up or down as on an axonometric drawing, to its label. Both
- * move with the block when the modules close into one app. A block enters from
- * its own side, along the sheet's construction lines.
- */
-const places = [
-  {
-    id: "admin",
-    enters: [96, -48],
-    at: [0, -50],
-    joined: [0, -38],
-    from: [40, -38],
-    to: -77,
-    label: [40, -77],
-    anchor: "md:-translate-y-full",
-  },
-  yours,
-  {
-    id: "organizations",
-    enters: [96, 48],
-    at: [100, 0],
-    joined: [76, 0],
-    from: [112, 38],
-    to: 85,
-    label: [72, 85],
-    anchor: "",
-  },
-  {
-    id: "auth",
-    enters: [-96, 48],
-    at: [0, 50],
-    joined: [0, 38],
-    from: [-50, 69],
-    to: 109,
-    label: [-46, 109],
-    anchor: "md:-translate-x-full",
-  },
-] as const satisfies readonly {
-  id: ModuleId | "yours"
-  [key: string]: unknown
-}[]
-
-/** The visitor's own module is a puzzle piece, not a block to install. */
-type Place = (typeof places)[number]["id"]
-
-const available = (id: Place): id is ModuleId => id !== "yours"
+import { count, type ModuleId } from "@/lib/modules"
 
 type Added = Exclude<ModuleId, "auth">
-
-const isBlock = <T extends { id: Place }>(
-  place: T
-): place is Extract<T, { id: ModuleId }> => available(place.id)
-
-const view = { x: -200, y: -112, width: 400, height: 244 }
-
-const enter = ([x, y]: readonly [number, number]) =>
-  ({ "--enter": `translate(${x}px, ${y}px)` }) as CSSProperties
-
-/** How far a block travels when the modules close into one app. */
-const shift = (
-  [x, y]: readonly [number, number],
-  [toX, toY]: readonly [number, number]
-) => [toX - x, toY - y] as const
-
-const move = ([x, y]: readonly [number, number]) => ({
-  transform: `translate(${x}px, ${y}px)`,
-})
-
-/** `src/def9.config.ts`, set straight on the sheet. New lines light up. */
-function Config({ added }: { added: readonly Added[] }) {
-  return (
-    <pre className="font-mono text-[0.8125rem] leading-relaxed whitespace-pre-wrap text-muted-foreground">
-      <code>
-        {configImports(added).map(({ binding, from }, index) => (
-          <span
-            key={from}
-            className={cn("block", index < added.length && "config-new")}
-          >
-            import <b>{binding}</b> from <b>&quot;{from}&quot;</b>
-          </span>
-        ))}
-        {"\n"}export default <b>defineConfig</b>
-        {"({\n"}
-        {"  framework: "}
-        <b>fastify</b>
-        {"(),\n  database: "}
-        <b>sqlite</b>
-        {"(),"}
-        <span className="config-modules block">
-          {"  modules: ["}
-          {["auth", ...added].map((id, index) => (
-            <span key={id} className={index ? "config-new" : undefined}>
-              {index ? ", " : null}
-              <b>{id}</b>()
-            </span>
-          ))}
-          {"],"}
-        </span>
-        {"})"}
-      </code>
-    </pre>
-  )
-}
 
 /** What goes in by itself, and how long after the drawing or the last one. */
 const sequence = [
@@ -196,7 +80,6 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
   }, [seen, held, touched, ended, added])
 
   const installed = new Set<Place>(["auth", ...added])
-  const last = added.at(-1)
   // Someone who clicks before the end gets the whole drawing at once.
   const complete = ended || touched
   const joined =
@@ -235,123 +118,15 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
         className="installer-plate relative min-w-0"
         data-joined={joined}
       >
-        <svg
-          aria-hidden
-          viewBox={Object.values(view).join(" ")}
-          className="block h-auto w-full overflow-visible"
-        >
-          <Guides
-            offsets={joined ? [-76, 0, 0, 76] : [-88, -12, 12, 88]}
-            fade={[-250, -110]}
-          />
-          {places.filter(isBlock).map(({ id, at, joined: together }) => (
-            <g
-              key={id}
-              style={move(joined ? together : at)}
-              className={cn("plate-place", id !== "auth" && "cursor-pointer")}
-              onClick={() => toggle(id)}
-              onPointerEnter={() => aim(id)}
-              onPointerLeave={() => aim(undefined)}
-            >
-              <Footprint
-                transform={`translate(0 ${BLOCK.depth})`}
-                className={cn(
-                  "transition-colors duration-100",
-                  aimed === id &&
-                    !installed.has(id) &&
-                    "fill-blueprint-muted stroke-blueprint-hover"
-                )}
-              />
-            </g>
-          ))}
-          <g
-            className="plate-place"
-            style={move(joined ? yours.joined : yours.at)}
-          >
-            <g
-              className="plate-block"
-              style={enter(yours.enters)}
-              data-installed={complete}
-              onPointerEnter={() => aim("yours")}
-              onPointerLeave={() => aim(undefined)}
-            >
-              <PuzzlePlaceholder
-                tone={aimed === "yours" ? "active" : "highlight"}
-              />
-              <PuzzleRim
-                className="plate-rim stroke-blueprint-hover"
-                strokeDasharray="1 1"
-                strokeWidth={1.2}
-                pathLength={1}
-              />
-            </g>
-          </g>
-          {places
-            .filter(isBlock)
-            .map(({ id, at, enters, joined: together }) => (
-              <g
-                key={id}
-                className="plate-place"
-                style={move(joined ? together : at)}
-              >
-                <g
-                  className={cn(
-                    "plate-block",
-                    id !== "auth" && "cursor-pointer"
-                  )}
-                  style={enter(enters)}
-                  data-installed={installed.has(id)}
-                  data-first={id === "auth" || undefined}
-                  onClick={() => toggle(id)}
-                >
-                  <Block
-                    icon={moduleIcons[id]}
-                    tone={id === "auth" ? "accent" : "neutral"}
-                  />
-                  <Footprint
-                    className="plate-rim fill-none stroke-blueprint-hover"
-                    strokeDasharray="1 1"
-                    strokeWidth={1.2}
-                    pathLength={1}
-                    vectorEffect="none"
-                  />
-                </g>
-              </g>
-            ))}
-          <path
-            // Around all four, the puzzle piece's tabs included.
-            d="M-76 -38L0 -76L152 0L0 76L-76 38L-107 22.5A15.556 7.778 0 1 1 -121 15.5L-152 0L-121 -15.5A15.556 7.778 0 1 1 -107 -22.5Z"
-            pathLength={1}
-            className="plate-outline fill-none stroke-blueprint-hover"
-          />
-          <g
-            className="hidden stroke-sidebar-foreground md:block"
-            strokeWidth={1}
-          >
-            {places.map(({ id, at, joined: together, from: [x, y], to }) => (
-              <g
-                key={id}
-                data-shown={labelled(id)}
-                style={move(joined ? shift(at, together) : [0, 0])}
-                className={cn(
-                  "plate-place plate-leader",
-                  id === "auth"
-                    ? "fill-blueprint-foreground stroke-blueprint-hover"
-                    : "fill-sidebar-foreground",
-                  id === "yours" &&
-                    "fill-blueprint-hover stroke-blueprint-hover"
-                )}
-              >
-                <path
-                  d={`M${x} ${y}V${to}`}
-                  style={{ transformOrigin: `${x}px ${y}px` }}
-                  vectorEffect="non-scaling-stroke"
-                />
-                <circle cx={x} cy={y} r={1.6} stroke="none" />
-              </g>
-            ))}
-          </g>
-        </svg>
+        <Plate
+          joined={joined}
+          complete={complete}
+          installed={installed}
+          labelled={labelled}
+          aimed={aimed}
+          aim={aim}
+          toggle={toggle}
+        />
         <ul
           ref={labels}
           onPointerEnter={() => hold(true)}
@@ -439,41 +214,25 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
             })}
         </ul>
       </div>
-      <div className="installer-config grid min-w-0 content-start gap-space-medium lg:content-end">
-        <p className="font-mono text-[0.8125rem] text-foreground">
-          <span aria-hidden className="text-muted-foreground">
-            ${" "}
-          </span>
-          {last ? `npx def9 add ${last}` : "npx @def9/cli create my-app"}
+      <ConfigChange added={added}>
+        <p
+          aria-live={touched ? "polite" : "off"}
+          className="text-sm text-muted-foreground"
+        >
+          {count(operations, "operation")} under{" "}
+          <code className="font-mono text-[0.8125rem]">/api/v1</code>
         </p>
-        <Config added={added} />
-        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-space-medium pointer-coarse:min-h-11">
-          <p
-            aria-live={touched ? "polite" : "off"}
-            className="text-sm text-muted-foreground"
+        {complete && added.length > 0 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={startOver}
+            className="-me-space-small"
           >
-            {count(operations, "operation")} under{" "}
-            <code className="font-mono text-[0.8125rem]">/api/v1</code>
-            {installed.has("admin") ? (
-              <>
-                , and an admin at{" "}
-                <code className="font-mono text-[0.8125rem]">/admin</code>
-              </>
-            ) : null}
-            .
-          </p>
-          {complete && added.length > 0 ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={startOver}
-              className="-ms-space-small"
-            >
-              Start over
-            </Button>
-          ) : null}
-        </div>
-      </div>
+            Start over
+          </Button>
+        ) : null}
+      </ConfigChange>
     </>
   )
 }

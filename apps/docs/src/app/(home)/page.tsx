@@ -6,34 +6,52 @@ import {
 import { buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import type { Metadata } from "next"
 import Link from "next/link"
-import { Fragment } from "react"
 
-import { Guides } from "@/components/home/guides"
 import { Installer } from "@/components/home/installer"
 import { ModuleLayers } from "@/components/home/module-layers"
+import { pageMetadata, structuredData } from "@/lib/metadata"
 import { readModuleFacts, type ModuleFacts } from "@/lib/module-facts"
-import { count, moduleIcons, type ModuleId } from "@/lib/modules"
-import { tagline } from "@/lib/shared"
+import { moduleIcons, moduleShapes, type ModuleId } from "@/lib/modules"
+import { description, title } from "@/lib/shared"
 
-const modules: { id: ModuleId; name: string; description: string }[] = [
+export const metadata: Metadata = {
+  ...pageMetadata({ title, description, path: "/" }),
+  title: { absolute: title },
+}
+
+const modules: { id: ModuleId; name: string; brings: string[] }[] = [
   {
     id: "auth",
     name: "Auth",
-    description:
-      "Accounts, sessions, passwords, roles, permissions and API keys.",
+    brings: [
+      "Sign-up and sign-in",
+      "Sessions people can end",
+      "Limits on wrong passwords",
+      "Roles and permissions",
+      "API keys",
+    ],
   },
   {
     id: "organizations",
     name: "Organizations",
-    description:
-      "Teams with members, roles and invites, each with its own data.",
+    brings: [
+      "Teams people create",
+      "A role in each team",
+      "Invites that expire",
+      "Separate data for each team",
+    ],
   },
   {
     id: "admin",
     name: "Admin",
-    description:
-      "A React admin made of the screens your installed modules bring.",
+    brings: [
+      "Users, roles and API keys",
+      "Members and invites",
+      "Pages made from your API",
+      "Only what each person may use",
+    ],
   },
 ]
 
@@ -48,19 +66,20 @@ function Hero({ facts }: { facts: ModuleFacts }) {
     <section className="hero blueprint-sheet overflow-hidden border-b">
       <div className="landing-width installer gap-x-space-xxlarge">
         <h1 className="installer-title font-display font-bold tracking-tight text-balance">
-          {/* Wrap between the sentences, not inside one. */}
-          {tagline.split(/(?<=\.) /).map((sentence) => (
-            <Fragment key={sentence}>
-              <span className="inline-block">{sentence}</span>{" "}
-            </Fragment>
-          ))}
+          <span className="block text-muted-foreground">Install features.</span>{" "}
+          <span className="block">Write what’s yours.</span>
         </h1>
         <div className="installer-intro relative flex flex-col items-start gap-space-xlarge">
-          <p className="max-w-[60ch] text-base text-pretty text-muted-foreground">
-            Def9 (pronounced “define”) is a TypeScript framework of installable
-            full-stack features. Each module ships its own database tables, API
-            and optional admin screens, all typed from one Zod contract.
-          </p>
+          <div className="grid gap-space-medium">
+            <p className="max-w-[36ch] text-xl leading-[1.4] font-medium tracking-[-0.01em] text-balance text-foreground">
+              Def9 (pronounced “define”) is a TypeScript framework of
+              installable full-stack features.
+            </p>
+            <p className="max-w-[60ch] text-base text-pretty text-muted-foreground">
+              Each module ships its own database tables, API and optional admin
+              screens, all typed from one Zod contract.
+            </p>
+          </div>
           <Link href="/docs/install" className={buttonVariants({ size: "lg" })}>
             Get started
             <Icon icon={ArrowRight01Icon} data-icon="inline-end" />
@@ -88,28 +107,31 @@ function Example() {
   )
 }
 
-function Modules({ facts }: { facts: ModuleFacts }) {
-  const row =
-    "grid grid-cols-[4rem_1fr] items-center gap-x-space-large gap-y-space-xsmall py-space-large md:grid-cols-[5rem_12rem_1fr_auto] md:gap-x-space-xlarge"
+/** What each module saves the reader from building, then room for their own. */
+function Modules() {
+  const column = "flex flex-col items-start gap-space-large"
+  const list =
+    "w-full text-sm text-muted-foreground *:border-t *:py-space-small"
   return (
     <section className="border-t">
       <div className="landing-width landing-section flex flex-col gap-space-xxlarge">
         <div className="flex max-w-[65ch] flex-col gap-space-medium">
-          <h2 className={heading}>Three modules so far</h2>
+          <h2 className={heading}>The parts you’d rather not rebuild</h2>
           <p className="text-pretty text-muted-foreground">
-            Install the ones you need with{" "}
+            Add one with{" "}
             <code className="font-mono text-[0.8125rem] whitespace-nowrap text-foreground">
               npx def9 add
             </code>
-            . Yours are built the same way.
+            , and spend your time on the feature only your app has.
           </p>
         </div>
-        <ul className="divide-y border-y">
-          {modules.map(({ id, name, description }) => (
-            <li key={id} className={row}>
-              <BlockDrawing className="w-full max-md:row-span-3 max-md:self-start">
+        <ul className="grid gap-x-space-xlarge gap-y-space-xxlarge sm:grid-cols-2 lg:grid-cols-4">
+          {modules.map(({ id, name, brings }) => (
+            <li key={id} className={column}>
+              <BlockDrawing className="w-32">
                 <Block
                   icon={moduleIcons[id]}
+                  shape={moduleShapes[id]}
                   tone={id === "auth" ? "accent" : "neutral"}
                 />
               </BlockDrawing>
@@ -121,28 +143,28 @@ function Modules({ facts }: { facts: ModuleFacts }) {
                   {name}
                 </Link>
               </h3>
-              <p className="text-pretty text-muted-foreground max-md:col-start-2">
-                {description}
-              </p>
-              <p className="text-sm text-muted-foreground tabular-nums max-md:col-start-2 md:text-right">
-                {count(facts[id].operations, "operation")}
-                {facts[id].permissions
-                  ? `, ${count(facts[id].permissions, "permission")}`
-                  : null}
-              </p>
+              <ul className={list}>
+                {brings.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </li>
           ))}
-          <li className={row}>
-            <BlockDrawing className="w-full max-md:row-span-2 max-md:self-start">
+          <li className={column}>
+            <BlockDrawing className="w-32">
               <PuzzlePlaceholder />
             </BlockDrawing>
             <h3 className="font-semibold">Yours</h3>
-            <p className="text-pretty text-muted-foreground max-md:col-start-2">
-              <Link href="/docs/waitlist" className={textLink}>
-                Build a waitlist
-              </Link>{" "}
-              in the tutorial, from contract to database.
-            </p>
+            <ul className={list}>
+              <li>Your tables and API</li>
+              <li>Your permissions</li>
+              <li>Your admin screens</li>
+              <li>
+                <Link href="/docs/waitlist" className={textLink}>
+                  Build one in the tutorial
+                </Link>
+              </li>
+            </ul>
           </li>
         </ul>
       </div>
@@ -150,57 +172,83 @@ function Modules({ facts }: { facts: ModuleFacts }) {
   )
 }
 
-/** The modules as one app, with room for the reader's own. */
-function Assembled() {
-  const placed: [ModuleId, number, number][] = [
-    ["admin", 0, -38],
-    ["organizations", 76, 0],
-    ["auth", 0, 38],
-  ]
-  return (
-    <svg
-      aria-hidden
-      viewBox="-154 -78 384 217"
-      className="mx-auto h-auto w-full max-w-xl overflow-visible"
-    >
-      <Guides offsets={[-76, 0, 0, 76]} />
-      <g transform="translate(-76 0)">
-        <PuzzlePlaceholder />
-      </g>
-      {placed.map(([id, x, y]) => (
-        <g key={id} transform={`translate(${x} ${y})`}>
-          <Block
-            icon={moduleIcons[id]}
-            tone={id === "auth" ? "accent" : "neutral"}
-          />
-        </g>
-      ))}
-    </svg>
-  )
-}
-
+/** The way in: the three steps every app goes through, on a blue sheet. */
 function Close() {
+  const command = "font-mono text-[0.8125rem]"
   return (
-    <section className="close blueprint-sheet border-t">
-      <div className="landing-width landing-section grid items-center gap-space-xxlarge lg:grid-cols-2">
-        <div className="flex flex-col items-start gap-space-xlarge">
-          <h2 className="max-w-[20ch] font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-            Start with auth. Add more when you need it.
-          </h2>
-          <p className="max-w-[60ch] text-pretty text-muted-foreground">
-            Def9 is in preview, so its APIs can still change. Apps run on Node
-            with Fastify and store data in SQLite.{" "}
-            <Link href="/docs/roadmap" className={textLink}>
-              See what’s missing
-            </Link>
-            .
-          </p>
-          <Link href="/docs/install" className={buttonVariants({ size: "lg" })}>
-            Create an app
-            <Icon icon={ArrowRight01Icon} data-icon="inline-end" />
-          </Link>
+    <section className="border-t">
+      <div className="landing-width landing-section">
+        {/* Dark in both themes, so its blocks stay graphite against the blue. */}
+        <div className="close dark blueprint-sheet overflow-hidden rounded-xl">
+          <div className="close-lead flex flex-wrap items-end justify-between gap-space-xlarge">
+            <div className="flex flex-col gap-space-medium">
+              <h2 className="max-w-[20ch] font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+                Your next app starts with sign-in done.
+              </h2>
+              <p className="max-w-[52ch] text-pretty">
+                Create it, add the modules it needs, then get to the feature you
+                had in mind.
+              </p>
+            </div>
+            <div className="flex flex-col items-start gap-space-small">
+              <Link
+                href="/docs/install"
+                className={buttonVariants({ size: "lg" })}
+              >
+                Start your app
+                <Icon icon={ArrowRight01Icon} data-icon="inline-end" />
+              </Link>
+              <p className="text-sm">In preview, so APIs can still change.</p>
+            </div>
+          </div>
+          <ol className="close-steps grid divide-y border-t md:grid-cols-3 md:divide-x md:divide-y-0">
+            <li>
+              <BlockDrawing className="w-32">
+                <Block
+                  icon={moduleIcons.auth}
+                  shape={moduleShapes.auth}
+                  tone="accent"
+                />
+              </BlockDrawing>
+              <div className="grid gap-space-xsmall">
+                <h3 className="font-semibold">Create the app</h3>
+                <p className="text-sm text-pretty">
+                  Auth, a database and an API are in from the start.
+                </p>
+              </div>
+              <code className={command}>npx @def9/cli create my-app</code>
+            </li>
+            <li>
+              <BlockDrawing className="w-32">
+                <Block icon={moduleIcons.admin} shape={moduleShapes.admin} />
+              </BlockDrawing>
+              <div className="grid gap-space-xsmall">
+                <h3 className="font-semibold">Add a module</h3>
+                <p className="text-sm text-pretty">
+                  It can bring its own tables, API and screens.
+                </p>
+              </div>
+              <code className={command}>npx def9 add admin</code>
+            </li>
+            <li>
+              <BlockDrawing className="w-32">
+                <PuzzlePlaceholder />
+              </BlockDrawing>
+              <div className="grid gap-space-xsmall">
+                <h3 className="font-semibold">Build your own</h3>
+                <p className="text-sm text-pretty">
+                  One contract, and Def9 types the rest.
+                </p>
+              </div>
+              <Link
+                href="/docs/waitlist"
+                className="text-sm underline underline-offset-4"
+              >
+                Build a waitlist
+              </Link>
+            </li>
+          </ol>
         </div>
-        <Assembled />
       </div>
     </section>
   )
@@ -210,9 +258,15 @@ export default async function HomePage() {
   const facts = await readModuleFacts()
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData(description)),
+        }}
+      />
       <Hero facts={facts} />
       <Example />
-      <Modules facts={facts} />
+      <Modules />
       <Close />
     </>
   )

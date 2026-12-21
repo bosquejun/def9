@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="202 145 908 908">
   <title>Logo with construction guides</title>
+  <style>@media (prefers-color-scheme: light) { svg { filter: invert(1) } }</style>
   <defs>
     <linearGradient id="ring-shading" x1="0" y1="0" x2="0" y2="1">
       <stop stop-color="#fff" stop-opacity=".365"/>

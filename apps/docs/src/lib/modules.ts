@@ -1,3 +1,4 @@
+import type { PieceShape } from "@def9/ui/lib/piece"
 import {
   Building06Icon,
   Layout01Icon,
@@ -17,3 +18,13 @@ export const isModuleId = (id = ""): id is ModuleId => id in moduleIcons
 
 export const count = (total: number, noun: string) =>
   `${total} ${noun}${total === 1 ? "" : "s"}`
+
+/**
+ * Each module keeps its shape in every drawing. In the hero, a tab on one meets
+ * a socket on the next, and the outer edge has both, so more can be added.
+ */
+export const moduleShapes: Record<ModuleId, PieceShape> = {
+  admin: ["tab", "tab", "tab", "socket"],
+  organizations: ["socket", "tab", "tab", "socket"],
+  auth: ["socket", "socket", "tab", "tab"],
+}

@@ -11,7 +11,8 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { getMDXComponents } from "@/components/mdx"
-import { isModuleId, moduleIcons } from "@/lib/modules"
+import { pageMetadata } from "@/lib/metadata"
+import { isModuleId, moduleIcons, moduleShapes } from "@/lib/modules"
 import { markdownUrl, source } from "@/lib/source"
 
 type Props = { params: Promise<{ slug?: string[] }> }
@@ -39,7 +40,11 @@ export default async function Page(props: Props) {
         </div>
         {isModuleId(module) ? (
           <BlockDrawing className="w-24 sm:w-40">
-            <Block icon={moduleIcons[module]} tone="accent" />
+            <Block
+              icon={moduleIcons[module]}
+              shape={moduleShapes[module]}
+              tone="accent"
+            />
           </BlockDrawing>
         ) : null}
       </header>
@@ -57,6 +62,10 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { title, description } = (await findPage(props)).data
-  return { title, description }
+  const { data, url } = await findPage(props)
+  return pageMetadata({
+    title: data.title,
+    description: data.description,
+    path: url,
+  })
 }

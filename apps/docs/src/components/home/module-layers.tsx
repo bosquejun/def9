@@ -1,9 +1,15 @@
-import { Block, BlockDrawing, Footprint } from "@def9/ui/components/block"
+import {
+  Block,
+  BlockDrawing,
+  PuzzlePlaceholder,
+} from "@def9/ui/components/block"
+import { Icon } from "@def9/ui/components/icon"
 import {
   ApiIcon,
   CheckListIcon,
   CodeIcon,
   File01Icon,
+  PencilEdit02Icon,
   SecurityCheckIcon,
 } from "@hugeicons/core-free-icons"
 import { ServerCodeBlock } from "fumadocs-ui/components/codeblock.rsc"
@@ -53,6 +59,18 @@ function Code({ children }: { children: ReactNode }) {
     <code className="font-mono text-[0.8125rem] wrap-anywhere text-foreground">
       {children}
     </code>
+  )
+}
+
+/** The layer the reader writes: dashed, and as thick as the others. */
+function Unwritten() {
+  return (
+    <>
+      <PuzzlePlaceholder depth={thickness} />
+      <g transform="matrix(1 .5 -1 .5 0 0)" className="text-blueprint-hover">
+        <Icon icon={PencilEdit02Icon} x={-16} y={-16} width={32} height={32} />
+      </g>
+    </>
   )
 }
 
@@ -176,7 +194,7 @@ export async function ModuleLayers() {
                   tone={id === "contract" ? "accent" : "neutral"}
                 />
               ) : (
-                <Footprint />
+                <Unwritten />
               )}
             </BlockDrawing>
             <div className="grid gap-space-xsmall text-sm text-pretty text-muted-foreground">

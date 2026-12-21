@@ -41,3 +41,24 @@ writeFileSync(
   new URL("../../../apps/web/public/favicon.svg", import.meta.url),
   favicon
 )
+
+// The loader's moving mark beside the name, for the docs site's footer. Both
+// are drawn on the same coordinates, so the mark lands where the still one is.
+const loader = readFileSync(
+  new URL("../assets/source/def9-loader.svg", import.meta.url),
+  "utf8"
+)
+const between = (svg, start, end) => {
+  const from = svg.indexOf(start)
+  const to = svg.lastIndexOf(end)
+  if (from < 0 || to < 0) throw new Error(`The source SVG has no ${start}.`)
+  return svg.slice(from, to)
+}
+const symbol = between(loader, "<style>", "</svg>")
+const letters = between(wordmark, '<g id="def9-wordmark"', "</svg>")
+writeFileSync(
+  new URL("../../../apps/docs/public/def9-animated.svg", import.meta.url),
+  `<svg xmlns="http://www.w3.org/2000/svg" width="2816" height="1024" viewBox="0 0 2816 1024">
+  ${symbol}  ${letters}</svg>
+`
+)
