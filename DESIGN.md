@@ -1,3 +1,208 @@
+---
+name: Def9
+description: Graphite Blueprint. Dark-first graphite surfaces, one blue accent, and drawings of an app you assemble.
+colors:
+  # Dark is the default. Each -light entry is the same token in light mode.
+  background: "#15171b"
+  foreground: "#f4f4f5"
+  card: "#1c1e23"
+  card-foreground: "#f4f4f5"
+  popover: "#22242a"
+  popover-foreground: "#f4f4f5"
+  primary: "#f4f4f5"
+  primary-foreground: "#111216"
+  secondary: "#24262c"
+  secondary-foreground: "#e4e4e7"
+  muted: "#202228"
+  muted-foreground: "#9498a1"
+  accent: "#292c33"
+  accent-foreground: "#f4f4f5"
+  destructive: "#ef4444"
+  destructive-foreground: "#111216"
+  border: "#2c2f36"
+  input: "#343740"
+  input-outline: "#6c6f79"
+  ring: "#3b82f6"
+  sidebar: "#111216"
+  sidebar-foreground: "#a1a1aa"
+  sidebar-primary: "#f4f4f5"
+  sidebar-primary-foreground: "#111216"
+  sidebar-accent: "#1c2b40"
+  sidebar-accent-foreground: "#dbeafe"
+  sidebar-border: "#26282e"
+  sidebar-ring: "#3b82f6"
+  blueprint: "#3b82f6"
+  blueprint-hover: "#60a5fa"
+  blueprint-pressed: "#2563eb"
+  blueprint-muted: "#1c2b40"
+  blueprint-solid: "#2563eb"
+  blueprint-foreground: "#ffffff"
+  surface-shell: "#0c0d0f"
+  surface-inset: "#181a1f"
+  surface-elevated: "#202228"
+  surface-interactive: "#292c33"
+  tooltip: "#2e3139"
+  tooltip-foreground: "#f4f4f5"
+  tooltip-border: "#3b3e47"
+  success: "#4ade80"
+  warning: "#fbbf24"
+  error: "#f87171"
+  chart-1: "#60a5fa"
+  chart-2: "#94a3b8"
+  chart-3: "#4ade80"
+  chart-4: "#fbbf24"
+  chart-5: "#71717a"
+  gradient-elevated-start: "#25272e"
+  gradient-elevated-end: "#1c1e23"
+  background-light: "#fafafa"
+  foreground-light: "#18181b"
+  card-light: "#ffffff"
+  card-foreground-light: "#18181b"
+  popover-light: "#ffffff"
+  popover-foreground-light: "#18181b"
+  primary-light: "#18181b"
+  primary-foreground-light: "#fafafa"
+  secondary-light: "#f0f0f2"
+  secondary-foreground-light: "#27272a"
+  muted-light: "#f0f0f2"
+  muted-foreground-light: "#62646c"
+  accent-light: "#ededf0"
+  accent-foreground-light: "#18181b"
+  destructive-light: "#b91c1c"
+  destructive-foreground-light: "#ffffff"
+  border-light: "#dedfe3"
+  input-light: "#c9cbd1"
+  input-outline-light: "#7f8189"
+  ring-light: "#2563eb"
+  sidebar-light: "#f0f1f3"
+  sidebar-foreground-light: "#52525b"
+  sidebar-primary-light: "#18181b"
+  sidebar-primary-foreground-light: "#ffffff"
+  sidebar-accent-light: "#e1eafa"
+  sidebar-accent-foreground-light: "#1e40af"
+  sidebar-border-light: "#dedfe3"
+  sidebar-ring-light: "#2563eb"
+  blueprint-light: "#2563eb"
+  blueprint-hover-light: "#1d4ed8"
+  blueprint-pressed-light: "#1e40af"
+  blueprint-muted-light: "#e1eafa"
+  blueprint-solid-light: "#2563eb"
+  blueprint-foreground-light: "#ffffff"
+  surface-shell-light: "#f0f1f3"
+  surface-inset-light: "#fafafa"
+  surface-elevated-light: "#ffffff"
+  surface-interactive-light: "#ededf0"
+  tooltip-light: "#ffffff"
+  tooltip-foreground-light: "#18181b"
+  tooltip-border-light: "#d4d5da"
+  success-light: "#166534"
+  warning-light: "#92400e"
+  error-light: "#b91c1c"
+  chart-1-light: "#2563eb"
+  chart-2-light: "#64748b"
+  chart-3-light: "#15803d"
+  chart-4-light: "#a16207"
+  chart-5-light: "#71717a"
+  gradient-elevated-start-light: "#ffffff"
+  gradient-elevated-end-light: "#f7f7f8"
+typography:
+  display:
+    fontFamily: "League Spartan Variable, Geist Variable, sans-serif"
+    fontSize: "min(10vw, clamp(2.75rem, 7.4vw, 6rem))"
+    fontWeight: 700
+    lineHeight: 0.95
+    letterSpacing: "-0.025em"
+  headline:
+    fontFamily: "League Spartan Variable, Geist Variable, sans-serif"
+    fontSize: "2.25rem"
+    fontWeight: 700
+    letterSpacing: "-0.025em"
+  title:
+    fontFamily: "Geist Variable, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    letterSpacing: "-0.025em"
+  body:
+    fontFamily: "Geist Variable, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+  control:
+    fontFamily: "Geist Variable, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 500
+  metadata:
+    fontFamily: "Geist Variable, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 400
+  code:
+    fontFamily: "Geist Mono Variable, monospace"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+rounded:
+  sm: "6px"
+  md: "8px"
+  lg: "10px"
+  xl: "12px"
+  full: "9999px"
+spacing:
+  space-xsmall: "4px"
+  space-small: "8px"
+  space-medium: "12px"
+  space-large: "20px"
+  space-xlarge: "24px"
+  space-xxlarge: "32px"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+    typography: "{typography.control}"
+    rounded: "{rounded.sm}"
+    height: "32px"
+    padding: "0 12px"
+  button-secondary:
+    backgroundColor: "{colors.secondary}"
+    textColor: "{colors.secondary-foreground}"
+    typography: "{typography.control}"
+    rounded: "{rounded.sm}"
+    height: "32px"
+    padding: "0 12px"
+  button-ghost-hover:
+    backgroundColor: "{colors.muted}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.sm}"
+    height: "32px"
+  input:
+    textColor: "{colors.foreground}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    height: "32px"
+    padding: "0 10px"
+  segmented-tab-active:
+    backgroundColor: "{colors.blueprint-solid}"
+    textColor: "{colors.blueprint-foreground}"
+    rounded: "3px"
+  badge:
+    backgroundColor: "{colors.muted}"
+    textColor: "{colors.muted-foreground}"
+    rounded: "{rounded.full}"
+    height: "20px"
+    padding: "0 8px"
+  tooltip:
+    backgroundColor: "{colors.tooltip}"
+    textColor: "{colors.tooltip-foreground}"
+    rounded: "{rounded.sm}"
+    padding: "4px 8px"
+  confirm-dialog:
+    backgroundColor: "{colors.popover}"
+    textColor: "{colors.popover-foreground}"
+    rounded: "{rounded.xl}"
+    padding: "16px"
+  unsaved-changes:
+    backgroundColor: "{colors.blueprint-solid}"
+    textColor: "{colors.blueprint-foreground}"
+    rounded: "{rounded.full}"
+---
+
 # Def9 — Design System
 
 > Graphite Blueprint · Dark-first · Precision-engineered
@@ -29,7 +234,7 @@ Use the approved Draft 9 icon: a quartered circular numeral-nine construction, s
 
 The wordmark is lowercase `def9.` with a Geist-inspired bold geometric treatment, tight optical kerning and a square period. Use approved artwork for the wordmark; ordinary Geist text is a fallback, not a replacement for finalized custom lettering.
 
-Use white artwork on dark surfaces and black artwork on light surfaces. Keep the mark monochromatic. Use `LogoWordmark` on admin sign-in and first-admin setup, `Logo` with drafting guides on other account screens and `LogoMark` in navigation. Navigation, favicons, and web app manifests crop the transparent margins around the artwork in `packages/ui/assets/source/logo-transparent.svg`. The favicon uses a square crop fitted to the artwork’s height. Run `node packages/ui/scripts/embed-logo.mjs` after changing the source to regenerate the embedded logos and sample web icon. Preserve the artwork's aspect ratio and keep its guides within the crop.
+Use white artwork on dark surfaces and black artwork on light surfaces. Keep the mark monochromatic. Use `LogoWordmark` on admin sign-in and first-admin setup, `Logo` with drafting guides on other account screens and `LogoMark` in navigation. Navigation, favicons, and web app manifests crop the transparent margins around the artwork in `packages/ui/assets/source/logo-transparent.svg`. The favicon uses a square crop fitted to the artwork’s height. Run `node packages/ui/scripts/embed-logo.mjs` after changing the source to regenerate the embedded logos, the sample web icon and the docs footer's animated logo. The docs site's link preview and PNG icons come from `node apps/docs/scripts/images.ts`, which draws them from the same blocks, colors and artwork. Preserve the artwork's aspect ratio and keep its guides within the crop.
 
 ## 4. Color palette
 
@@ -43,7 +248,7 @@ Use white artwork on dark surfaces and black artwork on light surfaces. Keep the
 | Elevated | `#202228` | Secondary surfaces |
 | Interactive | `#292C33` | Neutral hover |
 | Border | `#2C2F36` | Subtle separation |
-| Input | `#343740` | Control outline |
+| Input | `#343740` | Control fill, at 30% |
 | Muted text | `#9498A1` | Secondary information |
 | Foreground | `#F4F4F5` | Primary text |
 | White | `#FFFFFF` | Brand artwork |
@@ -77,7 +282,7 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
 
 ## 6. Design tokens
 
-Use the following as a proposed `globals.css` foundation for Tailwind CSS v4 and current shadcn/ui conventions. Merge with the existing project stylesheet rather than replacing unrelated imports, animation utilities or component tokens. For Tailwind v3, map these full-color values through the existing configuration instead of using `@theme`.
+`packages/ui/src/styles/globals.css` holds the tokens. The front matter above and the copy below match it, so change all three together. When they disagree, the stylesheet is right.
 
 ```css
 :root {
@@ -101,6 +306,7 @@ Use the following as a proposed `globals.css` foundation for Tailwind CSS v4 and
   --destructive-foreground: #ffffff;
   --border: #dedfe3;
   --input: #c9cbd1;
+  --input-outline: #7f8189;
   --ring: #2563eb;
   --sidebar: #f0f1f3;
   --sidebar-foreground: #52525b;
@@ -133,9 +339,16 @@ Use the following as a proposed `globals.css` foundation for Tailwind CSS v4 and
   --chart-5: #71717a;
   --gradient-shell: linear-gradient(145deg, #f5f5f6, #e9eaed);
   --gradient-inset: linear-gradient(145deg, #ffffff, #fafafa);
-  --gradient-elevated: linear-gradient(180deg, #ffffff, #f7f7f8);
+  --gradient-elevated-start: #ffffff;
+  --gradient-elevated-end: #f7f7f8;
+  --gradient-elevated: linear-gradient(
+    180deg,
+    var(--gradient-elevated-start),
+    var(--gradient-elevated-end)
+  );
   --shadow-inset: 0 1px 2px rgb(0 0 0 / 5%);
-  --shadow-popover: 0 8px 24px rgb(0 0 0 / 10%);
+  --popover-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+  --tooltip-shadow: 0 4px 12px rgb(0 0 0 / 8%);
 }
 
 .dark {
@@ -158,6 +371,7 @@ Use the following as a proposed `globals.css` foundation for Tailwind CSS v4 and
   --destructive-foreground: #111216;
   --border: #2c2f36;
   --input: #343740;
+  --input-outline: #6c6f79;
   --ring: #3b82f6;
   --sidebar: #111216;
   --sidebar-foreground: #a1a1aa;
@@ -190,12 +404,24 @@ Use the following as a proposed `globals.css` foundation for Tailwind CSS v4 and
   --chart-5: #71717a;
   --gradient-shell: linear-gradient(145deg, #141519, #0c0d0f);
   --gradient-inset: linear-gradient(145deg, #1c1e23, #15171b);
-  --gradient-elevated: linear-gradient(180deg, #25272e, #1c1e23);
-  --shadow-inset: 0 1px 2px rgb(0 0 0 / 20%), inset 0 1px 0 rgb(255 255 255 / 3%);
-  --shadow-popover: 0 8px 24px rgb(0 0 0 / 25%);
+  --gradient-elevated-start: #25272e;
+  --gradient-elevated-end: #1c1e23;
+  --gradient-elevated: linear-gradient(
+    180deg,
+    var(--gradient-elevated-start),
+    var(--gradient-elevated-end)
+  );
+  --shadow-inset:
+    0 1px 2px rgb(0 0 0 / 20%), inset 0 1px 0 rgb(255 255 255 / 3%);
+  --popover-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+  --tooltip-shadow: 0 4px 12px rgb(0 0 0 / 35%);
 }
 
 @theme inline {
+  --font-sans: "Geist Variable", sans-serif;
+  --font-mono: "Geist Mono Variable", monospace;
+  --font-heading: var(--font-sans);
+  --font-display: "League Spartan Variable", var(--font-sans);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -214,6 +440,7 @@ Use the following as a proposed `globals.css` foundation for Tailwind CSS v4 and
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-input-outline: var(--input-outline);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -226,6 +453,8 @@ Use the following as a proposed `globals.css` foundation for Tailwind CSS v4 and
   --color-blueprint: var(--blueprint);
   --color-blueprint-hover: var(--blueprint-hover);
   --color-blueprint-muted: var(--blueprint-muted);
+  --color-blueprint-solid: var(--blueprint-solid);
+  --color-blueprint-foreground: var(--blueprint-foreground);
   --color-surface-shell: var(--surface-shell);
   --color-surface-inset: var(--surface-inset);
   --color-surface-elevated: var(--surface-elevated);
@@ -245,13 +474,17 @@ Use the following as a proposed `globals.css` foundation for Tailwind CSS v4 and
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
+  --shadow-popover: var(--popover-shadow);
+  --shadow-tooltip: var(--tooltip-shadow);
 }
 
 .app-shell { background: var(--gradient-shell); }
 .workspace-inset { background: var(--gradient-inset); box-shadow: var(--shadow-inset); }
 ```
 
-Keep generic `accent` neutral; use `blueprint` explicitly for brand-specific interaction. Initialize the theme provider with dark as its default, not merely a dark CSS declaration. Load Geist fonts using the application's existing font pipeline.
+`input-outline` is stronger than `border`. It draws the scrollbar, and an unchecked checkbox whose label has keyboard focus. `blueprint-solid` is the accent for fills, because it keeps white text at 4.5:1 or more.
+
+Keep generic `accent` neutral; use `blueprint` explicitly for brand-specific interaction. Initialize the theme provider with dark as its default, not merely a dark CSS declaration. The stylesheet loads the fonts from `@fontsource-variable`, and a browser downloads one only when a page uses it.
 
 ## 7. Application shell
 
@@ -290,25 +523,21 @@ The rounded inset is a defining feature, not optional decoration. It holds the p
 | Navigation row | 32px |
 | Table row | 36–40px |
 
-Use native shadcn SidebarProvider, Sidebar with inset variant, SidebarInset, SidebarTrigger and optionally ResizablePanelGroup. The inset should occupy the available viewport height. Avoid nested page-level scrolling; let content and inspector scroll independently when necessary.
+Use native shadcn SidebarProvider, Sidebar with inset variant, SidebarInset and SidebarTrigger. The inset should occupy the available viewport height. Avoid nested page-level scrolling; let content and inspector scroll independently when necessary.
 
 ```tsx
-<SidebarProvider className="app-shell h-svh min-h-0 overflow-hidden" style={{ '--sidebar-width': '14rem', '--sidebar-width-icon': '3rem' } as React.CSSProperties}>
-  <AppSidebar variant="inset" collapsible="icon" />
-  <SidebarInset className="min-h-0 min-w-0 bg-transparent md:peer-data-[variant=inset]:rounded-none md:peer-data-[variant=inset]:mt-0 md:peer-data-[variant=inset]:shadow-none">
-    <TopBar />
-    <div className="workspace-inset flex min-h-0 flex-1 overflow-hidden border-t md:rounded-xl md:border">
-      <main className="min-w-0 flex-1 overflow-auto">
-        {children}
-      </main>
-      {/* Render only when relevant to the current workflow. */}
-      <ContextualInspector />
+<SidebarProvider className="app-shell h-svh min-h-0 overflow-hidden" style={{ "--sidebar-width": "14rem", "--sidebar-width-icon": "3rem" }}>
+  <AdminSidebar />
+  <SidebarInset className="min-h-0 min-w-0 bg-transparent md:peer-data-[variant=inset]:mt-0 md:peer-data-[variant=inset]:rounded-none md:peer-data-[variant=inset]:shadow-none">
+    <SiteHeader />
+    <div className="workspace-inset relative flex min-h-0 flex-1 flex-col overflow-hidden border-t md:rounded-xl md:border">
+      <div className="@container/main min-h-0 flex-1 overflow-auto p-space-xlarge">{page}</div>
     </div>
   </SidebarInset>
 </SidebarProvider>
 ```
 
-Adapt the example to the installed shadcn version. SidebarInset may already provide margins and shadow; do not duplicate them. Keep the sidebar visually integrated with the shell and preserve the rounded boundary in expanded and collapsed states. On mobile, use the native sheet sidebar and a full-width workspace; move the inspector to a sheet or dedicated view.
+This is the frame in `packages/modules/admin/src/app/shell/layout.tsx`, shortened. SidebarInset brings its own margins and shadow, so the workspace replaces them instead of adding to them. No screen has a separate inspector panel yet; a two-column page's aside does that job. Keep the sidebar visually integrated with the shell and preserve the rounded boundary in expanded and collapsed states. On mobile, use the native sheet sidebar and a full-width workspace; move the inspector to a sheet or dedicated view.
 
 ## 8. Typography
 
@@ -318,6 +547,8 @@ League Spartan, bold, is the display font, written `font-display`. Its round, ge
 
 | Element | Size | Weight |
 |---|---|---|
+| Landing headline | 44–96px, 10% of the width on a phone | 700, League Spartan |
+| Documentation page title | 36px | 700, League Spartan |
 | Page title | 24px | 600 |
 | Section heading | 16px | 600 |
 | Component heading | 14px | 500–600 |
@@ -339,7 +570,7 @@ Use compact spacing on a 4px grid, always through these tokens:
 | `space-xsmall` | 4px | Label to input, title to description |
 | `space-small` | 8px | Items in a row, list rows |
 | `space-medium` | 12px | Form fields, parts of one section |
-| `space-large` | 16px | Page title to content |
+| `space-large` | 20px | Page title to content |
 | `space-xlarge` | 24px | Page padding, between sections |
 | `space-xxlarge` | 32px | Around a standalone screen, such as sign-in |
 
@@ -349,14 +580,14 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 
 | Component | Guidance |
 |---|---|
-| Button | 32px tall, like every control, and 44px on a touch screen; `lg` (36px) only for a lone action, 6px radius; white primary, neutral secondary, ghost tertiary |
+| Button | 32px tall, like every control, and 44px on a touch screen; `lg` (36px) only for a lone action, 6px radius; white primary, neutral secondary, ghost tertiary. Destructive is red text on a faint red tint, never solid red |
 | Input / Select | 32px tall, 44px on a touch screen, clear label, visible focus and error state |
 | Checkbox / Radio / Switch | Neutral outline when off. Checked, mixed, and on states use `blueprint-solid` with a `blueprint-foreground` checkmark, dash, dot, or thumb. |
 | Sidebar | Native grouped navigation, compact rows, muted icons, restrained selected state |
 | Card | Use only for genuinely distinct content; subtle border and 8px radius |
 | Table | Horizontal dividers, compact rows, aligned numeric columns, accessible sorting |
 | Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): the same box as a text field (1px `border`, 6px radius, field fill), with the open segment filled in the solid accent with white text; 32px tall like a field, with an icon button beside them as an outline button of the same size |
-| Dialog | 12px radius, solid elevated background, accessible focus management |
+| Confirm dialog | 12px radius, solid elevated background, accessible focus management |
 | Dropdown / Popover | 8px radius, soft shadow, compact keyboard-friendly rows |
 | Tooltip | Brief contextual help; never the sole source of essential information |
 | Badge | Small, muted, meaningful semantic label |
@@ -366,6 +597,8 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 | Skeleton | Match the real content geometry; no dramatic shimmer |
 | Toast | Brief feedback, action when useful; errors remain discoverable in context |
 | Separator | Prefer over unnecessary enclosing cards |
+
+Card, Progress, Command and Popover aren't in `@def9/ui` yet, and neither is a dialog for anything but confirming. Follow the table when adding one.
 
 Use native component accessibility behavior. Do not replace shadcn primitives with bespoke controls without a functional reason. Prefer semantic variants and shared tokens over per-screen hard-coded styling.
 
@@ -409,11 +642,11 @@ Def9 is an app you assemble, so its drawings show assembly: blocks on a sheet, s
 
 | Drawn as | Means |
 |---|---|
-| Solid graphite block | A module that's installed |
+| Solid graphite block | A module that's installed. It's a puzzle piece, with tabs and sockets that lock into its neighbors |
 | Dashed outline | Something that isn't there yet: a module to add, an empty list, a missing page |
-| Blue block | The one block the drawing is about. One per drawing, never two |
+| Blue block | The one block the drawing is about. One per drawing, never two. White on the blue sheet that ends the landing page |
 | Leader with a dot | A label for the block the dot sits on |
-| Dashed puzzle piece | Room for a module of the reader's own. Its outline is blue in the hero, which invites them to build one |
+| Dashed piece with sides | Room for a module of the reader's own. Its outline is blue in the hero, which invites them to build one |
 | Dashed line across the sheet | A construction line, on the edges of the footprints it lines up |
 | Faint square grid | The sheet itself |
 
@@ -424,12 +657,14 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 | Part | Where | Use |
 |---|---|---|
 | `Block`, `Footprint` | `@def9/ui/components/block` | An installed module and an empty place for one, inside an `<svg>` |
+| `BlockWalls`, `BlockTop`, `BlockEdge` | `@def9/ui/components/block` | The parts of a block, for a drawing where blocks meet. Draw every block's walls before any top |
 | `BlockDrawing` | `@def9/ui/components/block` | One block or footprint by itself |
 | `EmptyState` | `@def9/ui/components/empty-state` | A page with nothing to list yet: a footprint beside one sentence on how the first item arrives |
 | `blueprint-sheet` | `globals.css` | The drafting grid behind a page's opening or a screen that stands alone |
 | `blueprint-sheet-clear` | `globals.css` | The same grid, clear in the middle where a form sits |
 
 - A block's top is 152 by 76 units and its side is 24. Lines stay 1px at every size, so a small block and a large one look like the same drawing.
+- Every block, footprint and layer is a puzzle piece. A module keeps one shape everywhere, set in `apps/docs/src/lib/modules.ts`, and a drawing without a module uses the default shape in `@def9/ui/lib/piece`.
 - A block carries its module's admin icon, laid flat on its top.
 - The grid is 24px, 1px lines at 8% opacity in `sidebar-foreground`. It always fades. Set where with `--sheet-fade`.
 - Labels on a drawing are real text or real buttons, never text inside the image. Hide the drawing itself from screen readers.
@@ -455,10 +690,11 @@ Use Fumadocs' native navigation, search, sidebar, table of contents, code blocks
 
 The landing page demonstrates the product instead of describing it:
 
-1. **Hero.** The tagline runs across the top. Below it, the visitor installs modules onto the drawing, and `def9.config.ts` beside it changes the way `def9 add` would change it. Auth is there from the start, because `def9 create` installs it. The fourth place is a dashed puzzle piece for the visitor's own module, linked to the tutorial. With every available module in, the blocks, their footprints and the construction lines close into one app. Each block slides in from its own side, along the construction lines, and leaves the same way. That plays once by itself when the drawing comes into view, with the puzzle piece last. Only then do all four close, one blue line is drawn around them, and it rests there. A label appears only after its own block lands, and moves with it. After that the visitor takes modules out and puts them back, or starts over. It never loops.
-2. **One module, taken apart.** The contract, the layers Def9 makes from it and the code you write, in the order a request goes through them. Pointing at a layer lights its edges and marks the lines of the contract it comes from. The code is graphite and white like the config above it, so the marked lines are the only blue.
-3. **The modules that exist,** as a list with their counts, then a dashed puzzle piece for the reader's own.
-4. **The start.** The assembled app with room beside it, and the way to the install guide.
+1. **Hero.** The headline says what Def9 does in two lines, the first in gray: "Install features. Write what's yours." The page title says what Def9 is, for people who find it in search. Below it, the visitor installs modules onto the drawing, and one bordered panel beside it shows the command and the lines it changes in `def9.config.ts`: new lines on a blue tint, the line it replaces in gray. Auth is there from the start, because `def9 create` installs it. Every module is a puzzle piece that locks into the ones beside it, and the outer edge keeps its tabs and sockets, so there's always room for more. The fourth place is a dashed piece for the visitor's own module, linked to the tutorial. With every available module in, the pieces, their footprints and the construction lines close into one app. Each block slides in from its own side, along the construction lines, and leaves the same way. That plays once by itself when the drawing comes into view, with the puzzle piece last. Only then do all four close, one blue line is drawn around them, and it rests there. A label appears only after its own block lands, and moves with it. After that the visitor takes modules out and puts them back, or starts over. It never loops.
+2. **One module, taken apart.** The contract, the layers Def9 makes from it and the code you write, in the order a request goes through them. Pointing at a layer lights its edges and marks the lines of the contract it comes from. The code is graphite and white, so the marked lines are its only blue. The last layer is the code the reader writes: a dashed slab with a blue pencil, since Def9 doesn't make it.
+3. **The parts nobody wants to rebuild.** A column for each module, with its block and what it saves the reader from building, then a dashed puzzle piece for their own. It doesn't say how many modules there are.
+4. **The start.** A blue sheet, darker toward its lower corner, with one button to the install guide and the three steps every app goes through: create it with auth, add a module, write your own. It's the site's one blue surface, so nothing else uses a blue background this large. On it, the auth block turns white and the others stay graphite.
+5. **The footer.** The license and a few links, then the logo as wide as the page, faint and cut off by the bottom edge. Its mark keeps turning like the loader's, and stays still under reduced motion. It's the one place the logo is this large.
 
 Use generous whitespace and a strict layout grid. Avoid generic feature-card walls, inflated claims, decorative metrics and duplicate calls to action. Only show installation commands or APIs that actually exist. Only modules people can install get a solid block, a count or an Add button on the site. Planned ones belong on the roadmap page. Feedback is the sample app's module, not one Def9 ships, so the site doesn't present it.
 
@@ -466,13 +702,15 @@ Use generous whitespace and a strict layout grid. Avoid generic feature-card wal
 
 | Interaction | Duration |
 |---|---|
-| Hover | 100ms |
-| Press | 80ms |
+| Hover and press | 100ms. A pressed button moves down 1px |
+| Select | 100ms |
 | Dropdown | 150ms |
-| Dialog | 180ms |
-| Inspector | 200ms |
+| Confirm dialog | 100ms |
+| Sheet | 200ms, with its backdrop at 150ms |
+| Unsaved changes bar | 300ms, `cubic-bezier(0.16, 1, 0.3, 1)` |
 | Sidebar collapse | 200ms |
-| A block dropping onto its footprint | 620ms, `cubic-bezier(0.16, 1, 0.3, 1)`, and 260ms to lift off again. Landing page only |
+| A block sliding onto its footprint | 800ms, `cubic-bezier(0.16, 1, 0.3, 1)`, and 260ms to slide off again. Landing page only |
+| The hero's blocks closing into one app | 700ms, 1.2s after the last block starts in, then a line drawn around them in 1.2s |
 | Switching to or from the settings sidebar | 200ms, 12px slide with a fade, `cubic-bezier(0.16, 1, 0.3, 1)` |
 
 Use restrained opacity, color and transform transitions with ease-out for entrances. Avoid bouncing, floating decoration, animated gradients and unnecessary layout motion. Respect prefers-reduced-motion and remove nonessential animation when requested.
@@ -527,4 +765,4 @@ Before implementing a screen, inspect existing components and product requiremen
 
 ## 19. Specification status
 
-The dark palette, dimensions and gradients are proposed implementation defaults derived from the approved visual direction. The light palette, chart colors and responsive details are supplemental proposals. Code snippets are integration examples, not a tested application. Validate them against the installed shadcn and Tailwind versions and test accessibility in the running product. Approved logo source assets are separate from this document.
+This document describes what is built. The colors, spacing, radii and motion match `packages/ui/src/styles/globals.css` and the components in `packages/ui`, `packages/admin-kit` and `apps/docs`. Where it describes something that isn't built yet, it says so. When a change to an interface alters a rule or a value here, update this document in the same change. Approved logo source assets are separate from this document.
