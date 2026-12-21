@@ -29,7 +29,7 @@ Use the approved Draft 9 icon: a quartered circular numeral-nine construction, s
 
 The wordmark is lowercase `def9.` with a Geist-inspired bold geometric treatment, tight optical kerning and a square period. Use approved artwork for the wordmark; ordinary Geist text is a fallback, not a replacement for finalized custom lettering.
 
-Use white artwork on dark surfaces and black artwork on light surfaces. Keep the mark monochromatic. Use `Logo` with drafting guides on account screens and `LogoMark` in navigation. Navigation, favicons, and web app manifests crop the transparent margins around the artwork in `packages/ui/assets/source/logo-transparent.svg`. The favicon uses a square crop fitted to the artwork’s height. Run `node packages/ui/scripts/embed-logo.mjs` after changing the source to regenerate the embedded logos and sample web icon. Preserve the artwork's aspect ratio and keep its guides within the crop.
+Use white artwork on dark surfaces and black artwork on light surfaces. Keep the mark monochromatic. Use `LogoWordmark` on admin sign-in and first-admin setup, `Logo` with drafting guides on other account screens and `LogoMark` in navigation. Navigation, favicons, and web app manifests crop the transparent margins around the artwork in `packages/ui/assets/source/logo-transparent.svg`. The favicon uses a square crop fitted to the artwork’s height. Run `node packages/ui/scripts/embed-logo.mjs` after changing the source to regenerate the embedded logos and sample web icon. Preserve the artwork's aspect ratio and keep its guides within the crop.
 
 ## 4. Color palette
 
@@ -388,6 +388,12 @@ Support filtering, sorting, searching, selection and contextual row actions wher
 Creating a record is a page of its own at `/new` under its list, never a modal: a narrow page with a back link to the list, titled "New <thing>", one sentence on what happens next, the fields, then the primary "Create <thing>" button with a ghost Cancel link back to the list. The list's primary header button opens it, and creating opens the new record. Editing happens on the record's page: a few fields save with their own button, many choices wait in the unsaved changes bar. Removing sits last on the record's page, or its General tab, with a sentence on what is lost. Every delete or remove, of a record or of a row such as a role's member, and signing out a session, uses the destructive button and confirms in `ConfirmDialog`. Besides confirming, a dialog is only for creating something without leaving another task, such as a new tag from a picker, with one to three fields.
 
 Records people configure (roles) put their work in tabs across the top, with name, facts and removal last under General. Records people mostly read (requests) keep their facts in the aside. Settings lists use the narrow page, so a short table's columns stay close.
+
+### Admin sign-in and first-admin setup
+
+At 1024px and wider, divide the full viewport with a 1px vertical rule. The left 55% holds the module illustration over a fading grid. The right 45% centers a form up to 360px wide with a left-aligned 112px wordmark and 44px controls. Keep the theme menu in the upper-right corner. Below 1024px, show the form and theme menu alone.
+
+Keep the 18-second Assembly, Relay and Orbit loop mounted through theme and form changes. Reduced motion shows the static diagram and skips the 200ms form entrance.
 
 ### Technical content
 

@@ -54,6 +54,7 @@ export function Setup({
         <form.Field name="token">
           {(field) => (
             <TextField
+              className="h-11"
               field={field}
               label="Setup token"
               autoComplete="off"
@@ -65,6 +66,7 @@ export function Setup({
         <form.Field name="email">
           {(field) => (
             <TextField
+              className="h-11"
               field={field}
               label="Email"
               type="email"
@@ -75,6 +77,7 @@ export function Setup({
         <form.Field name="password">
           {(field) => (
             <TextField
+              className="h-11"
               field={field}
               label="Password"
               type="password"
@@ -87,7 +90,11 @@ export function Setup({
         </form.Subscribe>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button type="submit" disabled={submitting}>
+            <Button
+              className="h-11 text-sm"
+              type="submit"
+              disabled={submitting}
+            >
               {submitting ? "Creating…" : "Create admin"}
             </Button>
           )}
@@ -95,7 +102,7 @@ export function Setup({
       </form>
       <Button
         variant="link"
-        className="justify-self-start px-0 text-sm"
+        className="h-11 justify-self-start px-0 text-sm"
         onClick={onCancel}
       >
         Sign in instead

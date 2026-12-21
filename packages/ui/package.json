@@ -44,6 +44,7 @@
   },
   "exports": {
     "./globals.css": "./src/styles/globals.css",
+    "./module-illustration.svg": "./assets/source/modules/def9-modules-loop.svg",
     "./lib/*": {
       "source": "./src/lib/*.ts",
       "types": "./dist/lib/*.d.ts",

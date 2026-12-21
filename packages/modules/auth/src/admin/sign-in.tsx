@@ -58,6 +58,7 @@ function SignInForm({
         <form.Field name="email">
           {(field) => (
             <TextField
+              className="h-11"
               field={field}
               label="Email"
               type="email"
@@ -69,6 +70,7 @@ function SignInForm({
         <form.Field name="password">
           {(field) => (
             <TextField
+              className="h-11"
               field={field}
               label="Password"
               type="password"
@@ -81,7 +83,11 @@ function SignInForm({
         </form.Subscribe>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button type="submit" disabled={submitting}>
+            <Button
+              className="h-11 text-sm"
+              type="submit"
+              disabled={submitting}
+            >
               {submitting ? "Signing in…" : "Sign in"}
             </Button>
           )}
@@ -90,7 +96,7 @@ function SignInForm({
       {needsSetup ? (
         <Button
           variant="link"
-          className="justify-self-start px-0 text-sm"
+          className="h-11 justify-self-start px-0 text-sm"
           onClick={onSetup}
         >
           Create the first admin

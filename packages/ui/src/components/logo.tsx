@@ -33,15 +33,16 @@ export function LogoMark({ className, ...props }: Props) {
   )
 }
 
-/**
- * The mark with the name beside it, for a link or heading that already names
- * the app. Set a height, and the width follows.
- */
-export function LogoWordmark({ className, ...props }: Props) {
+/** Supply alt text when the surrounding content doesn't name the app. */
+export function LogoWordmark({
+  className,
+  alt = "",
+  ...props
+}: Props & { alt?: string }) {
   return (
     <img
       src={wordmarkSrc}
-      alt=""
+      alt={alt}
       draggable={false}
       className={cn(artwork, className)}
       {...props}

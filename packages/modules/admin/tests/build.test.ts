@@ -79,9 +79,25 @@ test(
       1
     )
 
-    const styles = (await read(".css")).join("\n")
+    const stylesheets = await read(".css")
+    const styles = stylesheets.join("\n")
     assert.match(styles, /\.def9-loader-art[^}]+data:image\/svg\+xml/)
     assert.match(styles, /top:17px/, "a class only the module uses")
     assert.match(styles, /text-error/, "a class only the kit uses")
+
+    // Background images cannot inherit the admin's manually selected theme.
+    // Keep the drawing in the DOM and its motion in a lazy, CSP-safe sheet.
+    const illustration = stylesheets.find((css) =>
+      css.includes(".d9-modules-palette")
+    )
+    assert.ok(illustration)
+    assert.doesNotMatch(illustration, /\.def9-loader-art/)
+    assert.doesNotMatch(styles, /\.def9-module-illustration\s*\{[^}]*url\(/)
+    assert.match(script, /<g class="d9-modules-palette">/)
+    assert.match(script, /stop-color="var\(--d9-top\)"/)
+    assert.match(illustration, /--d9-top:\s*var\(--gradient-elevated-start/)
+    assert.match(illustration, /--d9-ink:\s*var\(--sidebar-foreground/)
+    assert.match(illustration, /18s linear infinite/)
+    assert.match(illustration, /prefers-reduced-motion:\s*no-preference/)
   }
 )

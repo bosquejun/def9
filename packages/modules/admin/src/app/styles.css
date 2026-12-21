@@ -1,1 +1,45 @@
 @import "@def9/ui/globals.css";
+
+.def9-sign-in-grid,
+.def9-module-illustration {
+  container-type: inline-size;
+}
+
+.def9-module-illustration > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.def9-sign-in-grid::before {
+  /* Continue the SVG's 32-column grid across the whole panel. */
+  --step: calc(min(90cqw, 760px) / 32);
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--sidebar-foreground) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sidebar-foreground) 1px, transparent 1px);
+  background-position: calc(50% + var(--step) / 2) center;
+  background-size: var(--step) var(--step);
+  mask-image: radial-gradient(
+    ellipse closest-side,
+    transparent 10%,
+    var(--foreground) 65%,
+    transparent 100%
+  );
+  opacity: 0.09;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .def9-sign-in-form {
+    animation: def9-sign-in 200ms ease-out;
+  }
+}
+
+@keyframes def9-sign-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-space-xsmall));
+  }
+}

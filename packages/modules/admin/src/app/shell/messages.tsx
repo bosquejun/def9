@@ -51,7 +51,7 @@ export function ErrorMessage({
   )
 }
 
-/** The frame around what shows before the admin itself, such as sign-in. */
+/** The frame for tenant selection, access messages and errors. */
 export function Centered({ children }: { children: ReactNode }) {
   const { title } = useShell()
   return (

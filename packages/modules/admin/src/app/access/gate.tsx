@@ -10,6 +10,7 @@ import { Centered, ErrorMessage, Message } from "../shell/messages.tsx"
 import { loadedComponent, ModuleView } from "../modules/module-view.tsx"
 import { useShell } from "../shell/context.ts"
 import { lastTenant } from "../tenants.ts"
+import { SignInLayout } from "./sign-in-layout.tsx"
 
 /** Decides between the admin, the sign-in screen, and a reason for neither. */
 export function Gate() {
@@ -63,9 +64,9 @@ function SignIn() {
   const Screen = loadedComponent(account.signIn)
   return (
     <ModuleView id={account.id} fallback={<SplashLoader />}>
-      <Centered>
+      <SignInLayout>
         <Screen onSignedIn={access.refresh} />
-      </Centered>
+      </SignInLayout>
     </ModuleView>
   )
 }
