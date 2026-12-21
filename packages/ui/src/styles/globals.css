@@ -37,6 +37,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -94,8 +96,10 @@
   --card-foreground: #18181b;
   --popover: #ffffff;
   --popover-foreground: #18181b;
-  --primary: #18181b;
-  --primary-foreground: #fafafa;
+  --primary: var(--blueprint-solid);
+  --primary-foreground: var(--blueprint-foreground);
+  --primary-hover: #1d4ed8;
+  --primary-pressed: #1e40af;
   --secondary: #f0f0f2;
   --secondary-foreground: #27272a;
   --muted: #f0f0f2;
@@ -111,8 +115,8 @@
   --ring: #2563eb;
   --sidebar: #f0f1f3;
   --sidebar-foreground: #52525b;
-  --sidebar-primary: #18181b;
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: #e1eafa;
   --sidebar-accent-foreground: #1e40af;
   --sidebar-border: #dedfe3;
@@ -162,8 +166,10 @@
   --card-foreground: #f4f4f5;
   --popover: #22242a;
   --popover-foreground: #f4f4f5;
-  --primary: #f4f4f5;
-  --primary-foreground: #111216;
+  --primary: var(--blueprint-solid);
+  --primary-foreground: var(--blueprint-foreground);
+  --primary-hover: #1d4ed8;
+  --primary-pressed: #1e40af;
   --secondary: #24262c;
   --secondary-foreground: #e4e4e7;
   --muted: #202228;
@@ -178,8 +184,8 @@
   --ring: #3b82f6;
   --sidebar: #111216;
   --sidebar-foreground: #a1a1aa;
-  --sidebar-primary: #f4f4f5;
-  --sidebar-primary-foreground: #111216;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: #1c2b40;
   --sidebar-accent-foreground: #dbeafe;
   --sidebar-border: #26282e;

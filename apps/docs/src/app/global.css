@@ -347,6 +347,18 @@ html > body[data-scroll-locked] {
   color: var(--foreground);
 }
 
+/* Fumadocs uses its primary color for text, including the table of contents. */
+.dark {
+  --color-fd-primary: var(--blueprint-hover);
+  --color-fd-primary-foreground: var(--background);
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) [aria-current="page"] {
+  background-color: var(--sidebar-accent);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
 /* Blue marks the icon of the current section and page, as in the admin. */
 :is(#nd-sidebar, #nd-sidebar-mobile)
   :is([aria-haspopup="menu"], [data-active="true"])
@@ -381,7 +393,6 @@ html > body[data-scroll-locked] {
   --background: transparent;
   --foreground: var(--ink);
   --sidebar-foreground: var(--ink);
-  --primary: var(--ink);
   --ring: var(--ink);
   --border: color-mix(in srgb, var(--ink) 28%, transparent);
   background: linear-gradient(

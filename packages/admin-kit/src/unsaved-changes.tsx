@@ -52,14 +52,15 @@ export function UnsavedChanges({
       <Button
         variant="ghost"
         disabled={saving}
-        className="rounded-full text-blueprint-foreground hover:bg-blueprint-foreground/15 hover:text-blueprint-foreground focus-visible:ring-blueprint-foreground/70 dark:hover:bg-blueprint-foreground/15"
+        className="rounded-full text-blueprint-foreground hover:bg-primary-hover hover:text-blueprint-foreground focus-visible:ring-blueprint-foreground dark:hover:bg-primary-hover"
         onClick={onDiscard}
       >
         Discard
       </Button>
       <Button
+        variant="inverse"
         disabled={saving || count === 0}
-        className="rounded-full bg-blueprint-foreground text-blueprint-solid hover:bg-blueprint-foreground/90 focus-visible:ring-blueprint-foreground/70"
+        className="rounded-full"
         onClick={onSave}
       >
         {saving ? "Saving…" : saveLabel}

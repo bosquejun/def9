@@ -54,7 +54,7 @@ export function Stepper({
                   className={cn(
                     "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums",
                     active &&
-                      "border-blueprint-solid bg-blueprint-solid text-blueprint-foreground",
+                      "border-blueprint bg-blueprint-muted font-semibold text-blueprint-hover",
                     done && "border-blueprint text-blueprint-hover",
                     !active && !done && "text-muted-foreground"
                   )}

@@ -200,7 +200,7 @@ function Close() {
             <div className="flex flex-col items-start gap-space-small">
               <Link
                 href="/docs/install"
-                className={buttonVariants({ size: "lg" })}
+                className={buttonVariants({ variant: "inverse", size: "lg" })}
               >
                 Start your app
                 <Icon icon={ArrowRight01Icon} data-icon="inline-end" />

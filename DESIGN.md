@@ -1,6 +1,6 @@
 ---
 name: Def9
-description: Graphite Blueprint. Dark-first graphite surfaces, one blue accent, and drawings of an app you assemble.
+description: Graphite Blueprint. Dark-first graphite surfaces, Blueprint Blue primary actions, and drawings of an app you assemble.
 colors:
   # Dark is the default. Each -light entry is the same token in light mode.
   background: "#15171b"
@@ -9,8 +9,10 @@ colors:
   card-foreground: "#f4f4f5"
   popover: "#22242a"
   popover-foreground: "#f4f4f5"
-  primary: "#f4f4f5"
-  primary-foreground: "#111216"
+  primary: "#2563eb"
+  primary-foreground: "#ffffff"
+  primary-hover: "#1d4ed8"
+  primary-pressed: "#1e40af"
   secondary: "#24262c"
   secondary-foreground: "#e4e4e7"
   muted: "#202228"
@@ -25,8 +27,8 @@ colors:
   ring: "#3b82f6"
   sidebar: "#111216"
   sidebar-foreground: "#a1a1aa"
-  sidebar-primary: "#f4f4f5"
-  sidebar-primary-foreground: "#111216"
+  sidebar-primary: "#2563eb"
+  sidebar-primary-foreground: "#ffffff"
   sidebar-accent: "#1c2b40"
   sidebar-accent-foreground: "#dbeafe"
   sidebar-border: "#26282e"
@@ -60,8 +62,10 @@ colors:
   card-foreground-light: "#18181b"
   popover-light: "#ffffff"
   popover-foreground-light: "#18181b"
-  primary-light: "#18181b"
-  primary-foreground-light: "#fafafa"
+  primary-light: "#2563eb"
+  primary-foreground-light: "#ffffff"
+  primary-hover-light: "#1d4ed8"
+  primary-pressed-light: "#1e40af"
   secondary-light: "#f0f0f2"
   secondary-foreground-light: "#27272a"
   muted-light: "#f0f0f2"
@@ -76,7 +80,7 @@ colors:
   ring-light: "#2563eb"
   sidebar-light: "#f0f1f3"
   sidebar-foreground-light: "#52525b"
-  sidebar-primary-light: "#18181b"
+  sidebar-primary-light: "#2563eb"
   sidebar-primary-foreground-light: "#ffffff"
   sidebar-accent-light: "#e1eafa"
   sidebar-accent-foreground-light: "#1e40af"
@@ -159,6 +163,13 @@ components:
     rounded: "{rounded.sm}"
     height: "32px"
     padding: "0 12px"
+  button-inverse:
+    backgroundColor: "{colors.primary-foreground}"
+    textColor: "{colors.primary}"
+    typography: "{typography.control}"
+    rounded: "{rounded.sm}"
+    height: "32px"
+    padding: "0 12px"
   button-secondary:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.secondary-foreground}"
@@ -178,8 +189,8 @@ components:
     height: "32px"
     padding: "0 10px"
   segmented-tab-active:
-    backgroundColor: "{colors.blueprint-solid}"
-    textColor: "{colors.blueprint-foreground}"
+    backgroundColor: "{colors.blueprint-muted}"
+    textColor: "{colors.blueprint-hover}"
     rounded: "3px"
   badge:
     backgroundColor: "{colors.muted}"
@@ -221,7 +232,7 @@ This document is the source of truth for the visual design of Def9 across its ap
 Def9 should feel like a precision-engineered, native developer workspace, not a generic SaaS dashboard. Combine Linear-inspired application architecture with the visual language of architectural blueprints.
 
 - Dark mode is the default, including first visit. Allow an explicit light or system preference and persist the user's choice.
-- Black and white are the primary brand colors. Graphite surfaces provide tonal depth; blueprint blue is the single brand accent.
+- Blueprint Blue, black and white are the primary brand colors. Blue identifies the main action and current location. Graphite surfaces provide depth. Keep the logo and wordmark monochrome.
 - Use subtle gradients to suggest ambient light on solid material, not decorative color transitions.
 - Prioritize workflows, readable information density, keyboard navigation and predictable interactions.
 - Prefer shadcn/ui primitives, Tailwind CSS, Hugeicons (`@hugeicons/core-free-icons`), Geist Sans and Geist Mono, with League Spartan for large display headings.
@@ -254,13 +265,18 @@ Use white artwork on dark surfaces and black artwork on light surfaces. Keep the
 | White | `#FFFFFF` | Brand artwork |
 | Blueprint | `#3B82F6` | Focus, charts, selection |
 | Blueprint hover | `#60A5FA` | Links and highlighted text |
-| Blueprint pressed | `#2563EB` | Strong accent actions |
+| Blueprint pressed | `#2563EB` | Shading in technical drawings |
+| Primary | `#2563EB` | Main action in both themes, with white text |
+| Primary hover | `#1D4ED8` | Opaque hover fill |
+| Primary pressed | `#1E40AF` | Opaque pressed fill |
 | Blueprint muted | `#1C2B40` | Selected navigation |
 | Success | `#4ADE80` | Successful operation |
 | Warning | `#FBBF24` | Warning |
 | Error | `#F87171` | Failure |
 
-Use neutral white primary buttons by default. Blue is reserved for meaningful interaction, focus, selected tabs, links, progress and technical illustrations. Green, amber and red are semantic status colors only. Do not use color alone to communicate status.
+Give each page or open dialog at most one dominant action. Use the default blue button for that action and secondary, outline or ghost buttons for supporting actions. Use the white `inverse` variant on the blue unsaved changes bar and the landing page’s closing sheet. Keep destructive actions red.
+
+On read-only pages, show blue through the active navigation item, links or a meaningful drawing. Keep focus rings, progress and small checked controls blue. Use muted blue for selections and the current step in a form. Pair color with a label, icon, shape or change in weight.
 
 ## 5. Surface architecture
 
@@ -276,7 +292,7 @@ Create depth through material-like shading, fine borders and controlled luminanc
 | Dialog/popover | Solid elevated surface, soft shadow |
 | Tooltip | One step above popovers and hover (`#2E3139` dark), a firmer border and a small shadow; never the inverted foreground |
 
-Sidebar navigation is the exception: its items have no background at all. They rest in the muted sidebar foreground, turn to the foreground on hover, and the current item has a foreground label with a blueprint icon (`text-blueprint-hover`).
+Sidebar items rest in the muted sidebar foreground and turn to the foreground on hover. The current item has a muted blue background (`bg-sidebar-accent`), a semibold foreground label and a blue icon (`text-blueprint-hover`).
 
 Gradients should be nearly imperceptible. Do not apply gradients to every control, row or card. Avoid glassmorphism, glowing outlines, strong radial gradients and heavy shadows. Keep text contrast consistent across gradient endpoints.
 
@@ -294,8 +310,10 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
   --card-foreground: #18181b;
   --popover: #ffffff;
   --popover-foreground: #18181b;
-  --primary: #18181b;
-  --primary-foreground: #fafafa;
+  --primary: var(--blueprint-solid);
+  --primary-foreground: var(--blueprint-foreground);
+  --primary-hover: #1d4ed8;
+  --primary-pressed: #1e40af;
   --secondary: #f0f0f2;
   --secondary-foreground: #27272a;
   --muted: #f0f0f2;
@@ -310,8 +328,8 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
   --ring: #2563eb;
   --sidebar: #f0f1f3;
   --sidebar-foreground: #52525b;
-  --sidebar-primary: #18181b;
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: #e1eafa;
   --sidebar-accent-foreground: #1e40af;
   --sidebar-border: #dedfe3;
@@ -359,8 +377,10 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
   --card-foreground: #f4f4f5;
   --popover: #22242a;
   --popover-foreground: #f4f4f5;
-  --primary: #f4f4f5;
-  --primary-foreground: #111216;
+  --primary: var(--blueprint-solid);
+  --primary-foreground: var(--blueprint-foreground);
+  --primary-hover: #1d4ed8;
+  --primary-pressed: #1e40af;
   --secondary: #24262c;
   --secondary-foreground: #e4e4e7;
   --muted: #202228;
@@ -375,8 +395,8 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
   --ring: #3b82f6;
   --sidebar: #111216;
   --sidebar-foreground: #a1a1aa;
-  --sidebar-primary: #f4f4f5;
-  --sidebar-primary-foreground: #111216;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: #1c2b40;
   --sidebar-accent-foreground: #dbeafe;
   --sidebar-border: #26282e;
@@ -430,6 +450,8 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -482,9 +504,9 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
 .workspace-inset { background: var(--gradient-inset); box-shadow: var(--shadow-inset); }
 ```
 
-`input-outline` is stronger than `border`. It draws the scrollbar, and an unchecked checkbox whose label has keyboard focus. `blueprint-solid` is the accent for fills, because it keeps white text at 4.5:1 or more.
+`input-outline` is stronger than `border`. It draws the scrollbar, and an unchecked checkbox whose label has keyboard focus. The `primary` fill uses `blueprint-solid`, which gives white labels a contrast ratio of 5.17:1. Use `primary-hover` and `primary-pressed` for button states. The lighter dark-mode `blueprint-hover` is for text and icons.
 
-Keep generic `accent` neutral; use `blueprint` explicitly for brand-specific interaction. Initialize the theme provider with dark as its default, not merely a dark CSS declaration. The stylesheet loads the fonts from `@fontsource-variable`, and a browser downloads one only when a page uses it.
+Keep generic `accent` neutral. Use `primary` for the main action and `blueprint` tokens for other brand interactions. Initialize the theme provider with dark as its default, not merely a dark CSS declaration. The stylesheet loads the fonts from `@fontsource-variable`, and a browser downloads one only when a page uses it.
 
 ## 7. Application shell
 
@@ -518,7 +540,7 @@ The rounded inset is a defining feature, not optional decoration. It holds the p
 | Inspector width | 320–360px; a two-column page's aside is 320px and moves below the main column under 48rem |
 | Narrow page | 48rem, centered in the workspace, for forms, settings and reading |
 | Vertical tabs | 192px list with a 1px track on its right and a blue indicator on the open tab; across the top under 640px |
-| Unsaved changes bar | A pill in the solid accent (`bg-blueprint-solid`, white text), 24px above the bottom of the workspace inset, centered on it and staying put while the page scrolls, while a form has unsaved choices: the count, a ghost Discard and a white Save. It rises in with a short fade and scale |
+| Unsaved changes bar | A solid blue pill (`bg-blueprint-solid`, white text), 24px above the bottom of the workspace inset, centered on it and staying put while the page scrolls, while a form has unsaved choices: the count, a ghost Discard and a white Save. It rises in with a short fade and scale |
 | Confirm dialog | Every delete or remove, and signing out a session: the trigger uses the destructive button, and `ConfirmDialog` from `@def9/admin-kit` asks "Remove <thing>?", says what is lost, and runs the action from its own destructive button beside Cancel |
 | Navigation row | 32px |
 | Table row | 36–40px |
@@ -580,13 +602,13 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 
 | Component | Guidance |
 |---|---|
-| Button | 32px tall, like every control, and 44px on a touch screen; `lg` (36px) only for a lone action, 6px radius; white primary, neutral secondary, ghost tertiary. Destructive is red text on a faint red tint, never solid red |
+| Button | 32px tall, like every control, and 44px on a touch screen; `lg` (36px) only for a lone action, 6px radius; blue primary, white inverse on blue, neutral secondary, ghost tertiary. Destructive is red text on a faint red tint, never solid red |
 | Input / Select | 32px tall, 44px on a touch screen, clear label, visible focus and error state |
 | Checkbox / Radio / Switch | Neutral outline when off. Checked, mixed, and on states use `blueprint-solid` with a `blueprint-foreground` checkmark, dash, dot, or thumb. |
 | Sidebar | Native grouped navigation, compact rows, muted icons, restrained selected state |
 | Card | Use only for genuinely distinct content; subtle border and 8px radius |
 | Table | Horizontal dividers, compact rows, aligned numeric columns, accessible sorting |
-| Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): the same box as a text field (1px `border`, 6px radius, field fill), with the open segment filled in the solid accent with white text; 32px tall like a field, with an icon button beside them as an outline button of the same size |
+| Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): the same box as a text field (1px `border`, 6px radius, field fill), with a muted blue fill and semibold blue text on the open segment; 32px tall like a field, with an icon button beside them as an outline button of the same size |
 | Confirm dialog | 12px radius, solid elevated background, accessible focus management |
 | Dropdown / Popover | 8px radius, soft shadow, compact keyboard-friendly rows |
 | Tooltip | Brief contextual help; never the sole source of essential information |
@@ -698,7 +720,7 @@ The landing page demonstrates the product instead of describing it:
 1. **Hero.** The headline says what Def9 does in two lines, the first in gray: "Install features. Write what's yours." The page title says what Def9 is, for people who find it in search. Below it, the visitor installs modules onto the drawing, and one bordered panel beside it shows the command and the lines it changes in `def9.config.ts`: new lines on a blue tint, the line it replaces in gray. Auth is there from the start, because `def9 create` installs it. Every module is a puzzle piece that locks into the ones beside it, and the outer edge keeps its tabs and sockets, so there's always room for more. The fourth place is a dashed piece for the visitor's own module, linked to the tutorial. With every available module in, the pieces, their footprints and the construction lines close into one app. Each block slides in from its own side, along the construction lines, and leaves the same way. That plays once by itself when the drawing comes into view, with the puzzle piece last. Only then do all four close, one blue line is drawn around them, and it rests there. A label appears only after its own block lands, and moves with it. After that the visitor takes modules out and puts them back, or starts over. It never loops.
 2. **One module, taken apart.** The contract, the layers Def9 makes from it and the code you write, in the order a request goes through them. Pointing at a layer lights its edges and marks the lines of the contract it comes from. The code is graphite and white, so the marked lines are its only blue. The last layer is the code the reader writes: a dashed slab with a blue pencil, since Def9 doesn't make it.
 3. **The parts nobody wants to rebuild.** A column for each module, with its block and what it saves the reader from building, then a dashed puzzle piece for their own. It doesn't say how many modules there are.
-4. **The start.** A blue sheet, darker toward its lower corner, with one button to the install guide and the three steps every app goes through: create it with auth, add a module, write your own. It's the site's one blue surface, so nothing else uses a blue background this large. On it, the auth block turns white and the others stay graphite.
+4. **The start.** A blue sheet, darker toward its lower corner, with one white inverse button to the install guide and the three steps every app goes through: create it with auth, add a module, write your own. It's the site's one blue surface, so nothing else uses a blue background this large. On it, the auth block turns white and the others stay graphite.
 5. **The footer.** The license and a few links, then the logo as wide as the page, faint and cut off by the bottom edge. Its mark keeps turning like the loader's, and stays still under reduced motion. It's the one place the logo is this large.
 
 Use generous whitespace and a strict layout grid. Avoid generic feature-card walls, inflated claims, decorative metrics and duplicate calls to action. Only show installation commands or APIs that actually exist. Only modules people can install get a solid block, a count or an Add button on the site. Planned ones belong on the roadmap page. Feedback is the sample app's module, not one Def9 ships, so the site doesn't present it.
@@ -753,7 +775,7 @@ At narrow widths, collapse the sidebar, stack content and move the inspector int
 - [ ] Outer shell and inset workspace are visibly distinct.
 - [ ] Entire workspace has one continuous rounded boundary on desktop.
 - [ ] Sidebar and contextual inspector behave correctly at different widths.
-- [ ] Gradients are subtle and neutral; blue is restrained.
+- [ ] Gradients are subtle and neutral. The primary action stands out from muted blue selections.
 - [ ] Components use shared shadcn primitives and semantic tokens.
 - [ ] Typography, spacing and radii follow the system.
 - [ ] Real product workflows and data drive the layout.
@@ -764,7 +786,7 @@ At narrow widths, collapse the sidebar, stack content and move the inspector int
 
 ## 18. Coding agent directive
 
-All Def9 interfaces must follow Graphite Blueprint. Dark mode is the default. Use monochromatic graphite surfaces, white foreground typography and restrained blueprint-blue accents. Create depth through subtle tonal gradients, surface separation, fine borders and minimal shadows. Use a Linear-inspired inset workspace architecture with a clearly visible rounded content container. Prefer shadcn/ui primitives, Hugeicons, Geist Sans and Geist Mono. Prioritize functional layouts, compact controls, keyboard accessibility and consistent design tokens. Avoid generic SaaS templates and AI-generated visual conventions.
+All Def9 interfaces must follow Graphite Blueprint. Dark mode is the default. Use graphite surfaces, high-contrast typography and Blueprint Blue for primary actions and navigation. Create depth through subtle tonal gradients, surface separation, fine borders and minimal shadows. Use a Linear-inspired inset workspace architecture with a clearly visible rounded content container. Prefer shadcn/ui primitives, Hugeicons, Geist Sans and Geist Mono. Prioritize functional layouts, compact controls, keyboard accessibility and consistent design tokens. Avoid generic SaaS templates and AI-generated visual conventions.
 
 Before implementing a screen, inspect existing components and product requirements. Reuse established primitives and tokens. Do not introduce new visual conventions without a reason. When requirements conflict, preserve functionality and accessibility, and document the decision.
 
