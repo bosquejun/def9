@@ -91,6 +91,13 @@ const isBlock = <T extends { id: Place }>(
 
 const view = { x: -200, y: -112, width: 400, height: 244 }
 
+/** Shows the puzzle piece's label and leader as the piece slides in. */
+const arrives = (complete: boolean) =>
+  cn(
+    "transition-[opacity,visibility] duration-300",
+    complete ? "delay-300" : "invisible opacity-0"
+  )
+
 const enter = ([x, y]: readonly [number, number]) =>
   ({ "--enter": `translate(${x}px, ${y}px)` }) as CSSProperties
 
@@ -138,18 +145,22 @@ function Config({ added }: { added: readonly Added[] }) {
 const sequence = [
   { id: "organizations", after: 1200 },
   { id: "admin", after: 1600 },
-] as const satisfies readonly { id: Added; after: number }[]
+  // Once the others have closed into one app.
+  { id: "yours", after: 1800 },
+] as const satisfies readonly { id: Added | "yours"; after: number }[]
 
 /**
  * The hero's drawing, its labels and the config file they edit. Once it's in
- * view the modules go in by themselves, one time, and close into one app. A
- * click ends that, and pointing at a label or focusing it holds it.
+ * view the modules go in by themselves, one time, and close into one app. The
+ * puzzle piece comes last. A click ends that, and pointing at a label or
+ * focusing it holds it.
  */
 export function Installer({ facts }: { facts: ModuleFacts }) {
   const [added, setAdded] = useState<readonly Added[]>([])
   const [aimed, aim] = useState<Place>()
   const [seen, see] = useState(false)
   const [held, hold] = useState(false)
+  const [ended, end] = useState(false)
   const [touched, touch] = useState(false)
   const plate = useRef<HTMLDivElement>(null)
   const labels = useRef<HTMLUListElement>(null)
@@ -161,8 +172,10 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
       ([entry]) => {
         if (!entry?.isIntersecting) return
         observer.disconnect()
-        if (still) setAdded(sequence.map(({ id }) => id))
-        else see(true)
+        if (still) {
+          setAdded(["organizations", "admin"])
+          end(true)
+        } else see(true)
       },
       { threshold: still ? 0 : 0.5 }
     )
@@ -172,17 +185,22 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
 
   useEffect(() => {
     const next = sequence[added.length]
-    if (!seen || held || touched || !next) return
+    if (!seen || held || touched || ended || !next) return
     const timer = setTimeout(
-      () => setAdded((current) => [...current, next.id]),
+      () =>
+        next.id === "yours"
+          ? end(true)
+          : setAdded((current) => [...current, next.id]),
       next.after
     )
     return () => clearTimeout(timer)
-  }, [seen, held, touched, added])
+  }, [seen, held, touched, ended, added])
 
   const installed = new Set<Place>(["auth", ...added])
   const joined = places.every(({ id }) => !available(id) || installed.has(id))
   const last = added.at(-1)
+  // Someone who clicks before the end gets the whole drawing at once.
+  const complete = ended || touched
   const operations = (["auth", ...added] as const).reduce(
     (total, id) => total + facts[id].operations,
     0
@@ -247,7 +265,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
             <g
               className="plate-block"
               style={enter(yours.enters)}
-              data-first
+              data-installed={complete}
               onPointerEnter={() => aim("yours")}
               onPointerLeave={() => aim(undefined)}
             >
@@ -303,11 +321,12 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
             {places.map(({ id, from: [x, y], to }) => (
               <g
                 key={id}
-                className={
+                className={cn(
                   id === "auth"
                     ? "fill-blueprint-foreground stroke-blueprint-hover"
-                    : "fill-sidebar-foreground"
-                }
+                    : "fill-sidebar-foreground",
+                  id === "yours" && arrives(complete)
+                )}
               >
                 <path
                   d={`M${x} ${y}V${to}`}
@@ -331,7 +350,8 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
               key={id}
               className={cn(
                 "flex min-w-0 md:absolute md:top-(--y) md:left-(--x)",
-                anchor
+                anchor,
+                id === "yours" && arrives(complete)
               )}
               style={
                 {
@@ -417,7 +437,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
             ) : null}
             .
           </p>
-          {joined || (touched && added.length > 0) ? (
+          {complete && added.length > 0 ? (
             <Button
               variant="ghost"
               size="sm"
