@@ -4,13 +4,27 @@ import { llms, loader } from "fumadocs-core/source"
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema"
 import { defineDocs } from "fumadocs-mdx/macro"
 import { createElement } from "react"
+import { z } from "zod"
 
 import { moduleIcons } from "./modules.ts"
-import { docsRoute } from "./shared.ts"
+import { docsRoute, siteUrl } from "./shared.ts"
 
 const docs = defineDocs({
   dir: "content/docs",
-  docs: { schema: pageSchema },
+  docs: {
+    schema: pageSchema.extend({
+      title: z.string(),
+      description: z.string(),
+      /**
+       * The page in search results, where nothing around it says it's about
+       * Def9. Longer than this gets cut off there.
+       */
+      seo: z.object({
+        title: z.string().max(53),
+        description: z.string().min(100).max(160),
+      }),
+    }),
+  },
   meta: { schema: metaSchema },
 })
 
@@ -35,8 +49,13 @@ export const source = loader(docs.toFumadocsSource(), {
 export const markdownUrl = (url: string) => `/llms.mdx${url}.md`
 
 export const docsLlms = llms(source, {
+  // Every section's address is /docs, so they would all get the same file.
+  section: () => false,
   renderPage: async (page) =>
-    `# ${page.data.title} (${page.url})\n\n${await page.data.getText("processed")}`,
-  renderUrl: (item) =>
-    /^\/.*\.(md|txt)$/.test(item.url) ? `/llms.mdx${item.url}` : item.url,
+    [
+      `# ${page.data.title}`,
+      `> ${page.data.seo.description}`,
+      `Source: ${new URL(page.url, siteUrl).href}`,
+      await page.data.getText("processed"),
+    ].join("\n\n"),
 })

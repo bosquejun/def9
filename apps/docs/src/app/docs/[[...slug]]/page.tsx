@@ -10,9 +10,12 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { HeaderDrawing } from "@/components/header-drawing"
+import { JsonLd } from "@/components/json-ld"
 import { getMDXComponents } from "@/components/mdx"
 import { pageMetadata } from "@/lib/metadata"
+import { appName, docsRoute } from "@/lib/shared"
 import { markdownUrl, source } from "@/lib/source"
+import { articleData, commonQuestions } from "@/lib/structured-data"
 
 type Props = { params: Promise<{ slug?: string[] }> }
 
@@ -20,12 +23,37 @@ async function findPage({ params }: Props) {
   return source.getPage((await params).slug) ?? notFound()
 }
 
+type DocsPageData = Awaited<ReturnType<typeof findPage>>
+
+/** The home page, the docs, then each page above this one and itself. */
+function trailTo({ slugs }: DocsPageData) {
+  const below = slugs.map((_, index) =>
+    source.getPage(slugs.slice(0, index + 1))
+  )
+  return [
+    { name: appName, path: "/" },
+    { name: "Docs", path: docsRoute },
+    ...below.flatMap((page) =>
+      page ? [{ name: page.data.title, path: page.url }] : []
+    ),
+  ]
+}
+
 export default async function Page(props: Props) {
   const page = await findPage(props)
   const { body: MDX, toc } = await page.data.load()
 
+  const data = articleData({
+    path: page.url,
+    title: page.data.title,
+    description: page.data.seo.description,
+    trail: trailTo(page),
+    questions: commonQuestions(await page.data.getText("processed")),
+  })
+
   return (
     <DocsPage toc={toc}>
+      <JsonLd data={data} />
       <header className="docs-header blueprint-sheet flex justify-between gap-space-xlarge border-b pb-space-xlarge max-sm:flex-col-reverse sm:items-center">
         <div className="flex min-w-0 flex-col items-start gap-space-large">
           <DocsTitle className="font-display text-4xl font-bold tracking-tight text-balance">
@@ -54,8 +82,8 @@ export function generateStaticParams() {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { data, url } = await findPage(props)
   return pageMetadata({
-    title: data.title,
-    description: data.description,
+    ...data.seo,
     path: url,
+    text: { "text/markdown": markdownUrl(url) },
   })
 }

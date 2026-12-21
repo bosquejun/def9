@@ -65,8 +65,96 @@ test("the manifest and its icons are there", () => {
   }
 })
 
-test("the home page describes Def9 to search engines", () => {
-  const home = pages.find(({ url }) => url === "/")!.html
-  const data = /<script type="application\/ld\+json">(.+?)<\/script>/.exec(home)
-  assert.equal(JSON.parse(data![1]!)["@context"], "https://schema.org")
+type Node = { "@type": string; [key: string]: unknown }
+
+/** The structured data of a page, by type. */
+const structured = (html: string) => {
+  const data = /<script type="application\/ld\+json">(.+?)<\/script>/.exec(html)
+  const { "@context": context, "@graph": graph } = JSON.parse(data![1]!) as {
+    "@context": string
+    "@graph": Node[]
+  }
+  assert.equal(context, "https://schema.org")
+  return new Map(graph.map((node) => [node["@type"], node]))
+}
+
+const decode = (text: string) =>
+  text.replaceAll("&#x27;", "'").replaceAll("&quot;", '"')
+
+test("every page describes itself in structured data", () => {
+  for (const { url, html } of pages) {
+    const data = structured(html)
+    assert.ok(data.has("WebSite"), url)
+    assert.ok(data.has("SoftwareSourceCode"), url)
+    if (url === "/") continue
+    const article = data.get("TechArticle")!
+    assert.equal(article.url, address(url))
+    assert.equal(article.description, decode(meta(html, "description")!), url)
+    const trail = data.get("BreadcrumbList")!.itemListElement as {
+      item: string
+    }[]
+    const steps = trail.map(({ item }) => item.replace(/\/$/, ""))
+    assert.equal(steps[0], address("/"))
+    assert.equal(steps.at(-1), address(url))
+    for (const step of steps)
+      assert.ok(
+        pages.some((page) => address(page.url) === step),
+        step
+      )
+    assert.equal(new Set(steps).size, steps.length, url)
+  }
+})
+
+test("the questions in structured data are the ones on the page", () => {
+  const { html } = pages.find(({ url }) => url === "/docs")!
+  const questions = structured(html).get("FAQPage")!.mainEntity as {
+    name: string
+    acceptedAnswer: { text: string }
+  }[]
+  assert.ok(questions.length > 0)
+  const visible = decode(
+    html
+      .replace(/<script[\s\S]*?<\/script>/g, "")
+      .replace(/<!--.*?-->|<[^>]+>/g, "")
+  )
+  for (const { name, acceptedAnswer } of questions) {
+    assert.ok(visible.includes(name), name)
+    assert.ok(visible.includes(acceptedAnswer.text), acceptedAnswer.text)
+  }
+})
+
+test("search results have room for each title, and say what it's about", () => {
+  for (const { url, html } of pages) {
+    const title = decode(/<title>([^<]+)/.exec(html)![1]!)
+    const description = decode(meta(html, "description")!)
+    assert.ok(title.length <= 60, `${url}: ${title}`)
+    assert.match(title, /Def9/, url)
+    assert.match(description, /Def9/, url)
+    assert.ok(description.length <= 160, url)
+  }
+  const descriptions = pages.map(({ html }) => meta(html, "description"))
+  assert.equal(new Set(descriptions).size, pages.length)
+})
+
+test("each page links to its plain text copy", () => {
+  for (const { url, html } of pages) {
+    const type = url === "/" ? "text/plain" : "text/markdown"
+    const href = new RegExp(
+      `<link rel="alternate" type="${type}" href="([^"]+)"`
+    ).exec(html)?.[1]
+    assert.ok(href && existsSync(join(out, new URL(href).pathname)), url)
+  }
+})
+
+test("llms.txt introduces Def9 and links only to files that exist", () => {
+  const index = read("llms.txt")
+  assert.match(index, /^# Def9\n\n> /)
+  for (const section of ["Guide", "Modules", "Reference"])
+    assert.ok(index.includes(`\n## ${section}\n`), section)
+  const links = [...index.matchAll(/\]\(([^)]+)\)/g)].map(([, url]) => url!)
+  assert.equal(new Set(links).size, pages.length - 1)
+  for (const link of links) {
+    assert.ok(link.startsWith(siteUrl), link)
+    assert.ok(existsSync(join(out, new URL(link).pathname)), link)
+  }
 })

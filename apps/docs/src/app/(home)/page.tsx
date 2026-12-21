@@ -11,13 +11,20 @@ import Link from "next/link"
 
 import { Installer } from "@/components/home/installer"
 import { ModuleLayers } from "@/components/home/module-layers"
-import { pageMetadata, structuredData } from "@/lib/metadata"
+import { JsonLd } from "@/components/json-ld"
+import { pageMetadata } from "@/lib/metadata"
 import { readModuleFacts, type ModuleFacts } from "@/lib/module-facts"
 import { moduleIcons, moduleShapes, type ModuleId } from "@/lib/modules"
-import { description, title } from "@/lib/shared"
+import { homeDescription, title } from "@/lib/shared"
+import { homeData } from "@/lib/structured-data"
 
 export const metadata: Metadata = {
-  ...pageMetadata({ title, description, path: "/" }),
+  ...pageMetadata({
+    title,
+    description: homeDescription,
+    path: "/",
+    text: { "text/plain": "/llms.txt" },
+  }),
   title: { absolute: title },
 }
 
@@ -258,12 +265,7 @@ export default async function HomePage() {
   const facts = await readModuleFacts()
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData(description)),
-        }}
-      />
+      <JsonLd data={homeData()} />
       <Hero facts={facts} />
       <Example />
       <Modules />

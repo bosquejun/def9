@@ -1,7 +1,9 @@
-import { docsLlms } from "@/lib/source"
+import { llmsIndex } from "@/lib/llms-index"
 
 export const revalidate = false
 
-export async function GET() {
-  return (await docsLlms.serve("/llms.txt"))!
+export function GET() {
+  return new Response(llmsIndex(), {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  })
 }

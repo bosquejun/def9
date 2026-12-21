@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { appName, siteUrl } from "./shared.ts"
+import { appName } from "./shared.ts"
 
 /**
  * A page's own title, description and address, for search engines and link
@@ -10,8 +10,10 @@ export function pageMetadata(page: {
   title: string
   description?: string
   path: string
+  /** The same content as plain text, for AI agents. */
+  text?: Record<string, string>
 }): Metadata {
-  const { title, description, path } = page
+  const { title, description, path, text } = page
   const images = [
     {
       url: "/social.png",
@@ -23,7 +25,7 @@ export function pageMetadata(page: {
   return {
     title,
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: path, types: text },
     openGraph: {
       type: "website",
       siteName: appName,
@@ -36,20 +38,3 @@ export function pageMetadata(page: {
     twitter: { card: "summary_large_image", title, description, images },
   }
 }
-
-/** What Def9 is, in the form search engines read. */
-export const structuredData = (description: string) => ({
-  "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "WebSite", name: appName, url: siteUrl, description },
-    {
-      "@type": "SoftwareSourceCode",
-      name: appName,
-      url: siteUrl,
-      description,
-      programmingLanguage: "TypeScript",
-      runtimePlatform: "Node.js",
-      license: "https://opensource.org/license/mit",
-    },
-  ],
-})
