@@ -167,9 +167,9 @@ A value that must be unique can still be taken by someone else at the same momen
 `api(module)` calls another installed module's operations as the current user:
 
 ```ts
-import feedback from "@def9/feedback"
+import organizations from "@def9/organizations"
 
-const { data } = await api(feedback).createFeedback({ title })
+const { data } = await api(organizations).createOrganization({ name })
 ```
 
 The other module checks the input and permissions as it would for a request. A failure throws a `Def9Error`. Catch it and raise one of your own errors if the caller should know more than "something went wrong".

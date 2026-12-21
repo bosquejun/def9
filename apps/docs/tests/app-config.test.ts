@@ -8,7 +8,7 @@ import { register } from "../../cli/dist/commands/add.js"
 import { configPath, createConfig } from "../../cli/dist/init/files.js"
 import { configText } from "../src/lib/app-config.ts"
 
-const modules = ["organizations", "feedback", "admin"] as const
+const modules = ["organizations", "admin"] as const
 
 test("the landing page shows the config that the CLI writes", async (t) => {
   const start = process.cwd()

@@ -176,7 +176,7 @@ If your app has [organizations](/docs/organizations), say which one is open. A f
 ```ts
 let current: string | undefined
 export const api = createClient({
-  modules: { auth, organizations, feedback },
+  modules: { auth, organizations, tasks },
   tenant: () => current,
 })
 ```

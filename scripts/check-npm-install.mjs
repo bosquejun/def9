@@ -177,10 +177,10 @@ function followPage(page, url) {
 }
 
 function followInstall(url) {
-  const [health, setup, board] = followPage("install", url)
+  const [health, setup, ...others] = followPage("install", url)
   assert.ok(health.data)
   assert.equal(setup.data.user.email, account.email)
-  assert.equal(board.error.code, "UNAUTHENTICATED")
+  assert.deepEqual(others, [], "The guide has a request this check ignores")
   console.log("The install guide's requests passed")
 }
 

@@ -51,7 +51,7 @@ The build generates `dist/server.js` from the standard Def9 entry. Add `src/serv
 
 See the [REST API standards](docs/api-standards.md) for route naming, resource conventions, and response envelopes.
 
-For a new app, run `def9 add feedback` and `def9 migrate` against the preview registry. The package owns its migrations. The sample keeps its [existing migrations](apps/sample/migrations) and uses [app-managed storage](docs/def9/data-layer.md#migrations) to preserve existing boards.
+The feedback module belongs to the sample and isn't one of Def9's built-in modules. The sample keeps its [existing migrations](apps/sample/migrations) and uses [app-managed storage](docs/def9/data-layer.md#migrations) to preserve existing boards.
 
 ### Admin
 

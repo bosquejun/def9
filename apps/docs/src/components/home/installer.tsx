@@ -1,7 +1,7 @@
 "use client"
 
 import { Block, BLOCK, Footprint } from "@def9/ui/components/block"
-import { Button } from "@def9/ui/components/button"
+import { Button, buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { cn } from "@def9/ui/lib/utils"
 import {
@@ -9,6 +9,7 @@ import {
   PlusSignIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons"
+import Link from "next/link"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 
 import { Guides } from "@/components/home/guides"
@@ -33,10 +34,10 @@ const places = [
     anchor: "md:-translate-y-full",
   },
   {
-    id: "feedback",
+    id: "billing",
     at: [-100, 0],
     joined: [-76, 0],
-    from: [-132, 6],
+    from: [-132, 24],
     to: -69,
     label: [-132, -69],
     anchor: "md:-translate-y-full",
@@ -59,9 +60,21 @@ const places = [
     label: [-46, 109],
     anchor: "md:-translate-x-full",
   },
-] as const satisfies readonly { id: ModuleId; [key: string]: unknown }[]
+] as const satisfies readonly {
+  id: ModuleId | "billing"
+  [key: string]: unknown
+}[]
+
+/** Billing is planned, so it has a place in the drawing but no block. */
+type Place = (typeof places)[number]["id"]
+
+const available = (id: Place): id is ModuleId => id !== "billing"
 
 type Added = Exclude<ModuleId, "auth">
+
+const isBlock = <T extends { id: Place }>(
+  place: T
+): place is Extract<T, { id: ModuleId }> => available(place.id)
 
 const view = { x: -200, y: -112, width: 400, height: 244 }
 
@@ -106,12 +119,12 @@ function Config({ added }: { added: readonly Added[] }) {
 }
 
 /**
- * The hero's drawing, its labels and the config file they edit. Feedback goes
- * in once by itself, to show what the buttons do.
+ * The hero's drawing, its labels and the config file they edit. Organizations
+ * goes in once by itself, to show what the buttons do.
  */
 export function Installer({ facts }: { facts: ModuleFacts }) {
   const [added, setAdded] = useState<readonly Added[]>([])
-  const [aimed, aim] = useState<ModuleId>()
+  const [aimed, aim] = useState<Place>()
   const [touched, touch] = useState(false)
   const played = useRef(false)
 
@@ -120,21 +133,21 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const timer = setTimeout(() => {
       played.current = true
-      setAdded(["feedback"])
+      setAdded(["organizations"])
     }, 1200)
     return () => clearTimeout(timer)
   }, [touched])
 
-  const installed = new Set<ModuleId>(["auth", ...added])
-  const joined = installed.size === places.length
+  const installed = new Set<Place>(["auth", ...added])
+  const joined = places.every(({ id }) => !available(id) || installed.has(id))
   const last = added.at(-1)
-  const operations = [...installed].reduce(
+  const operations = (["auth", ...added] as const).reduce(
     (total, id) => total + facts[id].operations,
     0
   )
 
-  function toggle(id: ModuleId) {
-    if (id === "auth") return
+  function toggle(id: Place) {
+    if (id === "auth" || id === "billing") return
     touch(true)
     // Shows the tick or plus until the pointer comes back.
     aim(undefined)
@@ -162,7 +175,10 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
             <g
               key={id}
               style={move(joined ? together : at)}
-              className={cn("plate-place", id !== "auth" && "cursor-pointer")}
+              className={cn(
+                "plate-place",
+                id !== "auth" && available(id) && "cursor-pointer"
+              )}
               onClick={() => toggle(id)}
               onPointerEnter={() => aim(id)}
               onPointerLeave={() => aim(undefined)}
@@ -178,7 +194,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
               />
             </g>
           ))}
-          {places.map(({ id, at, joined: together }) => (
+          {places.filter(isBlock).map(({ id, at, joined: together }) => (
             <g
               key={id}
               className="plate-place"
@@ -205,7 +221,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
             </g>
           ))}
           <path
-            d="M-152 0L0 -76L152 0L0 76Z"
+            d="M-76 -38L0 -76L152 0L0 76L-76 38L0 0Z"
             pathLength={1}
             className="plate-outline fill-none stroke-blueprint-hover"
           />
@@ -256,6 +272,21 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
                   />
                   <Installed id={id} operations={facts[id].operations} />
                 </span>
+              ) : id === "billing" ? (
+                <Link
+                  href="/docs/roadmap"
+                  onFocus={() => aim(id)}
+                  onBlur={() => aim(undefined)}
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "border-dashed bg-background max-md:w-full max-md:justify-start dark:bg-background dark:hover:bg-muted"
+                  )}
+                >
+                  <span className="font-mono">{id}</span>
+                  <span className="font-normal text-muted-foreground">
+                    planned
+                  </span>
+                </Link>
               ) : (
                 <Button
                   variant="outline"

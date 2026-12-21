@@ -18,7 +18,6 @@
     "@def9/auth": "workspace:*",
     "@def9/client": "workspace:*",
     "@def9/fastify": "workspace:*",
-    "@def9/feedback": "workspace:*",
     "@def9/http": "workspace:*",
     "@def9/organizations": "workspace:*",
     "@def9/sqlite": "workspace:*",

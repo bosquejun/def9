@@ -19,7 +19,7 @@ OWN-WORLD: Graphite Blueprint. Graphite blocks with 1px edges on a faint square 
 
 STORY: They understand that features install one at a time into one app, see that one contract produces the layers of a module, check what exists today, and open the install guide.
 
-FIRST VIEWPORT: The tagline runs across the top as one line. Under it on the left: one paragraph, the Get started button, then def9.config.ts set straight on the sheet. On the right, the plate fills two thirds of the width: auth in blue at the front, three dashed footprints, each with its own Add button on a leader line. Feedback drops in once by itself. All four together close into a single slab.
+FIRST VIEWPORT: The tagline runs across the top as one line. Under it on the left: one paragraph, the Get started button, then def9.config.ts set straight on the sheet. On the right, the plate fills two thirds of the width: auth in blue at the front, dashed footprints for organizations and admin with an Add button on a leader line, and one for billing marked planned. Organizations drops in once by itself. The three modules close into one app beside billing's place.
 
 FORM: Interactive axonometric drawing, then an exploded view, then a parts schedule. seed: none (pinned) "Consider using as inspiration to have a cool landing page specially the hero section", and the chosen option "Install it yourself".
 

@@ -7,7 +7,6 @@ import { dirname, join } from "node:path"
 import admin from "@def9/admin"
 import auth, { authEnv } from "@def9/auth"
 import { fastifyEnv } from "@def9/fastify"
-import feedback from "@def9/feedback"
 import { createRouteTable } from "@def9/http/routes"
 import organizations from "@def9/organizations"
 import { sqliteEnv } from "@def9/sqlite"
@@ -121,7 +120,7 @@ function facts({ id, contract }: Module) {
   }
 }
 
-const modules = [auth, organizations, feedback, admin] as Module[]
+const modules = [auth, organizations, admin] as Module[]
 
 await rm(output, { recursive: true, force: true })
 for (const module of modules) {

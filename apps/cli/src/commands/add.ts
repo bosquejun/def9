@@ -6,6 +6,7 @@ import { configPath } from "../init/files.ts"
 import { findPackageManager, readPackage } from "../init/project.ts"
 import { install } from "./init.ts"
 
+// feedback is the sample app's module. It isn't offered, but checks install it.
 const official = z.enum(["auth", "organizations", "admin", "feedback"])
 type Official = z.infer<typeof official>
 

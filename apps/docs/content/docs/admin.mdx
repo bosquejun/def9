@@ -17,7 +17,6 @@ Then open `http://localhost:39490/admin` and sign in. If the app has no admin ac
 | ------------- | -------------------------------------------------------------------------- |
 | Auth          | Your password and sessions, and for admins: users, roles and API keys      |
 | Organizations | A switcher, settings, members and invites, and a list of all organizations |
-| Feedback      | The board, each idea, and a widget with the most wanted                    |
 | Yours         | [Whatever you add](/docs/admin-screens)                                    |
 
 ## Options
@@ -41,4 +40,4 @@ Opening the admin grants nothing else. Each screen calls the same API as everyon
 
 ## Leave it out
 
-Def9 works without an admin. Don't install it, and no React ends up in your app. To hide one module's screens, install that module as `{ ...feedback(), admin: false }`.
+Def9 works without an admin. Don't install it, and no React ends up in your app. To hide one module's screens, install that module as `{ ...organizations(), admin: false }`.

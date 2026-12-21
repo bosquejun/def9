@@ -454,12 +454,12 @@ Use Fumadocs' native navigation, search, sidebar, table of contents, code blocks
 
 The landing page demonstrates the product instead of describing it:
 
-1. **Hero.** The tagline runs across the top. Below it, the visitor installs modules onto the drawing, and `def9.config.ts` beside it changes the way `def9 add` would change it. Auth is there from the start, because `def9 create` installs it. With all four in, the blocks, their footprints and the construction lines close into one app.
+1. **Hero.** The tagline runs across the top. Below it, the visitor installs modules onto the drawing, and `def9.config.ts` beside it changes the way `def9 add` would change it. Auth is there from the start, because `def9 create` installs it. Billing is a dashed footprint marked planned, linked to the roadmap. With every available module in, the blocks, their footprints and the construction lines close into one app.
 2. **One module, taken apart.** The contract, the layers Def9 makes from it and the code you write, in the order a request goes through them. Pointing at a layer lights its edges and marks the lines of the contract it comes from. The code is graphite and white like the config above it, so the marked lines are the only blue.
-3. **The modules that exist,** as a list with their counts, ending in a dashed place for the reader's own.
+3. **The modules that exist,** as a list with their counts, then dashed places for billing and the reader's own.
 4. **The start.** The assembled app with room beside it, and the way to the install guide.
 
-Use generous whitespace and a strict layout grid. Avoid generic feature-card walls, inflated claims, decorative metrics and duplicate calls to action. Only show installation commands or APIs that actually exist. Show only modules people can install today; the admin sign-in illustration may name planned ones, and the site may not.
+Use generous whitespace and a strict layout grid. Avoid generic feature-card walls, inflated claims, decorative metrics and duplicate calls to action. Only show installation commands or APIs that actually exist. Only modules people can install get a solid block, a count or an Add button on the site. A planned one stays dashed, says so and links to the roadmap. Feedback is the sample app's module, not one Def9 ships, so the site doesn't present it.
 
 ## 14. Motion
 

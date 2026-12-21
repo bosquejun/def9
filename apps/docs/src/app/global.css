@@ -61,7 +61,7 @@ html > body[data-scroll-locked] {
   align-self: start;
 }
 
-/* Leaves room for feedback, which goes in by itself. */
+/* Leaves room for organizations, which goes in by itself. */
 .installer-config {
   grid-area: config;
   min-height: 18rem;
@@ -75,7 +75,7 @@ html > body[data-scroll-locked] {
 @media (width >= 64rem) {
   /* As tall as the config gets, so adding a module moves nothing else. */
   .installer-config {
-    min-height: 24rem;
+    min-height: 21.5rem;
   }
 
   .installer {
@@ -97,7 +97,7 @@ html > body[data-scroll-locked] {
   color: var(--foreground);
 }
 
-/* Once all four are in, they close into one app, and so do the lines around. */
+/* Once every module is in, they close into one app, with the lines around. */
 .plate-place,
 .installer-plate .guide {
   transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);

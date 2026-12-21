@@ -1,7 +1,6 @@
 import {
   Building06Icon,
   Layout01Icon,
-  Message01Icon,
   ShieldKeyIcon,
 } from "@hugeicons/core-free-icons"
 
@@ -9,7 +8,6 @@ import {
 export const moduleIcons = {
   auth: ShieldKeyIcon,
   organizations: Building06Icon,
-  feedback: Message01Icon,
   admin: Layout01Icon,
 }
 

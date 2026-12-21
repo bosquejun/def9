@@ -22,7 +22,6 @@
     "---Modules---",
     "auth",
     "organizations",
-    "feedback",
     "admin",
     "---Reference---",
     "cli",

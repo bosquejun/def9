@@ -26,11 +26,6 @@ const modules: { id: ModuleId; name: string; description: string }[] = [
       "Teams with members, roles and invites, each with its own data.",
   },
   {
-    id: "feedback",
-    name: "Feedback",
-    description: "A board where people post ideas and list the top ones.",
-  },
-  {
     id: "admin",
     name: "Admin",
     description:
@@ -96,7 +91,7 @@ function Modules({ facts }: { facts: ModuleFacts }) {
     <section className="border-t">
       <div className="landing-width landing-section flex flex-col gap-space-xxlarge">
         <div className="flex max-w-[65ch] flex-col gap-space-medium">
-          <h2 className={heading}>Four modules so far</h2>
+          <h2 className={heading}>Three modules so far</h2>
           <p className="text-pretty text-muted-foreground">
             Install the ones you need with{" "}
             <code className="font-mono text-[0.8125rem] whitespace-nowrap text-foreground">
@@ -134,6 +129,20 @@ function Modules({ facts }: { facts: ModuleFacts }) {
             </li>
           ))}
           <li className={row}>
+            <BlockDrawing className="w-full max-md:row-span-3 max-md:self-start">
+              <Footprint />
+            </BlockDrawing>
+            <h3 className="font-semibold">Billing</h3>
+            <p className="text-pretty text-muted-foreground max-md:col-start-2">
+              Plans, checkout and subscriptions.
+            </p>
+            <p className="text-sm text-muted-foreground max-md:col-start-2 md:text-right">
+              <Link href="/docs/roadmap" className={textLink}>
+                Planned
+              </Link>
+            </p>
+          </li>
+          <li className={row}>
             <BlockDrawing className="w-full max-md:row-span-2 max-md:self-start">
               <Footprint />
             </BlockDrawing>
@@ -151,11 +160,10 @@ function Modules({ facts }: { facts: ModuleFacts }) {
   )
 }
 
-/** The four modules as one app, with room beside them for the reader's own. */
+/** The modules as one app, with room for billing and the reader's own. */
 function Assembled() {
   const placed: [ModuleId, number, number][] = [
     ["admin", 0, -38],
-    ["feedback", -76, 0],
     ["organizations", 76, 0],
     ["auth", 0, 38],
   ]
@@ -166,6 +174,9 @@ function Assembled() {
       className="mx-auto h-auto w-full max-w-xl overflow-visible"
     >
       <Guides offsets={[-76, 0, 76, 152]} />
+      <g transform="translate(-76 24)">
+        <Footprint />
+      </g>
       <g transform="translate(152 62)">
         <Footprint />
       </g>

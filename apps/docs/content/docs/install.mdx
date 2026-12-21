@@ -52,21 +52,15 @@ The token works once and lasts an hour. If it runs out, restart the app to get a
 
 ## Add a module
 
-`def9 add` installs a module and puts it in your config. The feedback board is a small one to start with:
+`def9 add` installs a module and puts it in your config. Start with the admin, a set of screens for running your app:
 
 ```bash
-npx def9 add feedback
+npx def9 add admin
 ```
 
-The running app restarts with the new module and creates its table. Ask for the board without signing in:
+The running app restarts with the new module. Open `http://localhost:39490/admin` and sign in with the account you just made. You'll find your users, roles and API keys there.
 
-```bash
-curl http://127.0.0.1:39490/api/v1/feedbacks
-```
-
-You get a `401`, because operations require a signed-in user unless their contract says otherwise.
-
-You can add `organizations` and `admin` the same way.
+You can add [`organizations`](/docs/organizations) the same way.
 
 ## Next steps
 
