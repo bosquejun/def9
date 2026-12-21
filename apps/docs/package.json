@@ -1,0 +1,46 @@
+{
+  "name": "@def9/docs-site",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3010",
+    "build": "next build",
+    "start": "serve out --listen 3010",
+    "lint": "eslint",
+    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "turbo build --filter=@def9/docs-site && node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@def9/client": "workspace:*",
+    "@def9/http": "workspace:*",
+    "@def9/ui": "workspace:*",
+    "@hugeicons/core-free-icons": "catalog:",
+    "@hugeicons/react": "catalog:",
+    "def9": "workspace:*",
+    "fumadocs-core": "17.0.3",
+    "fumadocs-mdx": "16.1.6",
+    "fumadocs-ui": "17.0.3",
+    "next": "^16.5.3",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "@tailwindcss/postcss": "^4",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17",
+    "postcss": "^8.5.34",
+    "serve": "^14.2.8",
+    "tailwindcss": "^4",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8"
+  }
+}

@@ -1,0 +1,27 @@
+@import "@def9/ui/globals.css";
+@import "fumadocs-ui/css/shadcn.css";
+@import "fumadocs-ui/css/preset.css";
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* The scroll lock would otherwise shift the page by a second gutter. */
+html > body[data-scroll-locked] {
+  margin-right: 0 !important;
+  --removed-body-scroll-bar-size: 0 !important;
+}
+
+/* A drafting grid for the landing page, faded at its edges. */
+.blueprint-grid {
+  background-image:
+    linear-gradient(var(--blueprint) 1px, transparent 1px),
+    linear-gradient(90deg, var(--blueprint) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(closest-side, black 30%, transparent);
+  opacity: 0.12;
+}
+
+.landing-section {
+  padding-block: clamp(3rem, 8vw, 6rem);
+}

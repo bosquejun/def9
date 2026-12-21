@@ -15,7 +15,7 @@ A repeatable installation path and reference application.
 
 ## Outside this specification
 
-A documentation-site generator or inferred testimonials.
+Inferred testimonials, and hosting the documentation site, which lives in `apps/docs`.
 
 ## Verification
 

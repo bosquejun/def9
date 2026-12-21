@@ -11,6 +11,8 @@
     "lint": "node scripts/check-file-size.mjs && node scripts/check-spacing.mjs && turbo lint",
     "check:recovery": "turbo build --filter=@def9/sample && node --test scripts/snapshot-sqlite.test.mjs && node scripts/check-recovery.mjs",
     "check:packages": "turbo build && node scripts/check-preview-packages.mjs",
+    "check:install": "turbo build && node scripts/check-npm-install.mjs",
+    "registry": "turbo build && node scripts/local-registry.mjs",
     "check:file-size": "node scripts/check-file-size.mjs",
     "format": "turbo format",
     "typecheck": "turbo typecheck typecheck:tests",

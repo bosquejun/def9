@@ -1,10 +1,9 @@
 # Def9 design docs
 
-Def9 (pronounced "define") is an open-source TypeScript meta-framework of installable full-stack features. These design notes include proposals. See the [preview scope](../specs/v0.1/README.md) and [implementation tracker](../milestones/v0.1.md) for current availability.
+Def9 (pronounced "define") is an open-source TypeScript meta-framework of installable full-stack features. To learn how to use Def9, read the [documentation site](../../apps/docs/content/docs/index.mdx) (`bun run dev --filter=@def9/docs-site`). These design notes include proposals. See the [preview scope](../specs/v0.1/README.md) and [implementation tracker](../milestones/v0.1.md) for current availability.
 
 | File | Covers |
 | --- | --- |
-| [first-module.md](first-module.md) | Build a waitlist with a public join action and permission-protected list |
 | [overview.md](overview.md) | What Def9 is, who it's for, and how it compares |
 | [philosophy.md](philosophy.md) | The principles every decision is checked against |
 | [lexicon.md](lexicon.md) | One word per concept, and the wording rules |

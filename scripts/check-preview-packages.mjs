@@ -14,33 +14,15 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { exerciseWaitlist, writeWaitlist } from "./check-waitlist.mjs"
+import { pack, packages } from "./packages.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
-const paths = [
-  "apps/cli",
-  "packages/def9",
-  "packages/http",
-  "packages/client",
-  "packages/frameworks/fastify",
-  "packages/databases/sqlite",
-  "packages/modules/auth",
-  "packages/modules/feedback",
-  "packages/modules/organizations",
-  "packages/modules/admin",
-  "packages/ui",
-  "packages/admin-kit",
-]
 const sandbox = mkdtempSync(join(tmpdir(), "def9-package-check-"))
 const modules = join(sandbox, "node_modules")
-const packages = paths.map((folder) => {
-  const cwd = resolve(root, folder)
-  const manifest = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"))
-  return { cwd, manifest }
-})
 const names = new Set(packages.map((p) => p.manifest.name))
 const env = {
   ...process.env,
@@ -57,14 +39,14 @@ const run = (cmd, args, cwd = sandbox) =>
     stdio: ["ignore", "pipe", "inherit"],
   })
 
-function pack({ cwd, manifest: { name, version } }) {
-  run("bun", ["pm", "pack", "--ignore-scripts", "--destination", sandbox], cwd)
-  const file = name.replace("@", "").replace("/", "-") + "-" + version + ".tgz"
+async function unpack(pkg) {
+  const { cwd, manifest } = pkg
+  const { name } = manifest
   const target = join(modules, name)
   mkdirSync(target, { recursive: true })
   run("tar", [
     "-xzf",
-    join(sandbox, file),
+    await pack(pkg, sandbox),
     "--strip-components=1",
     "-C",
     target,
@@ -92,7 +74,7 @@ function link(name, source) {
 }
 
 try {
-  for (const pkg of packages) pack(pkg)
+  for (const pkg of packages) await unpack(pkg)
   link("@types/node", join(root, "apps/cli/node_modules/@types/node"))
   mkdirSync(join(modules, ".bin"), { recursive: true })
   symlinkSync("../typescript/bin/tsc", join(modules, ".bin/tsc"))
@@ -116,16 +98,16 @@ try {
     })
   )
   command("init")
+  writeWaitlist(sandbox)
   command("add", "feedback")
   command("add", "organizations")
   command("add", "admin")
   command("add", "admin")
-  writeWaitlist(sandbox)
   command("check")
   const report = JSON.parse(command("describe"))
   assert.deepEqual(
     report.modules.map((m) => m.id),
-    ["waitlist", "auth", "feedback", "organizations", "admin"]
+    ["auth", "waitlist", "feedback", "organizations", "admin"]
   )
   assert.ok(!existsSync(env.DEF9_SQLITE_PATH), "Inspection opened the database")
   command("build")

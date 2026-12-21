@@ -1,33 +1,34 @@
-// Compile the actual documentation snippets in the packed app.
+// Write and exercise the site's tutorial in the packed app.
 import assert from "node:assert/strict"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
+import { pageFiles } from "./docs-pages.mjs"
+
+const config = "src/def9.config.ts"
+
+/** Follows the tutorial in a new app, whose config must match the site's. */
 export function writeWaitlist(root) {
-  const guide = readFileSync(
-    new URL("../docs/def9/first-module.md", import.meta.url),
-    "utf8"
+  assert.equal(
+    readFileSync(join(root, config), "utf8"),
+    pageFiles("project-structure").get(config),
+    "The site shows a different config from the one def9 init writes"
   )
-  const blocks = [
-    ...guide.matchAll(
-      /Create `(src\/modules\/waitlist\/[a-z/]+\.ts)`[^]*?```ts\n([^`]+)```/g
-    ),
-  ]
-  assert.equal(blocks.length, 5)
-  for (const [, file, source] of blocks) {
+  const files = pageFiles("waitlist")
+  assert.deepEqual([...files.keys()].sort(), [
+    config,
+    "src/join.ts",
+    "src/modules/waitlist/contract.ts",
+    "src/modules/waitlist/index.ts",
+    "src/modules/waitlist/server/handlers.ts",
+    "src/modules/waitlist/server/migrations.ts",
+    "src/modules/waitlist/server/services.ts",
+  ])
+  for (const [file, source] of files) {
     const path = join(root, file)
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, source)
   }
-  const path = join(root, "src/def9.config.ts")
-  const config = readFileSync(path, "utf8").replace(
-    "modules: [",
-    "modules: [waitlist(), "
-  )
-  writeFileSync(
-    path,
-    'import waitlist from "./modules/waitlist/index.ts"\n' + config
-  )
 }
 
 // This function runs as a Node module inside the isolated app. Resolve all

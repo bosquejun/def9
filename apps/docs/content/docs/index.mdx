@@ -1,0 +1,58 @@
+---
+title: What is Def9?
+description: A TypeScript framework for building an app out of features you can install, replace and write yourself.
+---
+
+Def9 (pronounced "define") is a TypeScript framework of installable full-stack features. A feature is called a **module**. Accounts are a module, and so are teams or a feedback board. Each one brings its own API, database tables, permissions and, if you want them, admin screens.
+
+You install the modules you need and write the ones that make your app different. Both kinds work the same way.
+
+## One contract per module
+
+Every module starts with a **contract**: a file that describes its data and its operations with [Zod](https://zod.dev) schemas. From that one file, Def9 gives you:
+
+- **HTTP endpoints**, with their paths, methods and status codes
+- **Validation** of every input, with messages you write for people
+- **Permission checks** before your code runs
+- **A typed client** for your frontend, scripts or another server
+
+You write what the operation does. You don't write routes, request parsing or client types.
+
+## What works today
+
+| Module        | What it adds                                                      |
+| ------------- | ----------------------------------------------------------------- |
+| Auth          | Accounts, sessions, passwords, roles, permissions and API keys    |
+| Organizations | Teams with members, roles and invites, each with its own data     |
+| Feedback      | A board where people post and list ideas                          |
+| Admin         | A React admin at `/admin`, made of the screens your modules bring |
+
+Apps run on Node with [Fastify](https://fastify.dev) and store data in SQLite. The typed client works with any frontend framework, or none.
+
+Def9 is in preview. Its APIs can still change before the first stable release.
+
+## Is it a good fit?
+
+Def9 suits you if you're building a TypeScript app that needs accounts, permissions and its own features, and you want those parts to share one structure without starting from a boilerplate you later have to take apart.
+
+Look elsewhere for now if you need a database other than SQLite, or a server framework other than Fastify.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Install"
+    href="/docs/install"
+    description="Create a new app and sign in for the first time."
+  />
+  <Card
+    title="Add to an existing project"
+    href="/docs/existing-project"
+    description="Put Def9 in a Node project you already have."
+  />
+  <Card
+    title="Build a waitlist module"
+    href="/docs/waitlist"
+    description="Write your own module, from contract to database."
+  />
+</Cards>

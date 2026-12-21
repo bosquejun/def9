@@ -1,7 +1,8 @@
-// Run against a disposable local npm registry containing the packed Def9
-// packages and their third-party dependencies. No workspace imports or links.
+// Follow the site's install guide and tutorial with npm, outside this checkout.
+// Def9 packages come from local-registry.mjs, or from the local registry URL
+// passed as an argument. No workspace imports or links.
 import assert from "node:assert/strict"
-import { execFileSync, spawn } from "node:child_process"
+import { execFile, execFileSync, spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { once } from "node:events"
 import {
@@ -16,14 +17,38 @@ import {
 import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
+import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
 
-const registry = new URL(process.argv[2])
+import { writeWaitlist } from "./check-waitlist.mjs"
+import { pageCommands, pageRequests } from "./docs-pages.mjs"
+
+let registryProcess
+async function startRegistry() {
+  registryProcess = spawn(process.execPath, [
+    fileURLToPath(new URL("./local-registry.mjs", import.meta.url)),
+    "0",
+  ])
+  registryProcess.stderr.pipe(process.stderr)
+  for await (const chunk of registryProcess.stdout) {
+    const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(chunk)?.[0]
+    if (url) return url
+  }
+  throw new Error("The local registry didn't start. Run bun run build first.")
+}
+const registry = new URL(process.argv[2] ?? (await startRegistry()))
 assert.equal(registry.hostname, "127.0.0.1", "Use a local test registry")
 const { version } = JSON.parse(
   readFileSync(new URL("../apps/cli/package.json", import.meta.url))
 )
+// Third-party downloads are kept between runs. npm checks each one's integrity.
+const cache = fileURLToPath(
+  new URL("../node_modules/.cache/def9-npm/", import.meta.url)
+)
+// npx reuses an installed CLI of the same version, which would be an old build.
+rmSync(join(cache, "_npx"), { recursive: true, force: true })
 const root = realpathSync(mkdtempSync(join(tmpdir(), "def9-npm-")))
-const app = join(root, "demo")
+const app = join(root, "my-app")
 const env = {
   PATH: process.env.PATH.split(delimiter)
     .filter(
@@ -32,26 +57,38 @@ const env = {
     .join(delimiter),
   HOME: root,
   npm_config_registry: registry.href,
-  npm_config_cache: join(root, "cache"),
+  npm_config_cache: cache,
   npm_config_audit: "false",
   npm_config_fund: "false",
   npm_config_fetch_retries: "0",
   npm_config_update_notifier: "false",
   DEF9_AUTH_SETUP_TOKEN: randomUUID(),
   DEF9_PORT: "0",
-  DEF9_SECURE_COOKIES: "false",
   CHOKIDAR_USEPOLLING: "true",
 }
 const read = (path) => readFileSync(join(app, path), "utf8")
-function run(cwd, cmd, ...args) {
+// What has run, spelled as the site spells it.
+const ran = new Set()
+async function run(cwd, cmd, ...args) {
+  ran.add(
+    [cmd, ...args.filter((arg) => !["--no", "--yes"].includes(arg))]
+      .join(" ")
+      .replace("@def9/cli@" + version, "@def9/cli")
+  )
   console.log("$", cmd, ...args)
-  const output = execFileSync(cmd, args, {
+  const started = performance.now()
+  const running = promisify(execFile)(cmd, args, {
     cwd,
     env,
     encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
     timeout: 120000,
+    maxBuffer: 16 * 1024 * 1024,
   })
+  running.child.stdin.end()
+  running.child.stderr.pipe(process.stderr, { end: false })
+  const { stdout: output } = await running
+  const seconds = ((performance.now() - started) / 1000).toFixed(1)
+  console.log(`${cmd} ${args.slice(0, 4).join(" ")} took ${seconds}s`)
   if (!args.includes("describe"))
     process.stdout.write(output.replaceAll(root, "<temp>"))
   return output
@@ -60,7 +97,7 @@ const cli = (...args) => run(app, "npx", "--no", "def9", ...args)
 const bootstrap = (cwd, ...args) =>
   run(cwd, "npx", "--yes", "@def9/cli@" + version, ...args)
 
-const account = { email: "owner@example.test", password: randomUUID() }
+const account = { email: "you@example.com", password: randomUUID() }
 let priorId
 async function verifyBoard(url, cookie, develop) {
   async function request(path, status, tenant, body) {
@@ -118,6 +155,55 @@ async function verifyBoard(url, cookie, develop) {
   console.log("Feedback retained its ID after adoption and stayed isolated")
 }
 
+/** Sends a page's requests with curl, as a reader would. */
+function followPage(page, url) {
+  return pageRequests(page, {
+    "http://127.0.0.1:39490": url,
+    YOUR_SETUP_TOKEN: env.DEF9_AUTH_SETUP_TOKEN,
+    YOUR_PASSWORD: account.password,
+  }).map((command) =>
+    JSON.parse(
+      execFileSync("sh", ["-c", command], {
+        cwd: app,
+        env,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 5000,
+      })
+    )
+  )
+}
+
+function followInstall(url) {
+  const [health, setup, board] = followPage("install", url)
+  assert.ok(health.data)
+  assert.equal(setup.data.user.email, account.email)
+  assert.equal(board.error.code, "UNAUTHENTICATED")
+  console.log("The install guide's requests passed")
+}
+
+async function followTutorial(url) {
+  const [joined, invalid, signedIn, list] = followPage("waitlist", url)
+  assert.deepEqual(joined, {
+    data: { success: true },
+    error: null,
+    meta: null,
+  })
+  assert.match(JSON.stringify(invalid.error), /Enter a valid email address/)
+  assert.ok(signedIn.data)
+  assert.deepEqual(
+    list.data.map((entry) => entry.email),
+    ["reader@example.com"]
+  )
+  const script = join(app, "dist/join.js")
+  writeFileSync(
+    script,
+    readFileSync(script, "utf8").replace("http://127.0.0.1:39490", url)
+  )
+  assert.match(await run(app, "node", "dist/join.js"), /\{ success: true \}/)
+  console.log("The tutorial's requests and client passed")
+}
+
 async function verifyServer(develop) {
   const server = spawn(
     process.execPath,
@@ -156,17 +242,16 @@ async function verifyServer(develop) {
       url = await listening()
       console.log("Source change restarted the development server")
     }
-    const response = await fetch(
-      url + "/api/v1/auth/" + (develop ? "setup" : "sign-in"),
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(
-          develop ? { ...account, token: env.DEF9_AUTH_SETUP_TOKEN } : account
-        ),
-        signal: AbortSignal.timeout(5000),
-      }
-    )
+    if (develop) {
+      followInstall(url)
+      await followTutorial(url)
+    }
+    const response = await fetch(url + "/api/v1/auth/sign-in", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(account),
+      signal: AbortSignal.timeout(5000),
+    })
     assert.equal(response.status, 200)
     await verifyBoard(
       url,
@@ -190,44 +275,53 @@ async function verifyServer(develop) {
   }
 }
 
-try {
-  console.log("Node", process.version)
-  run(root, "npm", "--version")
-  bootstrap(root, "create", "demo")
+async function checkNewApp() {
+  await bootstrap(root, "create", "my-app")
   const config = "src/def9.config.ts"
-  cli("add", "feedback")
+  const { scripts } = JSON.parse(read("package.json"))
+  assert.equal(scripts.dev, "def9 develop")
+  assert.match(scripts.start, /node .*dist\/server\.js/)
+  writeWaitlist(app)
+  await run(app, "npm", "install", "@def9/client")
+  await cli("check")
+  await cli("add", "feedback")
   const firstBoard = read(config)
-  cli("add", "feedback")
+  await cli("add", "feedback")
   assert.equal(read(config), firstBoard)
   const customized = read(config).replace(
     "fastify()",
     "fastify({ host: '127.0.0.1' })"
   )
   writeFileSync(join(app, config), customized)
-  cli("init")
+  await cli("init")
   assert.equal(read(config), customized)
-  run(app, "npm", "run", "build")
+  await run(app, "npm", "run", "build")
   assert.ok(!existsSync(join(app, "node_modules/@def9/admin-kit")))
   assert.ok(!existsSync(join(app, "dist/admin-app")))
-  cli("migrate")
+  await cli("migrate")
   const owner = await verifyServer(true)
+  // verifyServer starts the CLI itself, so that stopping it leaves no children.
+  ran.add("npx def9 develop").add("npm run dev")
   for (const name of ["organizations", "admin"]) {
-    cli("add", name)
+    await cli("add", name)
     const first = read(config)
-    cli("add", name)
+    await cli("add", name)
     assert.equal(read(config), first)
   }
   assert.match(read(config), /host: '127.0.0.1'/)
-  cli("check")
-  const report = JSON.parse(cli("describe"))
+  await cli("check")
+  const report = JSON.parse(await cli("describe"))
   assert.deepEqual(
     report.modules.map((m) => m.id),
-    ["auth", "feedback", "organizations", "admin"]
+    ["auth", "waitlist", "feedback", "organizations", "admin"]
   )
-  run(app, "npm", "run", "build")
-  cli("migrate")
-  assert.match(cli("migrate"), /No pending migrations/)
-  assert.match(cli("migrate", "status"), /database matches its migrations/)
+  await run(app, "npm", "run", "build")
+  await cli("migrate")
+  assert.match(await cli("migrate"), /No pending migrations/)
+  assert.match(
+    await cli("migrate", "status"),
+    /database matches its migrations/
+  )
   assert.equal(await verifyServer(false), owner)
   const { packages } = JSON.parse(read("package-lock.json"))
   for (const [path, info] of Object.entries(packages)) {
@@ -247,6 +341,9 @@ try {
     }
     console.log(pkg.name, info.version)
   }
+}
+
+async function checkExistingProject() {
   const existing = join(root, "existing")
   mkdirSync(existing)
   writeFileSync(
@@ -258,18 +355,18 @@ try {
       scripts: { dev: "node custom.js" },
     })
   )
-  bootstrap(existing, "init")
+  await bootstrap(existing, "init")
   assert.equal(
     JSON.parse(readFileSync(join(existing, "package.json"))).scripts.dev,
     "node custom.js"
   )
-  run(existing, "npx", "--no", "def9", "add", "feedback")
-  run(existing, "npm", "run", "build")
+  await run(existing, "npx", "--no", "def9", "add", "feedback")
+  await run(existing, "npm", "run", "build")
   // npm can retain the CLI's React through auth's optional peer.
-  run(existing, "npm", "ci", "--omit=dev", "--omit=optional")
+  await run(existing, "npm", "ci", "--omit=dev", "--omit=optional")
   for (const dep of ["react", "react-dom", "@def9/admin", "@def9/ui"])
     assert.ok(!existsSync(join(existing, "node_modules", dep)), dep)
-  run(
+  await run(
     existing,
     "node",
     "--input-type=module",
@@ -285,6 +382,22 @@ try {
   console.log(
     "Existing project kept its dev script. Headless server passed its health check without React."
   )
+}
+
+try {
+  console.log("Node", process.version)
+  await run(root, "npm", "--version")
+  // Separate projects, so they can run at the same time.
+  const results = await Promise.allSettled([
+    checkNewApp(),
+    checkExistingProject(),
+  ])
+  for (const { status, reason } of results)
+    if (status === "rejected") throw reason
+  const untested = [...pageCommands()].filter((command) => !ran.has(command))
+  assert.deepEqual(untested, [], "The site shows commands this check never ran")
+  console.log("Every npm and npx command on the site ran.")
 } finally {
+  registryProcess?.kill()
   rmSync(root, { recursive: true, force: true })
 }

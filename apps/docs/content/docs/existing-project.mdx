@@ -1,0 +1,40 @@
+---
+title: Add to an existing project
+description: Put Def9 in a Node project without changing the code that's already there.
+---
+
+Your project needs Node 24 or newer, and must be an ES module, with `"type": "module"` in its `package.json`.
+
+## Run init
+
+From the folder with your `package.json`:
+
+```bash
+npx @def9/cli init
+```
+
+As with a [new app](/docs/install), this needs a registry that has the Def9 packages until they're published.
+
+## What it changes
+
+`init` only adds what's missing. It never overwrites a file or a script.
+
+- **Packages:** Def9, the auth module, Fastify, SQLite and Zod, plus the CLI, Node's types and TypeScript for development. It uses the package manager your project already uses. A package you already have keeps its version.
+- **Config:** `src/def9.config.ts`, with the auth module installed.
+- **TypeScript:** `tsconfig.json`, or `tsconfig.def9.json` if you already have one, so neither has to compile the other's files.
+- **Scripts:** `dev`, `build`, `build:source` and `start`.
+- **Git:** `node_modules`, `dist`, `.data` and `.env` in `.gitignore`. `.data` holds your database.
+
+If one of your scripts has a name Def9 wants, `init` keeps yours and prints the Def9 command. Add it under another name, or run it directly:
+
+```bash
+npx def9 develop
+```
+
+## Watch the output folder
+
+`def9 build` writes to `dist`. If another tool, such as Vite, also builds there, give it a different folder.
+
+## Next steps
+
+Follow [Install](/docs/install#create-your-admin-account) from "Create your admin account". You can run `init` again at any time: it keeps what exists.

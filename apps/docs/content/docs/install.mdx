@@ -1,0 +1,73 @@
+---
+title: Install
+description: Create a new app, start it and make your admin account.
+---
+
+You need [Node](https://nodejs.org) 24 or newer. To add Def9 to a project you already have, see [Add to an existing project](/docs/existing-project).
+
+<Callout type="warn" title="Not on npm yet">
+  The Def9 packages aren't published. Until they are, these commands only work
+  with a registry that has them.
+</Callout>
+
+## Create the app
+
+```bash
+npx @def9/cli create my-app
+```
+
+This makes a `my-app` folder with Def9, the auth module, Fastify and SQLite. Then go into it:
+
+```bash
+cd my-app
+```
+
+## Start it
+
+```bash
+npm run dev
+```
+
+The API listens on `http://127.0.0.1:39490`. The command compiles your app, applies database migrations, and restarts the server whenever you save a file.
+
+Check that it's up from a second terminal:
+
+```bash
+curl http://127.0.0.1:39490/api/health
+```
+
+## Create your admin account
+
+Sign-up and sign-in stay off until you create the first account, so nobody can register before you do. The first start logs a **setup token** for this. Copy it from the terminal running the app, then send it with your email and a password of at least 10 characters:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/auth/setup \
+  -H 'content-type: application/json' \
+  -d '{"token":"YOUR_SETUP_TOKEN","email":"you@example.com","password":"YOUR_PASSWORD"}'
+```
+
+The response contains your new user. The account gets the `system_admin` role, which starts with every permission.
+
+The token works once and lasts an hour. If it runs out, restart the app to get a new one.
+
+## Add a module
+
+`def9 add` installs a module and puts it in your config. The feedback board is a small one to start with:
+
+```bash
+npx def9 add feedback
+```
+
+The running app restarts with the new module and creates its table. Ask for the board without signing in:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/feedbacks
+```
+
+You get a `401`, because operations require a signed-in user unless their contract says otherwise.
+
+You can add `organizations` and `admin` the same way.
+
+## Next steps
+
+See [what each file is for](/docs/project-structure), or go straight to [building your own module](/docs/waitlist).

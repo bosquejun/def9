@@ -1,0 +1,11 @@
+{
+  "pages": [
+    "---Get started---",
+    "index",
+    "install",
+    "existing-project",
+    "project-structure",
+    "---Tutorial---",
+    "waitlist"
+  ]
+}

@@ -4,6 +4,10 @@ The December 19 preview checkpoint passed on macOS arm64 with Node 26.15.1 and n
 
 The [smoke test](../../scripts/check-npm-install.mjs) exited successfully. An earlier assertion failed because omitting dev dependencies alone retained React as an optional peer. The production check omitted both dev and optional dependencies. Fastify emitted a deprecation warning for its logging option. The separate browser bundle test used the installed project.
 
+## December 21 documentation site
+
+`bun run check:install` passed on Node 26.15.1 with npm 11.21.3. It now follows the [install guide](../../apps/docs/content/docs/install.mdx) and [waitlist tutorial](../../apps/docs/content/docs/waitlist.mdx) as written. It ran every `npm` and `npx` command on the site, sent the pages' `curl` requests with secure cookies on, and ran the tutorial's typed client. Def9 packages came from [local-registry.mjs](../../scripts/local-registry.mjs) and the rest from npm.
+
 ## December 20 feedback upgrade
 
 The [updated smoke test](../../scripts/check-npm-install.mjs) passed with twelve packed archives. Both projects installed feedback. The first created and read feedback before adding organizations. After adoption, the original account read the same ID. Each organization returned 404 for the other's item. The existing project started without React after a production install.

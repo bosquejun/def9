@@ -1,0 +1,275 @@
+---
+title: Build a waitlist module
+description: Write your first module, from contract to database, and call it with a typed client.
+---
+
+You'll build a waitlist: anyone can join with an email address, and only people with permission can see who joined. It takes five short files.
+
+Start from [a new app](/docs/install) that runs, with your admin account created. Stop the app if it's running.
+
+## Describe it in a contract
+
+The contract says what the module stores, what people can do with it, and who may do it.
+
+```ts title="src/modules/waitlist/contract.ts"
+import {
+  defineContract,
+  defineEntity,
+  definePermissions,
+  mutation,
+  query,
+  successOutput,
+} from "def9"
+import { z } from "zod"
+
+export const permissions = definePermissions({
+  entries: { read: { label: "Read", description: "View waitlist addresses" } },
+})
+
+export const Entry = defineEntity({
+  idPrefix: "wle",
+  schema: { email: z.email() },
+})
+
+export const contract = defineContract({
+  entity: Entry,
+  permissions,
+  operations: {
+    join: mutation({
+      path: "/join",
+      auth: "public",
+      rateLimit: { max: 10, window: "1m", by: "ip" },
+      input: z.object({
+        email: z
+          .string()
+          .trim()
+          .toLowerCase()
+          .pipe(z.email("Enter a valid email address")),
+      }),
+      output: successOutput,
+    }),
+    list: query({
+      path: "/",
+      auth: permissions.entries.read,
+      paginate: true,
+    }),
+  },
+})
+```
+
+- **`Entry`** describes one record. Def9 adds `id`, `createdAt` and `updatedAt`, and starts each ID with `wle_`.
+- **`join`** is `public`, so people can call it without an account. A rate limit protects it, and the message in `z.email()` is what someone sees when they mistype their address.
+- **`list`** needs the `entries.read` permission. `paginate` adds a page size and a cursor to its input. It has no `output`, so it returns entries.
+
+## Name the module
+
+The module has an ID, its contract, and loaders for its server code. They're functions, so nothing on the server loads until it's needed.
+
+```ts title="src/modules/waitlist/index.ts"
+import { defineModule } from "def9"
+import { contract } from "./contract.ts"
+
+const waitlist = defineModule({
+  id: "waitlist",
+  contract,
+  migrations: () => import("./server/migrations.ts"),
+  server: () => import("./server/handlers.ts"),
+})
+export default waitlist
+```
+
+The ID also sets the module's URL. Def9 uses the plural, so this one is at `/api/v1/waitlists`.
+
+## Create the table
+
+A migration changes the database, and runs once in each. `addEntityColumns` adds the ID and dates.
+
+```ts title="src/modules/waitlist/server/migrations.ts"
+import { addEntityColumns, type Migration } from "def9/migrations"
+
+const migrations: Record<string, Migration> = {
+  "0001_init": {
+    async up(db) {
+      await db.schema
+        .createTable("waitlists")
+        .$call(addEntityColumns)
+        .addColumn("email", "text", (column) => column.notNull().unique())
+        .execute()
+    },
+  },
+}
+export default migrations
+```
+
+The table's name is the plural of the module's ID. Once a migration has run anywhere that matters, don't edit it. Add a new one, such as `0002_add_name`.
+
+## Write the logic
+
+A service holds the logic and is the only place that touches the database.
+
+```ts title="src/modules/waitlist/server/services.ts"
+import { defineModel, defineService, UniqueConflictError } from "def9/server"
+import type { z } from "zod"
+import type { contract } from "../contract.ts"
+import waitlist from "../index.ts"
+
+const entries = defineModel(waitlist, { unique: ["email"] })
+type ListInput = z.output<typeof contract.operations.list.input>
+
+export const waitlistService = defineService(waitlist, {
+  setup: ({ model }) => {
+    const rows = model(entries)
+    return {
+      async join(email: string) {
+        try {
+          await rows.create({ email })
+        } catch (error) {
+          if (
+            !(error instanceof UniqueConflictError) ||
+            !error.columns.includes("email")
+          )
+            throw error
+        }
+        return { success: true } as const
+      },
+      list({ pagination }: ListInput) {
+        return rows.findMany({
+          select: ["id", "email", "createdAt", "updatedAt"],
+          orderBy: [["createdAt", "desc"]],
+          pagination,
+        })
+      },
+    }
+  },
+})
+```
+
+`email` is unique, so a second attempt to join fails with `UniqueConflictError`. The service answers as if it succeeded. That way, nobody can use the form to find out who's on your list. Any other error still gets through.
+
+## Connect the operations
+
+Handlers connect each operation in the contract to a service. Their input is already validated, and their types come from the contract.
+
+```ts title="src/modules/waitlist/server/handlers.ts"
+import { defineHandlers } from "def9/server"
+import waitlist from "../index.ts"
+import { waitlistService } from "./services.ts"
+
+export default defineHandlers(waitlist, {
+  join: ({ input, use }) => use(waitlistService).join(input.email),
+  list: ({ input, use }) => use(waitlistService).list(input),
+})
+```
+
+If you forget an operation, or return the wrong shape, TypeScript tells you here.
+
+## Install it
+
+Import your module in the config and call it in `modules`:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+import { defineConfig } from "def9"
+
+import waitlist from "./modules/waitlist/index.ts"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), waitlist()],
+})
+```
+
+Check it before you start it:
+
+```bash
+npx def9 check
+```
+
+This compiles the app and reports problems in the config or a contract. Then start the app, which creates the table:
+
+```bash
+npm run dev
+```
+
+## Try it
+
+In a second terminal, join the list:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/waitlists/join \
+  -H 'content-type: application/json' \
+  -d '{"email":"reader@example.com"}'
+```
+
+```json
+{ "data": { "success": true }, "error": null, "meta": null }
+```
+
+Run it again and you get the same answer. Now try an address that isn't one:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/waitlists/join \
+  -H 'content-type: application/json' \
+  -d '{"email":"reader"}'
+```
+
+You get a `400` with "Enter a valid email address". Your handler never ran.
+
+## See who joined
+
+Listing needs a permission, so sign in with your admin account. `-c` saves the session cookie to a file:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/auth/sign-in -c cookies.txt \
+  -H 'content-type: application/json' \
+  -d '{"email":"you@example.com","password":"YOUR_PASSWORD"}'
+```
+
+Send the cookie back with `-b`:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/waitlists -b cookies.txt
+```
+
+There's one entry, even though you joined twice. Def9 gave your new permission to the `system_admin` role when the app started, so your account can already use it.
+
+Leave out `-b cookies.txt` and you get a `401`. Delete `cookies.txt` when you're done, because it holds your session.
+
+## Call it from code
+
+The typed client reads the same contract, so there's nothing to generate:
+
+```bash
+npm install @def9/client
+```
+
+```ts title="src/join.ts"
+import { createClient } from "@def9/client"
+import { contract as waitlist } from "./modules/waitlist/contract.ts"
+
+const api = createClient({
+  baseUrl: "http://127.0.0.1:39490",
+  modules: { waitlist },
+})
+
+const { data } = await api.waitlist.join({ email: "second@example.com" })
+console.log(data)
+```
+
+With the app running, compile this file and run it:
+
+```bash
+npm run build
+node dist/join.js
+```
+
+It prints `{ success: true }`. Rename `email` to something else and your editor marks the mistake before you run anything.
+
+In a browser, leave out `baseUrl` when the page and the API share an address. Import only `contract.ts` there, never the module's `index.ts`.
+
+## What you built
+
+You wrote a contract, a table and two small functions. Def9 supplied the routes, validation, rate limit, permission check and client. Every module, including the ones you install, is made of these parts.

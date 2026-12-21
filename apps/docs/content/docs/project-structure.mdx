@@ -1,0 +1,78 @@
+---
+title: Project structure
+description: What each file in a Def9 app is for, and where your own code goes.
+---
+
+A new app is small. Most of it is your config and the modules you write.
+
+<Files>
+  <Folder name="my-app" defaultOpen>
+    <Folder name="src" defaultOpen>
+      <File name="def9.config.ts" />
+      <Folder name="modules" defaultOpen>
+        <Folder name="waitlist" defaultOpen>
+          <File name="contract.ts" />
+          <File name="index.ts" />
+          <Folder name="server" defaultOpen>
+            <File name="handlers.ts" />
+            <File name="migrations.ts" />
+            <File name="services.ts" />
+          </Folder>
+        </Folder>
+      </Folder>
+    </Folder>
+    <File name="package.json" />
+    <File name="tsconfig.json" />
+  </Folder>
+</Files>
+
+`src/modules` isn't there until you write a module. The one shown is from [the tutorial](/docs/waitlist).
+
+## The config
+
+`src/def9.config.ts` chooses the server framework, the database and the modules:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+import { defineConfig } from "def9"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth()],
+})
+```
+
+You install a module by calling it in `modules`, and pass its options to that call. To uninstall it, remove the call.
+
+## A module
+
+| File                   | What goes in it                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `contract.ts`          | The data, operations and permissions, as Zod schemas. Safe to import in a browser. |
+| `index.ts`             | The module's ID, and where to find its server code                                 |
+| `server/handlers.ts`   | One short function per operation, which calls a service                            |
+| `server/services.ts`   | Your logic and database access                                                     |
+| `server/migrations.ts` | The module's tables, and later changes to them                                     |
+
+Browser code imports `contract.ts` and nothing else from a module. The rest stays on the server.
+
+An installed module, such as `@def9/auth`, has the same parts inside its package.
+
+## Files Def9 writes
+
+- **`dist`** is the compiled app. `npm run build` recreates it.
+- **`.data/app.sqlite`** is your database. Back it up, and keep it out of Git: it holds password hashes.
+- **`.env`** is optional. Put local settings and secrets there, and keep it out of Git too.
+
+## Scripts
+
+| Command            | What it does                                               |
+| ------------------ | ---------------------------------------------------------- |
+| `npm run dev`      | Starts the app and restarts it when you save               |
+| `npm run build`    | Compiles the app for production                            |
+| `npm start`        | Runs the compiled app                                      |
+| `npx def9 check`   | Compiles the app and checks its config without starting it |
+| `npx def9 migrate` | Applies pending database migrations to a built app         |
