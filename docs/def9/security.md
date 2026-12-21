@@ -57,12 +57,7 @@ Rate limiting is part of the core and needs no setup. Only [auth's sign-in, sign
 
 ### On an operation
 
-```ts
-submitVote: mutation({
-  rateLimit: { max: 30, window: "1m" },
-  // ...
-})
-```
+See [Contracts](../../apps/docs/content/docs/contracts.mdx), and [Deploy](../../apps/docs/content/docs/deploy.mdx) for app-wide limits.
 
 - `window` is a number with `s`, `m`, `h` or `d`.
 - `by: 'caller'`, the default, counts per signed-in user, or per IP address for an anonymous caller. `by: 'ip'` always counts per IP address, which suits public operations such as sign-up.
@@ -157,30 +152,7 @@ if (item.ownerId !== ctx.authUser.id) throw ctx.error("FORBIDDEN")
 
 ### Resource operations
 
-Resource operations are generated and have no service of their own, so they take a declared policy:
-
-```ts
-// server/policies.ts
-export const itemPolicy = defineResourcePolicy(feedback, "items", {
-  scope: async ({ authUser, can }) =>
-    (await can(permissions.items.moderate)) ? true : { ownerId: authUser.id },
-  can: {
-    update: ({ row, authUser }) => row.ownerId === authUser.id,
-    remove: async ({ row, authUser, can }) =>
-      row.ownerId === authUser.id || (await can(permissions.items.moderate)),
-  },
-})
-
-// server/handlers.ts
-export default defineHandlers(feedback, {
-  items: { model: itemsModel, policy: itemPolicy },
-})
-```
-
-```ts
-// contract.ts: the resource names its owner column
-items: resource(Item, { auth: "authenticated", ownedBy: "ownerId" })
-```
+Resource operations are generated and have no service of their own, so they take a policy from `defineResourcePolicy()`, and the resource names its owner column with `ownedBy`. See [Permissions](../../apps/docs/content/docs/permissions.mdx).
 
 `scope` returns `true` for every row, `false` for none, or the entity field values a row must have. An array allows any of its values, as in `{ teamId: teamIds }`. Rules receive `authUser`, `actor`, `can` and `use`, which resolves the module's services. An empty object or an undefined value fails the operation instead of allowing every row.
 

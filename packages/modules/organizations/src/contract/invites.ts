@@ -55,6 +55,7 @@ export const invites = defineContract({
       tenant: "required",
       auth: permissions.members.manage,
       label: "Revoke Invite",
+      description: "Deletes an invite nobody has used, so it stops working.",
       input: z.object({ id: z.string().min(1) }),
       output: z.object({ id: z.string() }),
       errors: ["INVITE_NOT_FOUND"],

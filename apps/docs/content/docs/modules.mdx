@@ -1,0 +1,103 @@
+---
+title: Modules
+description: Give a feature a name, options and settings, and install it in an app.
+---
+
+A **module** is one feature with everything it needs: its [contract](/docs/contracts), server code, tables and, if you want them, admin screens. Accounts, teams and the feature you're writing today are all modules.
+
+## Define a module
+
+A module's `index.ts` names it and says where its parts are:
+
+```ts title="src/modules/tasks/index.ts"
+import { defineEnv, defineModule, envInt } from "def9"
+import { z } from "zod"
+
+import { contract } from "./contract.ts"
+
+const env = defineEnv({
+  TASKS_KEEP_DONE_DAYS: envInt({ min: 1, max: 3650 })
+    .optional()
+    .describe("Days a finished task is kept. Defaults to 30."),
+})
+
+const tasks = defineModule({
+  id: "tasks",
+  contract,
+  env,
+  options: z.strictObject({
+    keepDoneDays: z
+      .int()
+      .min(1)
+      .default(() => env.values().TASKS_KEEP_DONE_DAYS ?? 30),
+  }),
+  migrations: () => import("./server/migrations.ts"),
+  server: () => import("./server/handlers.ts"),
+})
+export default tasks
+```
+
+- **`id`** names the module in URLs, tables and permissions. Choose it once: changing it later moves all three.
+- **`contract`** describes what the module does.
+- **`migrations`** and **`server`** are functions, so nothing on the server loads until the app starts. Always point them at a file with `import()`.
+- **`options`** and **`env`** are optional, and explained below.
+
+Give the module a name with `const` before you export it, as above. TypeScript doesn't rewrite the `.ts` paths inside `export default defineModule(…)`, so the compiled app wouldn't find them.
+
+## Install a module
+
+Import a module in the config and call it in `modules`:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+import { defineConfig } from "def9"
+
+import tasks from "./modules/tasks/index.ts"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), tasks({ keepDoneDays: 90 })],
+})
+```
+
+Modules made by Def9 work the same way. `npx def9 add` installs the package and adds the call for you, as in [Install](/docs/install#add-a-module).
+
+To uninstall a module, remove its call. Its operations, permissions and admin screens go with it. Its tables stay in the database, so nothing is lost if you add it back.
+
+## Options
+
+`options` is a Zod schema for what an app can choose. Def9 checks the values when the config loads, and [services](/docs/handlers#services) read the result. Give every option a default if you can, so `tasks()` works on its own.
+
+Settings that are the same in every app belong in the module's code, not in options.
+
+## Environment variables
+
+`defineEnv()` declares the variables a module reads. Read one inside an option's default, as `keepDoneDays` does. The order is then always the same: a value in the config wins, then the variable, then your default.
+
+- **`envInt({ min, max })`** reads a whole number, and **`envBoolean`** reads `true`, `false`, `1`, `0`, `yes`, `no`, `on` and `off`. Any Zod schema that starts from a string works too.
+- **Add `.optional()`** unless the module can't run without the variable.
+- **Mark a secret** with `.meta({ secret: true })`.
+
+Def9 checks every variable when the app starts and lists all the problems at once, without printing the values. The app can declare variables of its own with `defineConfig({ env })`.
+
+The variables Def9 itself reads are in the [reference](/docs/environment).
+
+## Talk to another module
+
+Modules don't import each other's services or tables. They have two ways to work together:
+
+- **Call an operation.** `api(module)` in a handler or service calls another module's operations as the same user, with the same checks as a request. See [Call another module](/docs/handlers#call-another-module).
+- **Announce an event.** The app then decides who reacts. See [Background jobs and events](/docs/jobs-and-events#react-to-an-event).
+
+This keeps a module easy to replace: nothing depends on how it works inside.
+
+## Use only part of a module
+
+To keep a module's API but leave its screens out of the admin, spread it into an object:
+
+```ts
+modules: [auth(), { ...tasks(), admin: false }]
+```

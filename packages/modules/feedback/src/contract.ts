@@ -29,6 +29,7 @@ export const contract = defineContract({
     getFeedback: query({
       path: "/{id}",
       label: "Get Feedback",
+      description: "One piece of feedback, by ID.",
       input: z.object({ id: z.string().min(1) }),
       errors: ["FEEDBACK_NOT_FOUND"],
     }),

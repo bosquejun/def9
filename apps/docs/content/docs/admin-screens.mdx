@@ -1,0 +1,202 @@
+---
+title: Admin screens
+description: Add your module's own pages to the admin, starting with ones Def9 makes for you.
+---
+
+[The admin](/docs/admin) is one React app made of the screens your modules bring. A module can use pages generated from its contract, write its own, or mix the two.
+
+## Set up React
+
+First, add the admin to your app if you haven't:
+
+```bash
+npx def9 add admin
+```
+
+Then install what your screens import:
+
+```bash
+npm install @def9/admin-kit @def9/ui @hugeicons/core-free-icons @hugeicons/react @tanstack/react-query react
+npm install -D @types/react
+```
+
+Tell TypeScript about JSX and the browser in `tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+  }
+}
+```
+
+Keep the other settings that are already there.
+
+## Generate pages for a resource
+
+A [resource](/docs/contracts#resources) has everything the admin needs to list, create, edit and remove records:
+
+```ts title="src/modules/tasks/admin/index.ts"
+import { defineAdmin } from "@def9/admin-kit"
+import { CheckListIcon } from "@hugeicons/core-free-icons"
+
+import { contract } from "../contract.ts"
+import { OpenTasks } from "./open-tasks.tsx"
+
+const tasksAdmin = defineAdmin(contract, {
+  resources: [{ name: "items", label: "Tasks", to: "/", icon: CheckListIcon }],
+  pages: { "/done": () => import("./done.tsx") },
+  nav: { label: "Done", to: "/done" },
+  widgets: [{ slot: "home", component: OpenTasks }],
+})
+export default tasksAdmin
+```
+
+`name` is the resource's name in the contract. Forms follow its input, so fields that callers can't set don't appear, and messages come from your Zod schema.
+
+Then point the module at that file with `admin`:
+
+```ts title="src/modules/tasks/index.ts"
+import { defineEnv, defineModule, envInt } from "def9"
+import { z } from "zod"
+
+import { contract } from "./contract.ts"
+
+const env = defineEnv({
+  TASKS_KEEP_DONE_DAYS: envInt({ min: 1, max: 3650 })
+    .optional()
+    .describe("Days a finished task is kept. Defaults to 30."),
+})
+
+const tasks = defineModule({
+  id: "tasks",
+  contract,
+  env,
+  options: z.strictObject({
+    keepDoneDays: z
+      .int()
+      .min(1)
+      .default(() => env.values().TASKS_KEEP_DONE_DAYS ?? 30),
+  }),
+  migrations: () => import("./server/migrations.ts"),
+  server: () => import("./server/handlers.ts"),
+  admin: () => import("./admin/index.ts"),
+})
+export default tasks
+```
+
+The server never runs these files. `def9 build` bundles them for the browser, and an app without the admin ignores them.
+
+## Write your own page
+
+`pages` maps a path under your module to a file. This one is at `/admin/tasks/done`:
+
+```tsx title="src/modules/tasks/admin/done.tsx"
+import { AdminPage, ModuleLink, useModule } from "@def9/admin-kit"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@def9/ui/components/table"
+import { useSuspenseQuery } from "@tanstack/react-query"
+
+import { contract } from "../contract.ts"
+
+export default function DoneTasks() {
+  const { q } = useModule(contract)
+  const { data } = useSuspenseQuery(
+    q.listByStatus.queryOptions({ status: "done", limit: 100 })
+  )
+
+  return (
+    <AdminPage title="Done" description="Tasks you finished, newest first.">
+      {data.data.length ? (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Task</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.data.map(({ id, title }) => (
+              <TableRow key={id}>
+                <TableCell>
+                  <ModuleLink to="/$id" params={{ id }}>
+                    {title}
+                  </ModuleLink>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <p className="text-sm text-muted-foreground">Nothing done yet.</p>
+      )}
+    </AdminPage>
+  )
+}
+```
+
+- **`useModule(contract)`** gives you `api`, the [typed client](/docs/client), and `q`, its TanStack Query options.
+- **`AdminPage`** draws the title and lays out the page. Pass `width="narrow"` for a form, `aside` for a second column, or `actions` for buttons beside the title.
+- **Loading and failures need no code.** The admin shows a placeholder while a page waits for `useSuspenseQuery`, and a message with a retry if it fails.
+- **A path such as `/$id`** has a part that changes. Read it with `useModuleParams<"id">()`.
+- **`nav`** adds a sidebar link. Items with the same `group` sit together, even from different modules.
+
+A page of yours replaces a generated one at the same path. Register `"/$id"` to write the detail page yourself and keep the generated list.
+
+## Add a widget
+
+A widget shows outside your module's pages: on the admin's `home`, or in the top bar at `topbar.start` or `topbar.end`.
+
+```tsx title="src/modules/tasks/admin/open-tasks.tsx"
+import { ModuleLink, useModule } from "@def9/admin-kit"
+import { useSuspenseQuery } from "@tanstack/react-query"
+
+import { contract } from "../contract.ts"
+
+export function OpenTasks() {
+  const { q } = useModule(contract)
+  const { data } = useSuspenseQuery(
+    q.listByStatus.queryOptions({ status: "open", limit: 5 })
+  )
+  return (
+    <div className="grid gap-space-small">
+      <h2 className="text-base font-semibold">Open tasks</h2>
+      {data.data.map(({ id, title }) => (
+        <ModuleLink key={id} to="/$id" params={{ id }}>
+          {title}
+        </ModuleLink>
+      ))}
+    </div>
+  )
+}
+```
+
+## Show only what someone can use
+
+Opening the admin grants nothing else: the API still checks each call. Hide what a person can't use so they don't run into a refusal. Put a permission on a nav item or widget with `requires`, and check one inside a page with `usePermission`:
+
+```tsx
+const nav = {
+  label: "All tasks",
+  to: "/",
+  requires: permissions.tasks.moderate,
+}
+
+const canModerate = usePermission(contract, permissions.tasks.moderate)
+```
+
+## Match the rest of the admin
+
+- **Components** come from `@def9/ui`, such as `@def9/ui/components/button`. Its classes, such as `text-muted-foreground` and `gap-space-medium`, work in light and dark.
+- **Creating** has its own page at `/new`. **Editing** happens on the record's page.
+- **Before removing anything**, ask with `ConfirmDialog` from the kit, and use `<Button variant="destructive">` to open it.
+
+## While you work
+
+`npm run dev` serves the admin at `http://localhost:39491/admin` and updates it as you save. TypeScript doesn't check those edits until the next build, so watch your editor for errors.

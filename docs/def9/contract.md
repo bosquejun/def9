@@ -34,67 +34,7 @@ The feedback sample sets `idPrefix` on `defineEntity()`. The same entity validat
 
 Use `api.baseSegment` in `defineContract()` to override the REST base for all operations. When it is omitted, the REST adapter uses `naming.plural` or the pluralized module ID. Model table and key names follow the contract's `naming`.
 
-```ts
-export const Item = defineEntity({
-  schema: {
-    title: z.string(),
-    status: z.enum(['open', 'planned', 'done']),
-    votes: z.number().int().default(0),
-  },
-})
-export const VoteInput = z.object({ itemId: z.string() })
-export const Vote = z.object({ itemId: z.string(), votes: z.number().int() })
-
-export const permissions = definePermissions({
-  export: { description: 'Export all feedback as CSV' },
-  items: {
-    ...crud('feedback items'),
-    moderate: { label: 'Moderate', description: 'Hide, merge or delete feedback items' },
-  },
-})
-
-export const contract = defineContract({
-  entity: Item,
-  config: z.object({
-    maxVotesPerUser: z.number().int().default(10),
-    slackWebhook: z.string().meta({ secret: true }).nullable(),
-  }),
-  permissions,
-  operations: {
-    hideItem: mutation({
-      auth: permissions.items.moderate,
-      input: z.object({ itemId: z.string() }),
-      output: Item,
-    }),
-    items: resource(Item, {
-      auth: permissions.items,
-      readOnly: ['votes'],
-      operations: ['list', 'get', 'getMany', 'create', 'update'],
-    }),
-    getTop: query({
-      auth: 'public',
-      label: 'List Top Feedback',
-      description: 'Most-voted open feedback items',
-      paginate: true,
-    }),
-    submitVote: mutation({
-      // No auth: the operation requires an authenticated caller.
-      input: VoteInput,
-      output: Vote,
-      errors: ['ALREADY_VOTED'],
-      invalidates: ['getTop'],
-    }),
-  },
-  errors: {
-    ALREADY_VOTED: error({ kind: 'conflict', message: 'You already voted on this item.', details: z.object({ itemId: z.string() }) }),
-  },
-})
-```
-
-```ts
-// index.ts: browser-safe module entry
-export default defineModule({ id: 'feedback', contract })
-```
+[Contracts](../../apps/docs/content/docs/contracts.mdx) walks through a whole one.
 
 | Declared as | HTTP method | Input sent as | [Query options](client.md#tanstack-query) |
 | --- | --- | --- | --- |
@@ -122,23 +62,7 @@ export default defineModule({ id: 'feedback', contract })
 
 `resource(entity, options)` declares the standard operations over an entity from `defineEntity()`. A contract can hold several, each with its own entity. Callers reach them by group: `app.api(feedback).as(user).items.create({ title })`.
 
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `operations` | all six | Which operations to generate |
-| `auth` | `'authenticated'` | One access level for every operation. A permission group gives each operation its own permission. |
-| `rateLimit` | none | Limit for each generated operation, counted separately. `false` skips the app's default. See [Rate limits](security.md#rate-limits). |
-| `readOnly` | none | Entity fields callers can't set. `id`, `createdAt`, `updatedAt` and the owner field always are. |
-| `ownedBy` | none | Entity field that `create` fills with the caller's user ID |
-| `path` | the hyphenated name | Collection path under the module base. `'/'` serves the resource at the base itself. |
-
-| Operation | Route | Input | Output |
-| --- | --- | --- | --- |
-| `list` | `GET /items` | `limit`, `cursor` | A page of records, newest first |
-| `get` | `GET /items/{id}` | `id` | The record |
-| `getMany` | `GET /items/get-many?ids=a,b` | `ids`, at most 100 | The records found, in the order requested. Missing ones are left out. |
-| `create` | `POST /items` | The writable fields | The record |
-| `update` | `PATCH /items/{id}` | `id` and any writable fields | The record |
-| `remove` | `DELETE /items/{id}` | `id` | `{ id }` |
+[Contracts](../../apps/docs/content/docs/contracts.mdx) lists the options and the six operations.
 
 - **Inputs are strict.** Sending a read-only or unknown field fails validation instead of being ignored.
 - **Updates change only the fields sent.** An entity field's default applies on `create` and never on `update`.
@@ -151,36 +75,11 @@ export default defineModule({ id: 'feedback', contract })
 
 Each resource needs its model registered in `defineHandlers()`, and takes an optional [ownership policy](security.md#resource-operations). Def9 generates the handlers.
 
-```ts
-export default defineHandlers(feedback, {
-  items: { model: itemsModel, policy: itemPolicy },
-  getTop: ({ input, use }) => use(itemsService).top(input),
-})
-```
-
 The model must belong to the module, use `id` as its primary key, and have a column for every entity field. Server-only columns are never read by generated operations, and need a default if the resource creates records.
 
 ## Combining contracts
 
-A small module keeps one `defineContract()`. A larger one can give each feature its own contract and join them with `combineContracts()`:
-
-```ts
-// contract/api-keys.ts
-export const apiKeys = defineContract({
-  errors: {
-    API_KEY_NOT_FOUND: error({ kind: 'not_found', message: 'No API key with this ID.' }),
-    USER_NOT_FOUND: sharedErrors.USER_NOT_FOUND,
-  },
-  operations: { revokeApiKey: mutation({ /* ... */ }) },
-})
-
-// contract.ts
-export const contract = combineContracts({
-  api: { baseSegment: 'auth' },
-  entity: User,
-  contracts: { sessions, apiKeys, users, roles },
-})
-```
+A small module keeps one `defineContract()`. A larger one can give each feature its own contract and join them with `combineContracts()`, as [Contracts](../../apps/docs/content/docs/contracts.mdx) shows.
 
 - **The key names the feature.** The API reference lists the operations under it, inside the module's group.
 - **Each feature is checked on its own.** It declares every error and permission its operations use, so a mistake is reported in the feature's file. Its `entity` is the default output of its own queries.
@@ -198,22 +97,7 @@ There's one place to declare permissions and one way to reference them. Full nam
 
 ### Declaring
 
-Each module declares its own with `definePermissions` in `contract.ts`, then passes them to the contract:
-
-```ts
-export const permissions = definePermissions({
-  export: { description: 'Export all feedback as CSV' },
-  items: {
-    ...crud('feedback items'),
-    moderate: { label: 'Moderate', description: 'Hide, merge or delete feedback items' },
-  },
-  comments: {
-    moderate: { description: 'Hide or delete comments' },
-  },
-})
-
-export const contract = defineContract({ permissions, /* ... */ })
-```
+Each module declares its own with `definePermissions` in `contract.ts`, then passes them to the contract, as [Permissions](../../apps/docs/content/docs/permissions.mdx) shows. A module `feedback` with `items` and `comments` groups and an `export` permission has these full names:
 
 ```
 feedback:export

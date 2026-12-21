@@ -34,36 +34,13 @@ The primary model uses the plural module name as its SQLite table. Additional na
 
 Define public entities in the module contract. `defineEntity()` returns a Zod object with the declared fields, a NanoID `id`, and UTC `createdAt` and `updatedAt` timestamps.
 
-```ts
-// contract.ts
-export const FeedbackItem = defineEntity({
-  schema: {
-    title: z.string(),
-    votes: z.number().int(),
-  },
-  idPrefix: "fbi",
-})
-
-export const contract = defineContract({
-  entity: FeedbackItem,
-  operations,
-})
-
-// server/models.ts
-export const items = defineModel(feedback)
-```
+[Models and migrations](../../apps/docs/content/docs/models.mdx) shows how to define one.
 
 `defineModel(feedback)` uses the contract entity’s schema for the stored fields, including the `id` column. The entity’s `idPrefix` applies to the ID value. The feedback service returns the stored fields directly.
 
 ### Server-only fields
 
-Add private storage columns in `server/models.ts` when deriving a model from a contract entity.
-
-```ts
-export const users = defineModel(auth, {
-  columns: { passwordHash: z.string().nullable() },
-})
-```
+Add private storage columns with `columns` in `server/models.ts` when deriving a model from a contract entity.
 
 Entity-based responses project out those columns. Declare them in storage through migrations.
 
@@ -134,11 +111,7 @@ No Postgres enum types: they're hard to migrate, and text plus CHECK behaves the
 
 ## Services
 
-```ts
-const handlers = defineHandlers(feedback, {
-  listTopFeedbacks: ({ input, use }) => use(itemsService).top(input),
-})
-```
+See [Handlers and services](../../apps/docs/content/docs/handlers.mdx) for usage.
 
 Services own database queries and domain logic. Handlers receive validated operation input and delegate to services through `use()`. Def9 provides `model()` to service setup so the service can query its own models through the configured adapter. `findMany()` infers selectable and sortable columns from the model schema and returns the selected fields. For a primary-key lookup, use `findById(id, { select })`. It returns one row with the selected fields or `null`.
 
@@ -158,26 +131,7 @@ The database adapter implements `insert`, `update` and `delete` alongside `findM
 
 ### Transactions
 
-Use `transaction()` from the service context when several writes only make sense together. It stores all of them, or none if the callback throws:
-
-```ts
-export const ordersService = defineService(shop, {
-  setup: ({ model, transaction }) => {
-    const orders = model(ordersModel)
-    const lines = model(linesModel)
-    return {
-      place: (items: NewLine[]) =>
-        transaction(async () => {
-          const order = await orders.create({ status: 'open' })
-          for (const item of items) {
-            await lines.create({ ...item, orderId: order.id })
-          }
-          return order
-        }),
-    }
-  },
-})
-```
+Use `transaction()` from the service context when several writes only make sense together. It stores all of them, or none if the callback throws.
 
 - **Every model call made inside joins in**, including calls in the module's other services. There is no transaction object to pass around.
 - **Read inside it what you decide on.** Transactions run as if one at a time, so a count or a check still holds when the write follows.
@@ -256,13 +210,7 @@ Run `bun run seed:sample` from the repo root to insert optional demo feedback se
 | Development | Applies them |
 | Production, when `NODE_ENV=production` | Refuses to start, and lists them |
 
-In production, run `def9 migrate` before starting the new version:
-
-```bash
-def9 build
-def9 migrate
-NODE_ENV=production node dist/server.js
-```
+In production, run `def9 migrate` before starting the new version. [Deploy](../../apps/docs/content/docs/deploy.mdx) has the steps.
 
 - **`def9 migrate`** applies every pending migration, from the modules and the app, and prints each one. It doesn't start the app.
 - **`def9 migrate status`** lists pending migrations and [drift](#drift) without changing anything, and exits with 1 if it finds either.

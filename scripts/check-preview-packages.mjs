@@ -17,6 +17,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { followConcepts } from "./check-tasks.mjs"
 import { exerciseWaitlist, writeWaitlist } from "./check-waitlist.mjs"
 import { pack, packages } from "./packages.mjs"
 
@@ -31,11 +32,11 @@ const env = {
   npm_config_user_agent: "npm",
   DEF9_SQLITE_PATH: join(sandbox, "check.sqlite"),
 }
-const run = (cmd, args, cwd = sandbox) =>
+const run = (cmd, args, cwd = sandbox, more) =>
   execFileSync(cmd, args, {
     cwd,
     encoding: "utf8",
-    env,
+    env: { ...env, ...more },
     stdio: ["ignore", "pipe", "inherit"],
   })
 
@@ -75,6 +76,10 @@ function link(name, source) {
 
 try {
   for (const pkg of packages) await unpack(pkg)
+  link(
+    "@types/react",
+    join(root, "packages/admin-kit/node_modules/@types/react")
+  )
   link("@types/node", join(root, "apps/cli/node_modules/@types/node"))
   mkdirSync(join(modules, ".bin"), { recursive: true })
   symlinkSync("../typescript/bin/tsc", join(modules, ".bin/tsc"))
@@ -98,6 +103,14 @@ try {
     })
   )
   command("init")
+  const tasks = join(sandbox, "tasks")
+  const inTasks = (...args) =>
+    run(process.execPath, args, tasks, { DEF9_SQLITE_PATH: "tasks.sqlite" })
+  followConcepts(
+    tasks,
+    JSON.parse(readFileSync(join(sandbox, "tsconfig.json"), "utf8")),
+    { command: (...args) => inTasks(cli, ...args), node: inTasks }
+  )
   writeWaitlist(sandbox)
   command("add", "feedback")
   command("add", "organizations")
@@ -121,7 +134,7 @@ try {
     `await (${exerciseWaitlist.toString()})()`,
   ])
   console.log(
-    "Packed Def9 modules passed init, add, check, describe, build, migrations and the waitlist tutorial."
+    "Packed Def9 modules passed init, add, check, describe, build, migrations, the waitlist tutorial and the task list from the Concepts and Guides pages."
   )
 } finally {
   rmSync(sandbox, { recursive: true, force: true })

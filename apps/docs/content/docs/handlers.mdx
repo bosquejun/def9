@@ -1,0 +1,183 @@
+---
+title: Handlers and services
+description: Write what each operation does, with input that's already checked.
+---
+
+A **handler** connects one operation in the contract to your code. A **service** holds that code. Handlers stay a line or two long, so the same service can answer a request, a background job or another service.
+
+## Services
+
+This service reads and changes tasks:
+
+```ts title="src/modules/tasks/server/services.ts"
+import { defineService } from "def9/server"
+import type { z } from "zod"
+
+import type { contract } from "../contract.ts"
+import tasks from "../index.ts"
+import { completionsModel, tasksModel } from "./models.ts"
+
+type ListInput = z.output<typeof contract.operations.listByStatus.input>
+const fields = [
+  "id",
+  "title",
+  "status",
+  "ownerId",
+  "createdAt",
+  "updatedAt",
+] as const
+
+export const tasksService = defineService(tasks, {
+  setup: ({ model, transaction, events, options, appError }) => {
+    const rows = model(tasksModel)
+    const completions = model(completionsModel)
+
+    async function find(id: string, ownerId: string) {
+      const task = await rows.findById(id, {
+        select: fields,
+        where: ["ownerId", ownerId],
+      })
+      if (!task) throw appError("TASK_NOT_FOUND", "You have no such task.")
+      return task
+    }
+
+    return {
+      listByStatus({ status, pagination }: ListInput, ownerId: string) {
+        return rows.findMany({
+          select: fields,
+          where: [
+            ["ownerId", ownerId],
+            ["status", status],
+          ],
+          orderBy: [["createdAt", "desc"]],
+          pagination,
+        })
+      },
+      complete(id: string, ownerId: string) {
+        return transaction(async () => {
+          const { status } = await find(id, ownerId)
+          if (status === "done")
+            throw appError("ALREADY_DONE", "You already finished this task.")
+          await rows.update(id, { status: "done" })
+          await completions.create({ taskId: id })
+          await events.emit(tasks.contract.events.taskCompleted, {
+            taskId: id,
+            ownerId,
+          })
+          return find(id, ownerId)
+        })
+      },
+      /** Removes up to 100 tasks at a time, the oldest first. */
+      async removeDone() {
+        const before = Date.now() - options.keepDoneDays * 86_400_000
+        const oldest = await completions.findMany({
+          select: ["taskId", "createdAt"],
+          orderBy: [["createdAt", "asc"]],
+          limit: 100,
+        })
+        const expired = oldest.filter(
+          ({ createdAt }) => Date.parse(createdAt) < before
+        )
+        for (const { taskId } of expired) await rows.delete(taskId)
+        return { removed: expired.length }
+      },
+    }
+  },
+})
+```
+
+`setup` receives what the service needs and returns its methods:
+
+| From `setup`        | What it's for                                                             |
+| ------------------- | ------------------------------------------------------------------------- |
+| `model`             | Reads and writes one of the module's [models](/docs/models)               |
+| `transaction`       | Stores several changes together, or none of them                          |
+| `options`           | What the app passed when it [installed the module](/docs/modules#options) |
+| `appError`          | Raises an error the contract declares                                     |
+| `events` and `jobs` | [Background work](/docs/jobs-and-events)                                  |
+| `rateLimit`         | Limits attempts, such as wrong passwords                                  |
+| `use`               | Gets another service of the module                                        |
+| `api`               | Calls another module                                                      |
+| `tenant`            | The [organization](/docs/tenants) the operation runs in                   |
+| `logger`            | Writes to the app's log                                                   |
+
+## Handlers
+
+```ts title="src/modules/tasks/server/handlers.ts"
+import { defineHandlers } from "def9/server"
+
+import tasks from "../index.ts"
+import { tasksModel } from "./models.ts"
+import { itemPolicy } from "./policies.ts"
+import { tasksService } from "./services.ts"
+
+export default defineHandlers(tasks, {
+  items: { model: tasksModel, policy: itemPolicy },
+  listByStatus: ({ input, authUser, use }) =>
+    use(tasksService).listByStatus(input, authUser.id),
+  complete: ({ input, authUser, use }) =>
+    use(tasksService).complete(input.id, authUser.id),
+  removeDone: ({ use }) => use(tasksService).removeDone(),
+})
+```
+
+`items` is a [resource](/docs/contracts#resources), so it needs a model and no code. Its policy, which limits people to their own tasks, is on [the next page](/docs/permissions#only-their-own-records).
+
+Every handler receives:
+
+- **`input`**, already checked and typed by the contract.
+- **`authUser`**, who is calling. It's `null` only on a public operation nobody signed in for.
+- **`use`**, to get a service.
+- **`api`**, to call another module.
+
+Forget an operation, or return the wrong shape, and TypeScript marks it here.
+
+## Read and write records
+
+`model()` gives you typed access to one table:
+
+| Method                          | What it does                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| `findById(id, { select })`      | One record with the columns you name, or `null`                                    |
+| `findMany({ select, orderBy })` | Several records. Add `limit`, or pass `pagination` through from a paginated query. |
+| `create(values)`                | Adds a record and returns it, with its ID and dates                                |
+| `update(id, values)`            | Changes the columns you pass, and returns whether the record existed               |
+| `delete(id)`                    | Removes a record, and returns whether it existed                                   |
+
+`where` limits any of them except `create`. It takes one `[column, value]` pair or a list, and an array value matches any of its members: `["status", ["open", "done"]]`.
+
+There are no joins or comparisons such as "older than" yet. Sort and filter as `removeDone` does.
+
+## Store changes together
+
+`complete` changes a task, records when it was finished and emits an event. Inside `transaction()`, either all of it is stored or none is, even if the app stops halfway.
+
+- **Read what you decide on inside it.** Nobody can finish the task between your check and your write.
+- **Do slow work outside it**, such as hashing a password or calling another service. Other queries wait until it ends, and it's undone after five seconds.
+- **`await` every call**, and don't call another module inside it.
+
+## Raise errors
+
+`appError()` takes a code from the contract and a message that's safe to show. The operation must list that code in its `errors`. Anything else you throw becomes `500 INTERNAL`: the caller learns nothing, and your log has the details.
+
+A value that must be unique can still be taken by someone else at the same moment. The database refuses it with `UniqueConflictError`. Catch that and raise your own error, as [the tutorial](/docs/waitlist#write-the-logic) does. `ForeignKeyConflictError` is the same for a record that doesn't exist, or that others still point to.
+
+## Call another module
+
+`api(module)` calls another installed module's operations as the current user:
+
+```ts
+import feedback from "@def9/feedback"
+
+const { data } = await api(feedback).createFeedback({ title })
+```
+
+The other module checks the input and permissions as it would for a request. A failure throws a `Def9Error`. Catch it and raise one of your own errors if the caller should know more than "something went wrong".
+
+Scripts and tests have no current user, so they say who's calling:
+
+```ts
+await app.api(tasks).asSystem("nightly cleanup").removeDone({})
+```
+
+The system has the permissions of the `system_admin` role, and nothing beyond them.

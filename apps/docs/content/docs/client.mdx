@@ -1,0 +1,184 @@
+---
+title: Typed client
+description: Call your app from a frontend, a script or another server, with types from the contract.
+---
+
+`@def9/client` turns your contracts into functions. There's nothing to generate: change a contract, and TypeScript shows you every call that no longer fits. It uses `fetch`, and works with any frontend framework or none.
+
+```bash
+npm install @def9/client
+```
+
+## Create a client
+
+Pass the contracts you want to call, under the ID each module has:
+
+```ts title="src/web/api.ts"
+import { contract as auth } from "@def9/auth/contract"
+import { createClient } from "@def9/client"
+
+import { contract as tasks } from "../modules/tasks/contract.ts"
+
+export const api = createClient({ modules: { auth, tasks } })
+```
+
+Import contracts and nothing else from a module. A module's `index.ts` leads to server code, and an installed module has its contract at `/contract`.
+
+Each operation is now a function that returns `{ data, meta }`:
+
+```ts
+const { data: task } = await api.tasks.items.create({
+  title: "Water the plants",
+})
+await api.tasks.complete({ id: task.id })
+
+const page = await api.tasks.listByStatus({ status: "done", limit: 10 })
+page.data // up to 10 tasks
+page.meta.pagination.nextCursor // pass it as cursor to get the next ones, or null
+```
+
+| Option    | What it's for                                                               |
+| --------- | --------------------------------------------------------------------------- |
+| `modules` | The contracts to call, by module ID                                         |
+| `baseUrl` | Where the app is. In a browser, leave it out to use the page's own address. |
+| `headers` | Headers for every call, or a function that returns them                     |
+| `tenant`  | The [organization](#organizations) to act in, or a function that returns it |
+| `fetch`   | Used in place of the global `fetch`, such as in a test                      |
+
+The second argument of a call takes `{ signal, headers }` for that call alone.
+
+## Serve both from one address
+
+The browser keeps the session in a cookie, which only works when your pages and the API share an address. Def9 doesn't send the CORS headers that calls from another site would need.
+
+While you develop, let your frontend's dev server pass API calls along. In Vite:
+
+```ts
+export default defineConfig({
+  server: { proxy: { "/api": "http://127.0.0.1:39490" } },
+})
+```
+
+In production, have your web server send `/api` to the app and serve your pages for the rest.
+
+## Handle errors
+
+A failed call throws a `Def9Error`. `isError()` checks for one code, and types its details:
+
+```ts
+import { isError } from "@def9/client"
+
+try {
+  await api.tasks.complete({ id })
+} catch (error) {
+  if (!isError(error, api.tasks.complete, "ALREADY_DONE")) throw error
+  // Someone finished it first. Nothing to do.
+}
+```
+
+It only accepts codes the operation can return, so a typo is an error in your editor. A `Def9Error` also has a `message` for people, the HTTP `status`, and a `requestId` to find the request in the app's log.
+
+Two codes come from the client itself: `NETWORK_ERROR` when no answer arrived, and `INVALID_RESPONSE` when the answer wasn't from Def9, such as a proxy's error page.
+
+### In a form
+
+`formErrors()` sorts an error into messages: `fields` for what's wrong with the input, and `form` for everything else.
+
+```ts
+import { formErrors } from "@def9/client"
+
+try {
+  await api.tasks.items.create({ title: "" })
+} catch (error) {
+  formErrors(error) // { fields: { title: "Enter a title" } }
+}
+```
+
+To check a form before sending it, use the same schema the server does: `api.tasks.items.create.definition.input`.
+
+## With TanStack Query
+
+[TanStack Query](https://tanstack.com/query) handles loading, caching and refetching in React, Vue, Svelte, Solid and Angular. Def9 makes the options, and you use its hooks as usual. For React:
+
+```bash
+npm install @tanstack/react-query
+```
+
+```ts title="src/web/query.ts"
+import { createSessionOptions } from "@def9/auth/client"
+import { createQueryOptions } from "@def9/client/query"
+
+import { api } from "./api.ts"
+
+export const q = createQueryOptions(api)
+export const session = createSessionOptions(q.auth)
+```
+
+```tsx title="src/web/task-list.tsx"
+import { useMutation, useQuery } from "@tanstack/react-query"
+
+import { q } from "./query.ts"
+
+export function TaskList() {
+  const tasks = useQuery(q.tasks.listByStatus.queryOptions({ status: "open" }))
+  const complete = useMutation(q.tasks.complete.mutationOptions())
+
+  if (tasks.isPending) return <p>Loading…</p>
+  if (tasks.isError) return <p role="alert">{tasks.error.message}</p>
+  return (
+    <ul>
+      {tasks.data.data.map(({ id, title }) => (
+        <li key={id}>
+          {title}
+          <button onClick={() => complete.mutate({ id })}>Done</button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+```
+
+- **After a mutation succeeds**, that module's queries load again, so the list above updates by itself. Turn it off with `mutationOptions({ invalidate: false })`.
+- **A paginated query** holds the whole page, `{ data, meta }`. `infiniteQueryOptions()` loads more pages with `useInfiniteQuery`.
+- **Lost connections and server errors** are retried. Refusals, such as `401` or `404`, aren't.
+- **Keys** start with the module's ID and the operation's name. `q.tasks.listByStatus.queryKey()` matches every call to it.
+
+### Who is signed in
+
+The session options know that signing in or out changes everything:
+
+```tsx
+const { data } = useQuery(session.queryOptions()) // { user, roles }, or null
+const signIn = useMutation(session.signIn())
+const signOut = useMutation(session.signOut())
+```
+
+They clear what was loaded for the previous person, so the next one never sees it.
+
+## From a script or a server
+
+Outside a browser there's no page address and no cookie jar, so set `baseUrl` and send [an API key](/docs/auth#api-keys):
+
+```ts
+const api = createClient({
+  modules: { tasks },
+  baseUrl: "https://app.example.com",
+  headers: { authorization: `Bearer ${process.env.API_KEY}` },
+})
+```
+
+Never put an API key in browser code, where anyone can read it.
+
+## Organizations
+
+If your app has [organizations](/docs/organizations), say which one is open. A function is read on every call:
+
+```ts
+let current: string | undefined
+export const api = createClient({
+  modules: { auth, organizations, feedback },
+  tenant: () => current,
+})
+```
+
+Don't send the `Def9-Tenant` header yourself. The query options use `tenant` to keep each organization's data apart in the cache.

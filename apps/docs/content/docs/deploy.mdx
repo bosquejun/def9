@@ -1,0 +1,161 @@
+---
+title: Deploy, back up and restore
+description: Run your app in production, and get your data back if something goes wrong.
+---
+
+A Def9 app is one Node process and one database file. It runs anywhere that keeps a process going and a disk that survives a restart: a virtual server, or a container with a volume. Hosts that start a fresh copy for each request won't work, and neither will several servers sharing one app, because SQLite is a file on one machine.
+
+## Set it up for production
+
+Put settings and secrets in the environment, or in a `.env` file next to `package.json` that `npm start` reads:
+
+```bash title=".env"
+NODE_ENV=production
+DEF9_SQLITE_PATH=/var/lib/my-app/app.sqlite
+DEF9_TRUST_PROXY=127.0.0.1
+DEF9_AUTH_PEPPER=REPLACE_WITH_A_LONG_RANDOM_SECRET
+```
+
+- **`NODE_ENV=production`** makes the app refuse to start with pending migrations, instead of applying them.
+- **`DEF9_SQLITE_PATH`** keeps the database outside the folder you replace on each release.
+- **`DEF9_TRUST_PROXY`** is explained in [HTTPS](#https).
+- **`DEF9_AUTH_PEPPER`** is optional. It keeps password hashes safe if someone steals only the database. Create one with `openssl rand -base64 32`. **If you lose it, nobody can sign in with their password**, so store it as carefully as your backups. See [Pepper](/docs/auth#pepper).
+
+If you use jobs or listeners, [keep them in the database](/docs/jobs-and-events#keep-jobs-when-the-app-restarts).
+
+All the variables are in the [reference](/docs/environment).
+
+## Build
+
+```bash
+npm ci
+npm run build
+```
+
+`dist` now has everything the server runs, including the admin. The build doesn't need your secrets. Afterwards you can remove the packages that only development uses:
+
+```bash
+npm ci --omit=dev
+```
+
+If your app has its own `migrations` folder, deploy it with `dist`.
+
+## Apply migrations
+
+`npx def9 migrate` works before you remove the development packages. After that, use a short script instead:
+
+```ts title="src/migrate.ts"
+import { applyPendingMigrations } from "def9/server"
+
+import config from "./def9.config.ts"
+
+for (const { source, name } of await applyPendingMigrations(config))
+  console.log(`Applied ${source}/${name}`)
+```
+
+For each release: build, stop the old version, [back up](#back-up), migrate, then start the new version.
+
+```
+node --env-file-if-exists=.env dist/migrate.js
+npm start
+```
+
+## Keep it running
+
+`npm start` runs until it's told to stop, so let something restart it: systemd, your container host, or another process manager.
+
+- **To stop it**, send `SIGTERM`. The app finishes the requests it has, closes the database and exits. Requests get 8 seconds, which `DEF9_SHUTDOWN_TIMEOUT_SECONDS` changes. Keep it below the time your host waits before it kills the process.
+- **To watch it**, call `GET /api/health`. It answers `200` when the app can reach its database and `503` when it can't. Alert on it, but don't restart the app because of it: a restart doesn't fix a database.
+
+## HTTPS
+
+Session cookies only work over HTTPS, so put a web server in front of the app to handle certificates. With [Caddy](https://caddyserver.com), this is all it needs:
+
+```txt title="Caddyfile"
+app.example.com {
+  reverse_proxy 127.0.0.1:39490
+}
+```
+
+Leave the app on `127.0.0.1`, so nobody can go around the web server.
+
+Then set `DEF9_TRUST_PROXY` to the web server's address. Without it, an app on `127.0.0.1` answers only to local names, and every visitor looks like the same person to the rate limits. Use the exact address, never `true` unless nothing else can reach the app, because anyone could then pretend to be another address.
+
+## Limit requests
+
+Sign-in, sign-up and password operations have limits already. Set one for everything else, and change any operation's, in the config:
+
+```ts
+export default defineConfig({
+  // ...
+  security: {
+    rateLimit: {
+      default: { max: 300, window: "1m" },
+      operations: {
+        "auth.signUp": { max: 5, window: "1h", by: "ip" },
+      },
+    },
+  },
+})
+```
+
+Each operation is counted on its own. Counts are kept in memory, so they start again when the app restarts.
+
+If pages on another address send requests to the app through a proxy, name them in `security.allowedOrigins`. Def9 refuses changes from any other site, so nobody can use a visitor's session behind their back.
+
+## Create the first admin
+
+On a new database, the first start logs a setup token, as in [Install](/docs/install#create-your-admin-account). If you can't read the log easily, choose the token yourself with `DEF9_AUTH_SETUP_TOKEN`, at least 32 characters. Create the account soon after: until then, nobody can sign up or in.
+
+If strangers shouldn't register, turn off sign-up with `DEF9_AUTH_ALLOW_SIGN_UP=false`.
+
+## Back up
+
+Don't copy the database file while the app runs: recent changes may still be in a second file beside it. Let SQLite make the copy. This script does, and checks the result:
+
+```ts title="src/backup.ts"
+import { existsSync } from "node:fs"
+import { backup, DatabaseSync } from "node:sqlite"
+
+const [source, destination] = process.argv.slice(2)
+if (!source || !destination)
+  throw new Error("Usage: node dist/backup.js DATABASE NEW_FILE")
+if (existsSync(destination)) throw new Error(`${destination} already exists`)
+
+// Only this account may read the copy, which holds password hashes.
+process.umask(0o077)
+const db = new DatabaseSync(source, { readOnly: true })
+await backup(db, destination)
+db.close()
+
+const copy = new DatabaseSync(destination, { readOnly: true })
+const result = copy.prepare("PRAGMA integrity_check").get()
+copy.close()
+if (result?.integrity_check !== "ok") throw new Error("The copy is damaged")
+console.log(`Saved ${destination}`)
+```
+
+It works while the app runs:
+
+```
+node dist/backup.js /var/lib/my-app/app.sqlite /var/backups/my-app/2026-12-21.sqlite
+```
+
+Run it every day and before each release. Keep copies on another machine, and note which version of the app each one came from. Your `.env` isn't in the database, so back that up separately.
+
+## Restore
+
+Practice this once before you need it.
+
+1. Stop the app. Keep the current database: it may have what the backup lacks.
+2. Copy the backup to a new path, so nothing is overwritten:
+
+   ```
+   node dist/backup.js /var/backups/my-app/2026-12-21.sqlite /var/lib/my-app/restored.sqlite
+   ```
+
+3. Set `DEF9_SQLITE_PATH` to the new file.
+4. Run the version of the app the backup came from. To move to a newer one, apply migrations as usual.
+5. Start it and check something you know should be there.
+
+A backup is a picture of an earlier moment. Everything after it is gone, and what you removed since then is back: people you took out of an organization, sessions you ended and API keys you revoked. Remove them again before you let people in.

@@ -1,0 +1,135 @@
+---
+title: Errors and HTTP format
+description: What requests and responses look like, and every error code Def9 can return.
+---
+
+[The typed client](/docs/client) handles all of this. Read on if you call the API another way.
+
+## Requests
+
+Operations are under `/api/v1`, then the module's base path. Send a JSON body with `POST`, `PUT`, `PATCH` and `DELETE`. An `{id}` in the path isn't repeated in the body.
+
+A `GET` has its input in the URL, where Def9 reads each value as the type the contract asks for:
+
+| Schema                | In the URL                    | You get      |
+| --------------------- | ----------------------------- | ------------ |
+| `z.string()`          | `?q=5`                        | `"5"`        |
+| `z.number()`          | `?min=5`                      | `5`          |
+| `z.boolean()`         | `?open=true`                  | `true`       |
+| `z.array(z.string())` | `?tag=a&tag=b`                | `["a", "b"]` |
+| `z.coerce.date()`     | `?after=2026-01-01T00:00:00Z` | a `Date`     |
+
+## Responses
+
+Every response has the same three fields. When it worked:
+
+```json
+{
+  "data": { "id": "tsk_V1StGXR8Z5jdHi6B", "title": "Water the plants" },
+  "error": null,
+  "meta": null
+}
+```
+
+And when it didn't:
+
+```json
+{
+  "data": null,
+  "error": {
+    "code": "ALREADY_DONE",
+    "message": "You already finished this task.",
+    "details": null,
+    "requestId": "req_V1StGXR8Z5jdHi6B"
+  },
+  "meta": null
+}
+```
+
+- **`code`** never changes, so check it in your code.
+- **`message`** is for people, and its wording can change.
+- **`details`** depends on the code, and is `null` when there's nothing to add.
+- **`requestId`** is also in the app's log and the `X-Request-Id` header. Ask for it when someone reports a problem.
+
+The HTTP status always matches: a failure is never sent as `200`.
+
+## Pagination
+
+Lists that come in pages take `limit`, from 1 to 100 and 20 by default, and `cursor`. The response says where the next page starts:
+
+```json
+{ "meta": { "pagination": { "nextCursor": "WzIsImZi", "hasMore": true } } }
+```
+
+Send `nextCursor` back as `cursor` with the same other inputs. On the last page it's `null`. Don't build or change a cursor yourself.
+
+## Error kinds
+
+A module gives each of its errors a kind, which sets the status:
+
+| Kind                   | Status |
+| ---------------------- | ------ |
+| `bad_request`          | `400`  |
+| `unauthenticated`      | `401`  |
+| `forbidden`            | `403`  |
+| `not_found`            | `404`  |
+| `conflict`             | `409`  |
+| `unprocessable_entity` | `422`  |
+| `rate_limited`         | `429`  |
+| `unavailable`          | `503`  |
+
+## Error codes
+
+These come from Def9 itself, so a module can't define its own with the same name. Each module's page lists the codes it adds.
+
+### Any operation
+
+| Code                | Status | What happened                                                              |
+| ------------------- | ------ | -------------------------------------------------------------------------- |
+| `VALIDATION_FAILED` | `400`  | The input doesn't fit. `details.issues` says what's wrong with each field. |
+| `UNAUTHENTICATED`   | `401`  | The caller isn't signed in                                                 |
+| `FORBIDDEN`         | `403`  | The caller is signed in but isn't allowed to do this                       |
+| `NOT_FOUND`         | `404`  | There's no such address, or no such record for this caller                 |
+| `RATE_LIMITED`      | `429`  | Too many requests. The `Retry-After` header says how many seconds to wait. |
+| `INTERNAL`          | `500`  | Something broke. The response doesn't say what, but the log does.          |
+
+### Resources
+
+| Code                | Status | What happened                                                                        |
+| ------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `ALREADY_EXISTS`    | `409`  | Another record has a value that must be unique. `details.fields` names it, if known. |
+| `INVALID_REFERENCE` | `422`  | A field points to a record that doesn't exist                                        |
+| `IN_USE`            | `409`  | Other records still point to this one                                                |
+
+### Organizations
+
+| Code               | Status | What happened                                             |
+| ------------------ | ------ | --------------------------------------------------------- |
+| `TENANT_REQUIRED`  | `400`  | The request needs a `Def9-Tenant` header                  |
+| `TENANT_NOT_FOUND` | `404`  | The organization doesn't exist, or the caller isn't in it |
+
+### The request itself
+
+| Code                     | Status | What happened                                                                                  |
+| ------------------------ | ------ | ---------------------------------------------------------------------------------------------- |
+| `INVALID_JSON`           | `400`  | The body isn't JSON                                                                            |
+| `ORIGIN_NOT_ALLOWED`     | `403`  | A page on another address sent the request. See [Limit requests](/docs/deploy#limit-requests). |
+| `HOST_NOT_ALLOWED`       | `403`  | The app only answers to local names. See [HTTPS](/docs/deploy#https).                          |
+| `METHOD_NOT_ALLOWED`     | `405`  | The address exists, but not with this method. The `Allow` header lists the ones that work.     |
+| `REQUEST_TIMEOUT`        | `408`  | The request took more than 30 seconds to arrive                                                |
+| `PAYLOAD_TOO_LARGE`      | `413`  | The body is too big                                                                            |
+| `URI_TOO_LONG`           | `414`  | The ID in the address is over 100 characters                                                   |
+| `UNSUPPORTED_MEDIA_TYPE` | `415`  | The body needs the header `Content-Type: application/json`                                     |
+| `HEADERS_TOO_LARGE`      | `431`  | The headers are over 16 KB                                                                     |
+| `UNAVAILABLE`            | `503`  | [The health check](/docs/deploy#keep-it-running) can't reach the database                      |
+
+### From the client
+
+| Code               | What happened                                             |
+| ------------------ | --------------------------------------------------------- |
+| `NETWORK_ERROR`    | No answer arrived                                         |
+| `INVALID_RESPONSE` | The answer wasn't from Def9, such as a proxy's error page |
+
+## Browse your API
+
+`fastify({ scalar: true })` serves an interactive reference of every operation at `/api/docs`. It's off by default, because it shows visitors everything your API can do.

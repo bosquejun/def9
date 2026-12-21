@@ -1,0 +1,44 @@
+---
+title: Admin
+description: A React admin at /admin, made of the screens your modules bring.
+---
+
+`@def9/admin` serves an admin for the people who run your app. It has no screens of its own beyond a home page and appearance settings. The rest comes from what you install.
+
+```bash
+npx def9 add admin
+```
+
+Then open `http://localhost:39490/admin` and sign in. If the app has no admin account yet, the sign-in page helps you create one.
+
+## What you get
+
+| Module        | Screens                                                                    |
+| ------------- | -------------------------------------------------------------------------- |
+| Auth          | Your password and sessions, and for admins: users, roles and API keys      |
+| Organizations | A switcher, settings, members and invites, and a list of all organizations |
+| Feedback      | The board, each idea, and a widget with the most wanted                    |
+| Yours         | [Whatever you add](/docs/admin-screens)                                    |
+
+## Options
+
+| Option  | Default  | What it sets                                          |
+| ------- | -------- | ----------------------------------------------------- |
+| `path`  | `/admin` | Where the admin is served. It can't be under `/api`.  |
+| `title` | `Admin`  | The name in the browser tab and on the sign-in screen |
+
+## Who can open it
+
+Anyone with the `admin:access` permission. Your first admin has it. Give it to others through a role, together with the permissions for the screens they need.
+
+<include>../generated/admin/permissions.mdx</include>
+
+People who hold it only in their organization can open the admin for that organization, and don't see the screens that are about the whole app.
+
+Opening the admin grants nothing else. Each screen calls the same API as everyone else, with the same checks.
+
+<include>../generated/admin/operations.mdx</include>
+
+## Leave it out
+
+Def9 works without an admin. Don't install it, and no React ends up in your app. To hide one module's screens, install that module as `{ ...feedback(), admin: false }`.

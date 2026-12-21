@@ -1,0 +1,26 @@
+---
+title: Feedback
+description: A small board where signed-in people post and list ideas.
+---
+
+`@def9/feedback` is a list of ideas that signed-in people can add to. It's small on purpose: install it to see how modules work together, and read its code as an example.
+
+```bash
+npx def9 add feedback
+```
+
+It has no options. With [the admin](/docs/admin) installed, it adds a **Feedback** page and a widget on the first page.
+
+## Operations
+
+<include>../generated/feedback/operations.mdx</include>
+
+Lists come one page at a time, with the most votes first. Each idea has a number of votes, which is always 0 for now: people can't vote yet.
+
+## With organizations
+
+Feedback supports [tenants](/docs/tenants). With [Organizations](/docs/organizations) installed, each organization has its own board, and every call must name one.
+
+## Errors
+
+<include>../generated/feedback/errors.mdx</include>

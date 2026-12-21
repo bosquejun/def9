@@ -116,42 +116,7 @@ Rule of thumb: if the module can't finish without the answer, it's an extension 
 
 A module **announces** what happened with an event. The app decides who reacts, with a **listener**. The module never knows who listens, and listeners never change what the operation returns.
 
-```ts
-// contract.ts: the module declares the event and what it carries
-import { defineContract, event } from "def9"
-
-export const contract = defineContract({
-  events: {
-    userSignedUp: event({
-      description: "Someone created an account.",
-      payload: z.object({ userId: z.string() }),
-    }),
-  },
-  // ...
-})
-
-// server/services.ts: a service emits it
-await transaction(async () => {
-  const user = await model.users.insert(values)
-  await events.emit(auth.contract.events.userSignedUp, { userId: user.id })
-})
-
-// def9.config.ts: the app reacts to it
-import { defineConfig, on } from "def9"
-
-export default defineConfig({
-  modules: [auth(), feedback()],
-  jobs: { store: sqliteJobs() },
-  listeners: [
-    on(auth.contract.events.userSignedUp, {
-      name: "createFeedbackProfile",
-      run: async ({ userId }, { api }) => {
-        await api(feedback).createProfile({ userId })
-      },
-    }),
-  ],
-})
-```
+See [Background jobs and events](../../apps/docs/content/docs/jobs-and-events.mdx) for usage.
 
 ### Rules
 

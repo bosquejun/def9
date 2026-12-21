@@ -1,0 +1,92 @@
+---
+title: Permissions
+description: Decide who may do what, and keep people to their own records.
+---
+
+Def9 asks two questions before anything happens. **Permissions** answer "may this person do this kind of thing?" **Policies** answer "may they do it to this record?"
+
+## Declare permissions
+
+A module declares its own in its contract, as the [task list](/docs/contracts) does:
+
+```ts
+export const permissions = definePermissions({
+  tasks: {
+    moderate: { label: "Moderate", description: "See and remove all tasks" },
+  },
+})
+```
+
+The description is what someone sees when they set up a role, so write it for them. You can group permissions one level deep.
+
+Outside the module, a permission's full name starts with the module's ID: `tasks:tasks.moderate`.
+
+## Require one
+
+Pass the permission itself to `auth`, never its name as text. A typo is then an error in your editor.
+
+```ts
+removeDone: mutation({
+  auth: permissions.tasks.moderate,
+  // ...
+})
+```
+
+`crud()` makes the five usual permissions, and a resource can take the whole group. Creating then needs `create`, listing needs `list`, and so on:
+
+```ts
+export const permissions = definePermissions({
+  labels: crud("labels"),
+})
+
+// in operations
+labels: resource(Label, { auth: permissions.labels })
+```
+
+## Give people permissions
+
+A **role** is a named set of permissions, and people hold roles. There are no permissions for one person: make a role and give it to them. You can do it on the Roles screen in [the admin](/docs/admin), or through [the API](/docs/auth#roles).
+
+The built-in `system_admin` role gets each new permission when the app starts with it for the first time. It isn't a way around the checks: it passes them because it holds the permissions.
+
+Def9 looks at a person's roles on every request, so a change works at once.
+
+## Only their own records
+
+`ownedBy` in the contract records who owns a task. This policy decides what that means:
+
+```ts title="src/modules/tasks/server/policies.ts"
+import { defineResourcePolicy } from "def9/server"
+
+import { permissions } from "../contract.ts"
+import tasks from "../index.ts"
+
+export const itemPolicy = defineResourcePolicy(tasks, "items", {
+  scope: async ({ authUser, can }) =>
+    (await can(permissions.tasks.moderate)) ? true : { ownerId: authUser.id },
+  can: {
+    update: ({ row, authUser }) => row.ownerId === authUser.id,
+  },
+})
+```
+
+- **`scope`** decides which records exist for the caller. Return `true` for all of them, `false` for none, or the values a record must have. Anything outside gets `NOT_FOUND`, so nobody learns that someone else's record exists.
+- **`can.update`** and **`can.remove`** decide about one record inside the scope. When they return `false`, the caller gets `FORBIDDEN`. Here, a moderator can see and remove every task, but can't rewrite someone else's.
+
+Register the policy with the model in [`defineHandlers()`](/docs/handlers#handlers).
+
+<Callout type="warn" title="Without a policy, everyone shares">
+  A resource with no policy and no permission lets any signed-in person change
+  every record. Def9 logs a warning when the app starts with one.
+</Callout>
+
+### In your own operations
+
+A policy covers only the operations a resource generates. In your own, check in the service. The task list passes `authUser.id` along and adds it to every `where`, so a task that isn't yours is never found.
+
+## Programs and the system
+
+Not every caller is a person:
+
+- **An API key** is a caller of its own with its own roles. `authUser.principal` is `"service"`, and its ID starts with `key_`. See [API keys](/docs/auth#api-keys).
+- **The system** runs jobs, listeners and `app.api(module).asSystem(reason)`. Its ID is `system`, and it has the permissions of `system_admin`. Policies apply to it too, so a scope that only allows owners hides everything from it unless a permission says otherwise.

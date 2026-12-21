@@ -4,37 +4,12 @@ Def9’s REST adapter includes `data`, `error`, and `meta` in every JSON envelop
 
 ## Success
 
-```json
-{
-  "data": [{ "id": "…", "title": "Dark mode" }],
-  "error": null,
-  "meta": { "pagination": { "nextCursor": "WzIsImZi…", "hasMore": true } }
-}
-```
-
-- **`data`** contains the handler result validated by the operation's `output` schema. For a paginated result, the schema validates the page's items.
-- **`error`** is `null` on success.
-- **`meta`** is `null` when there is no response metadata. Paginated successes include `meta.pagination`.
+See [Errors and HTTP format](../../apps/docs/content/docs/http.mdx) for the envelopes. `data` contains the handler result validated by the operation's `output` schema. For a paginated result, the schema validates the page's items.
 
 ## Errors
 
-```json
-{
-  "data": null,
-  "error": {
-    "code": "ALREADY_VOTED",
-    "message": "You already voted on this item",
-    "details": { "itemId": "…" },
-    "requestId": "req_01J…"
-  },
-  "meta": null
-}
-```
-
 - **Real HTTP status codes.** Never a 200 with an error inside, so caches, proxies and logs stay correct.
-- **`code`** is stable and machine-readable. **`message`** is for people and may change.
-- **`data` and `meta`** are `null` on failure.
-- **`details`** is typed per code and is `null` when no details are available. Validation errors use `details.issues`.
+- **`details`** is typed per code. Validation errors use `details.issues`.
 - **`requestId`** is also sent as a response header, so support requests can quote it.
 
 ### Module errors
@@ -72,25 +47,7 @@ The Scalar reference documents the framework responses automatically. All operat
 
 These codes are reserved. Module error codes can't reuse them.
 
-| Code                 | Status | When                                                                                                    |
-| -------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
-| `VALIDATION_FAILED`  | 400    | Input failed the contract's schema. `details.issues` lists each Zod issue with its path.                |
-| `UNAUTHENTICATED`    | 401    | The operation needs a user and there isn't one                                                          |
-| `FORBIDDEN`          | 403    | The `auth` level or a `can` policy denied the call                                                      |
-| `NOT_FOUND`          | 404    | Unknown operation, or a handler that raises its declared `NOT_FOUND` error                              |
-| `ALREADY_EXISTS`     | 409    | A [resource](contract.md#resources) write repeats a unique value. `details.fields` names the fields, when known. |
-| `IN_USE`             | 409    | A resource's record can't be removed, because others refer to it                                        |
-| `INVALID_REFERENCE`  | 422    | A resource write names a record that doesn't exist                                                      |
-| `METHOD_NOT_ALLOWED` | 405    | The path exists, but the HTTP method is unsupported. `Allow` lists supported methods.                   |
-| `URI_TOO_LONG`       | 414    | The ID in the URL is over 100 characters                                                                |
-| `RATE_LIMITED`       | 429    | Too many requests. `Retry-After` gives the seconds to wait. See [Rate limits](security.md#rate-limits). |
-| `EXTENSION_FAILED`   | 500    | A binding or default threw, or returned the wrong shape. `details.extension` names the extension point. |
-| `REQUEST_TIMEOUT` | 408 | The request took over 30 seconds to arrive |
-| `HEADERS_TOO_LARGE` | 431 | The request headers are over 16 KiB |
-| `UNAVAILABLE` | 503 | The [health check](#health-check) failed |
-| `INTERNAL`           | 500    | Anything unexpected. No stack trace or internal message in production.                                  |
-| `NETWORK_ERROR` | none | Raised by [the client](client.md#failures) when no answer arrived |
-| `INVALID_RESPONSE` | any | Raised by the client when the answer isn't Def9's |
+[The reference](../../apps/docs/content/docs/http.mdx) lists every code with its status. `EXTENSION_FAILED` (500) is for a binding or default that threw, or returned the wrong shape. `details.extension` names the extension point.
 
 A body must be JSON nested at most 100 levels, or the request gets `400 INVALID_JSON`.
 
@@ -98,20 +55,11 @@ Unexpected exceptions and invalid error details produce an `INTERNAL` response.
 
 ## Query inputs
 
-A `GET` carries its input in the URL, where everything is text. Def9 reads each parameter as the type its input schema asks for:
-
-| Schema | URL | Value |
-| --- | --- | --- |
-| `z.string()` | `?q=5` | `"5"` |
-| `z.number()` | `?min=5` | `5` |
-| `z.boolean()` | `?open=true` | `true` |
-| `z.array(z.string())` | `?tag=a&tag=b` | `["a", "b"]` |
-| `z.array(z.string())` | `?tag=` | `[]` |
-| `z.coerce.date()` | `?after=2026-01-01T00:00:00Z` | a `Date` |
+A `GET` carries its input in the URL, where everything is text. Def9 reads each parameter as the type its input schema asks for, as [the reference](../../apps/docs/content/docs/http.mdx) shows.
 
 - A schema that also accepts plain strings gets the text unchanged, so `z.union([z.string(), z.number()])` never sees a number.
 - Text that doesn't fit, such as `?open=1`, fails with `VALIDATION_FAILED`. So does a repeated parameter that isn't a list.
-- `null` has no form in a URL. Make the field optional instead.
+- `?tag=` is an empty list. `null` has no form in a URL. Make the field optional instead.
 - A query whose input needs an object, or a list of them, stops the app at startup. Flatten the field, or declare a mutation.
 
 ## Pagination
@@ -152,21 +100,6 @@ A client has about 30 seconds to send a whole request, or it gets `408 REQUEST_T
 ## The client
 
 Every call returns `{ data, meta }` and throws a typed `Def9Error` on failure, both through [`@def9/client`](client.md) and in process through `ctx.api()`.
-
-```ts
-const { data, meta } = await api.feedback.items.list({ limit: 20 })
-if (meta.pagination.nextCursor) {
-  const next = await api.feedback.items.list({ cursor: meta.pagination.nextCursor })
-}
-
-try {
-  await api.feedback.submitVote({ itemId })
-} catch (e) {
-  if (isError(e, api.feedback.submitVote, "ALREADY_VOTED")) e.details.itemId // typed
-}
-```
-
-`isError` only accepts codes the operation declares or the core reserves, so a typo is a type error. See [Failures](client.md#failures).
 
 ## Exceptions
 

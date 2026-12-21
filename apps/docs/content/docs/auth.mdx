@@ -1,0 +1,154 @@
+---
+title: Auth
+description: Accounts, sessions, passwords, roles, permissions and API keys.
+---
+
+`@def9/auth` manages who can use your app and what they may do. Every [new app](/docs/install) has it. In a project without it:
+
+```bash
+npx def9 add auth
+```
+
+Until you [create the first admin](/docs/install#create-your-admin-account), nobody can sign up or in.
+
+## Options
+
+```ts
+import auth, { bearer, session } from "@def9/auth"
+
+auth({
+  signUp: false,
+  passwords: { minLength: 12 },
+  strategies: [session({ ttlDays: 7 }), bearer()],
+})
+```
+
+| Option                | Default              | What it sets                                                       |
+| --------------------- | -------------------- | ------------------------------------------------------------------ |
+| `strategies`          | `[session()]`        | [How people and programs sign in](#ways-to-sign-in)                |
+| `signUp`              | `true`               | Whether anyone can create an account                               |
+| `passwords.minLength` | `10`                 | The shortest new password, from 8 to 128. Older ones keep working. |
+| `signInLimits`        | see [below](#limits) | How many wrong passwords are allowed                               |
+| `pepper`              | none                 | [A secret mixed into password hashes](#pepper)                     |
+| `setupToken`          | made and logged      | The token that creates the first admin, at least 32 characters     |
+| `hasPermission`       | none                 | Your own permission check, in place of roles                       |
+| `provider`            | none                 | Your own sign-in system, in place of everything here               |
+
+Most of these also have [an environment variable](/docs/environment#auth).
+
+<Callout type="warn" title="If you write your own hasPermission">
+  Def9 can't compare what two people may do any more, so it stops checking that
+  someone gives out only access they have. Anyone allowed to reset passwords,
+  invite members or create API keys can then give more access than their own.
+</Callout>
+
+## Ways to sign in
+
+Def9 tries each strategy in the order you list them:
+
+| Strategy    | For                  | How it works                                                           |
+| ----------- | -------------------- | ---------------------------------------------------------------------- |
+| `session()` | Browsers             | A cookie that lasts 30 days. Change it with `ttlDays`.                 |
+| `bearer()`  | Programs             | An [API key](#api-keys) in the `Authorization` header                  |
+| `basic()`   | Quick internal tools | An email and password with every request. Prefer API keys for scripts. |
+
+To accept tokens from a sign-in service you already use, check them in `bearer({ verify })`. It gets the token and returns the user, or `null`.
+
+## Sessions
+
+<include>../generated/auth/sessions.mdx</include>
+
+The cookie can't be read by scripts, and is sent only over HTTPS. Chrome and Firefox make an exception for `http://localhost`. Safari doesn't, so set `DEF9_SECURE_COOKIES=false` while you develop in it, and never in production.
+
+[The typed client](/docs/client#who-is-signed-in) has options for showing who is signed in.
+
+## Passwords
+
+<include>../generated/auth/passwords.mdx</include>
+
+There's no email yet, so an admin starts a password reset: create a token, give it to the person, and have them send it with a new password. Your app needs a page for that last step. To reset someone's password, you need every permission they have.
+
+If the only admin forgets their password, issue the token from code on the server:
+
+```ts
+await app.api(auth).asSystem("recover admin").createResetToken({ userId })
+```
+
+### Limits
+
+Wrong passwords are counted in three ways. Right ones aren't.
+
+| `signInLimits` | Default          | Counts wrong passwords          |
+| -------------- | ---------------- | ------------------------------- |
+| `emailAndIp`   | 10 in 15 minutes | For one email from one address  |
+| `ip`           | 50 in 15 minutes | From one address, for any email |
+| `email`        | 100 an hour      | For one email, from anywhere    |
+
+Keep `email` high, because reaching it also locks out the real owner. Behind a web server, set [`DEF9_TRUST_PROXY`](/docs/deploy#https), or everyone shares one address.
+
+### Pepper
+
+A **pepper** is a secret stored outside the database and mixed into every password hash. Someone who steals only the database then can't guess passwords from it.
+
+Set `DEF9_AUTH_PEPPER` to at least 32 random characters. You can add one at any time: each account moves to it the next time its owner signs in.
+
+To replace it, give the new one a new ID and keep the old one until everyone has signed in:
+
+```ts
+auth({
+  pepper: {
+    id: "2027-06",
+    secret: process.env.NEW_PEPPER!,
+    previous: { "1": process.env.OLD_PEPPER! },
+  },
+})
+```
+
+A pepper from `DEF9_AUTH_PEPPER` has the ID `1`, unless you set `DEF9_AUTH_PEPPER_ID`. Losing a pepper locks out everyone whose password uses it.
+
+## Users
+
+<include>../generated/auth/users.mdx</include>
+
+To remove someone, you need every permission they have. The last admin can't be removed.
+
+For anything more about a person, such as a photo or preferences, make a module of your own and store their user ID in it.
+
+## Roles
+
+A role is a set of [permissions](/docs/permissions). People hold any number of roles.
+
+<include>../generated/auth/roles.mdx</include>
+
+Whoever holds `auth:roles.manage` can give themselves every other permission, so treat it as full access.
+
+The built-in `system_admin` role can't be renamed or removed, and someone always holds it.
+
+## API keys
+
+An API key lets a program call your app. Turn keys on by adding `bearer()` to `strategies`, then create one in the admin or with `createApiKey`. The key is shown once:
+
+```
+Authorization: Bearer def9_…
+```
+
+<include>../generated/auth/apiKeys.mdx</include>
+
+- **A key has its own roles.** It isn't a stand-in for whoever made it, and it keeps working after they leave. Without a role, it can only call operations that need no permission.
+- **You can't give a key more access than you have.**
+- **It expires** after 90 days, or what you choose. `bearer({ ttlDays })` sets the longest a key can last.
+- **It can't manage accounts or keys**, so a stolen one can't renew itself. One that holds `auth:roles.manage` can still make an account an admin. Don't give a key that permission.
+
+## First admin
+
+<include>../generated/auth/setup.mdx</include>
+
+## Permissions
+
+<include>../generated/auth/permissions.mdx</include>
+
+## Errors
+
+<include>../generated/auth/errors.mdx</include>
+
+These come on top of [the ones every operation can return](/docs/http#error-codes). The [kind](/docs/http#error-kinds) sets the HTTP status.

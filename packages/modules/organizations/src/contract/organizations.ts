@@ -73,6 +73,7 @@ export const organizations = defineContract({
       tenant: "required",
       auth: permissions.organization.manage,
       label: "Rename Organization",
+      description: "Changes the current organization's name.",
       input: z.object({ name: organizationName }),
       output: Organization,
     }),

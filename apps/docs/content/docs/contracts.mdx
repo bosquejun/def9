@@ -1,0 +1,198 @@
+---
+title: Contracts
+description: Describe a module's data, operations, permissions and errors in one file.
+---
+
+A **contract** says what a module stores, what people can do with it, who may do it, and what can go wrong. Def9 reads it to build the routes, check every input and type the client.
+
+The Concepts pages build one module together: a task list where people keep their own tasks. This is its contract:
+
+```ts title="src/modules/tasks/contract.ts"
+import {
+  defineContract,
+  defineEntity,
+  definePermissions,
+  error,
+  event,
+  mutation,
+  query,
+  resource,
+} from "def9"
+import { z } from "zod"
+
+const status = z.enum(["open", "done"])
+
+export const permissions = definePermissions({
+  tasks: {
+    moderate: { label: "Moderate", description: "See and remove all tasks" },
+  },
+})
+
+export const Task = defineEntity({
+  idPrefix: "tsk",
+  schema: {
+    title: z.string().min(1, "Enter a title").max(200),
+    status: status.default("open"),
+    ownerId: z.string(),
+  },
+})
+
+export const contract = defineContract({
+  entity: Task,
+  permissions,
+  errors: {
+    TASK_NOT_FOUND: error({
+      kind: "not_found",
+      message: "You have no task with this ID.",
+    }),
+    ALREADY_DONE: error({
+      kind: "conflict",
+      message: "This task is already done.",
+    }),
+  },
+  events: {
+    taskCompleted: event({
+      description: "Someone finished a task.",
+      payload: z.object({ taskId: z.string(), ownerId: z.string() }),
+    }),
+  },
+  operations: {
+    items: resource(Task, {
+      path: "/",
+      ownedBy: "ownerId",
+      readOnly: ["status"],
+    }),
+    listByStatus: query({
+      path: "/by-status",
+      description: "Your tasks that are open, or done.",
+      input: z.object({ status }),
+      paginate: true,
+    }),
+    complete: mutation({
+      path: "/complete/{id}",
+      description: "Marks one of your tasks as done.",
+      input: Task.pick({ id: true }),
+      output: Task,
+      errors: ["TASK_NOT_FOUND", "ALREADY_DONE"],
+    }),
+    removeDone: mutation({
+      path: "/remove-done",
+      description: "Removes tasks that were done a while ago.",
+      auth: permissions.tasks.moderate,
+      input: z.object({}),
+      output: z.object({ removed: z.int() }),
+    }),
+  },
+})
+```
+
+## Entities
+
+An entity describes one record people can see. Def9 adds `id`, `createdAt` and `updatedAt`, so don't list them. With `idPrefix`, IDs look like `tsk_V1StGXR8…`, which makes them easy to recognize in logs and URLs.
+
+Leave out anything the public must never see, such as a password hash. [Models](/docs/models#columns-only-the-server-sees) hold those.
+
+## Operations
+
+An operation is one thing a caller can do.
+
+| Declare it with | For                                                            | Request                                   |
+| --------------- | -------------------------------------------------------------- | ----------------------------------------- |
+| `query`         | Reading, without changing anything                             | `GET`, with its input in the URL          |
+| `mutation`      | Changing something                                             | `POST`, or another method set by `method` |
+| `resource`      | Creating, reading, updating and removing records of one entity | One request per operation                 |
+
+Name an operation after what it does, such as `complete` or `submitVote`, not after an HTTP method.
+
+- **`input`** and **`output`** are Zod schemas. Def9 checks the input before your code runs and the output before it's sent. A field the output doesn't declare never leaves the server.
+- **A query without an `output`** returns the contract's entity.
+- **A mutation with nothing to report** uses `output: successOutput`, and returns `{ success: true }`.
+- **Write messages for people**, as in `.min(1, "Enter a title")`. Your forms can show them as they are.
+
+### Paths
+
+Every module has a base path made from the plural of its ID, here `/api/v1/tasks`. An operation's `path` goes after it. It's made of lowercase words, and can end in `/{id}` when the input has an `id`. Without a `path`, it's the operation's name with hyphens.
+
+If two modules want the same base, set another one with `api: { baseSegment: "to-dos" }` in the contract.
+
+### Pages of results
+
+`paginate: true` makes a query return one page at a time. Def9 adds `limit` and `cursor` to its input: `limit` is 20 unless the caller asks for 1 to 100, and `cursor` comes from the previous page. See [Pagination](/docs/http#pagination).
+
+### Who may call it
+
+`auth` decides who gets in:
+
+| Value        | Who may call the operation                                         |
+| ------------ | ------------------------------------------------------------------ |
+| Left out     | Anyone signed in                                                   |
+| `"public"`   | Anyone                                                             |
+| A permission | People whose role grants it. See [Permissions](/docs/permissions). |
+
+### Limit how often
+
+A limit protects an operation that costs something or can be abused:
+
+```ts
+join: mutation({
+  auth: "public",
+  rateLimit: { max: 10, window: "1m", by: "ip" },
+  // ...
+})
+```
+
+`window` is a number followed by `s`, `m`, `h` or `d`. Def9 counts each signed-in user, or each IP address when nobody is signed in. `by: "ip"` always counts the address. Over the limit, callers get `429 RATE_LIMITED`.
+
+An app can [change a module's limits](/docs/deploy#limit-requests) without touching its contract.
+
+## Resources
+
+Most entities need the same few operations. `resource()` declares them all:
+
+| Operation | Request                     | What it does                                |
+| --------- | --------------------------- | ------------------------------------------- |
+| `list`    | `GET /tasks`                | One page of records, newest first           |
+| `get`     | `GET /tasks/{id}`           | One record                                  |
+| `getMany` | `GET /tasks/get-many?ids=…` | Up to 100 records, leaving out missing ones |
+| `create`  | `POST /tasks`               | Creates a record                            |
+| `update`  | `PATCH /tasks/{id}`         | Changes only the fields you send            |
+| `remove`  | `DELETE /tasks/{id}`        | Removes a record and returns its ID         |
+
+You don't write handlers for these, only [say where the records are](/docs/handlers). Options change what's generated:
+
+- **`operations`** picks some of the six, such as `["list", "get"]`.
+- **`readOnly`** names fields callers can't set. Here, `status` only changes through `complete`. Give such a field a default, so new records have a value.
+- **`ownedBy`** names the field that holds the owner. `create` fills it with the caller's ID. It doesn't hide other people's records. [A policy](/docs/permissions#only-their-own-records) does.
+- **`path`** is where the records live. Without it, this resource would be at `/tasks/items`.
+- **`auth`** and **`rateLimit`** apply to every operation it generates.
+
+`list` has no filters. When you need one, declare a query like `listByStatus`.
+
+## Errors
+
+Declare each thing that can go wrong, then list the ones an operation can return in its `errors`. The `kind` sets the HTTP status, and the message is safe to show to people. Add `details`, a Zod schema, when the caller needs more than a message.
+
+Def9 already has errors for bad input, missing sign-in and other common cases. See [Errors and HTTP format](/docs/http#error-codes).
+
+## Events
+
+An event announces that something happened, so other parts of the app can react without this module knowing about them. See [Background jobs and events](/docs/jobs-and-events#react-to-an-event).
+
+## Split a large contract
+
+When one file gets long, give each feature its own `defineContract()` and join them:
+
+```ts
+import { combineContracts } from "def9"
+
+export const contract = combineContracts({
+  entity: Task,
+  contracts: { tasks, labels, reminders },
+})
+```
+
+Operation names must be unique across the parts. Each part declares the errors and permissions its own operations use.
+
+## Keep it safe for browsers
+
+Your frontend imports this file, so it may import only `def9`, Zod and other contract files. Keep secrets, settings and server code out of it.

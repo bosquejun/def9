@@ -1,0 +1,40 @@
+---
+title: Environment variables
+description: Every variable Def9 reads, and what happens without it.
+---
+
+You can run an app without setting any of these. A value in `def9.config.ts` wins over its variable, and an empty variable counts as not set.
+
+`npm run dev`, `npm start` and `def9 migrate` read a `.env` file next to `package.json`.
+
+When the app starts, it checks every variable and lists all the problems together. It also warns about a variable that starts with `DEF9_` and that nothing reads, which is usually a typo.
+
+For yes or no, write `true` or `false`, `1` or `0`, `yes` or `no`, or `on` or `off`.
+
+## Server
+
+Read by `fastify()`:
+
+<include>../generated/environment/server.mdx</include>
+
+[Deploy](/docs/deploy#https) explains the proxy setting.
+
+## Database
+
+Read by `sqlite()`:
+
+<include>../generated/environment/sqlite.mdx</include>
+
+Read by Def9 itself:
+
+<include>../generated/environment/database.mdx</include>
+
+## Auth
+
+<include>../generated/environment/auth.mdx</include>
+
+See [Auth](/docs/auth#options) for the options they set.
+
+## Your own
+
+Modules and apps can [declare variables](/docs/modules#environment-variables) that get the same checks.

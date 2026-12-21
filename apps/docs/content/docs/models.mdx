@@ -1,0 +1,155 @@
+---
+title: Models and migrations
+description: Store a module's records, and change its tables safely later.
+---
+
+A **model** describes a table to your code. A **migration** creates or changes that table in the database. They have to agree, and Def9 can tell you when they don't.
+
+## Define a model
+
+The task list has two tables: the tasks, and a record of when each was finished.
+
+```ts title="src/modules/tasks/server/models.ts"
+import { id } from "def9"
+import { defineModel, fk } from "def9/server"
+import { z } from "zod"
+
+import tasks from "../index.ts"
+
+export const tasksModel = defineModel(tasks, { indexes: ["ownerId"] })
+
+export const completionsModel = defineModel(tasks, {
+  name: "completions",
+  primaryKey: { column: "id", prefix: "cmp" },
+  schema: z.object({
+    id: id("cmp"),
+    taskId: z.string(),
+    createdAt: z.iso.datetime(),
+  }),
+  unique: ["taskId"],
+  foreignKeys: { taskId: fk(tasksModel, { onDelete: "cascade" }) },
+})
+```
+
+`tasksModel` takes its columns from the contract's entity, so you don't repeat them. Its table is the plural of the module's ID, `tasks`.
+
+`completionsModel` is a second table, so it has a name and its own schema. Def9 puts the module's ID in front, which makes the table `tasks__completions`.
+
+### Keys and indexes
+
+- **`unique`** columns can't repeat a value. Put columns in an array to make the combination unique: `[["taskId", "position"]]`.
+- **`indexes`** make lookups by a column fast.
+- **`fk(model)`** points a column at another model in the same module, or at its own with `fk("self")`. By default you can't delete a record others point to. `onDelete: "cascade"` deletes them too, and `"setNull"` clears the column. Foreign keys are indexed for you.
+
+### Columns only the server sees
+
+Add columns that must never appear in a response to the model, not to the entity:
+
+```ts
+export const usersModel = defineModel(users, {
+  columns: { passwordHash: z.string().nullable() },
+})
+```
+
+### Column types
+
+| Zod                   | SQLite column | Notes                                                  |
+| --------------------- | ------------- | ------------------------------------------------------ |
+| `z.string()`          | `text`        |                                                        |
+| `z.int()`             | `integer`     |                                                        |
+| `z.number()`          | `real`        |                                                        |
+| `z.boolean()`         | `integer`     | Stored as `1` or `0`                                   |
+| `z.enum([…])`         | `text`        |                                                        |
+| `z.iso.datetime()`    | `text`        | Use it for dates in an entity, since JSON has no dates |
+| `z.date()`            | `text`        | Only for columns the server alone sees                 |
+| An object or an array | `text`        | Stored as JSON. You can't filter by what's inside.     |
+
+A column that can be empty is `.nullable()`, never `.optional()`.
+
+## Write the first migration
+
+```ts title="src/modules/tasks/server/migrations.ts"
+import { addEntityColumns, type Migration } from "def9/migrations"
+
+const migrations: Record<string, Migration> = {
+  "0001_init": {
+    async up(db) {
+      await db.schema
+        .createTable("tasks")
+        .$call(addEntityColumns)
+        .addColumn("title", "text", (column) => column.notNull())
+        .addColumn("status", "text", (column) => column.notNull())
+        .addColumn("ownerId", "text", (column) => column.notNull())
+        .execute()
+      await db.schema
+        .createIndex("tasks_ownerId_index")
+        .on("tasks")
+        .column("ownerId")
+        .execute()
+      await db.schema
+        .createTable("tasks__completions")
+        .addColumn("id", "text", (column) => column.primaryKey().notNull())
+        .addColumn("taskId", "text", (column) =>
+          column.notNull().unique().references("tasks.id").onDelete("cascade")
+        )
+        .addColumn("createdAt", "text", (column) => column.notNull())
+        .execute()
+    },
+  },
+}
+export default migrations
+```
+
+`addEntityColumns` adds the ID and dates. The rest is [Kysely's schema builder](https://kysely.dev/docs/category/schema), so you can do anything it can, and move data in the same migration.
+
+Migrations run in order, once in each database. **Never edit one that has run anywhere that matters.** Add another, such as `0002_add_priority`:
+
+```ts
+"0002_add_priority": {
+  async up(db) {
+    await db.schema
+      .alterTable("tasks")
+      .addColumn("priority", "integer", (column) => column.notNull().defaultTo(0))
+      .execute()
+  },
+},
+```
+
+## Let Def9 write them
+
+Def9 can write migrations for you when a module leaves out its `migrations` loader. The app then owns the module's tables, and keeps their migrations in a `migrations` folder next to `package.json`. This suits modules you won't publish.
+
+Change a model, then run `def9 migrate new` with a name for the change:
+
+```bash
+npx def9 migrate new add_priority
+```
+
+Def9 replays your migrations in a temporary database, compares the result with your models, and writes what's missing. It never touches your real database. Read the file before you apply it.
+
+| You changed                                     | What happens                                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Added a model, index or unique column           | Written for you                                                                         |
+| Added a column that's nullable or has a default | Written for you                                                                         |
+| Added a required column with no default         | It stops, because existing rows would have no value                                     |
+| Renamed a column                                | Pass `--rename tasks.title=name`, or it looks like one removed and one added            |
+| Removed a column                                | It keeps the column and tells you. Pass `--drop tasks.title` to delete it and its data. |
+| Changed a type, or whether a column is required | It tells you, and you write that migration                                              |
+
+## Apply them
+
+While you develop, the app applies pending migrations when it starts. In production it refuses to start and lists them instead, so a deploy never changes your data by surprise. Build the app, then apply them yourself:
+
+```bash
+npx def9 migrate
+```
+
+To see what's pending without changing anything:
+
+```bash
+npx def9 migrate status
+```
+
+This also reports **drift**: differences between the database and its migrations, such as a column someone added by hand. Undo the change, or write a migration that makes it official.
+
+[Deploy](/docs/deploy#apply-migrations) shows how this fits into a release.

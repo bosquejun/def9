@@ -14,10 +14,7 @@ export default defineConfig({
 
 `def9 build` bundles it into `dist/admin-app`, and the host serves it. Without `admin()`, nothing is bundled and the modules' screens are ignored.
 
-| Option  | Meaning                                                   | Default  |
-| ------- | --------------------------------------------------------- | -------- |
-| `path`  | Where the app serves the admin. It can't be under `/api`. | `/admin` |
-| `title` | Name in the sidebar and the browser tab                   | `Admin`  |
+Its options are on [the Admin page](../../apps/docs/content/docs/admin.mdx), and [Admin screens](../../apps/docs/content/docs/admin-screens.mdx) shows how a module adds its own.
 
 | Package           | What it is                                                                          |
 | ----------------- | ----------------------------------------------------------------------------------- |
@@ -29,35 +26,7 @@ export default defineConfig({
 
 Use [Def9 UI](ui.md) for components shared with standalone React websites, including avatars, badges, alerts, toast feedback, and data tables.
 
-Point the module's `admin` loader at a file:
-
-```ts
-const feedback = defineModule({
-  id: "feedback",
-  contract,
-  server: () => import("./server/handlers.ts"),
-  admin: () => import("./admin/index.ts"),
-})
-```
-
-```ts
-// admin/index.ts
-import { defineAdmin } from "@def9/admin-kit"
-
-const feedbackAdmin = defineAdmin(contract, {
-  nav: { label: "Feedback", icon: Message01Icon, group: "Product" },
-  pages: {
-    "/": () => import("./list.tsx"), // /admin/feedback
-    "/$id": () => import("./detail.tsx"), // /admin/feedback/fbi_…
-  },
-  widgets: [
-    { slot: "home", component: TopFeedback },
-    { slot: "topbar.end", component: TopRequest },
-  ],
-})
-
-export default feedbackAdmin
-```
+[Admin screens](../../apps/docs/content/docs/admin-screens.mdx) shows how to add pages, widgets and generated screens. A module points its `admin` loader at a file that exports a `defineAdmin()` result.
 
 - **Bind it to a const before exporting it.** TypeScript 6.0 doesn't rewrite an `import()` inside an `export default` expression.
 - **Pages** are default-exported components, and each loads when it's first opened.
@@ -72,17 +41,6 @@ export default feedbackAdmin
 
 - **Page paths** belong to the module, so two modules can't collide.
 - **Groups** put nav items under a label in the sidebar. Items from any module with the same `group` share one group, and groups appear in the order their first item is installed. Items without a `group` come first, with no label, after Home. Collapsed to icons, the labels fold away and a gap stays between groups. Settings nav items take `group` too: Appearance and Password are under Personal, and Roles under Access.
-
-Inside a page or widget:
-
-```tsx
-export default function FeedbackDetail() {
-  const { id } = useModuleParams<"id">()
-  const { q } = useModule(contract)
-  const { data } = useSuspenseQuery(q.getFeedback.queryOptions({ id }))
-  return <AdminPage title={data.title}>…</AdminPage>
-}
-```
 
 | From the kit                                             | Use                                                                                  |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -126,18 +84,7 @@ A page below a nav item's own page, such as `/$id` or `/new`, passes `back={{ to
 
 ### Generate pages for a resource
 
-A module can opt into an admin screen for a [resource](contract.md#resources). For example, if the contract declares `operations.notes` with `resource(Note, …)`, put the following in the module's admin entry.
-
-```ts
-import { defineAdmin } from "@def9/admin-kit"
-import { contract } from "../contract.ts"
-
-const notesAdmin = defineAdmin(contract, {
-  resources: [{ name: "notes", label: "Notes", to: "/notes" }],
-})
-
-export default notesAdmin
-```
+A module can opt into an admin screen for a [resource](contract.md#resources) with `resources: [{ name: "notes", label: "Notes", to: "/notes" }]`, where the contract declares `operations.notes`.
 
 The resource needs a list operation. Its sidebar item opens a list with 25 records per page and a **Load more** button. If enabled, create opens `/notes/new` and detail opens `/notes/$id` under the module. Edit and confirmed deletion live on the detail page. The screens use the permissions and tenant scope of each operation. The server still applies row policies and can refuse an individual change.
 

@@ -4,17 +4,24 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3010",
-    "build": "next build",
+    "dev": "node scripts/generate.ts && next dev --port 3010",
+    "build": "node scripts/generate.ts && next build",
     "start": "serve out --listen 3010",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "turbo build --filter=@def9/docs-site && node --test \"tests/**/*.test.ts\""
+    "test": "turbo build --filter=@def9/docs-site && node --test \"tests/**/*.test.ts\"",
+    "generate": "node scripts/generate.ts"
   },
   "dependencies": {
+    "@def9/admin": "workspace:*",
+    "@def9/auth": "workspace:*",
     "@def9/client": "workspace:*",
+    "@def9/fastify": "workspace:*",
+    "@def9/feedback": "workspace:*",
     "@def9/http": "workspace:*",
+    "@def9/organizations": "workspace:*",
+    "@def9/sqlite": "workspace:*",
     "@def9/ui": "workspace:*",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",

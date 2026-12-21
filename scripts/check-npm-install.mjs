@@ -6,6 +6,7 @@ import { execFile, execFileSync, spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { once } from "node:events"
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -49,6 +50,7 @@ const cache = fileURLToPath(
 rmSync(join(cache, "_npx"), { recursive: true, force: true })
 const root = realpathSync(mkdtempSync(join(tmpdir(), "def9-npm-")))
 const app = join(root, "my-app")
+const release = join(root, "release")
 const env = {
   PATH: process.env.PATH.split(delimiter)
     .filter(
@@ -210,7 +212,10 @@ async function verifyServer(develop) {
     develop
       ? ["node_modules/@def9/cli/bin/def9.mjs", "develop"]
       : ["dist/server.js"],
-    { cwd: app, env }
+    {
+      cwd: develop ? app : release,
+      env: { ...env, DEF9_SQLITE_PATH: join(app, ".data/app.sqlite") },
+    }
   )
   const closed = once(server, "close")
   let log = ""
@@ -287,6 +292,7 @@ async function checkNewApp() {
   await cli("add", "feedback")
   const firstBoard = read(config)
   await cli("add", "feedback")
+  await cli("add", "auth")
   assert.equal(read(config), firstBoard)
   const customized = read(config).replace(
     "fastify()",
@@ -309,20 +315,38 @@ async function checkNewApp() {
     assert.equal(read(config), first)
   }
   assert.match(read(config), /host: '127.0.0.1'/)
+  // The packages that the client and admin guides ask for.
+  const screens =
+    "@def9/admin-kit @def9/ui @hugeicons/core-free-icons @hugeicons/react @tanstack/react-query react"
+  await run(app, "npm", "install", "@tanstack/react-query")
+  await run(app, "npm", "install", ...screens.split(" "))
+  await run(app, "npm", "install", "-D", "@types/react")
   await cli("check")
   const report = JSON.parse(await cli("describe"))
   assert.deepEqual(
     report.modules.map((m) => m.id),
     ["auth", "waitlist", "feedback", "organizations", "admin"]
   )
+  // The deploy guide's release, as a folder with production packages only. It
+  // installs while the app is built and checked.
+  mkdirSync(release)
+  for (const file of ["package.json", "package-lock.json"])
+    cpSync(join(app, file), join(release, file))
+  const installed = run(release, "npm", "ci", "--omit=dev")
+  // Reported by the await below. This keeps an earlier failure from hiding it.
+  installed.catch(() => {})
   await run(app, "npm", "run", "build")
+  // Every module here brings its own migrations.
+  assert.match(
+    await cli("migrate", "new", "add_priority"),
+    /No changes to write/
+  )
   await cli("migrate")
   assert.match(await cli("migrate"), /No pending migrations/)
   assert.match(
     await cli("migrate", "status"),
     /database matches its migrations/
   )
-  assert.equal(await verifyServer(false), owner)
   const { packages } = JSON.parse(read("package-lock.json"))
   for (const [path, info] of Object.entries(packages)) {
     assert.ok(!info.link, path)
@@ -341,6 +365,10 @@ async function checkNewApp() {
     }
     console.log(pkg.name, info.version)
   }
+  await installed
+  cpSync(join(app, "dist"), join(release, "dist"), { recursive: true })
+  assert.ok(!existsSync(join(release, "node_modules/@def9/cli")))
+  assert.equal(await verifyServer(false), owner)
 }
 
 async function checkExistingProject() {
@@ -361,6 +389,7 @@ async function checkExistingProject() {
     "node custom.js"
   )
   await run(existing, "npx", "--no", "def9", "add", "feedback")
+  await run(existing, "npm", "ci")
   await run(existing, "npm", "run", "build")
   // npm can retain the CLI's React through auth's optional peer.
   await run(existing, "npm", "ci", "--omit=dev", "--omit=optional")

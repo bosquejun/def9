@@ -25,32 +25,9 @@ A row in `organizations__organizations` is the organization and the tenant. Ther
 
 ### Operations that run in a tenant
 
-Set `tenant` on a contract, or on one operation. The contract's value applies to each of its operations, so the client and the admin see it too:
+`tenant` is `"required"`, `"optional"` or left out, on a contract or one operation. It is in the contract so the client and the admin see it too. See [Organizations and tenants](../../apps/docs/content/docs/tenants.mdx) for usage.
 
-```ts
-export const contract = defineContract({
-  tenant: "required",
-  entity: FeedbackItem,
-  operations: {/* … */},
-})
-
-// One operation in an app-wide contract
-listMine: query({ tenant: "optional" /* … */ })
-```
-
-| Value        | Meaning                                                         |
-| ------------ | --------------------------------------------------------------- |
-| `"required"` | Refuses a call that names no tenant, with `400 TENANT_REQUIRED` |
-| `"optional"` | Uses the tenant when the caller names one                       |
-| left out     | The operation belongs to the whole app and ignores the header   |
-
-A caller names the tenant in the `Def9-Tenant` header. The [client](client.md) sends it for you:
-
-```ts
-const api = createClient({ modules, tenant: () => currentOrganizationId })
-```
-
-The header keeps API URLs the same in both kinds of app, so installing `organizations()` later doesn't change a single route.
+The `Def9-Tenant` header keeps API URLs the same in both kinds of app, so installing `organizations()` later doesn't change a single route.
 
 ### How a call is checked
 
@@ -64,29 +41,7 @@ Handlers get `tenant` (`{ id, roles }`) and context services get `tenant` (`{ id
 
 ### Data that belongs to a tenant
 
-```ts
-export const notesModel = defineModel(notes, { tenant: true })
-```
-
-`tenant: true` adds an indexed `tenantId` column. The model fills it on `create`, adds it to every read, `update` and `delete`, and never changes it, so a service can't see or touch another tenant's rows, even by ID. Using the model outside a tenant throws.
-
-Create the column in the module's migration:
-
-```ts
-import { addEntityColumns, addTenantColumn } from "def9/migrations"
-
-await db.schema
-  .createTable("notes")
-  .$call(addEntityColumns)
-  .$call(addTenantColumn)
-  .addColumn("body", "text", (column) => column.notNull())
-  .execute()
-await db.schema
-  .createIndex("notes_tenantId_index")
-  .on("notes")
-  .column("tenantId")
-  .execute()
-```
+`tenant: true` on a model adds an indexed `tenantId` column. The model fills it on `create`, adds it to every read, `update` and `delete`, and never changes it, so a service can't see or touch another tenant's rows, even by ID. Using the model outside a tenant throws.
 
 ### When the column is created
 
@@ -167,31 +122,13 @@ Accepting checks the invite's creator again. If they were removed, or their role
 
 ### Endpoints
 
-Under `/api/v1/organizations`. The ones under `/current` act in the organization the `Def9-Tenant` header names.
-
-| Method and path                                                                 | Who may call it                                    |
-| ------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `GET /`                                                                         | Anyone signed in: the organizations they belong to |
-| `GET /all`                                                                      | Staff, with `organizations:organizations.enter`    |
-| `POST /`                                                                        | Anyone signed in, unless `allowCreate: false`      |
-| `GET /current`                                                                  | Members, and staff                                 |
-| `PATCH /current`, `DELETE /current`                                             | Members with `organizations:organization.manage`   |
-| `POST /current/leave`                                                           | Members                                            |
-| `GET /current/members`                                                          | Members                                            |
-| `PATCH /current/members/{id}`, `DELETE /current/members/{id}`                   | Members with `organizations:members.manage`        |
-| `GET /current/invites`, `POST /current/invites`, `DELETE /current/invites/{id}` | Members with `organizations:members.manage`        |
-| `POST /invites/accept`                                                          | Anyone signed in, with an invite's token           |
+The [Organizations page](../../apps/docs/content/docs/organizations.mdx) lists every operation and who may call it, from the contract.
 
 A member's email and name are copied from their own session when they join, and refreshed when they next act in the organization, so listing members needs no call to the auth module.
 
 ### Options
 
-| Option        | Default                         | Meaning                                                                                              |
-| ------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `ownerRole`   | `rol_system_admin-built-in`     | The auth role a creator holds, which the organization always keeps a member with                     |
-| `allowCreate` | `true`                          | Whether anyone signed in may create an organization                                                  |
-| `inviteDays`  | `7`                             | How long an invite works                                                                             |
-| `labels`      | `organization`, `organizations` | What the admin will call them, such as workspaces. The API, tables and permissions keep their names. |
+See the [Organizations page](../../apps/docs/content/docs/organizations.mdx).
 
 ## In the admin
 
