@@ -24,6 +24,9 @@ The [decision map](../../.scratch/preview/map.md) has every scope decision for t
 
 - [Deferred tenant columns](../specs/deferred-tenancy.md). Add storage for tenant-owned rows when the app enables a tenant provider. Verify upgrades for both app and package migrations before changing the preview default.
 
+- [Postgres](../specs/postgres.md), after the first tester invitations. An adapter for one app server, with modules, migrations and seeders unchanged.
+- [Idempotent mutations](../specs/idempotency.md), after Postgres, as the first step of billing. A caller that loses a response can send the same request again without running it twice.
+
 - **With email, once a provider is chosen:** auth's `sendEmail` extension point, an email module (Resend), email verification and self-service password reset.
 
 - **Right after v0.1, with billing:** links, `link.bind()` with `onMissing`, link widgets in admin, and the link startup checks. Billing's `resolveCustomer` is their first real use.
