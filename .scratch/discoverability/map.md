@@ -32,6 +32,7 @@ A decided plan that gets ten independent developers to a running Def9 app by 31 
 - [What coding agents get from Def9](issues/10-agent-kit.md): a short `AGENTS.md` in each app that points to docs inside `@def9/core`, tested by having an agent build a module the docs don't contain.
 - [What must be true before a public launch](issues/11-launch-readiness.md): three new developers in a row install Def9 without help, Windows and macOS are tested, and questions, bugs and security reports each have a place.
 - [How we measure progress](issues/07-measurement.md): count developers who tell us their app runs, aim for three, six and ten by the end of January, February and March, and write the numbers in [one file](progress.md) every two weeks.
+- [Where to launch, in what order, and where developers can reach us](issues/12-launch-plan.md): direct invitations in January, one article and the newsletters in February, Show HN on 2 March if the account may post, then Reddit.
 
 ## Not yet specified
 

@@ -12,7 +12,24 @@ This checks one claim: a developer who has never seen Def9 can build a feature u
 
 Someone who writes TypeScript most weeks and has never seen Def9 or its code. Start with one person. Fix what they hit before you ask the next, or everyone reports the same problem.
 
-## The invitation
+## What to ask for
+
+There are two tests. Most people get the short one, and anyone who enjoys it can go on to the full one.
+
+- **Short:** follow [Install](https://def9.dev/docs/install) until they're signed in to the admin.
+- **Full:** build the changelog in [brief.md](brief.md).
+
+Before any big launch post, [three people in a row](../../.scratch/discoverability/issues/11-launch-readiness.md) have to pass the short test, and at least one of them the full one. Invite about ten, because many won't have time.
+
+## The short invitation
+
+> Hi! I'm building Def9, a TypeScript framework for SaaS apps. It's in preview, and I want to know whether someone new can get it running from the docs alone.
+>
+> Could you follow https://def9.dev/docs/install until you're signed in to the admin? You need Node 24 or newer. I'm testing the docs, not you, so please tell me about every place you got stuck, even for a minute.
+>
+> If you'd rather share your screen while you do it, I'd love to watch quietly. Otherwise, a few lines afterwards are perfect.
+
+## The full invitation
 
 > Hi! I'm building Def9, a TypeScript framework for adding features like accounts and teams to an app. It's in preview, and I need someone who has never seen it to try the docs.
 >
@@ -34,12 +51,14 @@ Someone who writes TypeScript most weeks and has never seen Def9 or its code. St
 2. Give each problem one cause: the docs didn't say it, the docs said it where nobody looked, an error message was unclear, or Def9 did the wrong thing.
 3. Fix those, then add a row below. Leave out names and anything that identifies the person.
 
-**It passes** when someone finishes the checklist without help. If their notes led to changes in the guide, a new person has to pass with the changed guide. Then check off the milestone item and link to this page.
+**The short test passes** when someone signs in to the admin without help.
+
+**The full test passes** when someone finishes the checklist without help. If their notes led to changes in the guide, a new person has to pass with the changed guide. Then check off the milestone item and link to this page.
 
 ## Results
 
-| Date | Def9 | First request | Changelog done | Help needed | Finished | What we changed |
-| ---- | ---- | ------------- | -------------- | ----------- | -------- | --------------- |
+| Date | Test | Def9 | System | First request | Changelog done | Help needed | Finished | What we changed |
+| ---- | ---- | ---- | ------ | ------------- | -------------- | ----------- | -------- | --------------- |
 
 Nobody has tried it yet.
 
