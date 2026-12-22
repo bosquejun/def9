@@ -45,6 +45,8 @@ export function articleData(page: {
   /** The pages above this one and then itself, from the home page down. */
   trail: { name: string; path: string }[]
   questions: Question[]
+  /** When it last changed, as an ISO date, if that's known. */
+  modified?: string
 }) {
   const url = address(page.path)
   return graph(
@@ -58,6 +60,7 @@ export function articleData(page: {
       url,
       mainEntityOfPage: url,
       image: address("/social.png"),
+      dateModified: page.modified,
       inLanguage: "en",
       isPartOf: { "@id": ids.site },
       about: { "@id": ids.software },

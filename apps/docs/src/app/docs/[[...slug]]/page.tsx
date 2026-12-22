@@ -11,7 +11,9 @@ import { notFound } from "next/navigation"
 
 import { HeaderDrawing } from "@/components/header-drawing"
 import { JsonLd } from "@/components/json-ld"
+import { LastUpdated } from "@/components/last-updated"
 import { getMDXComponents } from "@/components/mdx"
+import { lastUpdated } from "@/lib/dates"
 import { pageMetadata } from "@/lib/metadata"
 import { appName, docsRoute } from "@/lib/shared"
 import { markdownUrl, source } from "@/lib/source"
@@ -42,6 +44,7 @@ function trailTo({ slugs }: DocsPageData) {
 export default async function Page(props: Props) {
   const page = await findPage(props)
   const { body: MDX, toc } = await page.data.load()
+  const updated = await lastUpdated(page)
 
   const data = articleData({
     path: page.url,
@@ -49,6 +52,7 @@ export default async function Page(props: Props) {
     description: page.data.seo.description,
     trail: trailTo(page),
     questions: commonQuestions(await page.data.getText("processed")),
+    modified: updated,
   })
 
   return (
@@ -71,6 +75,7 @@ export default async function Page(props: Props) {
           components={getMDXComponents({ a: createRelativeLink(source, page) })}
         />
       </DocsBody>
+      {updated && <LastUpdated date={updated} />}
     </DocsPage>
   )
 }

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "def9\\.vercel\\.app" }],
+      "destination": "https://def9.dev/:path",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/:old(llms\\.mdx)?/docs.md",
+      "headers": [
+        { "key": "Link", "value": "<https://def9.dev/docs>; rel=\"canonical\"" }
+      ]
+    },
+    {
+      "source": "/:old(llms\\.mdx)?/docs/:path+.md",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://def9.dev/docs/:path+>; rel=\"canonical\""
+        }
+      ]
+    }
+  ]
+}

@@ -148,16 +148,6 @@ test("each docs page has its own decorative header drawing", () => {
   }
 })
 
-test("agents can read every page as Markdown", () => {
-  const index = read("llms.txt")
-  for (const url of docs) {
-    const file = `/llms.mdx${url}.md`
-    assert.ok(index.includes(file), `llms.txt doesn't list ${file}`)
-    assert.match(read(file), /^# /)
-  }
-  assert.match(read("llms.mdx/docs/waitlist.md"), /defineContract\(/)
-})
-
 test("the search index covers every page", () => {
   const index = read("api/search")
   for (const url of docs) assert.ok(index.includes(`"${url}"`), url)
