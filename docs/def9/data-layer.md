@@ -6,29 +6,32 @@ Business logic lives in services, each model owns its schema, and the database s
 
 Kysely is a type-safe SQL query builder, not an ORM. It only needs a TypeScript type describing the tables, and Def9 derives that type from each model's Zod schema. Drizzle's value is its own schema language, which is different for each database and would compete with Zod as the source of truth. Kysely also supplies the migration interface and runner.
 
-Database providers live under `packages/databases/`. The SQLite adapter in `packages/databases/sqlite` owns the Kysely connection. The core re-exports Kysely’s migration types. Def9 services use the model API and infer their column and result types from Zod schemas.
+Database providers live under `packages/databases/`. The [SQLite](../../packages/databases/sqlite/src) and [Postgres](../../packages/databases/postgres/src) adapters each own their Kysely connection. The core re-exports Kysely’s migration types. Def9 services use the model API and infer their column and result types from Zod schemas.
 
 ## Database adapters
 
-An adapter is more than a driver:
+An adapter is more than a driver: it converts values, runs transactions and migrations, and describes its tables. [`databaseProviderSchema`](../../packages/def9/src/app/providers.ts) is the contract.
 
-```ts
-interface DatabaseAdapter {
-  dialect: Dialect            // Kysely dialect
-  columnType(field): string   // z.date → timestamptz | text
-  codecs                      // 0/1 ↔ boolean, ISO text ↔ Date, JSON text ↔ object
-  isolate(moduleId)           // Postgres schema vs SQLite table prefix
-}
-```
-
-- **v0.1 adapters:** `sqlite` (zero-setup default) and `postgres`.
+- **Adapters:** `sqlite` (zero-setup default) and [`postgres`](#postgres).
 - **SQLite picks its driver per runtime:** `node:sqlite` on Node, `bun:sqlite` on Bun, D1 on Workers, libSQL for remote databases.
 - **Adapters require `RETURNING`.** Postgres, SQLite 3.35+, libSQL and D1 support it. MySQL doesn't, so it comes later or never.
 - **An adapter declares `codecs` on its connection** for booleans, dates and JSON. Each one names the column type and converts values both ways. The core applies them to rows, conditions, cursors and generated defaults, so an adapter never needs the model schema. See the [SQLite codecs](../../packages/databases/sqlite/src/codecs.ts).
+- **Every adapter passes the same suites.** `tests/databases`, auth, organizations, security and the sample run on SQLite in `bun run test`, and on Postgres in `bun run test:postgres`, which starts a server in Docker.
+
+### Postgres
+
+It stores exactly what SQLite does, so modules, migrations and seeders run unchanged. [The spec](../specs/postgres.md) has the decisions, and [the site](../../apps/docs/content/docs/%28guide%29/postgres.mdx) shows how to switch.
+
+- **Columns:** `integer` becomes `bigint`, `real` becomes `double precision`, and `text` sorts by character with `collate "C"`. Nulls come first, as on SQLite. A NUL character becomes `U+FFFD`, because Postgres text can't hold one.
+- **Transactions are serializable.** Postgres refuses one that another got in the way of, and the adapter runs it again, even if the module caught the error. After two losses it runs alone, so a busy app can't keep refusing it. Single writes work the same way.
+- **Waiting for a lock ends after 50 ms** while others run, because the wait would end in a refusal anyway and deadlocks take Postgres a second to notice.
+- **Each write in a transaction has a savepoint**, so a module can catch a duplicate and carry on. If the row it repeats isn't visible yet, the transaction starts again.
+- **Temporary databases are temporary tables** on one connection. The adapter refuses to replay migrations through a pooler that drops its `search_path`, since the tables would land among the real ones.
+- **Names have 63 bytes.** Def9 shortens generated index names to fit.
 
 ## Isolation
 
-The primary model uses the plural module name as its SQLite table. Additional named models use a module prefix. For example, the `feedback` module can use `feedbacks` as its primary table and `feedback__comments` for an additional model. The data-layer plan uses one Postgres schema per module (`withSchema`).
+The primary model uses the plural module name as its table. Additional named models use a module prefix. For example, the `feedback` module can use `feedbacks` as its primary table and `feedback__comments` for an additional model. Postgres uses the same names. One schema per app keeps apps apart in a shared database.
 
 ## Models
 
@@ -92,12 +95,12 @@ export const comments = defineModel(blog, {
 | Zod | SQLite | Postgres |
 | --- | --- | --- |
 | `z.string()` | `text` | `text` |
-| `z.number().int()` | `integer` | `integer` |
+| `z.number().int()` | `integer` | `bigint` |
 | `z.number()` | `real` | `double precision` |
-| `z.boolean()` | `integer` (0/1) | `boolean` |
-| `z.date()` | `text` (ISO 8601, UTC) | `timestamptz` |
+| `z.boolean()` | `integer` (0/1) | `bigint` (0/1) |
+| `z.date()` | `text` (ISO 8601, UTC) | `text` (ISO 8601, UTC) |
 | `z.enum([...])` | `text` + CHECK | `text` + CHECK |
-| object / array | `text` (JSON) | `jsonb` |
+| object / array | `text` (JSON) | `text` (JSON) |
 | `id()` | `text` | `text` |
 
 Services work with the model's values: `create({ published: true, dueAt: new Date() })` stores `1` and ISO text, and a read returns the boolean and the `Date`. `where`, `orderBy`, pagination and a resource policy's `scope` take booleans and dates too.
@@ -137,6 +140,7 @@ Use `transaction()` from the service context when several writes only make sense
 - **Every model call made inside joins in**, including calls in the module's other services. There is no transaction object to pass around.
 - **Read inside it what you decide on.** Transactions run as if one at a time, so a count or a check still holds when the write follows.
 - **Keep slow work outside.** On SQLite every other query waits until the transaction ends, so hash passwords and call other services first. Send email after it.
+- **Change only the database inside.** On Postgres the callback may run more than once, and only the last run is stored. Jobs and events queued in it go out once.
 - **Await every call inside.** One that runs after the transaction ended throws.
 - **A transaction inside another is part of it.** If the inner one fails, the whole transaction rolls back, even if you catch the error.
 - **It covers one module.** Calling another module that uses the same database from inside one throws, and so does a permission check that reads that database.
@@ -202,7 +206,7 @@ Use Kysely’s schema builder, queries, or dialect-specific SQL inside `up(db)`.
 
 Kysely runs migrations in filename order and records applied names in `kysely_migration`. Keep applied files immutable. Kysely checks their presence and order, and does not checksum their contents. SQLite reserves the writer and applies the pending batch in one transaction. If an app also supplies a Kysely migration provider in SQLite configuration, that provider runs before any module's migrations, with its own history.
 
-Run `bun run seed:sample` from the repo root to insert optional demo feedback separately from schema changes. Data backfills required by a schema change still belong in the migration.
+Run `bun run seed:sample` from the repo root to insert optional demo feedback separately from schema changes. A seeder calls operations with `app.api(module).asSystem("seed")` and checks what exists first, so it runs on any database. The system can't choose an organization yet, so the [sample's seeder](../../apps/sample/src/demo.ts) leaves that module out and fills the default one. Data backfills required by a schema change still belong in the migration.
 
 ### Applying migrations
 

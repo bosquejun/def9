@@ -66,16 +66,16 @@ columns: { hostNotes: z.string().nullable().default(null) },
 
 ### Column types
 
-| Zod                   | SQLite column | Notes                                                  |
-| --------------------- | ------------- | ------------------------------------------------------ |
-| `z.string()`          | `text`        |                                                        |
-| `z.int()`             | `integer`     |                                                        |
-| `z.number()`          | `real`        |                                                        |
-| `z.boolean()`         | `integer`     | Stored as `1` or `0`                                   |
-| `z.enum([…])`         | `text`        |                                                        |
-| `z.iso.datetime()`    | `text`        | Use it for dates in an entity, since JSON has no dates |
-| `z.date()`            | `text`        | Only for columns the server alone sees                 |
-| An object or an array | `text`        | Stored as JSON. You can't filter by what's inside.     |
+| Zod                   | Column type | Notes                                                  |
+| --------------------- | ----------- | ------------------------------------------------------ |
+| `z.string()`          | `text`      |                                                        |
+| `z.int()`             | `integer`   |                                                        |
+| `z.number()`          | `real`      |                                                        |
+| `z.boolean()`         | `integer`   | Stored as `1` or `0`                                   |
+| `z.enum([…])`         | `text`      |                                                        |
+| `z.iso.datetime()`    | `text`      | Use it for dates in an entity, since JSON has no dates |
+| `z.date()`            | `text`      | Only for columns the server alone sees                 |
+| An object or an array | `text`      | Stored as JSON. You can't filter by what's inside.     |
 
 A column that can be empty is `.nullable()`, never `.optional()`.
 

@@ -17,6 +17,10 @@ function setUrl(t: TestContext, value?: string) {
   else process.env.DEF9_POSTGRES_URL = value
 }
 
+// Bun's inspect() leaves out some messages, so look at both.
+const shown = (error: unknown) =>
+  `${String(error)}\n${inspect(error, { depth: null })}`
+
 const configure = (provider = postgres()) =>
   defineConfig({ database: provider, modules: [] })
 
@@ -39,12 +43,12 @@ test("a wrong address fails without showing its password", async (t) => {
     assert.throws(
       () => configure(),
       (error) =>
-        /DEF9_POSTGRES_URL/.test(inspect(error)) &&
-        !inspect(error, { depth: null }).includes(secret)
+        shown(error).includes("DEF9_POSTGRES_URL") &&
+        !shown(error).includes(secret)
     )
     assert.throws(
       () => postgres({ url: address }),
-      (error) => !inspect(error, { depth: null }).includes(secret)
+      (error) => !shown(error).includes(secret)
     )
   }
 })
@@ -55,7 +59,7 @@ test("a server that can't be reached fails without showing the password", async 
   await assert.rejects(
     async () => provider.open(),
     (error) =>
-      /Could not connect to Postgres/.test(String(error)) &&
-      !inspect(error, { depth: null }).includes(secret)
+      shown(error).includes("Could not connect to Postgres") &&
+      !shown(error).includes(secret)
   )
 })

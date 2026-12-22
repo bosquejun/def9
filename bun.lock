@@ -49,6 +49,7 @@
         "@def9/fastify": "workspace:*",
         "@def9/http": "workspace:*",
         "@def9/organizations": "workspace:*",
+        "@def9/postgres": "workspace:*",
         "@def9/registry": "workspace:*",
         "@def9/sqlite": "workspace:*",
         "@def9/ui": "workspace:*",

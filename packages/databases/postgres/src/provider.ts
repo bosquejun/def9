@@ -17,9 +17,9 @@ const urlSchema = z
 
 /** Environment variables the Postgres provider reads. */
 export const postgresEnv = defineEnv({
-  DEF9_POSTGRES_URL: urlSchema.describe(
-    "Address of the Postgres database, with its user and password."
-  ),
+  DEF9_POSTGRES_URL: urlSchema
+    .describe("Address of the Postgres database, with its user and password.")
+    .meta({ secret: true }),
 })
 /** For a config that has the address itself. */
 const optionalEnv = defineEnv({

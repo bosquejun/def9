@@ -11,7 +11,7 @@ seo:
 | Interface | Responsibility | Implementation |
 | --- | --- | --- |
 | `FrameworkProvider` | Connect operations to the HTTP server | [Fastify](/docs/fastify) |
-| `DatabaseProvider` | Connect the app to its database | [SQLite](/docs/sqlite) |
+| `DatabaseProvider` | Connect the app to its database | [SQLite](/docs/sqlite), [Postgres](/docs/postgres) |
 
 Def9 supplies module contracts and operation definitions. The server adapter exposes them through [REST](/docs/rest). React and Vue consume them through the [Client SDK](/docs/client).
 

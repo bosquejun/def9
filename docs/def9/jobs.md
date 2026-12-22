@@ -40,12 +40,12 @@ export default defineConfig({
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `store` | `memoryJobs()` | Where queued jobs live. The memory store loses them when the app stops and doesn't share them between instances, so use `sqliteJobs()` in production. |
+| `store` | `memoryJobs()` | Where queued jobs live. The memory store loses them when the app stops and doesn't share them between instances, so use `sqliteJobs()` or `postgresJobs()` in production. |
 | `worker` | `true` | Whether this instance runs jobs and fires schedules. Set `false` for instances that only queue them. |
 | `concurrency` | 5 | How many jobs this instance runs at once. |
 | `pollMs` | 1000 | How often the worker checks for due jobs. A job queued in the same instance starts at once. |
 
-`sqliteJobs()` keeps jobs in the app's database, in tables of its own with their own migrations in the `def9_jobs_migrations` ledger. They apply before module migrations, at startup or with `def9 migrate`, and drift checks know them.
+`sqliteJobs()` and `postgresJobs()` keep jobs in the app's database, in tables of their own with their own migrations in the `def9_jobs_migrations` ledger. They apply before module migrations, at startup or with `def9 migrate`, and drift checks know them.
 
 A worker **claims** a due job with a lease that lasts the job's `timeoutMs` plus 30 seconds. If the instance stops in the middle, another one takes the job once the lease ends, as a new try. A job that fails for good stays in the store with its error, and the log records it at `error` level.
 

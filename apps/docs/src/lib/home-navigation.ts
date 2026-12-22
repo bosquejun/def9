@@ -115,7 +115,14 @@ const shortcuts: Record<string, Record<string, string[]>> = {
       "migration-api",
       "adapters",
     ],
-    Resources: ["configuration", "environment", "sqlite", "backup", "roadmap"],
+    Resources: [
+      "configuration",
+      "environment",
+      "sqlite",
+      "postgres",
+      "backup",
+      "roadmap",
+    ],
     HTTP: ["fastify", "rest", "http", "errors", "openapi"],
   },
 }
