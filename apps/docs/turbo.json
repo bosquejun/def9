@@ -2,6 +2,8 @@
   "$schema": "https://turbo.build/schema.json",
   "extends": ["//"],
   "tasks": {
-    "build": { "outputs": ["out/**"] }
+    "build": { "outputs": ["out/**"] },
+    // Both write to .next, so running them together breaks one at random.
+    "typecheck": { "dependsOn": ["^build", "^typecheck", "build"] }
   }
 }
