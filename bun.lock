@@ -407,6 +407,7 @@
     },
     "packages/registry": {
       "name": "@def9/registry",
+      "version": "0.0.1",
       "dependencies": {
         "@def9/ui": "workspace:*",
         "react": "catalog:",
@@ -651,11 +652,11 @@
 
     "@def9/organizations": ["@def9/organizations@workspace:packages/modules/organizations"],
 
+    "@def9/registry": ["@def9/registry@workspace:packages/registry"],
+
     "@def9/sample": ["@def9/sample@workspace:apps/sample"],
 
     "@def9/security-tests": ["@def9/security-tests@workspace:tests/security"],
-
-    "@def9/registry": ["@def9/registry@workspace:packages/registry"],
 
     "@def9/sqlite": ["@def9/sqlite@workspace:packages/databases/sqlite"],
 
