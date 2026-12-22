@@ -54,7 +54,10 @@ export const source = loader(docs.toFumadocsSource(), {
 })
 
 /** Where a page's Markdown is served, for its copy button and for agents. */
-export const markdownUrl = (url: string) => `/llms.mdx${url}.md`
+export const markdownUrl = (url: string) => `${url}.md`
+
+/** Where it was until December 2026. Links to it still work. */
+export const oldMarkdownUrl = (url: string) => `/llms.mdx${url}.md`
 
 export const docsLlms = llms(source, {
   // Every section's address is /docs, so they would all get the same file.
@@ -67,3 +70,9 @@ export const docsLlms = llms(source, {
       await page.data.getText("processed"),
     ].join("\n\n"),
 })
+
+/** One page's Markdown, which first says where to find the others. */
+export async function pageMarkdown(page: (typeof source)["$inferPage"]) {
+  const index = new URL("/llms.txt", siteUrl).href
+  return `[List of all pages](${index})\n\n${await docsLlms.page(page)}`
+}
