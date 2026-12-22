@@ -22,7 +22,7 @@ type Context = AdminAppContext<typeof admin>
  * admin's copy, whatever it has installed itself.
  */
 const shared =
-  /^(?:react|react-dom|@tanstack\/react-(?:form|query|router)|@def9\/(?:admin-kit|client|ui)|@hugeicons\/(?:core-free-icons|react)|def9|zod)(?:\/|$)/
+  /^(?:react|react-dom|@tanstack\/react-(?:form|query|router)|@def9\/(?:admin-kit|client|core|ui)|@hugeicons\/(?:core-free-icons|react)|zod)(?:\/|$)/
 
 function shareLibraries(): Plugin {
   const importer = fileURLToPath(import.meta.url)
@@ -34,6 +34,20 @@ function shareLibraries(): Plugin {
       return this.resolve(source, importer, { ...options, skipSelf: true })
     },
   }
+}
+
+/**
+ * The npm packages that modules with screens are installed from. The generated
+ * entry loads their files directly, so Vite must not also bundle a copy of one
+ * for another module's `import { contract } from "@def9/auth/contract"`. The
+ * admin finds a module by its contract object, and a copy matches none.
+ */
+function installedPackages(entries: Context["entries"]) {
+  const names = entries.flatMap(({ file }) => {
+    const [, name] = /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(file) ?? []
+    return name ? [name] : []
+  })
+  return [...new Set(names)]
 }
 
 /**
@@ -113,6 +127,7 @@ export async function developApp(
   const server = await createServer({
     ...viteConfig(context),
     logLevel: "warn",
+    optimizeDeps: { exclude: installedPackages(context.entries) },
     server: {
       port: context.port,
       strictPort: true,

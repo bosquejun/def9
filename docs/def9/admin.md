@@ -211,7 +211,8 @@ defineAdmin(contract, {
 
 - **The build needs Node 24 or newer**, for the hook. The built app also runs on Bun.
 - **The build reads the config.** Required environment variables may be unset then, so a build machine needs no secrets. Invalid values still fail it, and the app checks everything when it starts.
-- **Shared libraries are single copies.** React, TanStack Query, Router and Form, Zod and the kit all come from `@def9/admin`, whatever version a module has. Two copies would break hooks and the cache.
+- **Shared libraries are single copies.** React, TanStack Query, Router and Form, Zod, the core and the kit are all the ones `@def9/admin` uses, whatever version a module has. Two copies would break hooks and the cache.
+- **Contracts are single copies too.** `useModule()` finds a module by its contract object. In development, Vite bundles installed packages ahead of time, which would copy a contract that another module imports, so module packages are left out of that step.
 - **Files are served from memory** with a [strict content security policy](security.md#response-headers), so a page can only load scripts, styles and fonts from the app itself.
 
 ## While developing

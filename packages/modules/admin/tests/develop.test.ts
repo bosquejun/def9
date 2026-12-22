@@ -1,7 +1,5 @@
 import assert from "node:assert/strict"
-import { once } from "node:events"
-import { mkdtemp, realpath, rm } from "node:fs/promises"
-import { createServer, type AddressInfo } from "node:net"
+import { mkdtemp, realpath } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test, type TestContext } from "node:test"
@@ -9,34 +7,18 @@ import { test, type TestContext } from "node:test"
 import admin from "@def9/admin"
 import auth from "@def9/auth"
 import { defineConfig } from "@def9/core"
-import { developAdmin } from "@def9/core/server"
 
+import { develop } from "./support/develop.ts"
 import { notes } from "./support/notes.ts"
 
 // Def9 finds admin files with a hook that only Node has.
 const options = { skip: "Bun" in globalThis, timeout: 60_000 }
 
-async function freePort() {
-  const probe = createServer().listen(0, "localhost")
-  await once(probe, "listening")
-  const { port } = probe.address() as AddressInfo
-  probe.close()
-  await once(probe, "close")
-  return port
-}
-
-async function develop(t: TestContext, path: `/${string}`) {
+async function openAdmin(t: TestContext, path: `/${string}`) {
   const root = await realpath(await mkdtemp(join(tmpdir(), "def9 admin ")))
-  t.after(() => rm(root, { recursive: true, force: true }))
-  const port = await freePort()
-  const { url, close } = await developAdmin(
-    defineConfig({ modules: [auth(), notes(), admin({ path })] }),
-    { port, apiUrl: "http://127.0.0.1:1" },
-    root
-  )
-  t.after(close)
-  const origin = `http://localhost:${port}`
-  assert.equal(url, `${origin}${path}/`)
+  const config = defineConfig({ modules: [auth(), notes(), admin({ path })] })
+  const { origin, pathname } = await develop(t, config, root)
+  assert.equal(pathname, `${path}/`)
   return (address: string, init?: RequestInit) =>
     fetch(origin + address, { headers: { accept: "text/html" }, ...init })
 }
@@ -46,7 +28,7 @@ for (const path of ["/admin", "/ops/manage"] as const) {
     `the dev server opens the admin at ${path}, with or without a slash`,
     options,
     async (t) => {
-      const get = await develop(t, path)
+      const get = await openAdmin(t, path)
 
       for (const [from, to] of [
         ["", "/"],
