@@ -41,11 +41,27 @@ See the [local installation log](../milestones/npm-install.md) for versions and 
 
 [Changesets](https://github.com/changesets/changesets) keeps versions and writes a `CHANGELOG.md` for each package. Every package an app installs shares one version, because `def9 init` and `def9 add` install packages at the CLI's own version. The apps and test workspaces are never released. See the [config](../../.changeset/config.json).
 
-1. In a change that users will notice, run `bun run changeset`, choose the packages and the size of the bump, and describe the change for them. Commit the file it adds to `.changeset`.
-2. To see what the next release holds, run `bun run changeset status`.
-3. To prepare a release, run `bun run version-packages`. It raises the versions, writes the changelogs, removes the used changesets and updates `bun.lock`. Commit the result.
+In a change that users will notice, run `bun run changeset`, choose the packages and the size of the change, and describe it for them. Commit the file it adds to `.changeset`. Before 1.0, choose:
 
-Nothing is published yet. The packages stay `private` until the npm organization and release workflow are ready. `changeset publish` would send `workspace:` and `catalog:` ranges to npm unchanged, so publish archives made with `bun pm pack`, as the [local registry](../../scripts/packages.mjs) does.
+- **minor** when an app may need changes, such as 0.1 to 0.2
+- **patch** for everything else, such as 0.1.0 to 0.1.1
+
+Run `bun run changeset status` to see what is waiting.
+
+## Releases
+
+The [release workflow](../../.github/workflows/release.yml) runs after CI passes on `main`.
+
+1. While changesets are waiting, it keeps a pull request named after the next version up to date. The pull request raises the versions, writes the changelogs and shows the release notes.
+2. Merging it runs CI on `main` once more. Then the workflow packs the packages with Bun, publishes them, and creates one GitHub release with the notes from every changelog.
+
+GitHub doesn't start CI for a pull request that a workflow opens, so CI checks the release after the merge and before anything is published. If publishing stops partway, run the failed job again. It skips what npm already has.
+
+The repository needs an `NPM_TOKEN` secret that can publish `def9` and `@def9/*`, and the Actions setting that lets workflows create pull requests.
+
+To rehearse a release, run `bun run version-packages`, `bun run build` and `node scripts/release.mjs --dry-run` in a separate clone. Never use `changeset publish` or `npm publish` in a package's folder: both send `workspace:` and `catalog:` ranges to npm unchanged.
+
+When the first version is out, remove the "Not on npm yet" note from the [install page](../../apps/docs/content/docs/%28guide%29/install.mdx).
 
 ## Modules ship whole
 
@@ -58,5 +74,3 @@ Nothing is published yet. The packages stay `private` until the npm organization
 List `def9` as a peer dependency, so the app supplies the only copy. Errors and models from a second copy aren't recognized. Between Def9 packages use `workspace:^`, which accepts the same version or a later fix in its series.
 
 Document each required provider and peer. Organizations requires authentication and currently imports the auth contract in its admin. Keep the module’s business logic independent of other modules. Local features can use the same contract and lazy loaders as packages.
-
-Before publication, verify core version ranges and optional admin peers in a clean external install.
