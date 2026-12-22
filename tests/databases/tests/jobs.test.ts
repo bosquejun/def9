@@ -18,16 +18,21 @@ import {
   defineJob,
   defineService,
 } from "@def9/core/server"
-import { openSqlite, sqlite, sqliteJobs } from "@def9/sqlite"
+import {
+  onPostgres,
+  openTestDatabase,
+  testDatabase,
+  testJobs,
+} from "@def9/test-support"
 import { z } from "zod"
 
-import { testJobStore } from "../../../def9/tests/support/job-store.ts"
+import { testJobStore } from "../../../packages/def9/tests/support/job-store.ts"
 
 const logger = defineLogger({ write() {} })
 
-testJobStore("sqliteJobs", async () => {
-  const provider = sqliteJobs()
-  const database = openSqlite(":memory:")
+testJobStore(onPostgres ? "postgresJobs" : "sqliteJobs", async () => {
+  const provider = testJobs()
+  const database = await openTestDatabase()
   assert.ok(provider.migrations)
   await database.migrate(provider.migrations, {
     migrationTableName: "def9_jobs_migrations",
@@ -79,12 +84,12 @@ const outbox = defineService(mail, {
   }),
 })
 
-function startMail(filename: string) {
+function startMail(directory: string) {
   const app = createApp(
     defineConfig({
       logger,
-      database: sqlite({ filename }),
-      jobs: { store: sqliteJobs(), worker: false },
+      database: testDatabase({ directory }),
+      jobs: { store: testJobs(), worker: false },
       modules: [mail],
     }),
     defineHandlers(
@@ -99,9 +104,9 @@ function startMail(filename: string) {
 test("queued jobs survive a restart and drift checks stay quiet", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "def9 jobs "))
   t.after(() => rm(root, { recursive: true, force: true }))
-  const filename = join(root, "app.sqlite")
+  const directory = root
 
-  const first = startMail(filename)
+  const first = startMail(directory)
   await first.start()
   await first.api(mail).asSystem("test").send({ to: "ada" })
   await first.close()
@@ -114,9 +119,9 @@ test("queued jobs survive a restart and drift checks stay quiet", async (t) => {
           if (level === "warn") warnings.push(message)
         },
       }),
-      database: sqlite({ filename }),
+      database: testDatabase({ directory }),
       migrations: "check",
-      jobs: { store: sqliteJobs(), worker: false },
+      jobs: { store: testJobs(), worker: false },
       modules: [mail],
     }),
     defineHandlers(
@@ -151,8 +156,8 @@ test("a job queued inside a transaction is stored after the commit, and never af
   const app = createApp(
     defineConfig({
       logger,
-      database: sqlite({ filename: join(root, "app.sqlite") }),
-      jobs: { store: sqliteJobs(), worker: false },
+      database: testDatabase({ directory: root }),
+      jobs: { store: testJobs(), worker: false },
       modules: [mail],
     }),
     defineHandlers(

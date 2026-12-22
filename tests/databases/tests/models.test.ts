@@ -8,7 +8,7 @@ import {
   defineModel,
   defineService,
 } from "@def9/core/server"
-import { sqliteDatabase } from "@def9/sqlite"
+import { testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 test("model reads use the declared primary key for paging and single-row lookups", async () => {
@@ -63,8 +63,7 @@ test("model reads use the declared primary key for paging and single-row lookups
   const app = createApp(
     defineConfig({
       modules: [module],
-      database: sqliteDatabase({
-        filename: ":memory:",
+      database: testDatabase({
         migrations: {
           async getMigrations() {
             return {

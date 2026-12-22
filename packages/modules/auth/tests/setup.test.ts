@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 
 import auth from "@def9/auth"
-import { sqlite, sqliteDb } from "@def9/sqlite"
+import { testDatabase, testDb } from "@def9/test-support"
 
 import { admin, startApp } from "./support/app.ts"
 
@@ -59,10 +59,8 @@ test("a setup token expires, is stored as a digest, and is replaced on the next 
   const start = () => startApp(auth(), directory, { setup: false })
   try {
     const first = await start()
-    const connection = await sqlite({
-      filename: join(directory, "app.sqlite"),
-    }).open()
-    const db = sqliteDb<{
+    const connection = await testDatabase({ directory }).open()
+    const db = testDb<{
       auth__setup: { tokenHash: string; expiresAt: string }
     }>(connection)
     const row = await db

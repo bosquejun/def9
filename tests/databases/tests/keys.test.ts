@@ -33,7 +33,7 @@ import {
   ForeignKeyConflictError,
   UniqueConflictError,
 } from "@def9/core/server"
-import { openSqlite, sqlite } from "@def9/sqlite"
+import { openTestDatabase, testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 /** An empty app folder where generated migrations can import def9. */
@@ -49,11 +49,13 @@ async function setUp(t: TestContext) {
   await mkdir("node_modules/@def9", { recursive: true })
   const def9 = fileURLToPath(import.meta.resolve("@def9/core"))
   await symlink(dirname(dirname(def9)), "node_modules/@def9/core", "dir")
-  const filename = join(root, "app.sqlite")
   return {
-    filename,
+    root,
     config: (module: ReturnType<typeof blogModule>) =>
-      defineConfig({ database: sqlite({ filename }), modules: [module] }),
+      defineConfig({
+        database: testDatabase({ directory: root }),
+        modules: [module],
+      }),
   }
 }
 
@@ -205,7 +207,7 @@ export default {
 })
 
 test("later migrations add, keep and drop indexes with the data in place", async (t) => {
-  const { config, filename } = await setUp(t)
+  const { config, root } = await setUp(t)
   const first = blogModule()
   defineModel(first)
   defineModel(first, {
@@ -239,11 +241,11 @@ test("later migrations add, keep and drop indexes with the data in place", async
     /blog__comments\.postId is a foreign key to blogs\.id \(restrict\) in the model and not a foreign key in the migrations/
   )
   await applyPendingMigrations(config(second))
-  const store = openSqlite(filename)
+  const store = await openTestDatabase(root)
   t.after(() => store.close())
-  const table = (name: string) =>
-    store.describeTables().find((found) => found.name === name)
-  const described = table("blog__comments")
+  const table = async (name: string) =>
+    (await store.describeTables()).find((found) => found.name === name)
+  const described = await table("blog__comments")
   assert.deepEqual(
     described?.columns.find(({ name }) => name === "parentId")?.foreignKey,
     { table: "blog__comments", column: "id", onDelete: "setNull" }
@@ -272,14 +274,17 @@ test("later migrations add, keep and drop indexes with the data in place", async
   ])
   await applyPendingMigrations(config(third))
   assert.deepEqual(
-    table("blogs")?.indexes?.map(({ columns, unique }) => [...columns, unique]),
+    (await table("blogs"))?.indexes?.map(({ columns, unique }) => [
+      ...columns,
+      unique,
+    ]),
     [
       ["writerId", false],
       ["slug", true],
     ]
   )
   assert.deepEqual(
-    table("blog__comments")?.columns.map(({ name }) => name),
+    (await table("blog__comments"))?.columns.map(({ name }) => name),
     ["id", "postId", "position"]
   )
 })
@@ -292,9 +297,9 @@ test("hand-written keys count, and impossible changes stop", async (t) => {
     `import { sql } from "kysely"
 export async function up(db) {
   for (const statement of [
-    "create table blogs (id text primary key, slug text not null unique, title text not null, createdAt text not null, updatedAt text not null)",
-    "create table blog__comments (id text primary key, postId text not null references blogs, parentId text, position integer not null)",
-    "create index by_post on blog__comments (postId, position)",
+    "create table blogs (id text primary key, slug text not null unique, title text not null, \\"createdAt\\" text not null, \\"updatedAt\\" text not null)",
+    "create table blog__comments (id text primary key, \\"postId\\" text not null references blogs, \\"parentId\\" text, position integer not null)",
+    "create index by_post on blog__comments (\\"postId\\", position)",
     "create index recent on blogs (title) where title <> ''",
   ]) await db.executeQuery({ sql: statement, parameters: [], query: { kind: "RawNode" } })
 }`.replace('import { sql } from "kysely"\n', "")
@@ -324,10 +329,42 @@ export async function up(db) {
   })
   defineModel(without, { schema: z.object({ title: z.string() }) })
   await assert.rejects(
-    createMigration(defineConfig({ database: sqlite(), modules: [without] }), {
-      name: "next",
-      drops: ["blogs.slug"],
-    }),
+    createMigration(
+      defineConfig({ database: testDatabase(), modules: [without] }),
+      {
+        name: "next",
+        drops: ["blogs.slug"],
+      }
+    ),
     /blogs\.slug is part of a unique constraint/
   )
+})
+
+test("long index names are shortened to what Postgres allows, and stay different", async (t) => {
+  const { config, root } = await setUp(t)
+  const blog = blogModule()
+  const long = "aColumnWithAVeryLongNameThatFillsUpTheIndexName"
+  defineModel(blog, {
+    name: "records",
+    primaryKey: { column: "id", prefix: "rec" },
+    schema: z.object({
+      id: id("rec"),
+      [`${long}One`]: z.string(),
+      [`${long}Two`]: z.string(),
+    }),
+    indexes: [`${long}One`, `${long}Two`],
+  })
+  await createMigration(config(blog), { name: "init" })
+  await applyPendingMigrations(config(blog))
+  const store = await openTestDatabase(root)
+  t.after(() => store.close())
+  const table = (await store.describeTables()).find(
+    ({ name }) => name === "blog__records"
+  )
+  const names = (table?.indexes ?? []).map(({ name }) => name ?? "")
+  assert.equal(new Set(names).size, 2)
+  for (const name of names)
+    assert.match(name, /^blog__records_aColumn\w+_[0-9a-f]{8}$/)
+  assert.ok(names.every((name) => Buffer.byteLength(name) <= 60))
+  assert.deepEqual(await databaseDrift(config(blog)), [])
 })

@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 
 import auth, { bearer, session } from "@def9/auth"
-import { sqlite } from "@def9/sqlite"
+import { testDatabase } from "@def9/test-support"
 
 import { admin, startApp } from "./support/app.ts"
 import { rewindSessionDetails } from "./support/rewind.ts"
@@ -164,9 +164,7 @@ test("sessions started before session details existed keep working and get an ID
     const cookie = await signIn(before, laptop)
     await before.close()
 
-    const connection = await sqlite({
-      filename: join(directory, "app.sqlite"),
-    }).open()
+    const connection = await testDatabase({ directory }).open()
     try {
       await rewindSessionDetails(connection)
     } finally {

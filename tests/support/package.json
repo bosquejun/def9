@@ -1,0 +1,19 @@
+{
+  "name": "@def9/test-support",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck:tests": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@def9/core": "workspace:*",
+    "@def9/postgres": "workspace:*",
+    "@def9/sqlite": "workspace:*",
+    "kysely": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "^24"
+  }
+}

@@ -16,7 +16,7 @@ import {
   defineModel,
   defineService,
 } from "@def9/core/server"
-import { sqlite } from "@def9/sqlite"
+import { onPostgres, testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 const success = { success: true as const }
@@ -100,7 +100,7 @@ async function start(t: TestContext) {
   let task: (rows: Rows, callSecond: () => Promise<unknown>) => Promise<unknown>
   const app = createApp(
     defineConfig({
-      database: sqlite({ filename: ":memory:" }),
+      database: testDatabase(),
       modules: [first.module, second.module],
     }),
     defineHandlers(first.module, {
@@ -300,18 +300,21 @@ test("a call that lost its transaction can't block the app for good", async (t) 
   // Runs a call as a queue or pool created outside the transaction would.
   const outside = AsyncLocalStorage.snapshot()
   await run(async (rows) => {
-    await assert.rejects(
-      rows.transaction(
-        async () => {
-          await rows.add("undone")
-          await outside(() => rows.add("outside"))
-        },
-        { timeoutMs: 30 }
-      ),
-      /rolled back after 30 ms/
+    const waiting = rows.transaction(
+      async () => {
+        await rows.add("inside")
+        await outside(() => rows.add("outside"))
+      },
+      { timeoutMs: onPostgres ? undefined : 30 }
     )
-    // It was never part of the transaction, so it runs once that has ended.
-    assert.deepEqual(await rows.titles(), ["outside"])
+    // It was never part of the transaction. Postgres runs it at once on another
+    // connection. SQLite has one, so there it waits until the transaction ends.
+    if (onPostgres) await waiting
+    else await assert.rejects(waiting, /rolled back after 30 ms/)
+    assert.deepEqual(
+      await rows.titles(),
+      onPostgres ? ["inside", "outside"] : ["outside"]
+    )
   })
 })
 

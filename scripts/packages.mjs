@@ -21,6 +21,7 @@ export const packages = [
   "packages/http",
   "packages/client",
   "packages/frameworks/fastify",
+  "packages/databases/postgres",
   "packages/databases/sqlite",
   "packages/modules/auth",
   "packages/modules/organizations",

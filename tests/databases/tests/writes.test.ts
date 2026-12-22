@@ -20,7 +20,7 @@ import {
   defineService,
   UniqueConflictError,
 } from "@def9/core/server"
-import { sqlite, sqliteDb } from "@def9/sqlite"
+import { testDatabase, testDb } from "@def9/test-support"
 import { z } from "zod"
 
 const Note = defineEntity({
@@ -61,7 +61,6 @@ const notesService = defineService(notes, {
 
 test("module migrations run in their own ledger and model writes create, update, and delete rows", async () => {
   const directory = mkdtempSync(join(tmpdir(), "def9-writes-"))
-  const filename = join(directory, "app.sqlite")
 
   const handlers = defineHandlers(notes, {
     async write({ use }) {
@@ -106,7 +105,10 @@ test("module migrations run in their own ledger and model writes create, update,
   try {
     for (let run = 0; run < 2; run++) {
       const app = createApp(
-        defineConfig({ database: sqlite({ filename }), modules: [notes] }),
+        defineConfig({
+          database: testDatabase({ directory }),
+          modules: [notes],
+        }),
         handlers
       )
       await app.start()
@@ -115,9 +117,9 @@ test("module migrations run in their own ledger and model writes create, update,
       }
       await app.close()
     }
-    const connection = await sqlite({ filename }).open()
+    const connection = await testDatabase({ directory }).open()
     try {
-      const ledger = await sqliteDb<{
+      const ledger = await testDb<{
         def9_module_notes_migrations: { name: string }
       }>(connection)
         .selectFrom("def9_module_notes_migrations")

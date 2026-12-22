@@ -27,7 +27,7 @@ import {
   defineService,
   defineTenantProvider,
 } from "@def9/core/server"
-import { sqlite } from "@def9/sqlite"
+import { testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 const Note = defineEntity({ schema: { body: z.string() }, idPrefix: "nte" })
@@ -155,7 +155,7 @@ async function withApp(
   const directory = mkdtempSync(join(tmpdir(), "def9-tenancy-"))
   const app = createApp(
     defineConfig({
-      database: sqlite({ filename: join(directory, "app.sqlite") }),
+      database: testDatabase({ directory }),
       modules: modules as never,
     }),
     handlers as never

@@ -14,7 +14,7 @@ import {
   on,
 } from "@def9/core"
 import { createApp, defineHandlers, defineService } from "@def9/core/server"
-import { sqlite, sqliteJobs } from "@def9/sqlite"
+import { testDatabase, testJobs } from "@def9/test-support"
 import { z } from "zod"
 
 const orders = defineModule({
@@ -53,8 +53,8 @@ test("an event emitted in a transaction reaches listeners after the commit, and 
   const app = createApp(
     defineConfig({
       logger: defineLogger({ write() {} }),
-      database: sqlite({ filename: join(root, "app.sqlite") }),
-      jobs: { store: sqliteJobs(), worker: false },
+      database: testDatabase({ directory: root }),
+      jobs: { store: testJobs(), worker: false },
       modules: [orders],
       listeners: [
         on(orders.contract.events.placed, {

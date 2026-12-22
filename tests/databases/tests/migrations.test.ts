@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { openSqlite } from "@def9/sqlite"
+import { openTestDatabase } from "@def9/test-support"
 
 import { baseline, baselineProvider } from "./support/migrations.ts"
 
@@ -14,9 +14,8 @@ type FixtureDatabase = {
 }
 
 test("pendingMigrations() lists what hasn't run, without writing to the database", async () => {
-  const store = openSqlite<FixtureDatabase>(":memory:")
-  const tables = () =>
-    store.db.introspection.getTables({ withInternalKyselyTables: true })
+  const store = await openTestDatabase<FixtureDatabase>()
+  const tables = () => store.describeTables()
   try {
     const names = Object.keys(await baselineProvider.getMigrations())
     assert.deepEqual(await store.pendingMigrations(baselineProvider), names)
@@ -39,8 +38,7 @@ test("pendingMigrations() lists what hasn't run, without writing to the database
 test("preserves rows across a restart and records each successful migration once", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "def9-sqlite-test-"))
   t.after(() => rm(directory, { recursive: true, force: true }))
-  const path = join(directory, "def9.sqlite")
-  const first = openSqlite<FixtureDatabase>(path)
+  const first = await openTestDatabase<FixtureDatabase>(directory)
   try {
     await first.migrate(baselineProvider)
     await first.db
@@ -51,7 +49,7 @@ test("preserves rows across a restart and records each successful migration once
     await first.close()
   }
 
-  const second = openSqlite<FixtureDatabase>(path)
+  const second = await openTestDatabase<FixtureDatabase>(directory)
   try {
     await second.migrate(baselineProvider)
     const rows = await second.db
@@ -84,7 +82,7 @@ test("preserves rows across a restart and records each successful migration once
 })
 
 test("rolls back schema and migration history when a pending migration fails", async () => {
-  const store = openSqlite<FixtureDatabase>(":memory:")
+  const store = await openTestDatabase<FixtureDatabase>()
   try {
     await assert.rejects(
       store.migrate({
@@ -103,12 +101,11 @@ test("rolls back schema and migration history when a pending migration fails", a
         error instanceof Error &&
         error.cause instanceof Error &&
         error.message === "Migration 0002_fail failed" &&
-        /no such table/.test(error.cause?.message)
+        /no such table|does not exist/.test(error.cause?.message)
     )
+    const left = await store.describeTables()
     assert.deepEqual(
-      await store.db.introspection.getTables({
-        withInternalKyselyTables: true,
-      }),
+      left.filter(({ name }) => !name.startsWith("kysely_")),
       []
     )
     await store.migrate(baselineProvider)

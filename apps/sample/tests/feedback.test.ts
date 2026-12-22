@@ -11,20 +11,20 @@ import { createApp } from "@def9/core/server"
 import feedback from "@def9/feedback"
 import { createRestAdapter } from "@def9/http"
 import organizations from "@def9/organizations"
-import { openSqlite, sqlite } from "@def9/sqlite"
+import { openTestDatabase, testDatabase } from "@def9/test-support"
 
 import baseline from "../migrations/0001_init.ts"
 import organizationsMigration from "../migrations/0002_organizations.ts"
 
 test("adding tenantId to populated feedback preserves the original records on replay", async (t) => {
-  const db = openSqlite(":memory:")
+  const db = await openTestDatabase()
   t.after(() => db.close())
-  const table = () =>
-    db.describeTables().find(({ name }) => name === "feedbacks")
+  const table = async () =>
+    (await db.describeTables()).find(({ name }) => name === "feedbacks")
   const initial = { "0001_init": baseline }
   await db.migrate({ getMigrations: async () => initial })
   assert.equal(
-    table()?.columns.some(({ name }) => name === "tenantId"),
+    (await table())?.columns.some(({ name }) => name === "tenantId"),
     false
   )
   const rows = ["First", "Second"].map((title, index) => ({
@@ -45,11 +45,11 @@ test("adding tenantId to populated feedback preserves the original records on re
   await db.migrate(upgrade)
   await db.migrate(upgrade)
   assert.equal(
-    table()?.columns.find(({ name }) => name === "tenantId")?.nullable,
+    (await table())?.columns.find(({ name }) => name === "tenantId")?.nullable,
     false
   )
   assert.deepEqual(
-    table()?.indexes?.map(({ columns }) => columns),
+    (await table())?.indexes?.map(({ columns }) => columns),
     [["tenantId"]]
   )
   const saved = await db.findMany("feedbacks", {
@@ -68,7 +68,6 @@ test("adding tenantId to populated feedback preserves the original records on re
 test("a single-tenant board survives an upgrade without becoming the first signup's board", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "def9-board-"))
   t.after(() => rm(directory, { recursive: true, force: true }))
-  const filename = join(directory, "app.sqlite")
   const credentials = {
     email: "admin@example.test",
     password: "test password for admin",
@@ -79,7 +78,7 @@ test("a single-tenant board survives an upgrade without becoming the first signu
   async function start(multi: boolean) {
     const app = createApp(
       defineConfig({
-        database: sqlite({ filename }),
+        database: testDatabase({ directory }),
         logger: defineLogger({
           write({ message }) {
             token ??= /Setup token: (\S+)$/.exec(message)?.[1]

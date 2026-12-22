@@ -78,7 +78,7 @@ test("secrets stay out of the logs and the database", async (t) => {
 
   const places = {
     log: server.logs.join("\n"),
-    database: server.databaseBytes(),
+    database: await server.storedText(),
   }
   assert.ok(places.database.includes(ada.email), "Read the wrong files")
   for (const [place, text] of Object.entries(places)) {

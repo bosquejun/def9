@@ -19,7 +19,7 @@ import {
   defineHandlers,
   pendingMigrations,
 } from "@def9/core/server"
-import { openSqlite, sqliteDatabase } from "@def9/sqlite"
+import { openTestDatabase, testDatabase } from "@def9/test-support"
 import { sql } from "kysely"
 import { z } from "zod"
 
@@ -73,12 +73,11 @@ async function setUp(t: TestContext) {
     "migrations/0001_app.mjs",
     `export const up = (db) => db.schema.createTable("extras").addColumn("id", "text").execute()`
   )
-  const filename = join(root, "app.sqlite")
   const warnings: string[] = []
   const config = (migrations?: "apply" | "check") =>
     defineConfig({
-      database: sqliteDatabase({
-        filename,
+      database: testDatabase({
+        directory: root,
         migrations: {
           getMigrations: async () => ({ "0001_base": createTable("base") }),
         },
@@ -99,21 +98,18 @@ async function setUp(t: TestContext) {
       await app.close()
     }
   }
-  return { config, filename, start, warnings }
+  return { config, root, start, warnings }
 }
 
 test("production refuses to start with pending migrations until they are applied", async (t) => {
-  const { config, filename, start } = await setUp(t)
+  const { config, root, start } = await setUp(t)
   process.env.NODE_ENV = "production"
   await assert.rejects(
     start(),
     /4 pending migrations: database\/0001_base, notes\/0001_init, notes\/0002_tags, app\/0001_app\. Run "def9 migrate"/
   )
-  const store = openSqlite(filename)
-  assert.deepEqual(
-    await store.db.introspection.getTables({ withInternalKyselyTables: true }),
-    []
-  )
+  const store = await openTestDatabase(root)
+  assert.deepEqual(await store.describeTables(), [])
   await store.close()
 
   assert.deepEqual(await pendingMigrations(config()), all)
@@ -141,7 +137,7 @@ test("startup applies pending migrations outside production", async (t) => {
 })
 
 test("drift lists what changed outside the migrations, and production only warns", async (t) => {
-  const { config, filename, start, warnings } = await setUp(t)
+  const { config, root, start, warnings } = await setUp(t)
   // Nothing has run yet, and pending migrations aren't drift.
   assert.deepEqual(await databaseDrift(config()), [])
   await writeFile(
@@ -154,7 +150,7 @@ test("drift lists what changed outside the migrations, and production only warns
   await start()
   assert.equal(warnings.length, 0)
 
-  const store = openSqlite(filename)
+  const store = await openTestDatabase(root)
   const change = (statement: string) => sql.raw(statement).execute(store.db)
   await change("drop table notes__tags")
   await change("drop index extras_id")

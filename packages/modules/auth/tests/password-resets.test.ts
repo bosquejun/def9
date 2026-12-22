@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 
 import auth from "@def9/auth"
-import { sqlite, sqliteDb } from "@def9/sqlite"
+import { testDatabase, testDb } from "@def9/test-support"
 
 import { admin, startApp } from "./support/app.ts"
 
@@ -191,11 +191,9 @@ test("a reset token expires and is stored only as a digest", async () => {
       .api(auth)
       .asSystem("test")
       .createResetToken({ userId: ada.id })
-    const connection = await sqlite({
-      filename: join(directory, "app.sqlite"),
-    }).open()
+    const connection = await testDatabase({ directory }).open()
     try {
-      const db = sqliteDb<{
+      const db = testDb<{
         auth__password_resets: { tokenHash: string; expiresAt: string }
       }>(connection)
       const row = await db
