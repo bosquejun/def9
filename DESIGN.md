@@ -725,6 +725,10 @@ The landing page demonstrates the product instead of describing it:
 
 Use generous whitespace and a strict layout grid. Avoid generic feature-card walls, inflated claims, decorative metrics and duplicate calls to action. Only show installation commands or APIs that actually exist. Only modules people can install get a solid block, a count or an Add button on the site. Planned ones belong on the roadmap page. Feedback is the sample app's module, not one Def9 ships, so the site doesn't present it.
 
+### The API reference
+
+The reference an app serves at `/api/docs` is Scalar with Def9's tokens, fonts and favicon. The sidebar sits on the shell and the content in the 12px inset, which stays put while the page scrolls. The app's title is the one League Spartan heading, with the grid behind it. The current item is tinted blue, and Test and Send are the dominant actions. Code follows the theme. Scalar draws the rest, so don't replace its components or layout.
+
 ## 14. Motion
 
 | Interaction | Duration |

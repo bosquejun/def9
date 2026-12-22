@@ -20,6 +20,9 @@
   },
   "dependencies": {
     "@def9/http": "workspace:^",
+    "@fontsource-variable/geist": "^5.2.0",
+    "@fontsource-variable/geist-mono": "^5.2.0",
+    "@fontsource-variable/league-spartan": "^5.3.1",
     "@scalar/fastify-api-reference": "1.88.1",
     "zod": "catalog:"
   },

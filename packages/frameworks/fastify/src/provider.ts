@@ -23,6 +23,7 @@ import {
 import { mountFastify } from "./mount.ts"
 import { toFastifyLogger } from "./logger.ts"
 import { protectHost, setSecurityHeaders } from "./protection.ts"
+import { referenceAppearance } from "./reference/index.ts"
 
 const scalarOptionsSchema = z.strictObject({
   routePrefix: z
@@ -201,9 +202,7 @@ export function fastify(
               configuration: {
                 content: () => document,
                 pageTitle: document.info.title,
-                // On localhost these advertise Scalar's hosting and AI service.
-                showDeveloperTools: "never",
-                agent: { disabled: true },
+                ...(await referenceAppearance()),
               },
             })
           }
