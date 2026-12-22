@@ -14,6 +14,21 @@ const rootBin = fileURLToPath(
   new URL("../../../node_modules/.bin", import.meta.url)
 )
 
+test("create makes a project and ends with where to say hello", async (t) => {
+  const app = await setUp(t, {})
+  const { stdout } = await app.run({}, ["create", "task-list"])
+  assert.equal(
+    JSON.parse(await app.read("task-list/package.json")).name,
+    "task-list"
+  )
+  assert.match(await app.read("task-list/src/def9.config.ts"), /auth\(\)/)
+  assert.match(stdout, /Start the API with npm run dev/)
+  assert.match(
+    stdout,
+    /say hello: https:\/\/github\.com\/bosquejun\/def9\/discussions\/5\n$/
+  )
+})
+
 test("init adds a config that compiles and starts the auth module", async (t) => {
   const app = await setUp(t, { name: "app", type: "module" })
   const { stdout } = await app.run()

@@ -48,7 +48,10 @@ export default function Layout({ children }: { children: ReactNode }) {
       <footer className="border-t">
         <div className="landing-width flex flex-col gap-space-xxlarge overflow-hidden pt-space-xxlarge text-sm text-muted-foreground">
           <div className="flex flex-wrap items-center justify-between gap-x-space-xxlarge gap-y-space-small">
-            <p>Open source under the MIT license.</p>
+            <p>
+              Open source under the MIT license. Cloudflare counts visits to
+              this site, without cookies.
+            </p>
             <ul className="flex flex-wrap gap-x-space-xlarge">
               {footerLinks.map(({ text, url }) => (
                 <li key={url}>

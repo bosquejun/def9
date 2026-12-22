@@ -12,6 +12,9 @@ const projectName = z
   )
   .max(214)
 
+/** Where people say what they're building. Def9 doesn't report usage. */
+const hello = "https://github.com/bosquejun/def9/discussions/5"
+
 /** Refuse existing directories. An interrupted install can resume with init. */
 export async function create(directory: string, version: string) {
   const root = resolve(directory)
@@ -27,6 +30,7 @@ export async function create(directory: string, version: string) {
     )
     console.log("Created " + root)
     await init(version)
+    console.log("When your app is running, say hello: " + hello)
   } finally {
     process.chdir(previous)
   }
