@@ -58,6 +58,19 @@ export default tasksAdmin
 
 `name` is the resource's name in the contract. Forms follow its input, so fields that callers can't set don't appear, and messages come from your Zod schema.
 
+Each field's Zod type decides how it's filled in:
+
+| Type                    | Control                          |
+| ----------------------- | -------------------------------- |
+| `z.string()`            | A text field                     |
+| `z.number()`, `z.int()` | A number field                   |
+| `z.boolean()`           | A select with **Yes** and **No** |
+| `z.enum()`              | A select with the enum's values  |
+
+Any of them can be `.nullable()`, `.optional()` or have a `.default()`. On a new record, a field you leave blank or on **Use default** gets its default, if it has one. In a select, **Unset** saves `null`.
+
+Forms don't support other types, such as arrays, dates and nested objects. If callers can set one, the admin leaves out that form: without the create form there's no **New record** button and `/new` says "Page unavailable", and without the edit form a record has no **Edit** button. The list, record pages and **Delete** still work. To get the form back, add the field to the resource's [`readOnly`](/docs/contracts#resources) if callers shouldn't set it. Otherwise, [write your own page](#write-your-own-page).
+
 Then point the module at that file with `admin`:
 
 ```ts title="src/modules/tasks/index.ts"

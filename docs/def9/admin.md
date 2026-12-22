@@ -92,7 +92,7 @@ The resource needs a list operation. Its sidebar item opens a list with 25 recor
 - Supply a `details` component that takes `{ id: string }` to add controls under a record. Auth uses it for role assignments and password recovery.
 - An explicit loader in `pages` or `settings.pages` wins at the same path. For example, register `"/notes/$id": () => import("./note.tsx")` to keep the generated list and provide your own detail page.
 
-Forms use the operation's input schema. They support strings, numbers and booleans, including nullable fields and defaults. A blank defaulted field on create lets the server choose its value. Updates send the ID and changed fields. Generated fields, ownership and read-only fields stay out of the editor. If the input includes an unsupported field such as a nested object, supply a custom screen for that write.
+Forms use the operation's input schema. They support strings, numbers, booleans and enums, including nullable fields and defaults. Booleans and enums use `Select` from `@def9/ui`, and an enum keeps its values' types, so a numeric one sends numbers. A blank defaulted field on create lets the server choose its value. Updates send the ID and changed fields. Generated fields, ownership and read-only fields stay out of the editor. If the input includes an unsupported field, such as an array, a date or a nested object, the admin leaves out that form and its button, so supply a custom screen for that write.
 
 ### Creating, editing and removing
 

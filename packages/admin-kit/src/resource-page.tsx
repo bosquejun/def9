@@ -19,7 +19,7 @@ import type { ResourcePage } from "./define-admin.ts"
 import { AdminPage } from "./page.tsx"
 import { useModuleNavigate, useModuleParams } from "./navigation.tsx"
 import { permitted, resourcePath, type ResourceView } from "./resource.ts"
-import { caption, writable, type Row } from "./resource-fields.ts"
+import { caption, display, writable, type Row } from "./resource-fields.ts"
 import { ResourceForm } from "./resource-form.tsx"
 
 // After resourceOf validates the dynamic key, each operation has the standard
@@ -35,13 +35,6 @@ type Queries = {
   "create" | "update" | "remove",
   { mutationOptions(): MutationOptions<unknown, Record<string, unknown>> }
 >
-
-function display(value: unknown) {
-  if (value == null || value === "") return "—"
-  if (typeof value === "boolean") return value ? "Yes" : "No"
-  if (typeof value === "object") return JSON.stringify(value)
-  return String(value)
-}
 
 export function createResourcePage(
   contract: Contract,

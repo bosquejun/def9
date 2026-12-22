@@ -1,14 +1,63 @@
 import { Button } from "@def9/ui/components/button"
+import { Label } from "@def9/ui/components/label"
 import { LabelledInput } from "@def9/ui/components/labelled-input"
-import { useState } from "react"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@def9/ui/components/select"
+import { useId, useState } from "react"
 import type { z } from "zod"
 
 import {
   caption,
+  display,
   fieldsFor,
+  optionValue,
   resourceInput,
   type Row,
 } from "./resource-fields.ts"
+
+/** Picks one of a field's values. `empty` names the choice to leave it out. */
+function OptionField({
+  name,
+  options,
+  empty,
+  defaultValue,
+}: {
+  name: string
+  options: readonly unknown[]
+  empty?: string
+  defaultValue: unknown
+}) {
+  const id = useId()
+  const items = options.map((value) => ({ value, label: display(value) }))
+  if (empty) items.unshift({ value: null, label: empty })
+  return (
+    <div className="grid gap-space-xsmall">
+      <Label htmlFor={id}>{caption(name)}</Label>
+      <Select
+        name={name}
+        items={items}
+        defaultValue={defaultValue}
+        itemToStringValue={optionValue}
+      >
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue placeholder="Choose an option" />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map(({ value, label }) => (
+            <SelectItem key={optionValue(value)} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
 
 export function ResourceForm({
   schema,
@@ -56,29 +105,19 @@ export function ResourceForm({
         void submit(e.currentTarget)
       }}
     >
-      {fields.map(({ name, type, nullable, optional }) =>
-        type === "boolean" ? (
-          <label
-            className="grid gap-space-xsmall text-sm font-medium"
+      {fields.map(({ name, type, options, nullable, optional }) => {
+        const blank = !row && optional
+        return options ? (
+          <OptionField
             key={name}
-          >
-            {caption(name)}
-            <select
-              className="h-9 rounded-md border bg-background px-space-medium"
-              name={name}
-              defaultValue={String(
-                row?.[name] ?? (nullable || (!row && optional) ? "" : false)
-              )}
-            >
-              {!row && optional ? (
-                <option value="">Use default</option>
-              ) : (
-                nullable && <option value="">Unset</option>
-              )}
-              <option value="true">Yes</option>
-              <option value="false">No</option>
-            </select>
-          </label>
+            name={name}
+            options={options}
+            empty={blank ? "Use default" : nullable ? "Unset" : undefined}
+            defaultValue={
+              row?.[name] ??
+              (type === "boolean" && !nullable && !blank ? false : null)
+            }
+          />
         ) : (
           <LabelledInput
             key={name}
@@ -89,7 +128,7 @@ export function ResourceForm({
             defaultValue={String(row?.[name] ?? "")}
           />
         )
-      )}
+      })}
       {error && (
         <p role="alert" className="text-sm text-error">
           {error}
