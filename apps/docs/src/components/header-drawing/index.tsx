@@ -17,9 +17,11 @@ import {
   ExistingProject,
   Install,
   JoinOrganizations,
+  LibraryOrModules,
   LockIn,
   OwnModule,
   Planned,
+  WholeAppOrServer,
 } from "./modules.tsx"
 import {
   Access,
@@ -42,6 +44,8 @@ const drawings: Record<string, ComponentType> = {
   "project-structure": Files,
   waitlist: OwnModule,
   "compare-saas-boilerplates": CopyOrModule,
+  "compare-better-auth": LibraryOrModules,
+  "compare-wasp": WholeAppOrServer,
   "multi-tenant-api": JoinOrganizations,
   modules: LockIn,
   contracts: Contract,

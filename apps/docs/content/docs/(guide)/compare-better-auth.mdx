@@ -1,0 +1,118 @@
+---
+title: Def9 or Better Auth?
+description: What each one covers, where the admin screens come from, and when Better Auth is the better choice.
+seo:
+  title: "Def9 or Better Auth? Admin UI and organizations"
+  description: "Better Auth adds sign-in to the app you have. Def9 is a framework whose auth, organizations and admin UI work together. See which one fits."
+---
+
+Choose Better Auth if you want to add sign-in to the app and framework you already use, with many more ways to sign in than Def9 has. Choose Def9 if you're building the server too, and want auth, organizations and an admin that already work together.
+
+Better Auth is a library: it handles accounts, and the rest of the app is yours. Def9 (pronounced "define") is a TypeScript framework for SaaS apps. It runs your API, and each part you install is a [module](/docs/modules), which can bring its own tables, API, permissions and admin screens. You write your own features the same way. Def9 is in preview, so its APIs can still change.
+
+## Side by side
+
+|                                  | Def9                                        | Better Auth                                                                                     |
+| -------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| What it is                       | A framework for the whole server            | [An auth library][ba-intro]                                                                     |
+| Server framework                 | [Its own Fastify server][fastify]           | [Any][ba-compare]                                                                               |
+| Database                         | [SQLite][deploy]                            | [SQLite, PostgreSQL, MySQL and more][ba-databases]                                              |
+| Sign-in                          | [Email and password][auth]                  | Password, [Google, GitHub][ba-social], [passkeys][ba-passkey], [magic links][ba-magic] and more |
+| Two-factor codes                 | [Not yet][roadmap]                          | [Yes][ba-2fa]                                                                                   |
+| Organizations                    | [Members, roles and invites][organizations] | [Members, roles, invites and teams][ba-org]                                                     |
+| Your data, kept per organization | [Yes][tenants]                              | [Its page doesn't say][ba-org]                                                                  |
+| Admin screens                    | [Yes, inside your app][admin]               | [In a hosted dashboard][ba-dash], or [from another project][ba-ui-admin]                        |
+| Sending email                    | [Not yet][roadmap]                          | [Through a provider you connect][ba-email]                                                      |
+| Billing                          | [Not yet][roadmap]                          | [Plugins for Stripe][ba-stripe] and others                                                      |
+| Status                           | Preview                                     | [Stable][ba-releases]                                                                           |
+| Price                            | Free, MIT license                           | [Free, MIT license][ba-license]. [The dashboard has paid plans][ba-pricing].                    |
+
+Checked on 22 December 2026 in each project's own pages, which the table links to. Better Auth was at version 1.7.
+
+## Where the admin screens come from
+
+Better Auth's [admin plugin][ba-admin] is a set of functions. They create and list users, change their roles, ban them, end their sessions and sign in as them. The plugin's page describes no ready-made screens. You can get some in three ways:
+
+- **Build them** on top of those functions.
+- **Connect [Better Auth's hosted dashboard][ba-dash]**, which manages users, sessions and organizations. It's a separate service, [free for one person and paid beyond that][ba-pricing].
+- **Add [Better Auth UI][ba-ui]**, a separate open-source project. It has React and Solid screens for [users][ba-ui-admin] and [organizations][ba-ui-org], and sign-in and account pages for your customers, which Def9 leaves to you.
+
+All three are about accounts and organizations. Screens for the rest of your app are a separate job.
+
+Def9's [admin][admin] is part of your app, at `/admin`. Auth brings its screens for users, roles and API keys, and organizations brings settings, members and invites. [Your own modules add theirs](/docs/admin/screens) beside them, with the same sign-in and permission checks.
+
+## What an organization keeps apart
+
+Both projects have members, roles and invites. Better Auth goes further with people: it has [teams inside an organization][ba-org-teams], and can let each organization [create its own roles][ba-org-roles]. In Def9, all organizations choose from one list of roles.
+
+The difference is in your own tables, such as projects or invoices. Better Auth's [organization page][ba-org] covers who belongs to what, and lets your code check what someone may do. It doesn't mention keeping your tables apart, so plan to filter by organization in your own queries, or add a tool that does. Better Auth's [list of resources][ba-resources] has a tutorial that uses ZenStack for it.
+
+In Def9, you [mark a model as belonging to an organization][tenants]. Every read, change and delete then stays inside the organization the request names, and your code can't forget to check.
+
+## When Better Auth is the better choice
+
+- You **already have an app**. Better Auth goes into it, with guides for [Next.js][ba-next], [Hono][ba-hono], [Fastify][ba-fastify] and others. Def9 starts its own Fastify server, apart from the one you have.
+- You need **Google, GitHub, passkeys, two-factor codes or [single sign-on][ba-sso]** now. Def9 has email and password, and API keys for programs.
+- You want **PostgreSQL, MySQL or several servers**. A Def9 app keeps its data in SQLite and runs on [one machine][deploy].
+- You need to **ban people, or sign in as them** to see what they see. Def9 can't do either.
+- You want **a stable release**. Def9 is still in preview.
+
+## When Def9 is the better choice
+
+- You want **one admin** for accounts and for your own features, inside your app.
+- You're building **an app for organizations**, and want each one's records kept apart for you.
+- You want **your features to work like the built-in ones**. From one contract, Def9 gives each of them HTTP endpoints, validation, permission checks and a typed client.
+- You're **starting the server from scratch**, and one machine with SQLite is enough for now.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Install"
+    href="/docs/install"
+    description="Create a new app and sign in for the first time."
+  />
+  <Card
+    title="Build a multi-tenant API"
+    href="/docs/multi-tenant-api"
+    description="Give each organization its own records, members and invites."
+  />
+  <Card
+    title="Admin screens"
+    href="/docs/admin/screens"
+    description="Add your own pages to the admin, starting with generated ones."
+  />
+</Cards>
+
+[admin]: /docs/admin
+[auth]: /docs/auth#ways-to-sign-in
+[deploy]: /docs/deploy#whats-supported
+[fastify]: /docs/fastify
+[organizations]: /docs/organizations
+[roadmap]: /docs/roadmap
+[tenants]: /docs/organizations/tenants
+[ba-2fa]: https://better-auth.com/docs/plugins/2fa
+[ba-admin]: https://better-auth.com/docs/plugins/admin
+[ba-compare]: https://better-auth.com/docs/comparison
+[ba-dash]: https://better-auth.com/docs/infrastructure/plugins/dashboard
+[ba-databases]: https://better-auth.com/docs/adapters/other-relational-databases
+[ba-email]: https://better-auth.com/docs/concepts/email
+[ba-fastify]: https://better-auth.com/docs/integrations/fastify
+[ba-hono]: https://better-auth.com/docs/integrations/hono
+[ba-intro]: https://better-auth.com/docs/introduction
+[ba-social]: https://better-auth.com/docs/concepts/oauth
+[ba-license]: https://github.com/better-auth/better-auth/blob/main/LICENSE.md
+[ba-magic]: https://better-auth.com/docs/plugins/magic-link
+[ba-next]: https://better-auth.com/docs/integrations/next
+[ba-org]: https://better-auth.com/docs/plugins/organization
+[ba-org-roles]: https://better-auth.com/docs/plugins/organization#dynamic-access-control
+[ba-org-teams]: https://better-auth.com/docs/plugins/organization#teams
+[ba-passkey]: https://better-auth.com/docs/plugins/passkey
+[ba-pricing]: https://better-auth.com/pricing
+[ba-releases]: https://github.com/better-auth/better-auth/releases
+[ba-resources]: https://better-auth.com/docs/reference/resources
+[ba-sso]: https://better-auth.com/docs/plugins/sso
+[ba-stripe]: https://better-auth.com/docs/plugins/stripe
+[ba-ui]: https://better-auth-ui.com
+[ba-ui-admin]: https://better-auth-ui.com/docs/shadcn/plugins/admin
+[ba-ui-org]: https://better-auth-ui.com/docs/shadcn/plugins/organization

@@ -1,0 +1,116 @@
+---
+title: Def9 or Wasp?
+description: How much of the app each one covers, what you can install, and when Wasp is the better choice.
+seo:
+  title: "Def9 or Wasp? Two TypeScript frameworks compared"
+  description: "Looking for a Laravel for JavaScript? Wasp covers React pages to database. Def9 is a server with auth, teams and an admin as modules."
+---
+
+Choose Wasp if you want one framework for the whole app, from React pages to the database, with sign-in screens, email and one-command deploys. Choose Def9 if you want a server with auth, teams and an admin as modules you install, and a frontend built with whatever you like.
+
+Wasp generates a React, Node and Prisma app from your code and a spec that describes it. Def9 (pronounced "define") is a TypeScript framework for SaaS apps. Each part you install is a [module](/docs/modules), which can bring its own tables, API, permissions and admin screens. You write your own features the same way.
+
+Neither has reached version 1.0. Def9 is in preview, and Wasp is in beta: in October 2026 it expected [1.0 in about six months][wasp-1]. The APIs of both can still change.
+
+## Side by side
+
+|                            | Def9                                    | Wasp                                                                 |
+| -------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
+| What it covers             | The server, its API and an admin        | [Frontend, server and database][wasp-docs]                           |
+| Where the app is described | [A contract for each module][contracts] | [One spec, `main.wasp.ts`][wasp-spec]                                |
+| Frontend                   | [Any, through a typed client][client]   | [React][wasp-docs]                                                   |
+| Database in production     | [SQLite][deploy]                        | [PostgreSQL][wasp-db]                                                |
+| Sign-in                    | [Email and password][auth]              | [Email, Google, GitHub and more][wasp-auth]                          |
+| Ready-made sign-in pages   | Only for the admin                      | [Yes][wasp-auth-ui]                                                  |
+| Teams                      | [Yes][organizations]                    | Not in [its docs][wasp-docs]                                         |
+| Roles                      | [Yes][permissions]                      | [Not yet][wasp-roles]                                                |
+| Admin                      | [Yes][admin]                            | In its template, [Open SaaS][os-admin]                               |
+| Features as packages       | [Yes, called modules][modules]          | [Planned for 1.0][wasp-1]                                            |
+| Background jobs            | [Yes][jobs]                             | [Yes][wasp-jobs]                                                     |
+| Sending email              | [Not yet][roadmap]                      | [Resend, SendGrid, Mailgun, SMTP][wasp-email]                        |
+| Billing                    | [Not yet][roadmap]                      | In its template, [Open SaaS][os-readme]                              |
+| Deploying                  | [To a server you set up][deploy]        | [One command for Fly.io or Railway][wasp-deploy], or your own server |
+| Price                      | Free, MIT license                       | [Free, MIT license][wasp-license]                                    |
+
+Checked on 22 December 2026 in each project's own pages, which the table links to. Wasp was at version 0.26.
+
+## How much of the app each one covers
+
+If you're looking for a Laravel for JavaScript, Wasp covers more of that ground today, and [compares itself with Laravel and Rails][wasp-home]. Pages, sign-in, email, jobs and deploys are all built in, and your React pages call your server code with types on both sides.
+
+Def9 stops at the API and the admin. The pages your customers see are yours to build, with React, Vue or no framework at all. [The typed client](/docs/client) connects them to your server.
+
+## What you can install
+
+A Def9 module is a package with its own tables, API, permissions and admin screens. `npx def9 add organizations` adds teams to your app, and [`npx def9 upgrade`](/docs/cli/upgrade) moves all of Def9's packages to one version.
+
+Wasp has the same idea, called [full-stack modules][wasp-modules]: packages that would bring React pages, server code and the spec that connects them. In June 2026 it described them as very experimental. They're [planned for 1.0][wasp-1], and aren't in its docs yet. They're meant to include pages for your customers, which Def9's modules don't have.
+
+Wasp's own features, such as sign-in, [are kept up to date by Wasp][wasp-docs], just as Def9's modules are by Def9. Its template, Open SaaS, is different: it's a copy that you maintain. [Def9 or a SaaS boilerplate?](/docs/compare-saas-boilerplates) covers it.
+
+## Where the data lives
+
+Wasp [uses SQLite only in development][wasp-db]. You can use PostgreSQL from the start, or switch to it and make new migrations before you go live.
+
+Def9 uses SQLite in both. There's no database server to run, and you develop on the same kind of database you deploy. The cost is that your app runs on [one machine][deploy].
+
+## When Wasp is the better choice
+
+- You want **pages and server in one framework**, and you like React.
+- You need **sign-in with Google or GitHub, or email** now. Def9 has [neither yet][roadmap].
+- You want **PostgreSQL**.
+- You want **to deploy with one command**.
+- You want **to start from a whole SaaS app**, with billing. [Open SaaS][os-readme] is free and built with Wasp.
+
+## When Def9 is the better choice
+
+- You want **teams, roles and an admin** without writing them yourself.
+- You want **a frontend that isn't React**, or you already have one that needs a server.
+- You want **features you can add and remove as packages**, today.
+- **One server** is enough for now, and you'd rather not run a separate database.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Install"
+    href="/docs/install"
+    description="Create a new app and sign in for the first time."
+  />
+  <Card
+    title="Build a waitlist module"
+    href="/docs/waitlist"
+    description="Write your own module, from contract to database."
+  />
+  <Card
+    title="Client SDK"
+    href="/docs/client"
+    description="Call your app from React, Vue or a script, with types."
+  />
+</Cards>
+
+[admin]: /docs/admin
+[auth]: /docs/auth#ways-to-sign-in
+[client]: /docs/client
+[contracts]: /docs/contracts
+[deploy]: /docs/deploy#whats-supported
+[jobs]: /docs/jobs-and-events
+[modules]: /docs/modules
+[organizations]: /docs/organizations
+[permissions]: /docs/permissions
+[roadmap]: /docs/roadmap
+[os-admin]: https://docs.opensaas.sh/general/admin-dashboard/
+[os-readme]: https://github.com/wasp-lang/open-saas#readme
+[wasp-1]: https://wasp.sh/blog/2026/10/20/wasp-1-0-is-coming
+[wasp-auth]: https://wasp.sh/docs/features/auth/overview
+[wasp-auth-ui]: https://wasp.sh/docs/features/auth/ui
+[wasp-db]: https://wasp.sh/docs/features/data/databases
+[wasp-deploy]: https://wasp.sh/docs/deployment/methods/overview
+[wasp-docs]: https://wasp.sh/docs
+[wasp-email]: https://wasp.sh/docs/features/email
+[wasp-home]: https://wasp.sh
+[wasp-jobs]: https://wasp.sh/docs/features/jobs
+[wasp-license]: https://github.com/wasp-lang/wasp/blob/main/LICENSE
+[wasp-modules]: https://wasp.sh/blog/2026/06/22/javascript-still-cant-ship-a-full-stack-module
+[wasp-roles]: https://wasp.sh/docs/features/data/crud#future-of-crud-operations-in-wasp
+[wasp-spec]: https://wasp.sh/docs/features/spec
