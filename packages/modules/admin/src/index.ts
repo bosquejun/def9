@@ -3,8 +3,29 @@ import { z } from "zod"
 
 import { contract } from "./contract.ts"
 
+const asset = z
+  .string()
+  .regex(/^\/[A-Za-z0-9_-][A-Za-z0-9_./-]*$/, "Use a root-relative asset path.")
+  .refine((path) => !path.includes(".."))
+const color = z
+  .string()
+  .regex(/^#[a-fA-F0-9]{6}$/, "Use a six-digit hex color.")
+const branding = z.strictObject({
+  logo: asset.optional(),
+  logoDark: asset.optional(),
+  favicon: asset.optional(),
+  colors: z.strictObject({ primary: color, foreground: color }).optional(),
+})
 const adminOptionsSchema = z
   .strictObject({
+    branding: branding
+      .optional()
+      .describe("Logo paths, favicon and primary action colors."),
+    shellModule: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("Installed module providing the custom admin layout."),
     path: z
       .templateLiteral(["/", z.string()])
       .default("/admin")

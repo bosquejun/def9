@@ -72,6 +72,30 @@ const shortcuts: Record<string, Record<string, string[]>> = {
       "client/custom-fetch",
     ],
   },
+  ui: {
+    "Start here": [
+      "ui/foundations",
+      "ui/admin-kit",
+      "ui/task-editor",
+      "ui/registry",
+    ],
+    "Build a form": [
+      "ui/actions",
+      "ui/inputs",
+      "ui/choices",
+      "ui/priority",
+      "ui/status",
+    ],
+    "Compose a screen": [
+      "ui/records",
+      "ui/identity",
+      "ui/loading",
+      "ui/dialogs",
+      "ui/navigation",
+      "ui/sidebar",
+      "ui/brand",
+    ],
+  },
   cli: {
     "Get started": [...cliGuides, "cli/upgrade"],
     Project: ["cli/create", "cli/init", "cli/add", "cli/develop", "cli/build"],

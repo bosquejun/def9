@@ -1,0 +1,33 @@
+---
+title: "Admin kit"
+description: "Connect a React screen to the active module, navigate between records and check what the viewer can do."
+seo:
+  title: "Def9 UI · Admin kit"
+  description: "Use Def9 UI in React. Connect a React screen to the active module, navigate between records and check what the viewer can do."
+---
+
+Install the admin and [register a screen](/docs/admin/screens). Import the following helpers from `@def9/admin-kit` in files reached through your module’s lazy admin loader.
+
+## Layout and navigation
+
+| Helper | When to use it |
+| --- | --- |
+| `defineAdmin` | Register resources, page loaders, navigation and widgets against the browser contract. |
+| `AdminPage` | Set a title, place buttons in `actions` or use `width="narrow"` for one form. |
+| `PageTabs` | Switch between related views of a record. |
+| `ModuleLink`, `useModuleNavigate` | Link or navigate relative to the current module. |
+| `useModuleParams<"id">()` | Read the ID on a detail route. |
+
+## Data and access
+
+Use `useModule(contract)` for the typed client (`api`) and query options (`q`). Pass the same contract object you registered. Use `useModuleId()` for the installed name and `useTenant()` for the active tenant context.
+
+Pass the declared permission to `usePermission`. Hide unavailable actions and keep authorization on the operation. The [Tasks example](/docs/contracts) restricts moderation separately from editing your own task.
+
+```tsx
+const canModerate = usePermission(contract, permissions.tasks.moderate)
+```
+
+## Editing
+
+Use [submitErrors and UnsavedChanges](/docs/ui/task-editor) for edits. For removal, give `ConfirmDialog` a destructive `trigger`, a `title`, a `description` of the loss, `confirmLabel`, `pendingLabel` and an asynchronous `onConfirm`. Return the mutation promise so a failure leaves the dialog open for retry.

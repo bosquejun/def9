@@ -1,0 +1,28 @@
+{
+  "title": "UI",
+  "description": "Build a React admin screen",
+  "icon": "ui",
+  "root": true,
+  "pages": [
+    "---Start here---",
+    "index",
+    "foundations",
+    "admin-kit",
+    "task-editor",
+    "registry",
+    "---Forms---",
+    "actions",
+    "inputs",
+    "choices",
+    "priority",
+    "status",
+    "---Screens---",
+    "records",
+    "identity",
+    "loading",
+    "dialogs",
+    "navigation",
+    "sidebar",
+    "brand"
+  ]
+}

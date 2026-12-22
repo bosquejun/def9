@@ -33,7 +33,7 @@ export function TopBarWidgets({
   slot,
   className,
 }: {
-  slot: Extract<WidgetSlot, `topbar.${string}`>
+  slot: Exclude<WidgetSlot, "home">
   className?: string
 }) {
   const widgets = useWidgets(slot)

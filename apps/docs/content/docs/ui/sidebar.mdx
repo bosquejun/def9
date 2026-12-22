@@ -1,0 +1,50 @@
+---
+title: "Sidebar"
+description: "Render an always-visible navigation region inside a standalone React layout with an active link."
+seo:
+  title: "Def9 UI · Sidebar"
+  description: "Use Def9 UI in React. Render an always-visible navigation region inside a standalone React layout with an active link."
+---
+
+<Playground name="sidebar">
+
+```tsx title="src/examples/sidebar.tsx"
+"use client"
+
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+} from "@def9/ui/components/sidebar"
+export default function Example() {
+  return (
+    <SidebarProvider className="min-h-0">
+      <Sidebar collapsible="none">
+        <SidebarContent>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                isActive
+                render={<a href="/docs/ui" target="_top" />}
+              >
+                UI overview
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarContent>
+      </Sidebar>
+    </SidebarProvider>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Wrap the sidebar in `SidebarProvider`. Use `collapsible="none"` for an embedded panel. In the admin register [module navigation](/docs/admin/screens) so the existing sidebar owns keyboard navigation.
+
+[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)

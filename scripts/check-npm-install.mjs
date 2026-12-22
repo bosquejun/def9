@@ -327,7 +327,17 @@ async function checkNewApp() {
   const screens =
     "@def9/admin-kit @def9/ui @hugeicons/core-free-icons @hugeicons/react @tanstack/react-query react"
   await run(app, "npm", "install", "@tanstack/react-query")
+  await run(app, "npm", "install", "@def9/ui", "@hugeicons/core-free-icons", "@hugeicons/react")
   await run(app, "npm", "install", ...screens.split(" "))
+  for (const action of ["add", "diff", "update"])
+    await cli("ui", action, "resource-table")
+  assert.ok(read("src/components/def9/blocks/resource-table.tsx").includes("ResourceTable"))
+  for (const template of ["resources", "users", "settings"])
+    await cli("ui", "add", template)
+  const tsconfig = JSON.parse(read("tsconfig.json"))
+  tsconfig.compilerOptions.jsx = "react-jsx"
+  tsconfig.compilerOptions.lib = ["ES2022", "DOM", "DOM.Iterable"]
+  writeFileSync(join(app, "tsconfig.json"), JSON.stringify(tsconfig))
   await run(app, "npm", "install", "-D", "@types/react")
   await cli("check")
   const report = JSON.parse(await cli("describe"))

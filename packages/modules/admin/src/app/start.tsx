@@ -9,6 +9,8 @@ import { applyTheme } from "./theme/theme.ts"
 /** Starts the admin with the modules that `def9 build` found in the config. */
 export function startAdmin(options: {
   path: string
+  branding?: import("../index.ts").AdminOptions["branding"]
+  shellModule?: string
   title: string
   modules: Record<string, ModuleAdmin>
 }) {

@@ -1,0 +1,41 @@
+---
+title: "Text inputs"
+description: "Collect a project name, an email address and notes with a visible label for every field."
+seo:
+  title: "Def9 UI · Text inputs"
+  description: "Use Def9 UI in React. Collect a project name, an email address and notes with a visible label for every field."
+---
+
+<Playground name="inputs">
+
+```tsx title="src/examples/inputs.tsx"
+"use client"
+
+import { LabelledInput } from "@def9/ui/components/labelled-input"
+import { Label } from "@def9/ui/components/label"
+import { Input } from "@def9/ui/components/input"
+import { Textarea } from "@def9/ui/components/textarea"
+export default function Example() {
+  return (
+    <div className="grid gap-space-small">
+      <LabelledInput
+        label="Project"
+        hint="Visible to the whole team."
+        defaultValue="Launch"
+      />
+      <Label htmlFor="owner">Owner</Label>
+      <Input id="owner" type="email" placeholder="you@example.com" />
+      <Label htmlFor="notes">Notes</Label>
+      <Textarea id="notes" rows={2} />
+    </div>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Pass a string to `error` on `LabelledInput` to replace the hint and announce the problem. With `Input` or `Textarea`, match each label’s `htmlFor` to a unique `id`.
+
+[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)

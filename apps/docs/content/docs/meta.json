@@ -3,6 +3,7 @@
     "(guide)",
     "(modules)",
     "client",
+    "ui",
     "cli",
     "(reference)"
   ]

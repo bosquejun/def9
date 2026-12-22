@@ -1,0 +1,50 @@
+---
+title: "Checkboxes, switches and radios"
+description: "Let people toggle email updates, choose one delivery schedule and include completed tasks."
+seo:
+  title: "Def9 UI · Checkboxes, switches and radios"
+  description: "Use Def9 UI in React. Let people toggle email updates, choose one delivery schedule and include completed tasks."
+---
+
+<Playground name="choices">
+
+```tsx title="src/examples/choices.tsx"
+"use client"
+
+import { Checkbox } from "@def9/ui/components/checkbox"
+import { Switch } from "@def9/ui/components/switch"
+import { RadioGroup, RadioGroupItem } from "@def9/ui/components/radio-group"
+import { Label } from "@def9/ui/components/label"
+export default function Example() {
+  return (
+    <div className="grid gap-space-large">
+      <Label>
+        <Switch defaultChecked />
+        Email updates
+      </Label>
+      <RadioGroup aria-label="Frequency" defaultValue="weekly">
+        <Label>
+          <RadioGroupItem value="daily" />
+          Daily
+        </Label>
+        <Label>
+          <RadioGroupItem value="weekly" />
+          Weekly
+        </Label>
+      </RadioGroup>
+      <Label>
+        <Checkbox />
+        Include completed tasks
+      </Label>
+    </div>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Use `defaultChecked` for an initial toggle and `defaultValue` for a radio group. Use arrow keys to move between options. Give each group a distinct name when submitting a form.
+
+[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)

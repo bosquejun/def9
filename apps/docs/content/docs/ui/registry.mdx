@@ -1,0 +1,31 @@
+---
+title: Blocks and templates
+description: Try three editable screens and download the React source for their building blocks.
+seo:
+  title: Def9 UI blocks and templates
+  description: Try Def9 UI templates for tasks, team roles and settings. Download individual React blocks or copy the screen and its dependencies.
+---
+
+These examples keep changes in memory. Reload to reset them. In an app, connect the callbacks to [module queries and mutations](/docs/ui/admin-kit). The role switch only demonstrates visibility. Enforce permissions on the server.
+
+## Install a block
+
+Start with [shared styles](/docs/ui/foundations) in a React 19 app with TypeScript, JSX and `rewriteRelativeImportExtensions` enabled. Run these commands next to the app’s `package.json`.
+
+```bash
+npx def9 ui add resource-table
+npx def9 ui diff resource-table
+npx def9 ui update resource-table
+```
+
+Use a template name such as `resources`, `users` or `settings` to copy a complete screen with its blocks. The CLI bundles the source for its own version. It installs missing dependencies with your package manager and writes under `src/components/def9`.
+
+Keep `.def9/ui.json` with the copied source. After upgrading the CLI, review the diff. Update stops if a file you changed would be replaced. Merge those changes by hand. To use local primitives, supply the same `--ui-alias @/components/ui` on each command. Your components must accept the props used here.
+
+## Use shadcn
+
+In a configured shadcn project, pass the full URL of a JSON link below to `shadcn add`. Review changes before accepting. Files copied this way have no Def9 update history.
+
+The links below pin the UI version. The [registry index](/r/registry.json) lists all current entries.
+
+<include>../../generated/ui/registry.mdx</include>

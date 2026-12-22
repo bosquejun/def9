@@ -49,6 +49,7 @@
         "@def9/fastify": "workspace:*",
         "@def9/http": "workspace:*",
         "@def9/organizations": "workspace:*",
+        "@def9/registry": "workspace:*",
         "@def9/sqlite": "workspace:*",
         "@def9/ui": "workspace:*",
         "@hugeicons/core-free-icons": "catalog:",
@@ -404,6 +405,19 @@
         "react",
       ],
     },
+    "packages/registry": {
+      "name": "@def9/registry",
+      "dependencies": {
+        "@def9/ui": "workspace:*",
+        "react": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/react": "^19",
+        "shadcn": "^4.24.1",
+        "typescript": "~6.0.2",
+      },
+    },
     "packages/ui": {
       "name": "@def9/ui",
       "version": "0.1.4",
@@ -640,6 +654,8 @@
     "@def9/sample": ["@def9/sample@workspace:apps/sample"],
 
     "@def9/security-tests": ["@def9/security-tests@workspace:tests/security"],
+
+    "@def9/registry": ["@def9/registry@workspace:packages/registry"],
 
     "@def9/sqlite": ["@def9/sqlite@workspace:packages/databases/sqlite"],
 

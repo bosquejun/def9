@@ -1,0 +1,13 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/registry/src/**",
+        "$TURBO_ROOT$/packages/registry/build.ts",
+        "$TURBO_ROOT$/packages/admin-kit/src/resource-page.tsx"
+      ]
+    }
+  }
+}

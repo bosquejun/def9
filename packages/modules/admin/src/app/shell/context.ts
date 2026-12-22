@@ -4,6 +4,8 @@ import { createContext, useContext } from "react"
 import type { Access } from "../access/access.ts"
 
 type Shell = {
+  branding?: import("../../index.ts").AdminOptions["branding"]
+  shellModule?: string
   title: string
   modules: Record<string, ModuleAdmin>
   access: Access

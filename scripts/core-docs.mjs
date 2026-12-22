@@ -51,6 +51,11 @@ export function writeCoreDocs({ cwd, manifest: { version } }) {
         if (!page) throw new Error(`${file} links to ${route}, not a page.`)
         return before + to(page.file)
       })
+      // Copy the pinned UI examples with the guide for offline use.
+      .replace(/\]\(\/(r\/(?:[\w-]+(?:\.[\w-]+)*\/)?[\w-]+\.json)\)/g, (_, path) => {
+        write(path, readFileSync(join(site, path), "utf8"))
+        return `](${to(path)})`
+      })
       // The site's index lists the newest version's pages.
       .replace(/\]\(https?:\/\/[^)\s]+\/llms\.txt\)/g, `](${to("llms.txt")})`)
     write(file, text)

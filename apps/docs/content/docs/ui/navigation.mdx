@@ -1,0 +1,67 @@
+---
+title: "Breadcrumbs and menus"
+description: "Identify the current page and inspect sorting choices in a keyboard-accessible menu."
+seo:
+  title: "Def9 UI · Breadcrumbs and menus"
+  description: "Use Def9 UI in React. Identify the current page and inspect sorting choices in a keyboard-accessible menu."
+---
+
+<Playground name="navigation">
+
+```tsx title="src/examples/navigation.tsx"
+"use client"
+
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  BreadcrumbLink,
+} from "@def9/ui/components/breadcrumb"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@def9/ui/components/dropdown-menu"
+import { Button } from "@def9/ui/components/button"
+import { Separator } from "@def9/ui/components/separator"
+export default function Example() {
+  return (
+    <div className="grid justify-items-start gap-space-medium">
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="/docs/ui" target="_top">
+              UI
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>Navigation</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+      <Separator />
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="outline" />}>
+          Sort by
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Title</DropdownMenuItem>
+          <DropdownMenuItem>Last edited</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Use `BreadcrumbPage` for the current location. The separator marks a visual boundary. Connect each menu item’s `onClick` to your sort state. The preview shows the menu alone.
+
+[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)

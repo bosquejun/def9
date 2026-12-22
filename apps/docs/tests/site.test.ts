@@ -20,7 +20,7 @@ const landingNav = pages
   .get("/")!
   .match(/<header\b[^>]*id="nd-nav".*?<\/header>/s)![0]
 
-test("the five landing menus link to every docs page in named groups", () => {
+test("the six landing menus link to every docs page in named groups", () => {
   // Each closed panel follows its trigger in the static export.
   const [, ...panels] = landingNav.split(
     /<button\b[^>]*data-base-ui-navigation-menu-trigger[^>]*>/
@@ -59,6 +59,7 @@ test("the five landing menus link to every docs page in named groups", () => {
       "/docs/multi-tenant-api",
     ],
     "Client SDK": ["/docs/client", "/docs/client/react", "/docs/client/vue"],
+    UI: ["/docs/ui", "/docs/ui/actions", "/docs/ui/task-editor"],
     CLI: [
       "/docs/cli",
       "/docs/cli/add",
@@ -158,6 +159,7 @@ test("sidebar expands the group containing the active page", () => {
     ["/docs/architecture", "Fundamentals"],
     ["/docs/auth", "Identity"],
     ["/docs/client/react", "Integrations"],
+    ["/docs/ui/actions", "Forms"],
     ["/docs/cli/build", "Production"],
     ["/docs/roadmap", "Resources"],
   ]) {

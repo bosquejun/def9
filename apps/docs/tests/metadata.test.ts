@@ -153,6 +153,7 @@ test("llms.txt introduces Def9 and links only to files that exist", () => {
     "Framework",
     "Modules",
     "Client SDK",
+    "UI",
     "CLI",
     "Reference",
   ])

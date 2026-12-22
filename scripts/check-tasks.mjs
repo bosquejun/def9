@@ -18,6 +18,7 @@ const guides = [
   "client/tanstack-query",
   "client/react",
   "admin/screens",
+  "ui/task-editor",
   "jobs-and-events",
   "events",
   "deploy",
@@ -97,6 +98,15 @@ export function followConcepts(root, tsconfig, { command, node }) {
     `import admin from "@def9/admin"\n` +
       listening.replace("[auth(), tasks()]", "[auth(), tasks(), admin()]")
   )
+  const adminIndex = join(root, "src/modules/tasks/admin/index.ts")
+  const before = readFileSync(adminIndex,"utf8")
+  command("ui", "generate", "tasks", "--page", "list")
+  assert.equal(readFileSync(adminIndex,"utf8"), before)
+  command("ui", "eject", "tasks", "--page", "list")
+  const routes = readFileSync(adminIndex,"utf8")
+  assert.match(routes, /items-list\.tsx/)
+  assert.doesNotMatch(routes, /items-(detail|create)\.tsx/)
+  assert.match(command("ui","check"), /Screen contracts match/)
   command("build")
   const assets = readdirSync(join(root, "dist/admin-app"), { recursive: true })
   assert.ok(assets.some((file) => file.endsWith(".js")))

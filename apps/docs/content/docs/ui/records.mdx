@@ -1,0 +1,79 @@
+---
+title: "Data tables"
+description: "Sort requests by title and keep record identity stable as the table changes order."
+seo:
+  title: "Def9 UI · Data tables"
+  description: "Use Def9 UI in React. Sort requests by title and keep record identity stable as the table changes order."
+---
+
+<Playground name="records">
+
+```tsx title="src/examples/records.tsx"
+"use client"
+import { Badge } from "@def9/ui/components/badge"
+import {
+  DataTable,
+  DataTablePagination,
+  createColumnHelper,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  rowPaginationFeature,
+  rowSortingFeature,
+  sortFns,
+  tableFeatures,
+  useTable,
+} from "@def9/ui/components/data-table"
+
+type Request = { id: string; title: string; open: boolean }
+
+const features = tableFeatures({
+  rowSortingFeature,
+  rowPaginationFeature,
+  sortFns,
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+})
+const column = createColumnHelper<typeof features, Request>()
+const columns = column.columns([
+  column.accessor("title", { header: "Request" }),
+  column.accessor("open", {
+    header: "Status",
+    cell: ({ getValue }) => (
+      <Badge variant={getValue() ? "info" : "secondary"}>
+        {getValue() ? "Open" : "Closed"}
+      </Badge>
+    ),
+  }),
+])
+
+export function Requests({ rows }: { rows: Request[] }) {
+  const table = useTable({
+    features,
+    columns,
+    data: rows,
+    getRowId: (row) => row.id,
+  })
+  return (
+    <>
+      <DataTable table={table} caption="Requests" empty="No requests yet." />
+      <DataTablePagination table={table} />
+    </>
+  )
+}
+
+const tasks = [
+  { id: "1", title: "Review copy", open: true },
+  { id: "2", title: "Check links", open: false },
+]
+export default function Example() {
+  return <Requests rows={tasks} />
+}
+```
+
+</Playground>
+
+## Usage
+
+Pass a TanStack table instance to `DataTable`. Give the table a descriptive `caption` and set `empty` for zero matches. Disable sorting on interactive headers. For a server cursor, use [pagination](/docs/client/pagination) instead of sorting a single page locally.
+
+[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)

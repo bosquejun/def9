@@ -1,0 +1,36 @@
+---
+title: "Logos and blocks"
+description: "Place the Def9 logo, mark and wordmark alongside a decorative block in light and dark themes."
+seo:
+  title: "Def9 UI · Logos and blocks"
+  description: "Use Def9 UI in React. Place the Def9 logo, mark and wordmark alongside a decorative block in light and dark themes."
+---
+
+<Playground name="brand">
+
+```tsx title="src/examples/brand.tsx"
+"use client"
+
+import { BlockDrawing, Block } from "@def9/ui/components/block"
+import { Logo, LogoMark, LogoWordmark } from "@def9/ui/components/logo"
+export default function Example() {
+  return (
+    <div className="flex flex-wrap items-center gap-space-large">
+      <Logo className="h-8" />
+      <LogoMark className="h-8" />
+      <LogoWordmark className="h-6" />
+      <BlockDrawing className="w-16">
+        <Block tone="accent" />
+      </BlockDrawing>
+    </div>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Set the logo height and let its width follow. Use `LogoMark` beside visible app text. `BlockDrawing` is decorative. Keep meaningful instructions outside the drawing.
+
+[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)

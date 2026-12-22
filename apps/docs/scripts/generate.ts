@@ -22,6 +22,7 @@ import { appConfigSchema } from "../../../packages/def9/dist/app/config.js"
 import { databaseEnv } from "../../../packages/def9/dist/app/env.js"
 import { packages } from "../../../scripts/packages.mjs"
 import { githubUrl } from "../src/lib/shared.ts"
+import { buildRegistry } from "../../../packages/registry/build.ts"
 import { pageDates } from "./dates.ts"
 
 const output = join(import.meta.dirname, "../content/generated")
@@ -244,4 +245,13 @@ const fields = Object.entries(appConfigSchema.shape).map(([name, schema]) => {
 await write(
   "navigation/configuration",
   table(["Field", "Required", "Description"], fields)
+)
+
+const uiPackage = packages.find(({ manifest }) => manifest.name === "@def9/ui")!
+await write(
+  "ui/registry",
+  await buildRegistry(
+    uiPackage.manifest.version,
+    join(import.meta.dirname, "../public/r")
+  )
 )
