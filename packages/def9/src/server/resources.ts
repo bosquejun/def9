@@ -205,7 +205,7 @@ function checkCreate(
   }
 }
 
-/** Checks that a resource's model and policy belong to it, and that it can create rows. */
+/** Checks that a resource's model and policy belong to it, and that its operations can work. */
 export function parseResourceHandler(
   module: Module,
   name: string,
@@ -227,6 +227,12 @@ export function parseResourceHandler(
     if (!Object.hasOwn(model.schema.shape, field)) {
       throw new Error(`The model for ${label} has no ${field} column`)
     }
+  }
+  const { operations } = resource
+  if (model.tenant && Object.values(operations).some((op) => !op.tenant)) {
+    throw new Error(
+      `The model for ${label} belongs to a tenant, but the resource doesn't run in one, so every call would fail. Add tenant: "required" to the resource's defineContract(), or remove tenant: true from the model.`
+    )
   }
   checkCreate(label, resource, model)
   if (policy && (policy.module !== module || policy.resource !== name)) {
