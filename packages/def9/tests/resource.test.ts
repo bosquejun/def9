@@ -214,6 +214,84 @@ test("defineHandlers() checks a resource's model and policy", () => {
   )
 })
 
+test("defineHandlers() refuses a model with a column that create can't fill", () => {
+  const nothingSets = (column: string, label = "shelf.items") => ({
+    message: `Nothing sets the ${column} column of the model for ${label}, so every create would fail. Add a default, such as .nullable().default(null), or leave create out of the resource's operations.`,
+  })
+  const register = (hostNotes: z.ZodType) =>
+    defineHandlers(shelf, {
+      items: { model: defineModel(shelf, { columns: { hostNotes } }) },
+    })
+  for (const column of [
+    z.string(),
+    z.string().nullable(),
+    z.unknown(),
+    z.string().refine(async () => true),
+  ]) {
+    assert.throws(() => register(column), nothingSets("hostNotes"))
+  }
+  for (const column of [
+    z.string().nullable().default(null),
+    z.string().default("none"),
+    // Only a write can run an async check, so it isn't refused here.
+    z
+      .string()
+      .default("none")
+      .refine(async () => true),
+  ]) {
+    assert.doesNotThrow(() => register(column))
+  }
+
+  // The entity's own default doesn't reach a model that declares its schema.
+  const locked = defineModule({
+    id: "locked",
+    contract: defineContract({
+      operations: {
+        items: resource(Item, { readOnly: ["votes"], ownedBy: "ownerId" }),
+      },
+    }),
+  })
+  const { title, status, votes, ownerId } = Item.shape
+  const schema = z.object({ title, status, votes, ownerId })
+  const model = defineModel(locked, { schema })
+  assert.doesNotThrow(() => defineHandlers(locked, { items: { model } }))
+  const undefaulted = defineModel(locked, {
+    schema: schema.extend({ votes: z.number() }),
+  })
+  assert.throws(
+    // @ts-expect-error The model has no default for a field the entity gives one.
+    () => defineHandlers(locked, { items: { model: undefaulted } }),
+    nothingSets("votes", "locked.items")
+  )
+})
+
+test("a resource without create, and a tenant model, need no default", () => {
+  const readable = defineModule({
+    id: "readable",
+    contract: defineContract({
+      entity: Item,
+      operations: { items: resource(Item, { operations: ["list", "update"] }) },
+    }),
+  })
+  const hidden = { columns: { hostNotes: z.string().nullable() } }
+  assert.doesNotThrow(() =>
+    defineHandlers(readable, {
+      items: { model: defineModel(readable, hidden) },
+    })
+  )
+  assert.doesNotThrow(() =>
+    defineHandlers(shelf, {
+      items: { model: defineModel(shelf, { tenant: true }) },
+    })
+  )
+  // Def9 fills tenantId only on a model it knows belongs to a tenant.
+  const own = defineModel(shelf, { columns: { tenantId: z.string() } })
+  assert.throws(
+    () => defineHandlers(shelf, { items: { model: own } }),
+    /Nothing sets the tenantId column/
+  )
+})
+
 test("startup requires a resource's model and warns when any user can change any row", () => {
   const logs: string[] = []
   const config = defineConfig({

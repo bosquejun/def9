@@ -54,6 +54,16 @@ export const usersModel = defineModel(users, {
 })
 ```
 
+Here, your own [service](/docs/handlers#services) creates the users, so it sets `passwordHash` itself.
+
+A [resource](/docs/contracts#resources) that has `create` can't do that. Callers aren't allowed to send the column, so nothing would fill it. Give it a default:
+
+```ts
+columns: { hostNotes: z.string().nullable().default(null) },
+```
+
+`.nullable()` alone isn't enough. It allows an empty value, but one still has to be given. Without a default, `def9 check` names the column and the app doesn't start.
+
 ### Column types
 
 | Zod                   | SQLite column | Notes                                                  |
