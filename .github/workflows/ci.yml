@@ -82,6 +82,10 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Create, build, start and stop an app as the site shows
         run: bun run check:install
+        env:
+          # The usual folder is on C:, where installing takes many times longer.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
       - name: Test the def9 commands
         if: ${{ !cancelled() }}
         run: bun run --filter @def9/cli test
