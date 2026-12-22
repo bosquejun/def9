@@ -1,0 +1,358 @@
+---
+title: Build an admin panel
+description: Get list, create and edit screens for your own table, and choose who can change it.
+seo:
+  title: "Build a Node.js admin panel in TypeScript"
+  description: "Build a Django-style admin panel in Node.js with Def9: generated screens for your own table, a React page you write, and roles that decide who can change it."
+---
+
+You'll build an admin panel for a new Node app, with a screen for feature flags: switches that turn parts of a product on and off. You describe a flag once, and Def9 makes the screens to list, create, edit and delete them, much as Django's admin does from a model. Then you'll write a list of your own, and let someone see the flags without changing them.
+
+Def9 is in preview. It needs [Node](https://nodejs.org) 24 or newer and stores its data in SQLite. The admin shows Def9 modules only, so this is a new app, not a panel for an API you already run.
+
+## Create the app
+
+```bash
+npx @def9/cli create my-app
+cd my-app
+```
+
+Add the admin, then start the app:
+
+```bash
+npx def9 add admin
+npm run dev
+```
+
+## Sign in to the admin
+
+You need an account first. When the app starts, it logs a **setup token** for creating it.
+
+1. Copy the token from the terminal running the app.
+2. Open `http://localhost:39491/admin/`. The terminal shows this address too.
+3. Enter your email and a password of at least 10 characters, and select **Sign in**. There are no accounts yet, so you get a **Create the first admin** link.
+4. Select it, and enter the token with your email and password.
+
+You're in. Your users, roles and API keys are under **Settings**. The rest is empty, because you haven't written anything to show.
+
+<Callout title="If you use Safari">
+  Safari drops the session cookie on `http://localhost`, so you'd stay on the
+  sign-in page. Put `DEF9_SECURE_COOKIES=false` in a file named `.env` in your
+  app and restart it, or use Chrome or Firefox.
+</Callout>
+
+Stop the app with Ctrl+C while you write the module.
+
+## Describe a flag
+
+A [contract](/docs/contracts) says what the module stores, what people can do with it, and who may do it.
+
+```ts title="src/modules/flags/contract.ts"
+import {
+  crud,
+  defineContract,
+  defineEntity,
+  definePermissions,
+  resource,
+} from "@def9/core"
+import { z } from "zod"
+
+export const permissions = definePermissions({
+  flags: crud("feature flags"),
+})
+
+export const Flag = defineEntity({
+  idPrefix: "flg",
+  schema: {
+    name: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and hyphens"),
+    description: z.string().trim().min(1, "Say what the flag turns on"),
+    enabled: z.boolean(),
+  },
+})
+
+export const contract = defineContract({
+  entity: Flag,
+  permissions,
+  operations: {
+    items: resource(Flag, { path: "/", auth: permissions.flags }),
+  },
+})
+```
+
+- **`Flag`** describes one record. Def9 adds its ID and dates. The messages are what someone sees in the form when they get a field wrong.
+- **`resource()`** declares the operations to list, read, create, change and remove flags.
+- **`crud()`** makes a permission for each of those, and `auth` requires them.
+
+## Name the module
+
+```ts title="src/modules/flags/index.ts"
+import { defineModule } from "@def9/core"
+
+import { contract } from "./contract.ts"
+
+const flags = defineModule({
+  id: "flags",
+  contract,
+  server: () => import("./server/handlers.ts"),
+  admin: () => import("./admin/index.ts"),
+})
+export default flags
+```
+
+`server` and `admin` say where the rest of the module is. You'll write both next.
+
+## Store the flags
+
+The model is the module's table. It takes its columns from `Flag`, and `unique` stops two flags from having the same name.
+
+```ts title="src/modules/flags/server/models.ts"
+import { defineModel } from "@def9/core/server"
+
+import flags from "../index.ts"
+
+export const flagsModel = defineModel(flags, { unique: ["name"] })
+```
+
+A resource needs no code of its own, only the model that stores it:
+
+```ts title="src/modules/flags/server/handlers.ts"
+import { defineHandlers } from "@def9/core/server"
+
+import flags from "../index.ts"
+import { flagsModel } from "./models.ts"
+
+export default defineHandlers(flags, {
+  items: { model: flagsModel },
+})
+```
+
+## Give it admin screens
+
+Install what the screens import:
+
+```bash
+npm install @def9/admin-kit @def9/ui @hugeicons/core-free-icons @hugeicons/react @tanstack/react-query react
+npm install -D @types/react
+```
+
+Then ask for the generated screens. `items` is the resource's name in the contract.
+
+```ts title="src/modules/flags/admin/index.ts"
+import { defineAdmin } from "@def9/admin-kit"
+import { Flag02Icon } from "@hugeicons/core-free-icons"
+
+import { contract } from "../contract.ts"
+
+const flagsAdmin = defineAdmin(contract, {
+  resources: [
+    { name: "items", label: "Feature flags", to: "/", icon: Flag02Icon },
+  ],
+})
+export default flagsAdmin
+```
+
+## Install it
+
+Import your module in the config and call it in `modules`:
+
+```ts title="src/def9.config.ts"
+import admin from "@def9/admin"
+import auth from "@def9/auth"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+
+import flags from "./modules/flags/index.ts"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), admin(), flags()],
+})
+```
+
+Now have Def9 write the migration that creates the table:
+
+```bash
+npx def9 migrate new add_flags
+```
+
+This compiles the app and writes `migrations/0001_add_flags.ts` from your model. Keep that file in Git with your code. Start the app, which runs it:
+
+```bash
+npm run dev
+```
+
+## Try the screens
+
+Open the admin again. **Feature flags** is in the sidebar.
+
+1. Select **New record**, name the flag `New Checkout`, describe it, and select **Create**. The form refuses the name with the message from your contract.
+2. Change the name to `new-checkout` and create it.
+3. Select **View** to see the flag, with buttons to edit and delete it. Deleting asks first.
+
+The generated list shows names and IDs, 25 at a time. It has no search or filters, and it doesn't show which flags are on. You can fix that last one with a list of your own.
+
+## Write your own list
+
+Your page is a React component, so tell TypeScript about JSX and the browser. Only `lib` and `jsx` change here:
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmitOnError": true
+  },
+  "include": ["src"]
+}
+```
+
+This list puts a switch beside each flag:
+
+```tsx title="src/modules/flags/admin/list.tsx"
+import {
+  AdminPage,
+  ModuleLink,
+  useModule,
+  useModuleNavigate,
+  usePermission,
+} from "@def9/admin-kit"
+import { Button } from "@def9/ui/components/button"
+import { Switch } from "@def9/ui/components/switch"
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
+
+import { contract, permissions } from "../contract.ts"
+
+export default function FlagList() {
+  const { q } = useModule(contract)
+  const navigate = useModuleNavigate()
+  const canCreate = usePermission(contract, permissions.flags.create)
+  const canUpdate = usePermission(contract, permissions.flags.update)
+  const { data } = useSuspenseQuery(q.items.list.queryOptions({ limit: 100 }))
+  const update = useMutation(q.items.update.mutationOptions())
+
+  return (
+    <AdminPage
+      title="Feature flags"
+      description="Turn parts of the product on and off."
+      actions={
+        canCreate && (
+          <Button onClick={() => void navigate("/new")}>New flag</Button>
+        )
+      }
+    >
+      {update.error && (
+        <p role="alert" className="text-sm text-error">
+          {update.error.message}
+        </p>
+      )}
+      <ul className="divide-y border-y">
+        {data.data.map(({ id, name, description, enabled }) => (
+          <li
+            key={id}
+            className="flex items-center justify-between gap-space-medium py-space-medium"
+          >
+            <div className="grid gap-space-xsmall text-sm">
+              <ModuleLink
+                to="/$id"
+                params={{ id }}
+                className="font-medium hover:underline"
+              >
+                {name}
+              </ModuleLink>
+              <p className="text-muted-foreground">{description}</p>
+            </div>
+            <Switch
+              aria-label={name}
+              checked={enabled}
+              disabled={!canUpdate}
+              onCheckedChange={(enabled) => update.mutate({ id, enabled })}
+            />
+          </li>
+        ))}
+      </ul>
+    </AdminPage>
+  )
+}
+```
+
+- **`useModule(contract)`** gives you `q`, which has a typed query or mutation for each operation. After a change, the admin loads the list again.
+- **`usePermission()`** tells you what the person looking may do. Here it hides a button and turns off the switches.
+- **Classes** such as `text-muted-foreground` and `gap-space-medium` come from the admin's theme, so the page works in light and dark.
+
+Use it in place of the generated list, which is at `/`:
+
+```ts title="src/modules/flags/admin/index.ts"
+import { defineAdmin } from "@def9/admin-kit"
+import { Flag02Icon } from "@hugeicons/core-free-icons"
+
+import { contract } from "../contract.ts"
+
+const flagsAdmin = defineAdmin(contract, {
+  resources: [
+    { name: "items", label: "Feature flags", to: "/", icon: Flag02Icon },
+  ],
+  pages: { "/": () => import("./list.tsx") },
+})
+export default flagsAdmin
+```
+
+Reload the admin and turn on `new-checkout` from the list. The pages to create, view and edit a flag are still the generated ones.
+
+## Decide who can change them
+
+So far you're the only one with an account. In a second terminal, sign up as Ben, a colleague in support. On Windows, use Git Bash for the `curl` commands. `-c` saves the session cookie to a file:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/auth/sign-up -c ben.txt \
+  -H 'content-type: application/json' \
+  -d '{"email":"ben@example.com","password":"YOUR_PASSWORD"}'
+```
+
+Open the admin in a private window and sign in as Ben. It says "You don't have access", because a new account has no [permissions](/docs/permissions).
+
+People get permissions through a **role**. In your own window, make one that can look at flags but not change them:
+
+1. Go to **Settings**, then **Roles**, and select **New role**.
+2. Name it `Support` and continue.
+3. Check **Open the admin**. Under **Flags**, check **List** and **View**. Then continue.
+4. Pick `ben@example.com` and select **Add**, then **Create role**.
+
+Reload Ben's window. Ben can open the admin and see which flags are on. There's no **New flag** button, and the switches don't move.
+
+Hiding a button protects nothing by itself, so Def9 checks the permission on every request too. Try to create a flag as Ben, without the admin. `-b` sends the cookie back:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/flags -b ben.txt \
+  -H 'content-type: application/json' \
+  -d '{"name":"dark-mode","description":"The dark theme","enabled":true}'
+```
+
+The answer is a `403` with `FORBIDDEN`.
+
+To let Ben turn flags on and off, open the Support role, check **Update** under **Flags** and save. Reload Ben's window, and the switches work.
+
+Delete `ben.txt` when you're done, because it holds a session.
+
+## What you built
+
+You described a flag once and wrote one React page. Def9 supplied the table, the API, the other screens, the sign-in and the roles.
+
+From here:
+
+- [Admin screens](/docs/admin/screens) covers more pages, widgets for the admin's home page, and matching its style.
+- [Permissions](/docs/permissions) shows how to limit people to some records, not only some actions.
+- [Handlers and services](/docs/handlers) is how you add an operation of your own, such as a public one that tells your frontend which flags are on.
+- [Deploy](/docs/deploy) puts the app and its admin on a server.

@@ -10,7 +10,7 @@ const page = "multi-tenant-api"
 const config = "src/def9.config.ts"
 
 /** What a curl command sends, and the cookie files it reads and writes. */
-function parseCurl(command) {
+export function parseCurl(command) {
   const [, ...words] = Array.from(
     command.replaceAll("\\\n", " ").matchAll(/'([^']*)'|\S+/g),
     ([word, quoted]) => quoted ?? word

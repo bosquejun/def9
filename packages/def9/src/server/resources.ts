@@ -1,8 +1,9 @@
-import { z, ZodObject } from "zod"
+import { z, ZodObject, type ZodType } from "zod"
 
 import type { ResolvedTenant } from "../app/tenant.ts"
 import type { AuthUser } from "../app/auth.ts"
 import type { Logger } from "../app/logger.ts"
+import { entityTimestampFields } from "../contract/entity.ts"
 import { AppError } from "../contract/errors.ts"
 import { moduleSchema, type Module } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
@@ -28,6 +29,7 @@ import {
 import { Page, type paginationInputSchema } from "../data/pagination.ts"
 import type { Actor } from "./api.ts"
 import type { Handler } from "./handlers.ts"
+import { tenantColumn } from "./model.ts"
 import { defineService, type UseService } from "./services.ts"
 
 type Awaitable<Value> = Value | Promise<Value>
@@ -160,6 +162,7 @@ const registrationSchema = z.strictObject({
     table: z.string(),
     primaryKey: z.looseObject({ column: z.literal("id") }),
     schema: z.instanceof(ZodObject),
+    tenant: z.boolean().optional(),
   }),
   policy: z
     .strictObject({
@@ -170,14 +173,46 @@ const registrationSchema = z.strictObject({
     .optional(),
 })
 
-/** Checks that a resource's model and policy belong to it. */
+/** Whether a new row can leave the column out, as the model parses it. */
+function canBeLeftOut(column: ZodType) {
+  try {
+    return z.object({ column }).safeParse({}).success
+  } catch {
+    // An async schema can't be tried here, so the first write decides.
+    return true
+  }
+}
+
+/** Refuses a model with a column that neither callers nor Def9 fill on create. */
+function checkCreate(
+  label: string,
+  { operations, ownedBy }: Resource,
+  model: z.output<typeof registrationSchema>["model"]
+) {
+  if (!operations.create) return
+  const filled = new Set([
+    ...Object.keys((operations.create.input as ZodObject).shape),
+    model.primaryKey.column,
+    ...Object.keys(entityTimestampFields),
+    ...(ownedBy === undefined ? [] : [ownedBy]),
+    ...(model.tenant ? [tenantColumn] : []),
+  ])
+  for (const [name, column] of Object.entries(model.schema.shape)) {
+    if (filled.has(name) || canBeLeftOut(column as ZodType)) continue
+    throw new Error(
+      `Nothing sets the ${name} column of the model for ${label}, so every create would fail. Add a default, such as .nullable().default(null), or leave create out of the resource's operations.`
+    )
+  }
+}
+
+/** Checks that a resource's model and policy belong to it, and that it can create rows. */
 export function parseResourceHandler(
   module: Module,
   name: string,
   value: unknown
 ) {
   const label = `${module.id}.${name}`
-  const { entity } = findResource(module, name)
+  const resource = findResource(module, name)
   const result = registrationSchema.safeParse(value)
   if (!result.success) {
     throw new Error(
@@ -188,11 +223,12 @@ export function parseResourceHandler(
   if (model.module !== module) {
     throw new Error(`The model for ${label} belongs to another module`)
   }
-  for (const field of Object.keys(entity.shape)) {
+  for (const field of Object.keys(resource.entity.shape)) {
     if (!Object.hasOwn(model.schema.shape, field)) {
       throw new Error(`The model for ${label} has no ${field} column`)
     }
   }
+  checkCreate(label, resource, model)
   if (policy && (policy.module !== module || policy.resource !== name)) {
     throw new Error(`The policy for ${label} belongs to another resource`)
   }

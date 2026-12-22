@@ -22,7 +22,7 @@ export const pageCount = pages.size
  * A page's fenced code blocks, with the file each one names in its title. The
  * same step for different shells has a tab for each.
  */
-function codeBlocks(page) {
+export function codeBlocks(page) {
   const file = pages.get(page)
   if (!file) throw new Error(`The docs have no page at ${page}`)
   const text = readFileSync(file, "utf8")

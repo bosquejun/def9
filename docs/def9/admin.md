@@ -92,7 +92,7 @@ The resource needs a list operation. Its sidebar item opens a list with 25 recor
 - Supply a `details` component that takes `{ id: string }` to add controls under a record. Auth uses it for role assignments and password recovery.
 - An explicit loader in `pages` or `settings.pages` wins at the same path. For example, register `"/notes/$id": () => import("./note.tsx")` to keep the generated list and provide your own detail page.
 
-Forms use the operation's input schema. They support strings, numbers and booleans, including nullable fields and defaults. A blank defaulted field on create lets the server choose its value. Updates send the ID and changed fields. Generated fields, ownership and read-only fields stay out of the editor. If the input includes an unsupported field such as a nested object, supply a custom screen for that write.
+Forms use the operation's input schema. They support strings, numbers, booleans and enums, including nullable fields and defaults. Booleans and enums use `Select` from `@def9/ui`, and an enum keeps its values' types, so a numeric one sends numbers. A blank defaulted field on create lets the server choose its value. Updates send the ID and changed fields. Generated fields, ownership and read-only fields stay out of the editor. If the input includes an unsupported field, such as an array, a date or a nested object, the admin leaves out that form and its button, so supply a custom screen for that write.
 
 ### Creating, editing and removing
 
@@ -211,7 +211,8 @@ defineAdmin(contract, {
 
 - **The build needs Node 24 or newer**, for the hook. The built app also runs on Bun.
 - **The build reads the config.** Required environment variables may be unset then, so a build machine needs no secrets. Invalid values still fail it, and the app checks everything when it starts.
-- **Shared libraries are single copies.** React, TanStack Query, Router and Form, Zod and the kit all come from `@def9/admin`, whatever version a module has. Two copies would break hooks and the cache.
+- **Shared libraries are single copies.** React, TanStack Query, Router and Form, Zod, the core and the kit are all the ones `@def9/admin` uses, whatever version a module has. Two copies would break hooks and the cache.
+- **Contracts are single copies too.** `useModule()` finds a module by its contract object. In development, Vite bundles installed packages ahead of time, which would copy a contract that another module imports, so module packages are left out of that step.
 - **Files are served from memory** with a [strict content security policy](security.md#response-headers), so a page can only load scripts, styles and fonts from the app itself.
 
 ## While developing

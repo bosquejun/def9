@@ -75,7 +75,7 @@ Use `api.baseSegment` in `defineContract()` to override the REST base for all op
 
 Each resource needs its model registered in `defineHandlers()`, and takes an optional [ownership policy](security.md#resource-operations). Def9 generates the handlers.
 
-The model must belong to the module, use `id` as its primary key, and have a column for every entity field. Server-only columns are never read by generated operations, and need a default if the resource creates records.
+The model must belong to the module, use `id` as its primary key, and have a column for every entity field. Server-only columns are never read by generated operations, and need a default if the resource generates `create`, because no caller can supply them. `defineHandlers()` refuses a model without one, so `def9 check`, `def9 build` and startup all report it.
 
 ## Combining contracts
 

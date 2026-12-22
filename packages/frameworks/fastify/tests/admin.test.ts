@@ -90,20 +90,42 @@ test("no URL reaches a file outside the build", async (t) => {
 })
 
 test("in development the host sends the admin to the dev server", async (t) => {
+  for (const path of ["/admin", "/ops/manage"]) {
+    const get = await serve(t, { path, redirect: "http://localhost:39491" })
+    // The dev server's address for the admin ends in a slash, and it has no
+    // page at the same one without.
+    for (const [from, to] of [
+      ["", "/"],
+      ["?tab=a&next=/b?c", "/?tab=a&next=/b?c"],
+      ["/", "/"],
+      ["/?tab=a", "/?tab=a"],
+      ["/feedback?tab=a", "/feedback?tab=a"],
+    ]) {
+      const response = await get(path + from)
+      assert.equal(response.status, 302, path + from)
+      assert.equal(
+        response.headers.get("location"),
+        `http://localhost:39491${path}${to}`
+      )
+    }
+    assert.equal((await get(`${path}istrator`)).status, 404)
+  }
+})
+
+test("a request can't choose where the development redirect goes", async (t) => {
   const get = await serve(t, {
     path: "/admin",
     redirect: "http://localhost:39491",
   })
-  const response = await get("/admin/feedback?tab=a")
-  assert.equal(response.status, 302)
-  assert.equal(
-    response.headers.get("location"),
-    "http://localhost:39491/admin/feedback?tab=a"
-  )
-  // Not an open redirect: the target's host never comes from the request.
-  const sneaky = await get("/admin//evil.example")
-  assert.match(
-    sneaky.headers.get("location") ?? "",
-    /^http:\/\/localhost:39491\/admin/
-  )
+  for (const path of [
+    "/admin//evil.example",
+    "/admin?//evil.example",
+    "/%61dmin?next=http://evil.example",
+  ]) {
+    assert.match(
+      (await get(path)).headers.get("location") ?? "",
+      /^http:\/\/localhost:39491\/admin\//,
+      path
+    )
+  }
 })

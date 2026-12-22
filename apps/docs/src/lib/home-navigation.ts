@@ -41,7 +41,13 @@ const shortcuts: Record<string, Record<string, string[]>> = {
       "organizations/adopt",
       "multi-tenant-api",
     ],
-    "Extend your app": ["cli/add", "modules", "admin/screens", "waitlist"],
+    "Extend your app": [
+      "cli/add",
+      "modules",
+      "admin/screens",
+      "admin-panel",
+      "waitlist",
+    ],
   },
   client: {
     "Get started": [

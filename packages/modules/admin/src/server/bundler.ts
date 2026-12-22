@@ -22,7 +22,7 @@ type Context = AdminAppContext<typeof admin>
  * admin's copy, whatever it has installed itself.
  */
 const shared =
-  /^(?:react|react-dom|@tanstack\/react-(?:form|query|router)|@def9\/(?:admin-kit|client|ui)|@hugeicons\/(?:core-free-icons|react)|def9|zod)(?:\/|$)/
+  /^(?:react|react-dom|@tanstack\/react-(?:form|query|router)|@def9\/(?:admin-kit|client|core|ui)|@hugeicons\/(?:core-free-icons|react)|zod)(?:\/|$)/
 
 function shareLibraries(): Plugin {
   const importer = fileURLToPath(import.meta.url)
@@ -34,6 +34,20 @@ function shareLibraries(): Plugin {
       return this.resolve(source, importer, { ...options, skipSelf: true })
     },
   }
+}
+
+/**
+ * The npm packages that modules with screens are installed from. The generated
+ * entry loads their files directly, so Vite must not also bundle a copy of one
+ * for another module's `import { contract } from "@def9/auth/contract"`. The
+ * admin finds a module by its contract object, and a copy matches none.
+ */
+function installedPackages(entries: Context["entries"]) {
+  const names = entries.flatMap(({ file }) => {
+    const [, name] = /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(file) ?? []
+    return name ? [name] : []
+  })
+  return [...new Set(names)]
 }
 
 /**
@@ -53,6 +67,26 @@ function quietReactDom(): Plugin {
   }
 }
 
+/**
+ * Vite's base ends in a slash, and it answers 404 to the same address without
+ * one, which is the address people type. This runs before that check.
+ */
+function redirectToBase(path: string): Plugin {
+  return {
+    name: "def9:redirect-to-base",
+    configureServer({ middlewares }) {
+      middlewares.use((request, response, next) => {
+        const url = request.url ?? ""
+        const query = url.slice(path.length)
+        if (!url.startsWith(path) || (query && !query.startsWith("?"))) {
+          return next()
+        }
+        response.writeHead(302, { location: `${path}/${query}` }).end()
+      })
+    },
+  }
+}
+
 function viteConfig({ options, workDir }: Context): InlineConfig {
   return {
     configFile: false,
@@ -61,7 +95,13 @@ function viteConfig({ options, workDir }: Context): InlineConfig {
     // Modules are installed code, so nothing here should expose the app's .env.
     envDir: false,
     cacheDir: `${workDir}/cache`,
-    plugins: [shareLibraries(), react(), tailwindcss(), quietReactDom()],
+    plugins: [
+      redirectToBase(options.path),
+      shareLibraries(),
+      react(),
+      tailwindcss(),
+      quietReactDom(),
+    ],
   }
 }
 
@@ -87,6 +127,7 @@ export async function developApp(
   const server = await createServer({
     ...viteConfig(context),
     logLevel: "warn",
+    optimizeDeps: { exclude: installedPackages(context.entries) },
     server: {
       port: context.port,
       strictPort: true,
