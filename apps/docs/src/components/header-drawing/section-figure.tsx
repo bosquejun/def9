@@ -46,6 +46,7 @@ const scenes = new Map<string, [string, string]>([
   ["cli/environment", ["cli", "environment"]],
   ["cli/appearance", ["cli", "appearance"]],
   ["reference", ["(reference)", "reference"]],
+  ["packages", ["(reference)", "packages"]],
   ["core-api", ["(reference)", "core-api"]],
   ["server-api", ["(reference)", "server-api"]],
   ["migration-api", ["(reference)", "migration-api"]],

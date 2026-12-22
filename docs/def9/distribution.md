@@ -13,9 +13,9 @@ Installing Def9, adding modules and what `def9 init` changes are covered on the 
 
 The separate `npm create def9` bootstrap package is pending. Source ejection and upstream diffs are deferred.
 
-## Try the packages before they're published
+## Try unreleased packages
 
-The packages aren't on npm. Serve this checkout's packages as a registry on your own computer:
+Serve this checkout's packages as a registry on your own computer:
 
 ```sh
 bun run registry
@@ -60,8 +60,6 @@ GitHub doesn't start CI for a pull request that a workflow opens, so CI checks t
 The `prod` environment on GitHub holds the `NPM_TOKEN` secret, which must be able to publish `@def9/*`. The repository also needs the Actions setting that lets workflows create pull requests.
 
 To rehearse a release, run `bun run version-packages`, `bun run build` and `node scripts/release.mjs --dry-run` in a separate clone. Never use `changeset publish` or `npm publish` in a package's folder: both send `workspace:` and `catalog:` ranges to npm unchanged.
-
-When the first version is out, remove the "Not on npm yet" note from the [install page](../../apps/docs/content/docs/%28guide%29/install.mdx).
 
 ## Modules ship whole
 

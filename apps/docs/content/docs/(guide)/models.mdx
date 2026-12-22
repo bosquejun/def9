@@ -103,7 +103,7 @@ const migrations: Record<string, Migration> = {
 export default migrations
 ```
 
-`addEntityColumns` adds the ID and dates. The rest is [Kysely's schema builder](https://kysely.dev/docs/category/schema), so you can do anything it can, and move data in the same migration.
+`addEntityColumns` adds the ID and dates. The rest is [Kysely's schema builder](https://kysely.dev/docs/migrations), so you can do anything it can, and move data in the same migration.
 
 Migrations run in order, once in each database. **Never edit one that has run anywhere that matters.** Add another, such as `0002_add_priority`:
 

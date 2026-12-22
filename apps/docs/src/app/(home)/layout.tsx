@@ -2,7 +2,7 @@ import { HomeLayout } from "fumadocs-ui/layouts/home"
 import type { ReactNode } from "react"
 
 import { baseOptions } from "@/lib/layout.shared"
-import { docsRoute } from "@/lib/shared"
+import { docsRoute, githubUrl, npmUrl } from "@/lib/shared"
 
 const footerLinks = [
   { text: "Docs", url: docsRoute },
@@ -10,6 +10,8 @@ const footerLinks = [
   { text: "Tutorial", url: "/docs/waitlist" },
   { text: "Roadmap", url: "/docs/roadmap" },
   { text: "llms.txt", url: "/llms.txt" },
+  { text: "GitHub", url: githubUrl },
+  { text: "npm", url: npmUrl },
 ]
 
 export default function Layout({ children }: { children: ReactNode }) {

@@ -28,7 +28,7 @@
 | Builds | plain ESM plus `.d.ts` per package (proposed: tsdown) |
 | Lint | proposed: ESLint, which hosts the custom rules |
 | Versioning and changelogs | Changesets |
-| Publishing | `bun publish` from CI, which rewrites `workspace:*` versions |
+| Publishing | `npm publish` from CI, with archives packed by Bun, which rewrites `workspace:` and `catalog:` versions |
 | Monorepo tasks | Bun workspaces only; no Turborepo until builds get slow |
 
 ## Rules for Bun

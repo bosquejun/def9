@@ -142,11 +142,11 @@ function network(name){
 const ref={
   reference:['API','api'],'core-api':['core','box'],'server-api':['server','stack'],'migration-api':['SQL','disk'],
   adapters:['adapter','link'],configuration:['config','gear'],environment:['.env','key'],http:['HTTP','swap'],
-  errors:['4xx','alert'],roadmap:['next','flag']
+  errors:['4xx','alert'],roadmap:['next','flag'],packages:['npm','grid']
 }
 function blueprint(name){
   const [label,id]=ref[name],i=Object.keys(ref).indexOf(name)
-  const order=[[0,1,2,3],[1,0,2,3],[3,2,1,0],[0,2,1,3],[0,3,1,2],[2,1,3,0],[3,0,2,1],[1,2,0,3],[3,1,2,0],[2,3,0,1]][i]
+  const order=[[0,1,2,3],[1,0,2,3],[3,2,1,0],[0,2,1,3],[0,3,1,2],[2,1,3,0],[3,0,2,1],[1,2,0,3],[3,1,2,0],[2,3,0,1],[1,3,0,2]][i]
   const sheet=rect(0,0,137,104,4,face,rule)+path('M0 25H137M37 25V104',dim)+
     text(12,17,label,key)+repeated(4,n=>bar(10,35+16*n,11+n%2*6,445+order[n]*110,dim))+
     repeated(4,n=>bar(47,35+16*n,22+(i*17+23*n)%56,520+order[n]*115,n===i%4?key:rule))

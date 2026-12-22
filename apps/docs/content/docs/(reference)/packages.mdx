@@ -1,0 +1,25 @@
+---
+title: "Packages"
+description: "Every Def9 package on npm, what it does, and how to install and upgrade them."
+seo:
+  title: "Def9 packages on npm"
+  description: "Every Def9 package on npm, what each one does, and how to install them and keep them on the same version."
+---
+
+## On npm
+
+<include>../../generated/navigation/packages.mdx</include>
+
+You rarely install these by hand. [`npx @def9/cli create`](/docs/cli/create) starts an app with the ones it needs, and [`npx def9 add`](/docs/cli/add) installs a module.
+
+Install [the client](/docs/client/installation) yourself in the app that calls your API, and `@def9/admin-kit` and `@def9/ui` when you [write admin screens](/docs/admin/screens).
+
+## Keep them on one version
+
+All packages are released together and share a version number. [`npx def9 upgrade`](/docs/cli/upgrade) moves them at once, and `def9 check` tells you when they don't match.
+
+## Releases and source
+
+- [Release notes](https://github.com/bosquejun/def9/releases) say what changed in each version.
+- [The source](https://github.com/bosquejun/def9) has every package, plus a sample app.
+- [Issues](https://github.com/bosquejun/def9/issues) are the place to report a problem.

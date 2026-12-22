@@ -20,6 +20,7 @@ import { appConfigSchema } from "../../../packages/def9/dist/app/config.js"
 
 // The core keeps its own declaration internal.
 import { databaseEnv } from "../../../packages/def9/dist/app/env.js"
+import { packages } from "../../../scripts/packages.mjs"
 
 const output = join(import.meta.dirname, "../content/generated")
 
@@ -206,6 +207,20 @@ for (const [page, path] of Object.entries({
   rows.sort(([a], [b]) => a.localeCompare(b))
   await write("navigation/" + page, table(["Export", "Kind"], rows))
 }
+
+// The packages that have a release, described by their own manifests.
+await write(
+  "navigation/packages",
+  table(
+    ["Package", "What it does"],
+    packages
+      .toSorted((a, b) => a.manifest.name.localeCompare(b.manifest.name))
+      .map(({ manifest }) => [
+        `[${code(manifest.name)}](https://www.npmjs.com/package/${manifest.name})`,
+        cell(manifest.description),
+      ])
+  )
+)
 
 const fields = Object.entries(appConfigSchema.shape).map(([name, schema]) => {
   const description =
