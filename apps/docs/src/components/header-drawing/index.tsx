@@ -13,6 +13,7 @@ import {
 import {
   App,
   Contract,
+  CopyOrModule,
   ExistingProject,
   Install,
   LockIn,
@@ -39,6 +40,7 @@ const drawings: Record<string, ComponentType> = {
   "existing-project": ExistingProject,
   "project-structure": Files,
   waitlist: OwnModule,
+  "compare-saas-boilerplates": CopyOrModule,
   modules: LockIn,
   contracts: Contract,
   models: Database,

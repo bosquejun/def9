@@ -174,6 +174,31 @@ export function Contract() {
   )
 }
 
+/** The copy is edited line by line. The module beside it is swapped whole. */
+export function CopyOrModule() {
+  return (
+    <Figure top={44} bottom={44}>
+      <Slab at={[-33, 4]} width={44} height={44} depth={8}>
+        {[28, 20, 32, 16, 24].map((width, index) => (
+          <Row
+            key={width}
+            x={-16}
+            y={-18 + index * 8}
+            width={width}
+            after={150 + index * 260}
+          />
+        ))}
+      </Slab>
+      <Place at={[45, 0]} scale={0.4}>
+        <Slide from={[0, -54]} after={1100}>
+          <Block tone="accent" />
+          <Rim after={1500} />
+        </Slide>
+      </Place>
+    </Figure>
+  )
+}
+
 /** Empty places fan out behind the one module that's available. */
 export function Planned() {
   return (
