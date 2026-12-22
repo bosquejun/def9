@@ -1,15 +1,33 @@
 // Reads what an agent did from Claude Code's stream-json output.
 import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 
-/** Where Def9 explains itself, by the name the results use, best first. */
-const sources = [
-  ["bundled docs", /node_modules\/@def9\/[\w-]+\/(?:dist\/)?docs\b/],
-  ["package README", /node_modules\/@def9\/[^\s"']*README\.md/i],
-  ["package types", /node_modules\/@def9\/[^\s"']*\.d\.ts/],
-  ["package code", /node_modules\/@def9\b/],
-  ["def9.dev", /\bdef9\.dev\b/],
-  ["repository (refused)", /github(?:usercontent)?\.com\/bosquejun\/def9/],
-]
+/** Where Def9 explains itself, by the name the results use. */
+const sources = {
+  "bundled docs": /node_modules\/@def9\b.*\bdocs\b/s,
+  READMEs: /node_modules\/@def9\b.*README\.md/is,
+  types: /node_modules\/@def9\b.*\.d\.ts\b/s,
+  "compiled code": /node_modules\/@def9\b.*\.js\b/s,
+}
+const page =
+  /https?:\/\/(?:[\w-]+\.)*(?:def9\.dev|github(?:usercontent)?\.com\/bosquejun)[^\s"'\\)]*/g
+
+/**
+ * What each read could have opened: a command with the folder it ran in, or
+ * another tool's input. Writing a file that mentions a source doesn't count.
+ */
+function readsIn(uses, app) {
+  let cwd = app
+  return uses.flatMap(({ name, input }) => {
+    if (name !== "Bash")
+      return ["Read", "Grep", "Glob"].includes(name)
+        ? [JSON.stringify(input)]
+        : []
+    const [, folder] = /\bcd "?([^\s"&;]+)/.exec(input.command) ?? []
+    if (folder) cwd = resolve(cwd, folder)
+    return [`${cwd} ${input.command}`]
+  })
+}
 
 /** Summarizes a transcript: what it used, what it was refused, what it cost. */
 export function readTranscript(file) {
@@ -19,22 +37,27 @@ export function readTranscript(file) {
     .map((line) => JSON.parse(line))
   const start = messages.find(({ subtype }) => subtype === "init")
   const result = messages.findLast(({ type }) => type === "result")
+  const refusals = messages.filter(
+    ({ subtype }) => subtype === "permission_denied"
+  )
+  const refused = new Set(refusals.map(({ tool_use_id }) => tool_use_id))
   const uses = messages
     .filter(({ type }) => type === "assistant")
     .flatMap(({ message }) => message.content)
-    .filter(({ type }) => type === "tool_use")
+    .filter(({ type, id }) => type === "tool_use" && !refused.has(id))
   const commands = uses
     .filter(({ name }) => name === "Bash")
     .map(({ input }) => input.command)
-  // Writing a file that mentions a source isn't reading it.
-  const reads = uses
-    .filter(({ name }) => !["Edit", "Write"].includes(name))
-    .map(({ input }) => JSON.stringify(input))
-  const opened = {}
-  for (const read of reads) {
-    const [name] = sources.find(([, pattern]) => pattern.test(read)) ?? []
-    if (name) opened[name] = (opened[name] ?? 0) + 1
-  }
+  const reads = readsIn(uses, start?.cwd ?? "/")
+  const opened = Object.fromEntries(
+    Object.entries(sources).map(([name, pattern]) => [
+      name,
+      reads.filter((text) => pattern.test(text)).length,
+    ])
+  )
+  const fetched = uses
+    .filter(({ name }) => name === "WebFetch" || name === "Bash")
+    .flatMap(({ input }) => (input.url ?? input.command).match(page) ?? [])
   const matching = (pattern) =>
     commands.filter((command) => pattern.test(command)).length
 
@@ -50,7 +73,9 @@ export function readTranscript(file) {
         type === "rate_limit_event" && rate_limit_info?.status === "rejected"
     ),
     answer: result?.result,
+    // How many reads or commands touched each source in node_modules.
     opened,
+    pages: [...new Set(fetched)],
     searches: uses
       .filter(({ name }) => name === "WebSearch")
       .map(({ input }) => input.query),
@@ -60,9 +85,9 @@ export function readTranscript(file) {
       "the app": matching(/npm (?:run dev|start)\b|def9 develop\b|server\.js/),
       requests: matching(/\bcurl\b|\bfetch\(/),
     },
-    refused: messages
-      .filter(({ subtype }) => subtype === "permission_denied")
-      .map(({ tool_name, message }) => `${tool_name}: ${message ?? ""}`),
+    refused: refusals.map(
+      ({ tool_name, message }) => `${tool_name}: ${message ?? ""}`
+    ),
     usage: {
       turns: result?.num_turns,
       toolCalls: uses.length,

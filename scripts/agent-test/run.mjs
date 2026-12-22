@@ -65,12 +65,22 @@ function describeApp(app) {
   return { def9: version, agentFiles: files }
 }
 
+/** Takes the next free number, also when several commands run at once. */
+function claimRun(out) {
+  mkdirSync(out, { recursive: true })
+  for (let number = 1; ; number++) {
+    const name = `run-${number}`
+    if (existsSync(join(out, name))) continue
+    mkdirSync(join(out, name))
+    return name
+  }
+}
+
 async function runOnce(start, out) {
   const folder = newFolder()
   const app = join(folder, "my-app")
   try {
     copyApp(start, app)
-    mkdirSync(out, { recursive: true })
     const started = Date.now()
     const { timedOut } = await runAgent({
       folder,
@@ -117,7 +127,11 @@ function print(name, { passed, checks, agent, seconds, timedOut }) {
       `${agent.usage.turns} turns, ${seconds}s, $${cost} at API prices`
   )
   console.log(`  opened ${JSON.stringify(agent.opened)}`)
+  console.log(`  pages ${agent.pages.join(" ") || "none"}`)
   console.log(`  ran ${JSON.stringify(agent.ran)}`)
+  // A refusal is this test getting in the way, so look into each one.
+  for (const refusal of agent.refused)
+    console.log(`  refused ${refusal.slice(0, 200)}`)
   for (const check of checkNames)
     if (!checks[check].passed)
       console.log(`  ${check}: ${checks[check].reason ?? "not reached"}`)
@@ -130,19 +144,15 @@ try {
   } else if (command === "run" && values.out) {
     const out = resolve(values.out)
     const start = startingApp(folder)
-    let next = 1
-    while (existsSync(join(out, `run-${next}`))) next++
-    const last = next + count(values.runs) - 1
-    for (; next <= last; next++) {
-      const result = await runOnce(start, join(out, `run-${next}`))
+    for (let left = count(values.runs); left; left--) {
+      const name = claimRun(out)
+      const result = await runOnce(start, join(out, name))
       if (!result) {
-        console.error(
-          `run-${next} was cut short, so it doesn't count. Stopped.`
-        )
+        console.error(`${name} was cut short, so it doesn't count. Stopped.`)
         process.exitCode = 1
         break
       }
-      print(`run-${next}`, result)
+      print(name, result)
     }
   } else {
     console.error("Usage: run.mjs prove, or run.mjs run --out <folder>")

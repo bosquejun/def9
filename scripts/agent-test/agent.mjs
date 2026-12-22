@@ -38,6 +38,9 @@ const settings = (folder) => ({
     enabled: true,
     failIfUnavailable: true,
     allowUnsandboxedCommands: false,
+    // Without this, Claude Code refuses commands it can't trace, because the
+    // blocks above would make it ask and nobody is there to answer.
+    autoAllowBashIfSandboxed: true,
     filesystem: { allowWrite: [join(folder, "npm")] },
     network: {
       // Lets it start the app and call it.
