@@ -31,6 +31,7 @@ A decided plan that gets ten independent developers to a running Def9 app by 31 
 - [Which site changes to make for search and AI answers](issues/08-site-changes.md): redirect def9.vercel.app, serve Markdown at each page's own `.md` address, and add dates where they're accurate. Speed, `Accept` headers and more structured data are left alone.
 - [What coding agents get from Def9](issues/10-agent-kit.md): a short `AGENTS.md` in each app that points to docs inside `@def9/core`, tested by having an agent build a module the docs don't contain.
 - [What must be true before a public launch](issues/11-launch-readiness.md): three new developers in a row install Def9 without help, Windows and macOS are tested, and questions, bugs and security reports each have a place.
+- [How we measure progress](issues/07-measurement.md): count developers who tell us their app runs, aim for three, six and ten by the end of January, February and March, and write the numbers in [one file](progress.md) every two weeks.
 
 ## Not yet specified
 
