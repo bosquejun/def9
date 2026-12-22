@@ -15,7 +15,8 @@
     display: none;
   }
 
-  .header button:has(svg):is([data-search], [aria-expanded][aria-label]:not([aria-haspopup])) {
+  .header [data-search],
+  .header [data-search] + button {
     min-width: 2.75rem;
     min-height: 2.75rem;
   }
@@ -29,7 +30,7 @@
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    max-height: calc(100dvh - 3.5rem - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 3.5rem - 1px - env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-inline: var(--spacing-space-large);
@@ -182,6 +183,7 @@
 
 .mobile .toggle {
   min-height: 3rem;
+  scroll-margin-block: var(--spacing-space-small);
   padding-inline: 0;
   gap: var(--spacing-space-small);
   font-size: 0.875rem;

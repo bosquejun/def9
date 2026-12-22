@@ -1,6 +1,6 @@
 // Writes the tables that module and reference pages include, and the counts on
 // the landing page, from the contracts and environment declarations, so the
-// site can't fall behind them.
+// site can't fall behind them. Also writes when each page last changed.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 
@@ -21,6 +21,8 @@ import { appConfigSchema } from "../../../packages/def9/dist/app/config.js"
 // The core keeps its own declaration internal.
 import { databaseEnv } from "../../../packages/def9/dist/app/env.js"
 import { packages } from "../../../scripts/packages.mjs"
+import { githubUrl } from "../src/lib/shared.ts"
+import { pageDates } from "./dates.ts"
 
 const output = join(import.meta.dirname, "../content/generated")
 
@@ -140,6 +142,12 @@ for (const module of modules) {
 await writeFile(
   join(output, "modules.json"),
   JSON.stringify(modules.map(facts), null, 2) + "\n"
+)
+// Vercel clones ten commits and leaves no remote to fetch the others from.
+const remote = process.env.VERCEL ? `${githubUrl}.git` : undefined
+await writeFile(
+  join(output, "dates.json"),
+  JSON.stringify(pageDates(join(output, "../docs"), remote), null, 2) + "\n"
 )
 for (const [name, definition] of Object.entries({
   auth: authEnv,

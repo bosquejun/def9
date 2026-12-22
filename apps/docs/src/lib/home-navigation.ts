@@ -4,6 +4,14 @@ import { isModuleId } from "@/lib/modules"
 import { docsRoute } from "@/lib/shared"
 import { source } from "@/lib/source"
 
+// Plain guides alongside the executable commands in the CLI menu.
+const cliGuides = [
+  "cli/installation",
+  "cli/tui",
+  "cli/environment",
+  "cli/appearance",
+]
+
 // Choose shortcuts by task. The sidebar owns section order, titles and icons.
 const shortcuts: Record<string, Record<string, string[]>> = {
   "": {
@@ -12,11 +20,15 @@ const shortcuts: Record<string, Record<string, string[]>> = {
       "existing-project",
       "project-structure",
       "waitlist",
+      "compare-saas-boilerplates",
+      "compare-better-auth",
+      "compare-wasp",
     ],
-    Fundamentals: ["architecture", "contracts", "models", "handlers"],
+    Fundamentals: ["architecture", "contracts", "models", "handlers", "events"],
     "Run your app": [
       "authentication",
       "permissions",
+      "rate-limiting",
       "jobs-and-events",
       "deploy",
     ],
@@ -27,6 +39,7 @@ const shortcuts: Record<string, Record<string, string[]>> = {
       "organizations/members",
       "organizations/tenants",
       "organizations/adopt",
+      "multi-tenant-api",
     ],
     "Extend your app": ["cli/add", "modules", "admin/screens", "waitlist"],
   },
@@ -36,29 +49,44 @@ const shortcuts: Record<string, Record<string, string[]>> = {
       "client/configuration",
       "client/sessions",
       "client/api-keys",
+      "client/organizations",
     ],
     "Working with data": [
       "client/queries",
       "client/mutations",
       "client/pagination",
       "client/error-handling",
+      "client/cancellation",
     ],
     Integrations: [
       "client/tanstack-query",
       "client/react",
       "client/vue",
       "client/server-side",
+      "client/custom-fetch",
     ],
   },
   cli: {
-    Project: ["cli/installation", "cli/create", "cli/init", "cli/add"],
-    Development: ["cli/develop", "cli/check", "cli/describe", "cli/build"],
-    Database: ["cli/migrate", "cli/migrate-new", "cli/migrate-status"],
+    "Get started": [...cliGuides, "cli/upgrade"],
+    Project: ["cli/create", "cli/init", "cli/add", "cli/develop", "cli/build"],
+    "Checks and migrations": [
+      "cli/check",
+      "cli/describe",
+      "cli/migrate",
+      "cli/migrate-new",
+      "cli/migrate-status",
+    ],
   },
   reference: {
-    "Package exports": ["core-api", "server-api", "migration-api", "adapters"],
-    Configuration: ["configuration", "environment", "cli/environment"],
-    HTTP: ["http", "errors", "openapi"],
+    "Packages and APIs": [
+      "packages",
+      "core-api",
+      "server-api",
+      "migration-api",
+      "adapters",
+    ],
+    Resources: ["configuration", "environment", "sqlite", "backup", "roadmap"],
+    HTTP: ["fastify", "rest", "http", "errors", "openapi"],
   },
 }
 
@@ -68,19 +96,22 @@ const labels: Record<string, string> = {
   client: "Client SDK overview",
   cli: "CLI overview",
   reference: "API reference",
+  "compare-saas-boilerplates": "Def9 vs. a SaaS boilerplate",
+  "compare-better-auth": "Def9 vs. Better Auth",
+  "compare-wasp": "Def9 vs. Wasp",
   modules: "Define a module",
   "cli/add": "Install a module",
   "cli/environment": "CLI environment variables",
   configuration: "App configuration",
   http: "Requests and responses",
   errors: "Error handling",
-  deploy: "Deployment and backups",
+  deploy: "Deployment",
 }
 
 function pageLink(path: string, commands = false) {
   const page = source.getPage(path ? path.split("/") : [])
   if (!page) throw new Error(`Missing landing page shortcut: ${path}`)
-  const command = commands && path !== "cli/installation"
+  const command = commands && !cliGuides.includes(path)
   return {
     url: page.url,
     title: command

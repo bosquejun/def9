@@ -2,7 +2,9 @@
   "$schema": "https://turbo.build/schema.json",
   "extends": ["//"],
   "tasks": {
-    "build": { "outputs": ["out/**"] },
+    // Pages show when Git last changed them, and Turbo's cache only knows what
+    // the files say. A stored build could bring back an old date.
+    "build": { "cache": false },
     // Both write to .next, so running them together breaks one at random.
     "typecheck": { "dependsOn": ["^build", "^typecheck", "build"] }
   }

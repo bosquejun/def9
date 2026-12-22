@@ -713,7 +713,9 @@ Use Fumadocs' native navigation, search, sidebar, table of contents, code blocks
 
 The page uses Fumadocs' `spacious` layout: it sits in one rounded inset on the shell, 12px like the admin's workspace, with the sidebar on the shell beside it. The page's own menu, at the top right of the inset, holds the theme.
 
-A switcher above search picks one of three sections, and the sidebar lists only that section's pages. Guide is for building and running an app, Modules is for what people can install, and Reference is for looking things up. In the Guide, group names are 12px, 600 and in the foreground, so they stand apart from the muted links. The current section and page have a blue icon (`blueprint-hover`), in the switcher, its open menu and the sidebar. In Modules, each module has its admin icon, and one with more than one page has a menu under its name.
+Use the switcher above search to choose Framework, Modules, Client SDK, CLI or Reference. The sidebar lists only that section's pages. Group names are 12px, weight 600 and in the foreground. The group containing the current page opens automatically. The current section and page have a blue icon (`blueprint-hover`) in the switcher, its open menu and the sidebar. In Modules, each module has its admin icon.
+
+The landing page header uses the same five sections in the same order. At 1024px and wider, the open menu shows a linked overview with the section's finished drawing and three short lists of shortcuts. Keep commands in Geist Mono and guide names in Geist Sans. The active trigger has a muted blue background and a blue chevron. Below 1024px, the same links open in an accordion without the drawings. Keep the selected heading in view when changing sections, and return focus to the menu button on Escape. Search and the theme switch stay in the Fumadocs header.
 
 The landing page demonstrates the product instead of describing it:
 
