@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { test } from "node:test"
+import { test, type TestContext } from "node:test"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
@@ -62,7 +62,8 @@ test("inspection compiles current contracts, isolates JSON and never starts the 
   }
 })
 
-test("check and build name every operation without a handler", async (t) => {
+/** An app with one module, whose source is copied to `dist` as its build. */
+async function appWith(t: TestContext, module: string) {
   const cwd = await mkdtemp(join(import.meta.dirname, "inspect-"))
   t.after(() => rm(cwd, { recursive: true, force: true }))
   await mkdir(join(cwd, "src"))
@@ -83,12 +84,20 @@ test("check and build name every operation without a handler", async (t) => {
     "src/def9.config.js",
     `
     import {defineConfig} from "@def9/core"
-    import notes from "./notes.js"
-    export default defineConfig({modules:[notes]})
+    import module from "./module.js"
+    export default defineConfig({modules:[module]})
   `
   )
-  await write(
-    "src/notes.js",
+  await write("src/module.js", module)
+  return {
+    handlers: (text: string) => write("src/handlers.js", text),
+    run: (command: string) => exec(process.execPath, [cli, command], { cwd }),
+  }
+}
+
+test("check and build name every operation without a handler", async (t) => {
+  const app = await appWith(
+    t,
     `
     import {defineContract,defineModule,query} from "@def9/core"
     import {z} from "zod"
@@ -101,29 +110,64 @@ test("check and build name every operation without a handler", async (t) => {
   `
   )
   const handlers = (names: string[]) =>
-    write(
-      "src/handlers.js",
-      `
+    app.handlers(`
       import {defineHandlers} from "@def9/core/server"
-      import notes from "./notes.js"
+      import notes from "./module.js"
       export default defineHandlers(notes,{${names.map((name) => `${name}:() => ({})`).join()}})
-    `
-    )
-  const run = (command: string) =>
-    exec(process.execPath, [cli, command], { cwd })
+    `)
 
   await handlers([])
   for (const command of ["check", "build"]) {
-    await assert.rejects(run(command), {
+    await assert.rejects(app.run(command), {
       code: 1,
       stderr:
         /Missing handler for notes\.list\nMissing handler for notes\.count\n/,
     })
   }
   // The contract is still worth reading while its handlers are unfinished.
-  assert.equal(JSON.parse((await run("describe")).stdout).modules.length, 1)
+  assert.equal(JSON.parse((await app.run("describe")).stdout).modules.length, 1)
 
   await handlers(["list", "count"])
-  assert.match((await run("check")).stdout, /Configuration valid/)
-  await run("build")
+  assert.match((await app.run("check")).stdout, /Configuration valid/)
+  await app.run("build")
+})
+
+test("check and build refuse a resource that could never create a record", async (t) => {
+  const app = await appWith(
+    t,
+    `
+    import {defineContract,defineEntity,defineModule,resource} from "@def9/core"
+    import {z} from "zod"
+    const Room = defineEntity({schema:{name:z.string()}})
+    export default defineModule({
+      id:"rooms",
+      contract:defineContract({
+        entity:Room,
+        operations:{items:resource(Room,{auth:"public"})},
+      }),
+      server:() => import("./handlers.js"),
+    })
+  `
+  )
+  const hostNotes = (column: string) =>
+    app.handlers(`
+      import {defineHandlers,defineModel} from "@def9/core/server"
+      import {z} from "zod"
+      import rooms from "./module.js"
+      const model = defineModel(rooms,{columns:{hostNotes:${column}}})
+      export default defineHandlers(rooms,{items:{model}})
+    `)
+
+  await hostNotes("z.string().nullable()")
+  for (const command of ["check", "build"]) {
+    await assert.rejects(app.run(command), {
+      code: 1,
+      stderr:
+        /Nothing sets the hostNotes column of the model for rooms\.items.*Add a default/,
+    })
+  }
+
+  await hostNotes("z.string().nullable().default(null)")
+  assert.match((await app.run("check")).stdout, /Configuration valid/)
+  await app.run("build")
 })
