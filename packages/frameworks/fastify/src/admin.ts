@@ -57,12 +57,15 @@ function readFiles(directory: string) {
 export function mountAdmin(app: FastifyInstance, admin: AdminMount) {
   const { path } = admin
   if ("redirect" in admin) {
-    const origin = new URL(admin.redirect).origin
-    for (const url of [path, `${path}/*`]) {
-      app.get(url, (request, reply) =>
-        reply.redirect(`${origin}${request.url}`)
-      )
-    }
+    const { origin } = new URL(admin.redirect)
+    // The dev server's own address for the admin ends in a slash.
+    app.get(path, (request, reply) => {
+      const { search } = new URL(request.url, origin)
+      return reply.redirect(`${origin}${path}/${search}`)
+    })
+    app.get(`${path}/*`, (request, reply) =>
+      reply.redirect(`${origin}${request.url}`)
+    )
     return
   }
 
