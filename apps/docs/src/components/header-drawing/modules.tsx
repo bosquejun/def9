@@ -127,6 +127,36 @@ export function OwnModule() {
   )
 }
 
+/** The reader's dashed piece slides onto the tab of organizations. */
+export function JoinOrganizations() {
+  return (
+    <Figure top={42} bottom={56}>
+      <Place at={[0, -2]} scale={0.58}>
+        {(["walls", "top"] as const).map((part) => (
+          <g key={part}>
+            <Place at={[38, -19]}>
+              {part === "walls" ? (
+                <BlockWalls shape={moduleShapes.organizations} tone="accent" />
+              ) : (
+                <BlockTop
+                  shape={moduleShapes.organizations}
+                  icon={moduleIcons.organizations}
+                  tone="accent"
+                />
+              )}
+            </Place>
+            <Place at={[-38, 19]}>
+              <Slide from={[-32, 16]} after={300}>
+                <PuzzlePlaceholder tone="highlight" part={part} />
+              </Slide>
+            </Place>
+          </g>
+        ))}
+      </Place>
+    </Figure>
+  )
+}
+
 /** The tab and socket meet along the sheet's down-right axis. */
 export function LockIn() {
   return (

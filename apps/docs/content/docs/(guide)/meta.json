@@ -29,6 +29,7 @@
     "openapi",
     "---Tutorials---",
     "waitlist",
+    "multi-tenant-api",
     "---Deployment---",
     "deploy",
     "backup",

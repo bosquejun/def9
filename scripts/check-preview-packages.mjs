@@ -18,6 +18,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 import { followConcepts } from "./check-tasks.mjs"
+import { followTeams } from "./check-teams.mjs"
 import { exerciseWaitlist, writeWaitlist } from "./check-waitlist.mjs"
 import { feedback, pack, packages, registerFeedback } from "./packages.mjs"
 
@@ -99,15 +100,13 @@ try {
       "*",
     ])
   )
-  writeFileSync(
-    join(sandbox, "package.json"),
-    JSON.stringify({
-      name: "preview",
-      type: "module",
-      private: true,
-      dependencies,
-    })
-  )
+  const manifest = {
+    name: "preview",
+    type: "module",
+    private: true,
+    dependencies,
+  }
+  writeFileSync(join(sandbox, "package.json"), JSON.stringify(manifest))
   command("init")
   const tasks = join(sandbox, "tasks")
   const inTasks = (...args) =>
@@ -117,6 +116,13 @@ try {
     JSON.parse(readFileSync(join(sandbox, "tsconfig.json"), "utf8")),
     { command: (...args) => inTasks(cli, ...args), node: inTasks }
   )
+  const teams = join(sandbox, "teams")
+  const inTeams = (...args) =>
+    run(process.execPath, args, teams, { DEF9_SQLITE_PATH: "teams.sqlite" })
+  followTeams(teams, manifest, {
+    command: (...args) => inTeams(cli, ...args),
+    node: inTeams,
+  })
   writeWaitlist(sandbox)
   registerFeedback(join(sandbox, "src/def9.config.ts"))
   command("add", "organizations")
@@ -140,7 +146,7 @@ try {
     `await (${exerciseWaitlist.toString()})()`,
   ])
   console.log(
-    "Packed Def9 modules passed init, add, check, describe, build, migrations, the waitlist tutorial and the task list from the Concepts and Guides pages."
+    "Packed Def9 modules passed init, add, check, describe, build, migrations, the waitlist and multi-tenant tutorials, and the task list from the Concepts and Guides pages."
   )
 } finally {
   rmSync(sandbox, { recursive: true, force: true })
