@@ -55,9 +55,11 @@ The [release workflow](../../.github/workflows/release.yml) runs after CI passes
 1. While changesets are waiting, it keeps a pull request named after the next version up to date. The pull request raises the versions, writes the changelogs and shows the release notes.
 2. Merging it runs CI on `main` once more. Then the workflow packs the packages with Bun, publishes them, and creates one GitHub release with the notes from every changelog.
 
-GitHub doesn't start CI for a pull request that a workflow opens, so CI checks the release after the merge and before anything is published. If publishing stops partway, run the failed job again. It skips what npm already has.
+CI checks the pull request, and checks the release again after the merge, before anything is published. If publishing stops partway, run the failed job again. It skips what npm already has.
 
 The `prod` environment on GitHub holds the `NPM_TOKEN` secret, which must be able to publish `@def9/*`. The repository also needs the Actions setting that lets workflows create pull requests.
+
+The `RELEASE_PR_TOKEN` repository secret opens and updates the release pull request. GitHub makes CI wait for approval when a workflow does that with its built-in token. Use a fine-grained personal access token limited to this repository, with read and write access to Contents and Pull requests. Without the secret, the release still works, but someone must approve CI on each update. If the token expires, the step that updates the pull request fails until you replace it.
 
 To rehearse a release, run `bun run version-packages`, `bun run build` and `node scripts/release.mjs --dry-run` in a separate clone. Never use `changeset publish` or `npm publish` in a package's folder: both send `workspace:` and `catalog:` ranges to npm unchanged.
 

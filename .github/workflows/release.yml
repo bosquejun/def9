@@ -67,7 +67,9 @@ jobs:
       - name: Open or update the pull request
         if: steps.state.outputs.propose
         env:
-          GH_TOKEN: ${{ github.token }}
+          # GitHub holds CI for approval when its own token opens or updates a
+          # pull request. Without the secret this still works, but CI waits.
+          GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN || github.token }}
           BRANCH: changeset-release/main
         run: |
           version="$(node -p "require('./packages/def9/package.json').version")"
