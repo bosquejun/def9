@@ -4,7 +4,7 @@ An adopter needs explicit operating limits and evidence that the release can be 
 
 ## Dependencies
 
-All earlier gates and the outstanding deployment decision.
+All earlier gates. The [supported deployment](../../../.scratch/preview/issues/02-deployment.md) is decided.
 
 ## Acceptance criteria
 

@@ -27,7 +27,7 @@ Start with developers who maintain their own products. Small agencies and intern
 ## Operating Context
 
 - **Developing.** Support existing ES module projects and new apps. The CLI compiles TypeScript, validates configuration and describes contracts as JSON. [Distribution](docs/def9/distribution.md) distinguishes checkout commands from published packages.
-- **Running.** The preview targets one Node process, Fastify and SQLite. REST lives under `/api/v1`. The optional React admin lives at `/admin`. The client also works without React.
+- **Running.** The preview supports real data on one server: one Node process with Fastify, SQLite, HTTPS in front and daily backups. REST lives under `/api/v1`. The optional React admin lives at `/admin`. The client also works without React.
 - **Evaluating.** The documentation site in `apps/docs` opens with a landing page where a visitor installs modules into a real config file. It exists to get them to the install guide. A new developer should install a feature and build their own module from the docs alone. Test with ten independent developers before expanding infrastructure.
 
 ## Capabilities and Constraints

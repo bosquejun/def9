@@ -8,6 +8,19 @@ seo:
 
 A Def9 app is one Node process and one database file. It runs anywhere that keeps a process going and a disk that survives a restart: a virtual server, or a container with a volume. Hosts that start a fresh copy for each request won't work, and neither will several servers sharing one app, because SQLite is a file on one machine.
 
+## What's supported
+
+Def9 is in preview, and supports real data in one setup:
+
+- **One server** running one copy of the app, with Node 24 or newer
+- **SQLite** on a disk that survives restarts and releases
+- **HTTPS** from a web server in front of the app
+- **A backup every day** and before each release, kept on another machine
+
+Before you let people in, [restore a backup](/docs/backup#restore) once and check that you can sign in to the copy. Expect a short stop for each release, because the old version stops before the new one starts.
+
+Def9 doesn't send email yet, so [an admin resets passwords](/docs/auth#passwords) and shares invite links by hand.
+
 ## Set it up for production
 
 Put settings and secrets in the environment, or in a `.env` file next to `package.json` that `npm start` reads:

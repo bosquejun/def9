@@ -18,7 +18,7 @@ The [developer preview specification](../specs/v0.1/README.md) defines acceptanc
 4. Demonstrate auth, organizations and the feedback module, which belongs to the sample and is never published. Verify the authoring guide with independent developers.
 5. Keep the current Node test runner and Bun compatibility checks. Verify GitHub CI and document deployment limits.
 
-The [decision map](../../.scratch/preview/map.md) tracks the remaining deployment and demo choices. The preview [ships without email](../../.scratch/preview/issues/01-modules.md), so an admin starts password resets. Email, PostgreSQL, shared counters, additional hosts, MCP, eject and diff are deferred.
+The [decision map](../../.scratch/preview/map.md) tracks the remaining demo choice. The preview [supports one server](../../.scratch/preview/issues/02-deployment.md) with SQLite, HTTPS and daily backups for real data. The preview [ships without email](../../.scratch/preview/issues/01-modules.md), so an admin starts password resets. Email, PostgreSQL, shared counters, additional hosts, MCP, eject and diff are deferred.
 
 ## Later
 
