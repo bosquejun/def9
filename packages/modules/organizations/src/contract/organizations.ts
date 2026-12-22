@@ -1,4 +1,4 @@
-import { defineContract, error, mutation, query } from "@def9/core"
+import { defineContract, error, event, mutation, query } from "@def9/core"
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
@@ -22,6 +22,13 @@ export const organizations = defineContract({
     CREATE_DISABLED: error({
       kind: "forbidden",
       message: "This app doesn't let people create organizations.",
+    }),
+  },
+  events: {
+    organizationRemoved: event({
+      payload: z.object({ id: z.string(), name: z.string() }),
+      description:
+        "Someone removed an organization. Other modules still have its data, so this is the time to remove that and to end its subscription.",
     }),
   },
   operations: {
