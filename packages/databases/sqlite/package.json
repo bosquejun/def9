@@ -1,6 +1,6 @@
 {
   "name": "@def9/sqlite",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Store a Def9 app's data in SQLite, with migrations and durable jobs",
   "license": "MIT",
   "repository": {

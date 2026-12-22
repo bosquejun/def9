@@ -1,6 +1,6 @@
 {
   "name": "@def9/cli",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Command-line tools for creating, running and upgrading Def9 apps",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@def9/auth",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Accounts, sessions, roles, permissions and API keys for Def9 apps",
   "license": "MIT",
   "repository": {

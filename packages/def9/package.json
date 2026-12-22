@@ -1,6 +1,6 @@
 {
   "name": "def9",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Build TypeScript apps from full-stack modules with typed contracts, models and services",
   "license": "MIT",
   "repository": {
