@@ -28,9 +28,12 @@ A decided plan that gets ten independent developers to a running Def9 app by 31 
 - [Register def9.dev with search engines](issues/05-search-registration.md): Google Search Console is set up, and Bing is skipped.
 - [What Def9 should be known as](issues/06-positioning.md): a TypeScript framework for SaaS apps, with auth, teams and an admin as modules you install instead of a boilerplate you maintain.
 - [Which pages to write](issues/09-pages.md): three fair comparisons and two tutorials, all in the docs, starting with Def9 or a SaaS boilerplate. No blog, and more pages only when Search Console shows what people search for.
+- [Which site changes to make for search and AI answers](issues/08-site-changes.md): redirect def9.vercel.app, serve Markdown at each page's own `.md` address, and add dates where they're accurate. Speed, `Accept` headers and more structured data are left alone.
+- [What coding agents get from Def9](issues/10-agent-kit.md): a short `AGENTS.md` in each app that points to docs inside `@def9/core`, tested by having an agent build a module the docs don't contain.
 
 ## Not yet specified
 
+- Whether Def9's description should mention coding agents, once the agent files ship and the test passes.
 - Whether a directory of community modules would bring people in, and what it needs first.
 - How to keep momentum after launch: how often to publish, and what to do with what the first developers struggle with.
 

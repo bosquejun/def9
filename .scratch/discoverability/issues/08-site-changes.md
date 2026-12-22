@@ -1,7 +1,7 @@
 # Which site changes to make for search and AI answers
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 02
 
 ## Question
@@ -18,3 +18,19 @@ An SEO audit the developer ran on 22 December 2026, checked against the live hom
 - **Few sharing options.** Not worth adding for developers.
 
 IndexNow is no longer a candidate, because the developer [skipped Bing](05-search-registration.md).
+
+## Answer
+
+Decided by the developer on 22 December 2026. Make three changes:
+
+1. **One address for the site.** def9.vercel.app redirects permanently to the same page on def9.dev. Vercel's preview deployments keep working.
+2. **Markdown at each page's own address.** `/docs/install.md` returns the Markdown copy of `/docs/install`, and so on for every docs page. `llms.txt`, the Copy Markdown button and the `alternate` link use the new addresses, and the old `/llms.mdx/` ones keep working. Each copy names the normal page as canonical in an HTTP `Link` header and starts with a link to `llms.txt`.
+3. **Accurate dates.** Docs pages show when they were last updated, with the same date in the sitemap and in `dateModified`. Dates come from Git history. A page gets none where the date could be wrong, which today means the 23 of 74 pages with tables generated from code.
+
+**AI training stays allowed.** It's how later models could learn to write Def9 code. The developer checks in Cloudflare's AI crawler settings that search, training and agents are all allowed.
+
+Left alone:
+
+- **Markdown through the `Accept` header.** A static export can't do it without special hosting rules, and few requests use it.
+- **Caching pages in Cloudflare.** It could show old pages after a deploy. Return to speed if Search Console reports a problem.
+- **More structured data.** The best test found no effect on AI citations.

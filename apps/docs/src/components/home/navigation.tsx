@@ -26,8 +26,8 @@ import styles from "./navigation.module.css"
 
 // The header's collapsible comes before the section accordions. Match its
 // state rather than the translated label of the mobile menu button.
-function expandedToggle(header: HTMLElement) {
-  return header.querySelector<HTMLButtonElement>("button[data-panel-open]")
+function expandedToggle(container: HTMLElement) {
+  return container.querySelector<HTMLButtonElement>("button[data-panel-open]")
 }
 
 export function HomeHeader() {
@@ -131,7 +131,17 @@ export function DesktopMenu({
 
 export function MobileMenus({ sections }: { sections: HomeSection[] }) {
   return (
-    <Accordion className={styles.mobile}>
+    <Accordion
+      className={styles.mobile}
+      onTransitionEnd={(event) => {
+        // Closing a long section above the next one can move the new heading
+        // out of view. Keep it visible without moving keyboard focus.
+        if (event.propertyName !== "height") return
+        expandedToggle(event.currentTarget)?.scrollIntoView({
+          block: "nearest",
+        })
+      }}
+    >
       {sections.map((section) => (
         <AccordionItem key={section.overview.url} value={section.overview.url}>
           <AccordionHeader>
