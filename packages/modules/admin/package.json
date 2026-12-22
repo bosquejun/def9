@@ -14,9 +14,9 @@
     "test": "turbo build --filter=@def9/admin && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
-    "@def9/admin-kit": "workspace:*",
-    "@def9/client": "workspace:*",
-    "@def9/ui": "workspace:*",
+    "@def9/admin-kit": "workspace:^",
+    "@def9/client": "workspace:^",
+    "@def9/ui": "workspace:^",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",
     "@tailwindcss/vite": "^4",
@@ -25,12 +25,14 @@
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
     "@vitejs/plugin-react": "^6",
-    "def9": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "^4",
     "vite": "^8",
     "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "def9": "workspace:^"
   },
   "devDependencies": {
     "@def9/auth": "workspace:*",
@@ -39,6 +41,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "def9": "workspace:*",
     "fastify": "catalog:"
   }
 }

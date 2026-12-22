@@ -14,10 +14,13 @@
     "test": "turbo build --filter=@def9/http && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
-    "def9": "workspace:*",
     "zod": "catalog:"
   },
+  "peerDependencies": {
+    "def9": "workspace:^"
+  },
   "devDependencies": {
-    "@types/node": "^24"
+    "@types/node": "^24",
+    "def9": "workspace:*"
   }
 }

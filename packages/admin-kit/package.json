@@ -12,10 +12,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@def9/client": "workspace:*",
-    "@def9/ui": "workspace:*",
+    "@def9/client": "workspace:^",
+    "@def9/ui": "workspace:^",
     "@hugeicons/core-free-icons": "catalog:",
-    "def9": "workspace:*",
     "zod": "catalog:"
   },
   "peerDependencies": {
@@ -23,6 +22,7 @@
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.90.0",
     "@tanstack/react-router": "^1.171.0",
+    "def9": "workspace:^",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -34,6 +34,7 @@
     "@tanstack/react-router": "^1.171.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "def9": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   }

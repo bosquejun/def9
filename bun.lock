@@ -23,6 +23,7 @@
         "commander": "^14.0.3",
         "ink": "^7.0.5",
         "react": "catalog:",
+        "semver": "^7.8.1",
         "typescript": "~6.0.2",
         "zod": "catalog:",
       },
@@ -32,6 +33,7 @@
         "@def9/sqlite": "workspace:*",
         "@types/node": "^24",
         "@types/react": "^19",
+        "@types/semver": "^7",
         "def9": "workspace:*",
         "fastify": "catalog:",
       },
@@ -137,10 +139,9 @@
       "name": "@def9/admin-kit",
       "version": "0.0.1",
       "dependencies": {
-        "@def9/client": "workspace:*",
-        "@def9/ui": "workspace:*",
+        "@def9/client": "workspace:^",
+        "@def9/ui": "workspace:^",
         "@hugeicons/core-free-icons": "catalog:",
-        "def9": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -151,6 +152,7 @@
         "@tanstack/react-router": "^1.171.0",
         "@types/react": "^19",
         "@types/react-dom": "^19",
+        "def9": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",
       },
@@ -159,6 +161,7 @@
         "@tanstack/react-form": "^1.33.6",
         "@tanstack/react-query": "^5.90.0",
         "@tanstack/react-router": "^1.171.0",
+        "def9": "workspace:^",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
       },
@@ -167,16 +170,17 @@
       "name": "@def9/client",
       "version": "0.0.1",
       "dependencies": {
-        "@def9/http": "workspace:*",
-        "def9": "workspace:*",
+        "@def9/http": "workspace:^",
         "zod": "catalog:",
       },
       "devDependencies": {
         "@tanstack/query-core": "^5.108.7",
         "@types/node": "^24",
+        "def9": "workspace:*",
       },
       "peerDependencies": {
         "@tanstack/query-core": "^5.90.0",
+        "def9": "workspace:^",
       },
       "optionalPeers": [
         "@tanstack/query-core",
@@ -186,12 +190,15 @@
       "name": "@def9/sqlite",
       "version": "0.0.1",
       "dependencies": {
-        "def9": "workspace:*",
         "kysely": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
         "@types/node": "^24",
+        "def9": "workspace:*",
+      },
+      "peerDependencies": {
+        "def9": "workspace:^",
       },
     },
     "packages/def9": {
@@ -210,17 +217,18 @@
       "name": "@def9/fastify",
       "version": "0.0.1",
       "dependencies": {
-        "@def9/http": "workspace:*",
+        "@def9/http": "workspace:^",
         "@scalar/fastify-api-reference": "1.88.1",
-        "def9": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
         "@def9/sqlite": "workspace:*",
         "@types/node": "^24",
+        "def9": "workspace:*",
         "fastify": "catalog:",
       },
       "peerDependencies": {
+        "def9": "workspace:^",
         "fastify": "catalog:",
       },
     },
@@ -228,20 +236,23 @@
       "name": "@def9/http",
       "version": "0.0.1",
       "dependencies": {
-        "def9": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
         "@types/node": "^24",
+        "def9": "workspace:*",
+      },
+      "peerDependencies": {
+        "def9": "workspace:^",
       },
     },
     "packages/modules/admin": {
       "name": "@def9/admin",
       "version": "0.0.1",
       "dependencies": {
-        "@def9/admin-kit": "workspace:*",
-        "@def9/client": "workspace:*",
-        "@def9/ui": "workspace:*",
+        "@def9/admin-kit": "workspace:^",
+        "@def9/client": "workspace:^",
+        "@def9/ui": "workspace:^",
         "@hugeicons/core-free-icons": "catalog:",
         "@hugeicons/react": "catalog:",
         "@tailwindcss/vite": "^4",
@@ -250,7 +261,6 @@
         "@tanstack/react-query": "^5.108.7",
         "@tanstack/react-router": "^1.171.0",
         "@vitejs/plugin-react": "^6",
-        "def9": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",
         "tailwindcss": "^4",
@@ -264,14 +274,17 @@
         "@types/node": "^24",
         "@types/react": "^19",
         "@types/react-dom": "^19",
+        "def9": "workspace:*",
         "fastify": "catalog:",
+      },
+      "peerDependencies": {
+        "def9": "workspace:^",
       },
     },
     "packages/modules/auth": {
       "name": "@def9/auth",
       "version": "0.0.1",
       "dependencies": {
-        "def9": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -286,16 +299,18 @@
         "@tanstack/react-query": "^5.108.7",
         "@types/node": "^24",
         "@types/react": "^19",
+        "def9": "workspace:*",
         "react": "catalog:",
       },
       "peerDependencies": {
-        "@def9/admin-kit": "workspace:*",
-        "@def9/ui": "workspace:*",
+        "@def9/admin-kit": "workspace:^",
+        "@def9/ui": "workspace:^",
         "@hugeicons/core-free-icons": "^4.0.0",
         "@hugeicons/react": "^1.1.0",
         "@tanstack/query-core": "^5.90.0",
         "@tanstack/react-form": "^1.33.6",
         "@tanstack/react-query": "^5.90.0",
+        "def9": "workspace:^",
         "react": "^19.0.0",
       },
       "optionalPeers": [
@@ -313,7 +328,6 @@
       "name": "@def9/feedback",
       "version": "0.0.1",
       "dependencies": {
-        "def9": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -324,14 +338,16 @@
         "@tanstack/react-query": "^5.108.7",
         "@types/node": "^24",
         "@types/react": "^19",
+        "def9": "workspace:*",
         "react": "catalog:",
       },
       "peerDependencies": {
-        "@def9/admin-kit": "workspace:*",
-        "@def9/ui": "workspace:*",
+        "@def9/admin-kit": "workspace:^",
+        "@def9/ui": "workspace:^",
         "@hugeicons/core-free-icons": "^4.0.0",
         "@hugeicons/react": "^1.1.0",
         "@tanstack/react-query": "^5.90.0",
+        "def9": "workspace:^",
         "react": "^19.0.0",
       },
       "optionalPeers": [
@@ -347,7 +363,6 @@
       "name": "@def9/organizations",
       "version": "0.0.1",
       "dependencies": {
-        "def9": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -362,16 +377,18 @@
         "@tanstack/react-query": "^5.108.7",
         "@types/node": "^24",
         "@types/react": "^19",
+        "def9": "workspace:*",
         "react": "catalog:",
       },
       "peerDependencies": {
-        "@def9/admin-kit": "workspace:*",
-        "@def9/auth": "workspace:*",
-        "@def9/ui": "workspace:*",
+        "@def9/admin-kit": "workspace:^",
+        "@def9/auth": "workspace:^",
+        "@def9/ui": "workspace:^",
         "@hugeicons/core-free-icons": "^4.0.0",
         "@hugeicons/react": "^1.1.0",
         "@tanstack/react-form": "^1.33.6",
         "@tanstack/react-query": "^5.90.0",
+        "def9": "workspace:^",
         "react": "^19.0.0",
       },
       "optionalPeers": [
@@ -1084,6 +1101,8 @@
     "@types/react": ["@types/react@19.3.3", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog=="],
 
     "@types/react-dom": ["@types/react-dom@19.3.0", "", { "peerDependencies": { "@types/react": "^19.3.0" } }, "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="],
+
+    "@types/semver": ["@types/semver@7.8.0", "", {}, "sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ=="],
 
     "@types/unist": ["@types/unist@3.0.3", "", {}, "sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q=="],
 

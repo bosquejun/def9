@@ -13,17 +13,18 @@
     "test": "turbo build --filter=@def9/fastify && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
-    "@def9/http": "workspace:*",
+    "@def9/http": "workspace:^",
     "@scalar/fastify-api-reference": "1.88.1",
-    "def9": "workspace:*",
     "zod": "catalog:"
   },
   "peerDependencies": {
+    "def9": "workspace:^",
     "fastify": "catalog:"
   },
   "devDependencies": {
     "@def9/sqlite": "workspace:*",
     "@types/node": "^24",
+    "def9": "workspace:*",
     "fastify": "catalog:"
   }
 }

@@ -12,12 +12,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@def9/http": "workspace:*",
-    "def9": "workspace:*",
+    "@def9/http": "workspace:^",
     "zod": "catalog:"
   },
   "peerDependencies": {
-    "@tanstack/query-core": "^5.90.0"
+    "@tanstack/query-core": "^5.90.0",
+    "def9": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@tanstack/query-core": {
@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@tanstack/query-core": "^5.108.7",
-    "@types/node": "^24"
+    "@types/node": "^24",
+    "def9": "workspace:*"
   }
 }
