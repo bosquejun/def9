@@ -27,6 +27,7 @@ A decided plan that gets ten independent developers to a running Def9 app by 31 
 - [Which launch channels fit, and their self-promotion rules](issues/04-launch-channels.md): no channel is likely to deliver ten running apps alone, and the best ones should wait until strangers can install unaided.
 - [Register def9.dev with search engines](issues/05-search-registration.md): Google Search Console is set up, and Bing is skipped.
 - [What Def9 should be known as](issues/06-positioning.md): a TypeScript framework for SaaS apps, with auth, teams and an admin as modules you install instead of a boilerplate you maintain.
+- [Which pages to write](issues/09-pages.md): three fair comparisons and two tutorials, all in the docs, starting with Def9 or a SaaS boilerplate. No blog, and more pages only when Search Console shows what people search for.
 
 ## Not yet specified
 
