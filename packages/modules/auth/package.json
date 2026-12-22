@@ -1,6 +1,6 @@
 {
   "name": "@def9/auth",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Accounts, sessions, roles, permissions and API keys for Def9 apps",
   "keywords": [
     "typescript",
