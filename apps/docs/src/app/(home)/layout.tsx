@@ -1,6 +1,13 @@
 import { HomeLayout } from "fumadocs-ui/layouts/home"
 import type { ReactNode } from "react"
 
+import { HeaderDrawing } from "@/components/header-drawing"
+import {
+  DesktopMenu,
+  HomeHeader,
+  MobileMenus,
+} from "@/components/home/navigation"
+import { homeSections } from "@/lib/home-navigation"
 import { baseOptions } from "@/lib/layout.shared"
 import { docsRoute, githubUrl, npmUrl } from "@/lib/shared"
 
@@ -15,8 +22,28 @@ const footerLinks = [
 ]
 
 export default function Layout({ children }: { children: ReactNode }) {
+  const sections = homeSections()
   return (
-    <HomeLayout {...baseOptions()} links={[{ text: "Docs", url: docsRoute }]}>
+    <HomeLayout
+      {...baseOptions()}
+      slots={{ header: HomeHeader }}
+      links={[
+        {
+          type: "custom",
+          on: "nav",
+          children: sections.map((section) => (
+            <DesktopMenu key={section.overview.url} section={section}>
+              <HeaderDrawing slugs={section.slugs} />
+            </DesktopMenu>
+          )),
+        },
+        {
+          type: "custom",
+          on: "menu",
+          children: <MobileMenus sections={sections} />,
+        },
+      ]}
+    >
       {children}
       <footer className="border-t">
         <div className="landing-width flex flex-col gap-space-xxlarge overflow-hidden pt-space-xxlarge text-sm text-muted-foreground">

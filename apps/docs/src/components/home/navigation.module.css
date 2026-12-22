@@ -1,0 +1,234 @@
+/* Align the wordmark and the overview with the landing page grid. */
+.header div:has(> ul > .menu) {
+  padding-inline: var(--spacing-space-large);
+}
+
+@media (width >= 48rem) {
+  .header div:has(> ul > .menu) {
+    padding-inline: var(--spacing-space-xxlarge);
+  }
+}
+
+/* Match the breakpoint for Fumadocs' full search and theme controls. */
+@media (width < 64rem) {
+  .header ul:has(> .menu) {
+    display: none;
+  }
+
+  .header button:has(svg):is([data-search], [aria-expanded][aria-label]:not([aria-haspopup])) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  /* Fumadocs switches to just the theme row at 40rem by default. */
+  .header div:has(> .mobile) {
+    display: block;
+  }
+
+  .header div:has(> div > .mobile) {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    max-height: calc(100dvh - 3.5rem - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-inline: var(--spacing-space-large);
+    background: var(--popover);
+  }
+}
+
+.trigger {
+  min-height: 2rem;
+  padding: var(--spacing-space-xsmall) var(--spacing-space-small);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--sidebar-foreground);
+}
+
+.trigger svg {
+  transition: transform 150ms ease-out;
+}
+
+.trigger:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.trigger[aria-expanded="true"] {
+  background: var(--blueprint-muted);
+  color: var(--sidebar-accent-foreground);
+}
+
+.trigger[aria-expanded="true"] svg {
+  color: var(--blueprint-hover);
+  transform: rotate(180deg);
+}
+
+.trigger:focus-visible,
+.panel a:focus-visible,
+.mobile .toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Keep the links in the static export. Fumadocs portals the active panel. */
+.content[hidden] {
+  display: none;
+}
+
+.content {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(var(--available-height, 100dvh), calc(100dvh - 4rem));
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--popover);
+  transition: opacity 150ms ease-out;
+  translate: none;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-space-xlarge);
+  padding: var(--spacing-space-xlarge);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.panel a {
+  display: flex;
+  padding: var(--spacing-space-small);
+  gap: var(--spacing-space-small);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  transition:
+    background-color 100ms,
+    color 100ms;
+}
+
+.panel a:is(:hover, :focus-visible) {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.panel .overview {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--spacing-space-xsmall);
+  font-size: 1rem;
+}
+
+.content .overview {
+  position: relative;
+}
+
+.content .overview::after {
+  content: "";
+  position: absolute;
+  inset-block: var(--spacing-space-small);
+  inset-inline-end: calc(-1 * var(--spacing-space-medium));
+  border-inline-end: 1px solid var(--border);
+}
+
+.overview [data-slot="header-drawing"] {
+  width: 7rem;
+  height: 5rem;
+  margin-bottom: var(--spacing-space-small);
+}
+
+/* Show the finished illustration even when moving quickly between sections. */
+.overview [data-slot="header-drawing"] * {
+  animation: none;
+}
+
+.group {
+  padding-block: var(--spacing-space-small);
+}
+
+.group ul {
+  margin-top: var(--spacing-space-small);
+}
+
+.panel .link {
+  flex-direction: row;
+  align-items: center;
+  min-height: 2.25rem;
+  color: var(--sidebar-foreground);
+}
+
+.link:is(:hover, :focus-visible) svg {
+  color: var(--blueprint-hover);
+}
+
+.link code {
+  font-size: 0.8125rem;
+}
+
+.mobile {
+  margin-bottom: var(--spacing-space-medium);
+  overflow: visible;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.mobile .toggle {
+  min-height: 3rem;
+  padding-inline: 0;
+  gap: var(--spacing-space-small);
+  font-size: 0.875rem;
+}
+
+.toggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.toggle svg:first-child {
+  order: 1;
+  margin-left: auto;
+}
+
+.toggle[aria-expanded="true"] {
+  font-weight: 600;
+}
+
+.toggle[aria-expanded="true"] [data-slot="icon"] {
+  color: var(--blueprint-hover);
+}
+
+.mobile .panel {
+  grid-template-columns: 1fr;
+  gap: var(--spacing-space-small);
+  padding: 0 var(--spacing-space-xsmall) var(--spacing-space-medium);
+}
+
+.mobile .panel a {
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+}
+
+@media (40rem <= width < 64rem) {
+  .mobile .panel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mobile .overview {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .trigger,
+  .panel .link {
+    min-height: 2.75rem;
+  }
+}

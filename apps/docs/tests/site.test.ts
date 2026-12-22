@@ -17,6 +17,47 @@ const pages = new Map(
 )
 const docs = [...pages.keys()].filter((url) => url.startsWith("/docs"))
 
+test("the landing page offers each docs section and its key shortcuts", () => {
+  const nav = pages
+    .get("/")!
+    .match(/<header\b[^>]*id="nd-nav".*?<\/header>/s)![0]
+  // Each closed panel follows its trigger in the static export.
+  const [, ...panels] = nav.split(
+    /<button\b[^>]*data-base-ui-navigation-menu-trigger[^>]*>/
+  )
+  const menus = new Map(
+    panels.map((panel) => {
+      const name = panel.slice(0, panel.indexOf("<"))
+      assert.match(panel, /<\/button><div[^>]*\bhidden=/, name)
+      const urls = Array.from(
+        panel.matchAll(/href="(\/docs[^"]*)"/g),
+        ([, url]) => url
+      )
+      return [name, urls]
+    })
+  )
+  const expected = {
+    Framework: ["/docs", "/docs/install", "/docs/waitlist"],
+    Modules: [
+      "/docs/catalog",
+      "/docs/auth",
+      "/docs/organizations",
+      "/docs/admin",
+    ],
+    "Client SDK": ["/docs/client", "/docs/client/react", "/docs/client/vue"],
+    CLI: ["/docs/cli", "/docs/cli/add", "/docs/cli/migrate"],
+    Reference: ["/docs/reference", "/docs/core-api", "/docs/environment"],
+  }
+  assert.equal(panels.length, Object.keys(expected).length)
+  assert.deepEqual([...menus.keys()], Object.keys(expected))
+  for (const [section, urls] of Object.entries(expected)) {
+    const links = menus.get(section)!
+    assert.equal(links[0], urls[0], section)
+    assert.equal(new Set(links).size, links.length, section)
+    for (const url of urls) assert.ok(links.includes(url), url)
+  }
+})
+
 test("every internal link and anchor leads somewhere", () => {
   assert.ok(docs.length > 0)
   const broken: string[] = []
