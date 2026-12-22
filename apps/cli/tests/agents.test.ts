@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir, readFile, symlink, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { test } from "node:test"
 
@@ -49,39 +49,54 @@ test("the path and commands fit a workspace and its package manager", async (t) 
   assert.match(text, /`pnpm def9 check`/)
 })
 
-test("init adds to existing files once and keeps what they say", async (t) => {
+test("init adds to an existing AGENTS.md once and keeps what it says", async (t) => {
   const app = await setUp(t, esm)
-  const mine = "# House rules\n\nUse $& and tabs."
-  await write(app, "AGENTS.md", mine)
-  await write(app, "CLAUDE.md", "Mine\r\nToo\r\n")
+  await write(app, "AGENTS.md", "# House rules\r\n\r\nUse $& and tabs.")
   await app.run()
-  const [agents, claude] = [
-    await app.read("AGENTS.md"),
-    await app.read("CLAUDE.md"),
-  ]
-  assert.ok(agents.startsWith(`${mine}\n\n<!-- def9:start`))
-  // Claude Code doesn't read AGENTS.md next to a CLAUDE.md.
-  assert.ok(claude.startsWith("Mine\r\nToo\r\n\r\n<!-- def9:start"))
-  assert.doesNotMatch(claude, /[^\r]\n/)
+  const text = await app.read("AGENTS.md")
+  assert.ok(
+    text.startsWith(
+      "# House rules\r\n\r\nUse $& and tabs.\r\n\r\n<!-- def9:start"
+    )
+  )
+  assert.doesNotMatch(text, /[^\r]\n/)
 
-  await writeFile(app.path("AGENTS.md"), `${agents}\nMore of mine.\n`)
+  const edited = `${text}\r\nMore of mine.\r\n`
+  await writeFile(app.path("AGENTS.md"), edited)
   await app.run()
-  assert.equal(await app.read("AGENTS.md"), `${agents}\nMore of mine.\n`)
-  assert.equal(await app.read("CLAUDE.md"), claude)
-  assert.equal(blocks(agents), 1)
+  assert.equal(await app.read("AGENTS.md"), edited)
+  assert.equal(blocks(edited), 1)
 })
 
-test("init leaves a CLAUDE.md that imports AGENTS.md alone", async (t) => {
+test("init says how a CLAUDE.md can import AGENTS.md, and never edits it", async (t) => {
   for (const [file, line] of [
-    ["CLAUDE.md", "@AGENTS.md\n"],
-    [".claude/CLAUDE.md", "See @../AGENTS.md\n"],
+    ["CLAUDE.md", "@AGENTS.md"],
+    [".claude/CLAUDE.md", "@../AGENTS.md"],
   ]) {
     const app = await setUp(t, esm)
-    await write(app, file, line)
-    await app.run()
-    assert.equal(await app.read(file), line)
+    const mine = Buffer.from("\ufeff# Mine \r\nSee AGENTS.md\n\n\n")
+    await write(app, file, mine.toString())
+    const output = async (args?: string[]) =>
+      (await app.run({ RELEASE: "9.0.0" }, args)).stdout
+    assert.ok((await output()).includes(`Add the line ${line} to ${file}.`))
+    assert.deepEqual(await readFile(app.path(file)), mine)
+    await output(["upgrade"])
+    assert.deepEqual(await readFile(app.path(file)), mine)
     assert.equal(blocks(await app.read("AGENTS.md")), 1)
+
+    await writeFile(app.path(file), `${line}\n`)
+    assert.doesNotMatch(await output(), /CLAUDE\.md/)
+    assert.equal(await app.read(file), `${line}\n`)
   }
+})
+
+test("init has nothing to add when CLAUDE.md is a link to AGENTS.md", async (t) => {
+  const app = await setUp(t, esm)
+  await write(app, "AGENTS.md", "Mine\n")
+  await symlink("AGENTS.md", app.path("CLAUDE.md"))
+  const { stdout, stderr } = await app.run()
+  assert.doesNotMatch(stdout + stderr, /CLAUDE\.md/)
+  assert.equal(blocks(await app.read("CLAUDE.md")), 1)
 })
 
 test("init leaves a block without its end alone", async (t) => {
@@ -120,8 +135,6 @@ test("upgrade doesn't bring back a block someone removed", async (t) => {
   const app = await setUp(t, esm)
   await app.run()
   await writeFile(app.path("AGENTS.md"), "Mine\n")
-  await write(app, "CLAUDE.md", "Mine too\n")
   await app.run({ RELEASE: "9.0.0" }, ["upgrade"])
   assert.equal(await app.read("AGENTS.md"), "Mine\n")
-  assert.equal(await app.read("CLAUDE.md"), "Mine too\n")
 })

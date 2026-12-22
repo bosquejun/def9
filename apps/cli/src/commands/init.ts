@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 
-import { writeAgentFiles } from "../init/agents.ts"
+import { writeAgentsFile } from "../init/agents.ts"
 import {
   configPath,
   createConfig,
@@ -120,7 +120,7 @@ export async function init(version: string) {
   const ignored = await ignoreFiles()
   if (ignored.length)
     status(`Added ${ignored.join(", ")} to .gitignore`, "done")
-  await writeAgentFiles(manager)
+  await writeAgentsFile(manager)
 
   const develop =
     current.dev === scripts.dev

@@ -7,7 +7,7 @@ import { promisify } from "node:util"
 import semver from "semver"
 import { z } from "zod"
 
-import { refreshAgentFiles } from "../init/agents.ts"
+import { refreshAgentsFile } from "../init/agents.ts"
 import { findPackageManager, readPackage } from "../init/project.ts"
 import { commandHeading, status } from "../progress.ts"
 import { inspectVersions, officialPackages } from "../versions.ts"
@@ -116,7 +116,7 @@ export async function upgrade(target: string) {
   const current = before.packages.every((entry) => entry.version === version)
   const manager = await findPackageManager()
   if (!changes.length && current && !before.problems.length) {
-    await refreshAgentFiles(manager)
+    await refreshAgentsFile(manager)
     status(`Every Def9 package is already at ${version}.`, "done")
     return
   }
@@ -139,7 +139,7 @@ export async function upgrade(target: string) {
     )
   }
 
-  await refreshAgentFiles(manager)
+  await refreshAgentsFile(manager)
   const { problems } = await inspectVersions()
   for (const problem of problems) status(problem, "warning")
   status(`Def9 is at ${version}.`, problems.length ? "warning" : "done")

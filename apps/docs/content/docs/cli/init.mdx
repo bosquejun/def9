@@ -27,7 +27,7 @@ Coding agents such as Claude Code and Codex know little about Def9, so `init` ad
 Those docs are a copy of this site inside `@def9/core`, at `node_modules/@def9/core/docs`. They always match the version you have installed, and work offline.
 
 - **Your own text stays.** Def9 only writes between its `def9:start` and `def9:end` comments. Put your notes outside them, because `init` and [upgrade](/docs/cli/upgrade) replace what's inside.
-- **If you have a `CLAUDE.md`,** it gets the block too, because Claude Code then skips `AGENTS.md`. If yours already imports `@AGENTS.md`, it stays as it is.
+- **If you have a `CLAUDE.md`,** add the line `@AGENTS.md` to it. Claude Code doesn't read `AGENTS.md` next to a `CLAUDE.md` that doesn't import it. `init` prints this reminder and never edits the file.
 - **If you don't want the block,** delete it with both comments. `upgrade` won't bring it back, but `init` will.
 
 In a monorepo, a `CLAUDE.md` above the app also makes Claude Code skip the app's `AGENTS.md` when you start it in the app's folder. Add a `CLAUDE.md` with the line `@AGENTS.md` next to it.

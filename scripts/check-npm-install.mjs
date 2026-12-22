@@ -395,7 +395,9 @@ async function checkExistingProject() {
   )
   const agents = join(existing, "AGENTS.md")
   writeFileSync(agents, "My own rules.\n")
-  await bootstrap(existing, "init")
+  const claude = join(existing, "CLAUDE.md")
+  writeFileSync(claude, "Mine.")
+  assert.match(await bootstrap(existing, "init"), /Add the line @AGENTS\.md/)
   checkAgentDocs(existing)
   const guide = readFileSync(agents, "utf8")
   assert.ok(guide.startsWith("My own rules.\n"))
@@ -410,6 +412,7 @@ async function checkExistingProject() {
     await run(existing, "npx", "--no", "def9", "upgrade", "next")
     assert.equal(readFileSync(agents, "utf8"), guide)
     checkAgentDocs(existing)
+    assert.equal(readFileSync(claude, "utf8"), "Mine.")
     for (const name of ["@def9/core", "@def9/auth", "@def9/cli", "@def9/http"])
       assert.equal(
         JSON.parse(

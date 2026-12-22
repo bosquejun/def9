@@ -9,7 +9,7 @@ Installing Def9, adding modules and what `def9 init` changes are covered on the 
 - `def9 add` supports auth, organizations and admin, reuses default imports, and preserves existing calls and options. It expects a direct `export default defineConfig({ modules: [...] })` with explicit calls. For computed lists install and register manually.
 - `def9 upgrade` moves every official package to one version. It changes `package.json` in one go, and unlocks only Def9's entries in npm's lockfile, because npm refuses to move packages that are each other's peers.
 - `def9 check`, `build` and `develop` stop when the packages don't work together or an app has two copies of one. The list of packages is in [versions.ts](../../apps/cli/src/versions.ts).
-- `def9 create` and `def9 init` add a marked block to `AGENTS.md`, and to an existing `CLAUDE.md` that doesn't import it. The text is [templates/agents.md](../../apps/cli/templates/agents.md). `def9 upgrade` runs the version it replaces, so it reads the text from the CLI it just installed. Keep to the `{{docs}}` and `{{def9}}` placeholders, which older versions know how to fill in.
+- `def9 create` and `def9 init` add a marked block to `AGENTS.md`. They never edit a `CLAUDE.md`, and print the import line to add when it doesn't have one. The text is [templates/agents.md](../../apps/cli/templates/agents.md). `def9 upgrade` runs the version it replaces, so it reads the text from the CLI it just installed. Keep to the `{{docs}}` and `{{def9}}` placeholders, which older versions know how to fill in.
 - If the config exists but doesn't import `@def9/auth`, `def9 init` says what to add instead of editing it.
 
 The separate `npm create def9` bootstrap package is pending. Source ejection and upstream diffs are deferred.
