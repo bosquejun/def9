@@ -9,6 +9,7 @@ Installing Def9, adding modules and what `def9 init` changes are covered on the 
 - `def9 add` supports auth, organizations and admin, reuses default imports, and preserves existing calls and options. It expects a direct `export default defineConfig({ modules: [...] })` with explicit calls. For computed lists install and register manually.
 - `def9 upgrade` moves every official package to one version. It changes `package.json` in one go, and unlocks only Def9's entries in npm's lockfile, because npm refuses to move packages that are each other's peers.
 - `def9 check`, `build` and `develop` stop when the packages don't work together or an app has two copies of one. The list of packages is in [versions.ts](../../apps/cli/src/versions.ts).
+- `def9 create` and `def9 init` add a marked block to `AGENTS.md`, and to an existing `CLAUDE.md` that doesn't import it. The text is [templates/agents.md](../../apps/cli/templates/agents.md). `def9 upgrade` runs the version it replaces, so it reads the text from the CLI it just installed. Keep to the `{{docs}}` and `{{def9}}` placeholders, which older versions know how to fill in.
 - If the config exists but doesn't import `@def9/auth`, `def9 init` says what to add instead of editing it.
 
 The separate `npm create def9` bootstrap package is pending. Source ejection and upstream diffs are deferred.
@@ -36,6 +37,12 @@ Downloads from npm are kept in `node_modules/.cache/def9-npm`. The first run tak
 The CLI uses React for its terminal interface. In the headless project, npm 11 retained React through auth's optional peer with `--omit=dev` alone. After building, `npm ci --omit=dev --omit=optional` installed the tested Fastify and SQLite server without React. Check whether your own dependencies need optional packages before using these flags. An app with admin has different dependencies.
 
 See the [local installation log](../milestones/npm-install.md) for versions and limitations.
+
+## Docs inside the core
+
+`@def9/core` ships the documentation site's Markdown in `docs`, so an app has the docs of its own version. The site builds from the packages, so the copy can't be part of the core's build. [core-docs.mjs](../../scripts/core-docs.mjs) makes it when `scripts/packages.mjs` packs the core, after `bun run build` has built both. Releases, the local registry and the package checks all pack that way.
+
+It finds the pages through the site's `llms.txt`, turns links between pages into relative ones, and stops if a link leads nowhere. The copy is in `packages/def9/docs`, which Git ignores. It adds about 370 KB to the installed package and 45 KB to the download. `check-agent-docs.mjs` follows an app's `AGENTS.md` to every page, in both package checks.
 
 ## Versions and changelogs
 

@@ -1,75 +1,18 @@
 import assert from "node:assert/strict"
 import { execFile, spawn } from "node:child_process"
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { delimiter, dirname, join } from "node:path"
-import { test, type TestContext } from "node:test"
+import { mkdir, symlink, writeFile } from "node:fs/promises"
+import { delimiter, dirname } from "node:path"
+import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
+import { cli, setUp } from "./support/project.ts"
+
 const exec = promisify(execFile)
-const cli = fileURLToPath(new URL("../bin/def9.mjs", import.meta.url))
 const modules = fileURLToPath(new URL("../node_modules", import.meta.url))
 const rootBin = fileURLToPath(
   new URL("../../../node_modules/.bin", import.meta.url)
 )
-
-/** A project whose package managers record what they were asked to install. */
-async function setUp(t: TestContext, packageJson: object) {
-  const root = await mkdtemp(join(tmpdir(), "def9 init "))
-  t.after(() => rm(root, { recursive: true, force: true }))
-  const project = join(root, "project")
-  const bin = join(root, "bin")
-  const log = join(root, "installs.log")
-  await mkdir(join(project, ".git"), { recursive: true })
-  await mkdir(bin)
-  for (const manager of ["npm", "pnpm", "yarn", "bun"]) {
-    await writeFile(
-      join(bin, manager),
-      `#!${process.execPath}
-const fs = require("node:fs")
-const [command, ...args] = process.argv.slice(2)
-fs.appendFileSync(${JSON.stringify(log)}, ["${manager}", command, ...args].join(" ") + "\\n")
-if (process.env.FAIL_INSTALL) process.exit(1)
-const manifest = JSON.parse(fs.readFileSync("package.json", "utf8"))
-const key = args.includes("-D") ? "devDependencies" : "dependencies"
-for (const spec of args.filter((arg) => arg !== "-D")) {
-  const at = spec.lastIndexOf("@")
-  manifest[key] = { ...manifest[key], [spec.slice(0, at)]: spec.slice(at + 1) }
-}
-fs.writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\\n")
-`
-    )
-    await chmod(join(bin, manager), 0o755)
-  }
-  const path = (name: string) => join(project, name)
-  await writeFile(path("package.json"), JSON.stringify(packageJson, null, 2))
-  return {
-    project,
-    path,
-    read: (name: string) => readFile(path(name), "utf8"),
-    installs: async () =>
-      (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean),
-    run: (env: NodeJS.ProcessEnv = {}, args = ["init"]) =>
-      exec(process.execPath, [cli, ...args], {
-        cwd: project,
-        env: {
-          ...process.env,
-          npm_config_user_agent: undefined,
-          PATH: `${bin}${delimiter}${process.env.PATH}`,
-          ...env,
-        },
-      }),
-  }
-}
 
 test("init adds a config that compiles and starts the auth module", async (t) => {
   const app = await setUp(t, { name: "app", type: "module" })
@@ -126,7 +69,7 @@ test("running init again changes nothing", async (t) => {
   await app.run()
   const edited = `// mine\n${await app.read("src/def9.config.ts")}`
   await writeFile(app.path("src/def9.config.ts"), edited)
-  const files = ["package.json", "tsconfig.json", ".gitignore"]
+  const files = ["package.json", "tsconfig.json", ".gitignore", "AGENTS.md"]
   const before = await Promise.all(files.map(app.read))
   const { stdout } = await app.run()
   assert.match(stdout, /Kept src\/def9\.config\.ts/)
@@ -186,7 +129,12 @@ test("init stops before writing anything when it can't finish", async (t) => {
     code: 1,
     stderr: /yarn could not install the packages/,
   })
-  for (const file of ["src/def9.config.ts", "tsconfig.json", ".gitignore"]) {
+  for (const file of [
+    "src/def9.config.ts",
+    "tsconfig.json",
+    ".gitignore",
+    "AGENTS.md",
+  ]) {
     await assert.rejects(failing.read(file), { code: "ENOENT" })
   }
   // Nothing is half done, so the next run completes.

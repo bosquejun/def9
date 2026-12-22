@@ -21,6 +21,7 @@ import { setTimeout as delay } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
+import { checkAgentDocs } from "./check-agent-docs.mjs"
 import { writeWaitlist } from "./check-waitlist.mjs"
 import { pageCommands, pageRequests } from "./docs-pages.mjs"
 import { feedback, pack, registerFeedback } from "./packages.mjs"
@@ -287,6 +288,7 @@ async function verifyServer(develop) {
 
 async function checkNewApp() {
   await bootstrap(root, "create", "my-app")
+  checkAgentDocs(app)
   const config = "src/def9.config.ts"
   const { scripts } = JSON.parse(read("package.json"))
   assert.equal(scripts.dev, "def9 develop")
@@ -391,7 +393,12 @@ async function checkExistingProject() {
       scripts: { dev: "node custom.js" },
     })
   )
+  const agents = join(existing, "AGENTS.md")
+  writeFileSync(agents, "My own rules.\n")
   await bootstrap(existing, "init")
+  checkAgentDocs(existing)
+  const guide = readFileSync(agents, "utf8")
+  assert.ok(guide.startsWith("My own rules.\n"))
   assert.equal(
     JSON.parse(readFileSync(join(existing, "package.json"))).scripts.dev,
     "node custom.js"
@@ -399,7 +406,10 @@ async function checkExistingProject() {
   await run(existing, "npx", "--no", "def9", "add", "organizations")
   // Another registry, given as an argument, has only the current version.
   if (registryProcess) {
+    writeFileSync(agents, guide.replace("## Def9", "## Old text"))
     await run(existing, "npx", "--no", "def9", "upgrade", "next")
+    assert.equal(readFileSync(agents, "utf8"), guide)
+    checkAgentDocs(existing)
     for (const name of ["@def9/core", "@def9/auth", "@def9/cli", "@def9/http"])
       assert.equal(
         JSON.parse(

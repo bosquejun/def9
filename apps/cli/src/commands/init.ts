@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 
+import { writeAgentFiles } from "../init/agents.ts"
 import {
   configPath,
   createConfig,
@@ -11,6 +12,7 @@ import {
   addScripts,
   findPackageManager,
   readPackage,
+  runDef9,
   type PackageManager,
 } from "../init/project.ts"
 import { commandHeading, status } from "../progress.ts"
@@ -118,13 +120,12 @@ export async function init(version: string) {
   const ignored = await ignoreFiles()
   if (ignored.length)
     status(`Added ${ignored.join(", ")} to .gitignore`, "done")
+  await writeAgentFiles(manager)
 
   const develop =
     current.dev === scripts.dev
       ? `${manager} run dev`
-      : manager === "bun"
-        ? "bunx def9 develop"
-        : `${manager === "npm" ? "npx" : manager} def9 develop`
+      : `${runDef9(manager)} develop`
   process.stdout.write(
     `\nStart the API with ${develop}. The first start logs how to create the system admin.\n`
   )

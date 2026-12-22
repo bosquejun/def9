@@ -44,7 +44,8 @@
     "@types/node": "^24"
   },
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "publishConfig": {
     "access": "public"

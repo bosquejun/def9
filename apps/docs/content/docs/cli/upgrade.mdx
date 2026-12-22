@@ -20,6 +20,8 @@ npx def9 upgrade
 
 Def9's packages are released together and share one version. The command finds the newest version on npm, changes every Def9 package in `package.json` to it, and installs them once. If the install fails, `package.json` and npm's lockfile go back to what they were. Packages from other authors stay at the versions you have.
 
+If `AGENTS.md` or `CLAUDE.md` has [Def9's block for coding agents](/docs/cli/init#coding-agents), it's updated to the new version. The rest of the file stays as it is.
+
 Read [what changed](https://github.com/bosquejun/def9/releases), then:
 
 1. Run [check](/docs/cli/check) to compile the app.

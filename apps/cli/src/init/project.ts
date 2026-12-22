@@ -68,6 +68,14 @@ export async function findPackageManager(): Promise<PackageManager> {
   return runner.success ? runner.data : "npm"
 }
 
+/** How to run the app's own CLI with its package manager. */
+export function runDef9(manager: PackageManager) {
+  const runner = { npm: "npx", pnpm: "pnpm", yarn: "yarn", bun: "bunx" }[
+    manager
+  ]
+  return `${runner} def9`
+}
+
 /** Adds the scripts package.json doesn't have, keeping its indentation. */
 export async function addScripts(scripts: Record<string, string>) {
   const current = await readPackage()

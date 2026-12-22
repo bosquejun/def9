@@ -19,3 +19,15 @@ def9 init
 Run this beside `package.json`. In a monorepo, choose the package that will run the server. The initializer preserves existing files. Review the generated setup against any entry point or build script you already maintain.
 
 Follow the [existing project guide](/docs/existing-project), then run [check](/docs/cli/check) from the same directory.
+
+## Coding agents
+
+Coding agents such as Claude Code and Codex know little about Def9, so `init` adds a short block to `AGENTS.md`. It names the commands to run, a few rules that are easy to get wrong, and where the docs are.
+
+Those docs are a copy of this site inside `@def9/core`, at `node_modules/@def9/core/docs`. They always match the version you have installed, and work offline.
+
+- **Your own text stays.** Def9 only writes between its `def9:start` and `def9:end` comments. Put your notes outside them, because `init` and [upgrade](/docs/cli/upgrade) replace what's inside.
+- **If you have a `CLAUDE.md`,** it gets the block too, because Claude Code then skips `AGENTS.md`. If yours already imports `@AGENTS.md`, it stays as it is.
+- **If you don't want the block,** delete it with both comments. `upgrade` won't bring it back, but `init` will.
+
+In a monorepo, a `CLAUDE.md` above the app also makes Claude Code skip the app's `AGENTS.md` when you start it in the app's folder. Add a `CLAUDE.md` with the line `@AGENTS.md` next to it.

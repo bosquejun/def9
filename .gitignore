@@ -35,3 +35,6 @@ dist-ssr
 
 # Sample SQLite data
 /apps/sample/.data/
+
+# The docs site's Markdown, copied here when the core is packed
+/packages/def9/docs/

@@ -24,6 +24,7 @@ A new app is small. Most of it is your config and the modules you write.
         </Folder>
       </Folder>
     </Folder>
+    <File name="AGENTS.md" />
     <File name="package.json" />
     <File name="tsconfig.json" />
   </Folder>
@@ -66,6 +67,7 @@ An installed module, such as `@def9/auth`, has the same parts inside its package
 
 ## Files Def9 writes
 
+- **`AGENTS.md`** tells coding agents where to find the docs for your version. [Add your own notes](/docs/cli/init#coding-agents) around Def9's block.
 - **`dist`** is the compiled app. `npm run build` recreates it.
 - **`.data/app.sqlite`** is your database. Back it up, and keep it out of Git: it holds password hashes.
 - **`.env`** is optional. Put local settings and secrets there, and keep it out of Git too.
