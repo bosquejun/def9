@@ -11,5 +11,5 @@ Consider the install command working from public npm, a set number of developers
 
 Writing the teams tutorial on 22 December 2026 turned up two things a new developer meets:
 
-- Every start prints a Fastify deprecation warning, `FSTDEP023`, because `packages/frameworks/fastify/src/provider.ts` uses an option that Fastify 6 removes.
+- Every start printed a Fastify deprecation warning, `FSTDEP023`. Fixed the same day, and `packages/frameworks/fastify/tests/warnings.test.ts` fails if a start prints any Node warning. It is not released yet.
 - `system_admin` is the only built-in role, so the app's admin has to create another before inviting someone with less access.

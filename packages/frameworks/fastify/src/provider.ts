@@ -9,7 +9,7 @@ import {
   restEnv,
   type RestErrorReporter,
 } from "@def9/http"
-import Fastify from "fastify"
+import Fastify, { LogController } from "fastify"
 import { z } from "zod"
 
 import { mountAdmin } from "./admin.ts"
@@ -132,7 +132,7 @@ export function fastify(
         scalar === true ? scalarOptionsSchema.parse({}) : scalar || undefined
       const app = Fastify({
         loggerInstance: toFastifyLogger(logger.child({ framework: "fastify" })),
-        disableRequestLogging: true,
+        logController: new LogController({ disableRequestLogging: true }),
         trustProxy,
         ...requestTimeoutOptions(),
         // Requests that arrive on open connections during a shutdown are
