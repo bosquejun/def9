@@ -1,0 +1,304 @@
+---
+title: Build a multi-tenant API
+description: Give each team its own notes, invite people, and keep everyone else out.
+seo:
+  title: "Multi-tenant Fastify API with teams and invites"
+  description: "Build a multi-tenant TypeScript API with Def9. Create teams, invite people and keep each team's records private, on a Fastify server with SQLite."
+---
+
+You'll build a notes API for teams. Anyone with an account can create a team, invite people and share notes that nobody outside it can read. Def9's [organizations module](/docs/organizations) brings the teams, roles and invites, so you only write the notes. That takes five short files.
+
+Def9 calls a team an **organization**, and so does the rest of this page. It also starts its own Fastify server, so this is a new API, not a plugin for a server you already run.
+
+Start from [a new app](/docs/install) that runs, with your admin account created. Stop the app if it's running.
+
+## Add organizations
+
+```bash
+npx def9 add organizations
+```
+
+This installs the module and adds it to your config. Your app can now create organizations, invite people to them and tell who belongs to which.
+
+## Describe a note
+
+The contract says what the module stores and what people can do with it.
+
+```ts title="src/modules/notes/contract.ts"
+import { defineContract, defineEntity, resource } from "@def9/core"
+import { z } from "zod"
+
+export const Note = defineEntity({
+  idPrefix: "nte",
+  schema: {
+    body: z.string().trim().min(1, "Write something first").max(2000),
+  },
+})
+
+export const contract = defineContract({
+  tenant: "required",
+  entity: Note,
+  operations: {
+    items: resource(Note, {
+      path: "/",
+      operations: ["list", "get", "create"],
+    }),
+  },
+})
+```
+
+- **`tenant: "required"`** makes every request name an organization. Def9 checks that the caller belongs to it before anything else happens. A [tenant](/docs/organizations/tenants) is whose data something is, which here means an organization.
+- **`resource()`** declares the usual operations for a record, so you don't write them yourself. This one can list notes, get one and create one.
+- **There's no `auth`**, so every member of the organization can do all three.
+
+## Name the module
+
+```ts title="src/modules/notes/index.ts"
+import { defineModule } from "@def9/core"
+
+import { contract } from "./contract.ts"
+
+const notes = defineModule({
+  id: "notes",
+  contract,
+  migrations: () => import("./server/migrations.ts"),
+  server: () => import("./server/handlers.ts"),
+})
+export default notes
+```
+
+The ID sets the module's URL, `/api/v1/notes`.
+
+## Create the table
+
+`addEntityColumns` adds the ID and dates. `addTenantColumn` adds `tenantId`, which says whose note it is.
+
+```ts title="src/modules/notes/server/migrations.ts"
+import {
+  addEntityColumns,
+  addTenantColumn,
+  type Migration,
+} from "@def9/core/migrations"
+
+const migrations: Record<string, Migration> = {
+  "0001_init": {
+    async up(db) {
+      await db.schema
+        .createTable("notes")
+        .$call(addEntityColumns)
+        .$call(addTenantColumn)
+        .addColumn("body", "text", (column) => column.notNull())
+        .execute()
+      await db.schema
+        .createIndex("notes_tenantId_index")
+        .on("notes")
+        .column("tenantId")
+        .execute()
+    },
+  },
+}
+export default migrations
+```
+
+## Keep organizations apart
+
+Mark the model as belonging to a tenant:
+
+```ts title="src/modules/notes/server/models.ts"
+import { defineModel } from "@def9/core/server"
+
+import notes from "../index.ts"
+
+export const notesModel = defineModel(notes, { tenant: true })
+```
+
+With `tenant: true`, Def9 fills in the organization when someone creates a note, and adds it to every query. Your code never mentions it, so it can't forget it.
+
+## Connect the operations
+
+A resource needs no code of its own, only the model that stores it:
+
+```ts title="src/modules/notes/server/handlers.ts"
+import { defineHandlers } from "@def9/core/server"
+
+import notes from "../index.ts"
+import { notesModel } from "./models.ts"
+
+export default defineHandlers(notes, {
+  items: { model: notesModel },
+})
+```
+
+## Install it
+
+Import your module in the config and call it in `modules`:
+
+```ts title="src/def9.config.ts"
+import organizations from "@def9/organizations"
+import auth from "@def9/auth"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+
+import notes from "./modules/notes/index.ts"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), organizations(), notes()],
+})
+```
+
+Check it before you start it:
+
+```bash
+npx def9 check
+```
+
+Then start the app, which creates the tables:
+
+```bash
+npm run dev
+```
+
+## Create an organization
+
+In a second terminal, sign in with your admin account. `-c` saves the session cookie to a file:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/auth/sign-in -c you.txt \
+  -H 'content-type: application/json' \
+  -d '{"email":"you@example.com","password":"YOUR_PASSWORD"}'
+```
+
+Create an organization. `-b` sends the cookie back:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/organizations -b you.txt \
+  -H 'content-type: application/json' \
+  -d '{"name":"Acme"}'
+```
+
+You're now its owner and only member. The response has an `id` that starts with `org_`. Put it wherever you see `ORG_ID` below.
+
+Now add a note. The `Def9-Tenant` header says which organization it's for:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/notes -b you.txt \
+  -H 'Def9-Tenant: ORG_ID' \
+  -H 'content-type: application/json' \
+  -d '{"body":"Launch on Friday"}'
+```
+
+Keep this `id` too. It starts with `nte_`, and it's `NOTE_ID` below.
+
+Leave out the header and you get a `400` with `TENANT_REQUIRED`.
+
+## Invite someone
+
+An invite names the role the person gets. The only role so far is `system_admin`, which can do anything in the organization, so make a smaller one:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/auth/roles -b you.txt \
+  -H 'content-type: application/json' \
+  -d '{"name":"Member"}'
+```
+
+A new role has no [permissions](/docs/permissions), and this one doesn't need any. Members can read and write notes without them, but can't invite others. As the app's admin, you make a role once, and every organization can use it.
+
+Create the invite, with the role's `id` as `ROLE_ID`:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/organizations/current/invites -b you.txt \
+  -H 'Def9-Tenant: ORG_ID' \
+  -H 'content-type: application/json' \
+  -d '{"roleId":"ROLE_ID"}'
+```
+
+The response has a `token`, which you won't see again. It works once, and expires after a week.
+
+<Callout title="Def9 doesn't send email yet">
+  Send the token yourself, such as in a link to a page of your app. Have that
+  page sign the person in, then accept the invite as below.
+</Callout>
+
+## Accept the invite
+
+Now be the person you invited. Sign up as Ben, and keep that session in a file of its own:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/auth/sign-up -c ben.txt \
+  -H 'content-type: application/json' \
+  -d '{"email":"ben@example.com","password":"YOUR_PASSWORD"}'
+```
+
+Accept the invite with its token:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/organizations/invites/accept -b ben.txt \
+  -H 'content-type: application/json' \
+  -d '{"token":"INVITE_TOKEN"}'
+```
+
+The response is the organization Ben just joined. Now Ben can read its notes:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/notes -b ben.txt \
+  -H 'Def9-Tenant: ORG_ID'
+```
+
+"Launch on Friday" is there.
+
+## Keep everyone else out
+
+Now be someone nobody invited. Sign up as Cleo:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/auth/sign-up -c cleo.txt \
+  -H 'content-type: application/json' \
+  -d '{"email":"cleo@example.com","password":"YOUR_PASSWORD"}'
+```
+
+Suppose Cleo finds out your organization's ID and asks for its notes:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/notes -b cleo.txt \
+  -H 'Def9-Tenant: ORG_ID'
+```
+
+The answer is a `404` with `TENANT_NOT_FOUND`. An organization that doesn't exist gets the same one, so Cleo can't tell whether yours does.
+
+Cleo could also create an organization and ask for your note from there:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/organizations -b cleo.txt \
+  -H 'content-type: application/json' \
+  -d '{"name":"Northwind"}'
+```
+
+Use its `id` as `NORTHWIND_ID`:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/notes/NOTE_ID -b cleo.txt \
+  -H 'Def9-Tenant: NORTHWIND_ID'
+```
+
+That's a `404` as well. The note's ID is right, but Def9 only looks among Northwind's notes.
+
+<Callout title="Try this with a new account">
+  Your admin account can open any organization, so you can help its members. See
+  [Your own staff](/docs/organizations#your-own-staff).
+</Callout>
+
+Delete `you.txt`, `ben.txt` and `cleo.txt` when you're done, because they hold sessions.
+
+## What you built
+
+You wrote one small module that keeps each organization's notes apart. Def9 supplied the accounts, organizations, roles, invites and the check on every request.
+
+From here:
+
+- [Members and invites](/docs/organizations/members) shows how to change someone's role or remove them.
+- [Permissions](/docs/permissions) lets only some roles do something, such as delete a note.
+- [The typed client](/docs/client/organizations) sends the `Def9-Tenant` header for you.
+- [Tenants](/docs/organizations/tenants) has the rest of the rules, and what doesn't work yet.
