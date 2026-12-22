@@ -124,7 +124,7 @@ export type ModelAccess<Owner extends Module> = <
 >(
   definition: ModelReference<Owner, Schema, Key>
 ) => {
-  /** Reads a model by its primary key. Resolves to null when the row is missing. */
+  /** Reads a model by its primary key. Resolves to null when the row is missing, as it is for an ID in the wrong format. */
   findById<const Fields extends Selection<Schema>>(
     id: Extract<
       z.output<Schema>[Key & keyof z.output<Schema>],
@@ -140,13 +140,13 @@ export type ModelAccess<Owner extends Module> = <
   ): Promise<Selected<Schema, Fields>[]>
   /** Inserts a row. Fills in a missing ID and the createdAt and updatedAt timestamps when the model has them. */
   create(values: NewRow<Schema, Key>): Promise<z.output<Schema>>
-  /** Updates the given columns of a row and refreshes updatedAt. Resolves to whether the row existed. */
+  /** Updates the given columns of a row and refreshes updatedAt. Resolves to whether the row existed, which is false for an ID in the wrong format. */
   update(
     id: KeyValue<Schema, Key>,
     values: Partial<Omit<z.input<Schema>, Key>>,
     options?: { where?: Where<Schema> }
   ): Promise<boolean>
-  /** Deletes a row by its primary key. Resolves to whether the row existed. */
+  /** Deletes a row by its primary key. Resolves to whether the row existed, which is false for an ID in the wrong format. */
   delete(
     id: KeyValue<Schema, Key>,
     options?: { where?: Where<Schema> }
@@ -317,13 +317,13 @@ export function createModelAccess(
       id: string | number,
       { select, where = [] }: { select: Fields; where?: Where<Schema> }
     ) {
-      const [row] = await read(
-        optionsSchema.parse({
-          select,
-          where: [[primaryKey.column, id], ...conditions.parse(where)],
-          limit: 1,
-        })
-      )
+      const extra = conditions.parse(where)
+      const options = optionsSchema.parse({ select, limit: 1 })
+      if (!keyConditions(id, extra)) return null
+      const [row] = await read({
+        ...options,
+        where: [[primaryKey.column, id], ...extra],
+      })
       return (row as Selected<Schema, Fields> | undefined) ?? null
     }
 
@@ -355,12 +355,19 @@ export function createModelAccess(
       return row as z.output<Schema>
     }
 
+    /**
+     * The conditions that find a row by its ID, or null when the ID has the
+     * wrong format, so no row can have it. IDs often come straight from a URL.
+     * Anything else that's wrong is a mistake in the code, and throws.
+     */
     function keyConditions(id: string | number, where: unknown = []) {
-      const key = cursorValueSchema.parse(keySchema.parse(id))
-      return scoped([
-        [primaryKey.column, key] as const,
-        ...conditions.parse(where),
-      ]) as Conditions
+      const key = keySchema.safeParse(cursorValueSchema.parse(id))
+      const extra = scoped(conditions.parse(where)) as Conditions
+      if (!key.success) return null
+      return [
+        [primaryKey.column, cursorValueSchema.parse(key.data)] as const,
+        ...extra,
+      ]
     }
 
     async function update(
@@ -396,9 +403,12 @@ export function createModelAccess(
         )
       )
       const { encodeConditions, encodeRow } = rowCodec()
-      const count = await writableDatabase().update(
+      const database = writableDatabase()
+      const where = keyConditions(id, options?.where)
+      if (!where) return false
+      const count = await database.update(
         table,
-        encodeConditions(keyConditions(id, options?.where)),
+        encodeConditions(where),
         encodeRow(changes)
       )
       return count > 0
@@ -408,9 +418,12 @@ export function createModelAccess(
       id: string | number,
       options?: { where?: Where<Schema> }
     ) {
-      const count = await writableDatabase().delete(
+      const database = writableDatabase()
+      const where = keyConditions(id, options?.where)
+      if (!where) return false
+      const count = await database.delete(
         table,
-        rowCodec().encodeConditions(keyConditions(id, options?.where))
+        rowCodec().encodeConditions(where)
       )
       return count > 0
     }

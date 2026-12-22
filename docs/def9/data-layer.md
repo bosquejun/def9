@@ -121,6 +121,7 @@ Writes go through the same model:
 - `update(id, values)` validates the given columns, refreshes `updatedAt` and returns whether the row existed. It can't change the primary key.
 - `delete(id)` returns whether the row existed.
 - `findById`, `update` and `delete` take a `where` option with extra conditions the row must meet. `where` is one `[column, value]` condition or a list of them, and an array value matches any of its members.
+- An ID in the wrong format, such as `nope` for a model with `idPrefix: "bmk"`, is a missing row: `findById` returns `null`, and `update` and `delete` return `false`. An invalid `where`, `select` or value still throws.
 - An update writes only the columns it is given. Column defaults apply to `create` alone.
 
 A write that repeats a unique value or primary key throws `UniqueConflictError` from `@def9/core/server`. Catch it where a check comes before the write, because two requests can pass the check together, and throw the module's own error, such as auth's `EMAIL_TAKEN`. Its `columns` names the unique columns, when the database says which. Uncaught, it becomes `500 INTERNAL`. A `resource()` answers `409 ALREADY_EXISTS` by itself. An adapter throws it from `@def9/core/adapters` in place of its driver's error.
