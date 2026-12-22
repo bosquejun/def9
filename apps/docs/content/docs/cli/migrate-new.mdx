@@ -1,0 +1,31 @@
+---
+title: "migrate new"
+description: "Generate a Def9 migration from model changes and identify intentional column renames or removals for review before applying it."
+seo:
+  title: "def9 migrate new"
+  description: "Generate a Def9 migration from model changes and identify intentional column renames or removals for review before applying it."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-migrate-new.mdx</include>
+
+## Generate a migration
+
+```bash
+def9 migrate new add_task_due_date
+```
+
+Edit the model first. The command builds the source before comparing the schema. Choose a name that describes the change.
+
+## Column changes
+
+For a rename, supply the table, the old column and the new column name.
+
+```bash
+def9 migrate new rename_task_title --rename tasks.title=label
+```
+
+For removal, specify the exact column with `--drop tasks.note`. Both flags can be repeated. Removing a column discards its data when the migration runs.
+
+Review the generated SQL and include the migration in the next build. [Apply it](/docs/cli/migrate) on a development database first.

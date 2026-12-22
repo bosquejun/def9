@@ -1,0 +1,35 @@
+---
+title: OpenAPI
+description: Enable the interactive API reference on a Def9 Fastify app and download its OpenAPI description for other tools.
+seo:
+  title: "OpenAPI in Def9"
+  description: "Enable the interactive API reference on a Def9 Fastify app and download its OpenAPI description for other tools."
+---
+
+## Enable the reference
+
+The [Fastify adapter](/docs/fastify) can serve Scalar alongside the app. It is off by default. In `src/def9.config.ts`, pass `scalar` to the framework provider.
+
+```ts
+framework: fastify({ scalar: true })
+```
+
+Restart the server and open [the local API reference](http://127.0.0.1:39490/api/docs). Expand an operation to see its method, path, parameters and response schemas.
+
+## Download the document
+
+At the default address, the OpenAPI JSON is available at `/api/docs/openapi.json`. Tools can use that document to discover the operations in this build.
+
+```bash
+curl http://127.0.0.1:39490/api/docs/openapi.json
+```
+
+## Change the address
+
+```ts
+framework: fastify({
+  scalar: { routePrefix: "/docs/api", title: "Tasks API", version: "1.0" },
+})
+```
+
+This moves the UI to `/docs/api` and the JSON to `/docs/api/openapi.json`. The [operation URLs](/docs/http#requests) stay the same.

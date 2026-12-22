@@ -1,0 +1,56 @@
+---
+title: "Client SDK"
+description: "Use the Def9 TypeScript client to call module operations, manage sessions and connect your React or Vue app to a typed API."
+seo:
+  title: "TypeScript Client SDK"
+  description: "Use the Def9 TypeScript client to call module operations, manage sessions and connect your React or Vue app to a typed API."
+---
+
+The client takes the same contracts your server uses. Import the modules you need, then call their queries and mutations with typed inputs.
+
+## Make your first request
+
+1. [Install the client](/docs/client/installation) in the app that makes the requests.
+2. [Register your contracts](/docs/client/configuration) with `createClient`.
+3. [Read records](/docs/client/queries) or [change a record](/docs/client/mutations).
+
+## Choose an integration
+
+| If you're building | Start with |
+| --- | --- |
+| A TypeScript app | [Queries](/docs/client/queries) and [pagination](/docs/client/pagination) |
+| A React or Vue UI | [TanStack Query](/docs/client/tanstack-query), [React](/docs/client/react) or [Vue](/docs/client/vue) |
+| A server-rendered page | [Server-side usage](/docs/client/server-side) |
+| A script | [API keys](/docs/client/api-keys) |
+
+## Create a client
+
+[Configure the client](/docs/client/configuration) with the module contracts you need. The second argument to a call can supply its own `headers` and [abort signal](/docs/client/cancellation).
+
+## Serve both from one address
+
+See [browser setup](/docs/client/configuration#serve-both-from-one-address) for the development proxy.
+
+## Handle errors
+
+Use [`isError` and `formErrors`](/docs/client/error-handling) to handle an operation failure.
+
+### In a form
+
+[Display field messages](/docs/client/error-handling#in-a-form) next to the inputs that need attention.
+
+## With TanStack Query
+
+[Generate query options](/docs/client/tanstack-query) from your typed client. The same options work across framework bindings.
+
+### Who is signed in
+
+Use [session options](/docs/client/sessions) to load the current account and clear private results after sign-out.
+
+## From a script or a server
+
+Provide the [server address](/docs/client/server-side) and an [API key](/docs/client/api-keys) for unattended requests.
+
+## Organizations
+
+[Choose the active organization](/docs/client/organizations) to scope operations and cached results.

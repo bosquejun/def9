@@ -75,3 +75,24 @@ test("the search index covers every page", () => {
   const index = read("api/search")
   for (const url of docs) assert.ok(index.includes(`"${url}"`), url)
 })
+
+test("sidebar expands the group containing the active page", () => {
+  for (const [url, group] of [
+    ["/docs/architecture", "Fundamentals"],
+    ["/docs/auth", "Identity"],
+    ["/docs/client/react", "Integrations"],
+    ["/docs/cli/build", "Production"],
+    ["/docs/roadmap", "Resources"],
+  ]) {
+    const sidebar = pages
+      .get(url)!
+      .match(/<aside[^>]*id="nd-sidebar"[^>]*>(.*?)<\/aside>/s)![1]
+    const expanded = Array.from(
+      sidebar.matchAll(
+        /<button[^>]*aria-expanded="true"[^>]*>(.*?)<\/button>/gs
+      ),
+      (m) => m[1].replace(/<[^>]*>/g, "").trim()
+    ).filter(Boolean)
+    assert.deepEqual(expanded, [group], url)
+  }
+})

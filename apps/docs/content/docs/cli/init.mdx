@@ -1,0 +1,21 @@
+---
+title: "init"
+description: "Set up Def9 in an existing ESM package while keeping the application code and configuration files you already have."
+seo:
+  title: "def9 init"
+  description: "Set up Def9 in an existing ESM package while keeping the application code and configuration files you already have."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-init.mdx</include>
+
+## Initialize an existing project
+
+```bash
+def9 init
+```
+
+Run this beside `package.json`. In a monorepo, choose the package that will run the server. The initializer preserves existing files. Review the generated setup against any entry point or build script you already maintain.
+
+Follow the [existing project guide](/docs/existing-project), then run [check](/docs/cli/check) from the same directory.

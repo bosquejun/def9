@@ -1,0 +1,21 @@
+---
+title: "develop"
+description: "Build and run a Def9 app locally using the project’s source build script, server entry point and environment settings."
+seo:
+  title: "def9 develop"
+  description: "Build and run a Def9 app locally using the project’s source build script, server entry point and environment settings."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-develop.mdx</include>
+
+## Run a development server
+
+```bash
+def9 develop
+```
+
+Run this in the app package. Def9 uses `build:source` to compile the app and starts the server from the compiled entry point. The server applies pending migrations and restarts as you save changes. Read the startup output for the local address. Stop the process with `Ctrl+C`.
+
+If the server fails before opening a port, [check the configuration](/docs/cli/check). If requests fail on missing tables, check [migration status](/docs/cli/migrate-status) against the same database.

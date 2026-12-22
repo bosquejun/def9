@@ -1,0 +1,32 @@
+---
+title: "TanStack Query"
+description: "Use Def9 operation options with TanStack Query to share cached results, scope query keys and refresh records after writes."
+seo:
+  title: "Use Def9 with TanStack Query"
+  description: "Use Def9 operation options with TanStack Query to share cached results, scope query keys and refresh records after writes."
+---
+
+## Create the options
+
+[TanStack Query](https://tanstack.com/query) handles loading, caching and refetching in React, Vue, Svelte, Solid and Angular. Def9 makes the options, and you use its hooks as usual. For [React](/docs/client/react), install the React binding. [Vue](/docs/client/vue) uses its own binding.
+
+```bash
+npm install @tanstack/react-query
+```
+
+```ts title="src/web/query.ts"
+import { createSessionOptions } from "@def9/auth/client"
+import { createQueryOptions } from "@def9/client/query"
+
+import { api } from "./api.ts"
+
+export const q = createQueryOptions(api)
+export const session = createSessionOptions(q.auth)
+```
+
+## Caching and retries
+
+- **After a mutation succeeds**, that module's queries load again, so the list above updates by itself. Turn it off with `mutationOptions({ invalidate: false })`.
+- **A paginated query** holds the whole page, `{ data, meta }`. `infiniteQueryOptions()` loads more pages with `useInfiniteQuery`.
+- **Lost connections and server errors** are retried. Refusals, such as `401` or `404`, aren't.
+- **Keys** start with the module's ID and the operation's name. `q.tasks.listByStatus.queryKey()` matches every call to it.

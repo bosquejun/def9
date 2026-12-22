@@ -13,7 +13,17 @@ import { dirname, join } from "node:path"
 import { pageFiles } from "./docs-pages.mjs"
 
 const concepts = ["contracts", "modules", "models", "handlers", "permissions"]
-const guides = ["client", "admin/screens", "jobs-and-events", "deploy", "cli"]
+const guides = [
+  "client/configuration",
+  "client/tanstack-query",
+  "client/react",
+  "admin/screens",
+  "jobs-and-events",
+  "events",
+  "deploy",
+  "backup",
+  "cli/build",
+]
 const config = "src/def9.config.ts"
 
 function writePages(root, pages) {

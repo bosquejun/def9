@@ -1,0 +1,41 @@
+---
+title: "Vue"
+description: "Connect Def9 to a Vue app with the Vue Query plugin and keep operation results in sync when a user selects a different filter."
+seo:
+  title: "Use the Client SDK with Vue"
+  description: "Connect Def9 to a Vue app with the Vue Query plugin and keep operation results in sync when a user selects a different filter."
+---
+
+## Register Vue Query
+
+Install `@tanstack/vue-query` in your Vue app. Register the plugin before mounting the root component.
+
+```ts
+import { VueQueryPlugin } from "@tanstack/vue-query"
+import { createApp } from "vue"
+import App from "./App.vue"
+
+const app = createApp(App)
+app.use(VueQueryPlugin)
+app.mount("#app")
+```
+
+## Read data in a component
+
+Pass the [query options](/docs/client/tanstack-query) to `useQuery` from `@tanstack/vue-query` inside the component's setup function. Use the returned `isPending`, `error` and `data` refs in your template.
+
+If the input depends on a reactive filter, build the options inside `computed`. Vue Query can then select the cache entry for each filter. Include the [organization](/docs/client/organizations) for tenant-scoped operations.
+
+
+## Task list example
+
+Use the [query options](/docs/client/tanstack-query) in your component.
+
+```ts
+import { useQuery } from "@tanstack/vue-query"
+import { q } from "./query.ts"
+
+const { data, isPending, error } = useQuery(
+  q.tasks.listByStatus.queryOptions({ status: "open" })
+)
+```

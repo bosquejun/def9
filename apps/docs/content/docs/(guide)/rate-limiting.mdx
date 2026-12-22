@@ -1,0 +1,31 @@
+---
+title: Rate limiting
+description: Limit repeated calls to a Def9 operation, override the limit in the app and tell clients when they can try again.
+seo:
+  title: "Rate limiting in Def9"
+  description: "Limit repeated calls to a Def9 operation, override the limit in the app and tell clients when they can try again."
+---
+
+## Limit one operation
+
+The [waitlist](/docs/waitlist) accepts ten signups per IP address each minute. Set the limit alongside the operation in the contract.
+
+```ts
+join: mutation({
+  auth: "public",
+  rateLimit: { max: 10, window: "1m", by: "ip" },
+  // input and output schemas
+})
+```
+
+A window uses `s`, `m`, `h` or `d`. Without `by: "ip"`, Def9 counts calls by signed-in user and falls back to the IP for visitors.
+
+## Set defaults for an app
+
+Set `security.rateLimit.default` for operations without a limit. An entry under `security.rateLimit.operations` overrides both the contract and the default. See the [deployment example](/docs/deploy#limit-requests).
+
+The default counter lives in memory. A restart clears it and separate processes have separate counters. Behind a reverse proxy, [configure the trusted proxy](/docs/deploy#https) so Def9 can identify the caller.
+
+## Handle a refusal
+
+A refused request returns `429 RATE_LIMITED`. Read `Retry-After` for the number of seconds to wait before trying again.

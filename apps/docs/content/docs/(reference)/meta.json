@@ -1,7 +1,23 @@
 {
   "title": "Reference",
-  "description": "Commands and settings",
+  "description": "Look up APIs and settings",
   "icon": "reference",
   "root": true,
-  "pages": ["cli", "environment", "http", "roadmap"]
+  "pages": [
+    "reference",
+    "---Package exports---",
+    "core-api",
+    "server-api",
+    "migration-api",
+    "adapters",
+    "---Configuration---",
+    "configuration",
+    "environment",
+    "---HTTP---",
+    "http",
+    "errors",
+    "---Resources---",
+    "roadmap",
+    "[GitHub](https://github.com/def9dev)"
+  ]
 }

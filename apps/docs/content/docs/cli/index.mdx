@@ -1,0 +1,35 @@
+---
+title: "CLI"
+description: "Use the Def9 command line to create a project, inspect its operations, start a development server and apply database migrations."
+seo:
+  title: "Command-line interface"
+  description: "Use the Def9 command line to create a project, inspect its operations, start a development server and apply database migrations."
+---
+
+The `@def9/cli` package provides the `def9` command. [Install the CLI](/docs/cli/installation) or open the [interactive menu](/docs/cli/tui).
+
+## Start a project
+
+| Command | Use it to |
+| --- | --- |
+| [create](/docs/cli/create) | Scaffold a new package |
+| [init](/docs/cli/init) | Add Def9 to an existing package |
+| [add](/docs/cli/add) | Install a module |
+
+## Develop
+
+Use [develop](/docs/cli/develop) to run the server. Use [check](/docs/cli/check) to validate a configuration and [describe](/docs/cli/describe) to inspect module operations as JSON.
+
+## Build and migrate
+
+Generate schema changes with [migrate new](/docs/cli/migrate-new). [Build](/docs/cli/build) the project before checking [migration status](/docs/cli/migrate-status) and [applying migrations](/docs/cli/migrate).
+
+Review the [environment](/docs/cli/environment) before running against production.
+
+## What it runs
+
+[Build](/docs/cli/build) and [develop](/docs/cli/develop) call the app's `build:source` script. You can also [supply a server entry point](/docs/cli/build#server-entry-point).
+
+## Appearance
+
+[Choose how the CLI looks](/docs/cli/appearance) in a terminal or a script.

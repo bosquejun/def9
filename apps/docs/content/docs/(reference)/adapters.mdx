@@ -1,0 +1,24 @@
+---
+title: "Adapter interfaces"
+description: "Find the Def9 interfaces behind server and database adapters and see which integration handles each part of the app."
+seo:
+  title: "Adapter interfaces"
+  description: "Find the Def9 interfaces behind server and database adapters and see which integration handles each part of the app."
+---
+
+## Choose a provider
+
+| Interface | Responsibility | Implementation |
+| --- | --- | --- |
+| `FrameworkProvider` | Connect operations to the HTTP server | [Fastify](/docs/fastify) |
+| `DatabaseProvider` | Connect the app to its database | [SQLite](/docs/sqlite) |
+
+Def9 supplies module contracts and operation definitions. The server adapter exposes them through [REST](/docs/rest). React and Vue consume them through the [Client SDK](/docs/client).
+
+## Inspect operations
+
+Use `listOperations` from `def9/adapters` when adapter code needs an inventory of operations. For inspection from a terminal, [`def9 describe`](/docs/cli/describe) prints the compiled app's modules and operations.
+
+## Exports
+
+<include>../../generated/navigation/adapters.mdx</include>

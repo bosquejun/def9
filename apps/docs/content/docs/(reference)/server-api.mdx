@@ -1,0 +1,27 @@
+---
+title: "Server API"
+description: "Find the Def9 server functions for starting an app, implementing operations, scheduling jobs and checking the database."
+seo:
+  title: "Server API"
+  description: "Find the Def9 server functions for starting an app, implementing operations, scheduling jobs and checking the database."
+---
+
+## When to use `def9/server`
+
+Use this entry point in server code that implements a contract or runs the app.
+
+| Function | Purpose |
+| --- | --- |
+| `createApp` | Assemble the app from its [configuration](/docs/configuration) |
+| `defineHandlers` | Implement operations declared by a contract |
+| `defineService` | Share server logic between operations |
+| `defineJob` | Define [background work](/docs/jobs-and-events) |
+| `pendingMigrations` | List unapplied migrations |
+| `databaseDrift` | Inspect supported differences between the model and database |
+| `applyPendingMigrations` | Run unapplied migrations |
+
+For a release pipeline, [`def9 migrate status`](/docs/cli/migrate-status) and [`def9 migrate`](/docs/cli/migrate) expose the migration workflow from the command line.
+
+## Exports
+
+<include>../../generated/navigation/server-api.mdx</include>

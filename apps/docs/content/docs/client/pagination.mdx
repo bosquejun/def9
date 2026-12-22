@@ -1,0 +1,39 @@
+---
+title: "Pagination"
+description: "Load a Def9 query in pages, preserve filters between requests and reset the results when a user changes organization or search terms."
+seo:
+  title: "Paginate a Def9 query"
+  description: "Load a Def9 query in pages, preserve filters between requests and reset the results when a user changes organization or search terms."
+---
+
+## Check the contract
+
+Use [`def9 describe`](/docs/cli/describe) to see whether a query is marked `paginated`. Check the contract for the input and result fields of that operation.
+
+## Request the next page
+
+1. Start with the desired filter and page size.
+2. Render the records and keep the continuation value from the response.
+3. Pass that value into the next request with the same filters.
+4. Stop when the server supplies no further continuation.
+
+Keep the next-page button disabled while the next request is pending. If the request fails, keep the existing rows and retry from the last successful page.
+
+## When the filter changes
+
+Discard the old continuation and restart the list. Apply the same rule on [organization changes](/docs/client/organizations). [Cancel](/docs/client/cancellation) any in-flight load for the previous filter.
+
+
+## Task list example
+
+Use the [task client](/docs/client/configuration) from the module guide.
+
+```ts
+const filter = { status: "done", limit: 10 } as const
+const first = await api.tasks.listByStatus(filter)
+const cursor = first.meta.pagination.nextCursor
+if (cursor !== null) {
+  const second = await api.tasks.listByStatus({ ...filter, cursor })
+  console.log(second.data)
+}
+```

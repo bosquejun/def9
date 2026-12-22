@@ -1,0 +1,22 @@
+---
+title: "SQLite"
+description: "Use the SQLite adapter for a Def9 app, check which migrations are pending and protect the database when deploying a release."
+seo:
+  title: "SQLite database adapter"
+  description: "Use the SQLite adapter for a Def9 app, check which migrations are pending and protect the database when deploying a release."
+---
+
+## Prepare a database
+
+Choose the database location in the [runtime environment](/docs/environment). Use the same settings for the migration command and server process. Different paths can give you an empty app even after a successful migration.
+
+## Apply the schema
+
+1. [Build the app](/docs/cli/build) with the model changes and migration files.
+2. [Check migration status](/docs/cli/migrate-status) for the selected database.
+3. Review the changes and [apply pending migrations](/docs/cli/migrate).
+4. Check status again before starting the server.
+
+## Keep the data
+
+Keep the database on storage that survives a release. Practice [backup and recovery](/docs/backup) against a separate database before relying on the procedure for production.

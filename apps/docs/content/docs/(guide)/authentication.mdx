@@ -1,0 +1,24 @@
+---
+title: Authentication
+description: Choose which Def9 operations require sign-in, connect the Auth provider and decide between a browser session and a service API key.
+seo:
+  title: "Authentication in Def9"
+  description: "Choose which Def9 operations require sign-in, connect the Auth provider and decide between a browser session and a service API key."
+---
+
+## Protect an operation
+
+Def9 requires a signed-in caller when you leave `auth` out of an operation. A public operation explicitly declares `auth: "public"`. Use this for actions a visitor needs before signing in, such as joining a [waitlist](/docs/waitlist).
+
+For actions restricted to certain roles, [require a permission](/docs/permissions). Use a policy to restrict which records those roles can see.
+
+## Install the provider
+
+The [Auth module](/docs/auth) supplies the authentication provider when you register `auth()` in your app's `modules` list. The provider resolves the caller's credentials before a protected operation runs.
+
+| Caller | Credential |
+| --- | --- |
+| Browser on the same origin | [Session cookie](/docs/client/sessions) |
+| Script or backend | [Bearer API key](/docs/client/api-keys) |
+
+A missing identity produces `401`. A signed-in caller without permission gets `403`. When the feature belongs to an organization, also [supply the active tenant](/docs/client/organizations).

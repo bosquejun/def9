@@ -1,0 +1,23 @@
+---
+title: "Interactive menu"
+description: "Open the Def9 terminal menu for common local tasks and learn when the CLI prints help or requires an interactive terminal."
+seo:
+  title: "def9 tui"
+  description: "Open the Def9 terminal menu for common local tasks and learn when the CLI prints help or requires an interactive terminal."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-tui.mdx</include>
+
+## Open the menu
+
+```bash
+def9 tui
+```
+
+Running `def9` without arguments opens the menu when both input and output are terminals. If either is redirected, the bare command prints help. Explicit `tui` requires an interactive terminal.
+
+Choose [check](/docs/cli/check), [describe](/docs/cli/describe), [develop](/docs/cli/develop), [build](/docs/cli/build), [migrate](/docs/cli/migrate) or [init](/docs/cli/init).
+
+For scripts and CI, invoke the command directly.

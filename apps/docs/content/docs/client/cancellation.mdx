@@ -1,0 +1,44 @@
+---
+title: "Request cancellation"
+description: "Cancel obsolete Def9 requests with an AbortSignal and handle cancellation separately from a network or application failure."
+seo:
+  title: "Cancel a Client SDK request"
+  description: "Cancel obsolete Def9 requests with an AbortSignal and handle cancellation separately from a network or application failure."
+---
+
+## Cancel a superseded read
+
+Use a new `AbortController` for each request. Pass its signal through the operation's request options. This helper shows how a search view can retire the previous request when the next term arrives.
+
+```ts
+let active: AbortController | undefined
+
+async function latest<T>(read: (signal: AbortSignal) => Promise<T>) {
+  active?.abort()
+  const request = new AbortController()
+  active = request
+  try {
+    const result = await read(request.signal)
+    if (!request.signal.aborted) return result
+  } catch (error) {
+    if (!request.signal.aborted) throw error
+  } finally {
+    if (active === request) active = undefined
+  }
+}
+```
+
+## Handle an abort
+
+The client propagates the abort reason if fetch rejects after cancellation. Check the signal before presenting an [error](/docs/client/error-handling). Aborting a [mutation](/docs/client/mutations) can leave the server-side change in place.
+
+
+## Task list example
+
+Use the [task client](/docs/client/configuration) from the module guide.
+
+```ts
+const openTasks = await latest((signal) =>
+  api.tasks.listByStatus({ status: "open" }, { signal })
+)
+```

@@ -1,3 +1,4 @@
+import { SectionFigure } from "./section-figure.tsx"
 import type { ComponentType } from "react"
 
 import {
@@ -63,5 +64,9 @@ const drawings: Record<string, ComponentType> = {
 export function HeaderDrawing({ slugs }: { slugs: string[] }) {
   const path = slugs.join("/")
   const Drawing = drawings[path]
-  return Drawing ? <Drawing key={path} /> : null
+  return Drawing ? (
+    <Drawing key={path} />
+  ) : (
+    <SectionFigure key={path} slug={path} />
+  )
 }

@@ -1,7 +1,7 @@
 // Writes the tables that module and reference pages include, and the counts on
 // the landing page, from the contracts and environment declarations, so the
 // site can't fall behind them.
-import { mkdir, rm, writeFile } from "node:fs/promises"
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 
 import admin from "@def9/admin"
@@ -12,6 +12,11 @@ import organizations from "@def9/organizations"
 import { sqliteEnv } from "@def9/sqlite"
 import type { EnvDefinition, Module } from "def9"
 import { listOperations } from "def9/adapters"
+
+import ts from "typescript"
+
+import { createProgram } from "../../cli/src/cli.ts"
+import { appConfigSchema } from "../../../packages/def9/dist/app/config.js"
 
 // The core keeps its own declaration internal.
 import { databaseEnv } from "../../../packages/def9/dist/app/env.js"
@@ -142,3 +147,78 @@ for (const [name, definition] of Object.entries({
   database: databaseEnv,
 }))
   await write(`environment/${name}`, envTable(definition as EnvDefinition))
+
+const code = (value: string) => "`" + value + "`"
+
+// Ask Commander for usage, arguments and flags without invoking an action.
+const { program } = createProgram([], "docs")
+async function commandHelp(command: typeof program, names: string[]) {
+  const help = command.createHelp()
+  const args = command.registeredArguments.map((arg) => [
+    code(arg.name()),
+    arg.required ? "Yes" : "No",
+    cell(arg.description),
+  ])
+  const flags = help
+    .visibleOptions(command)
+    .map((option) => [code(option.flags), cell(option.description)])
+  const sections = [
+    "```text\ndef9 " + names.join(" ") + " " + command.usage() + "\n```",
+  ]
+  if (args.length)
+    sections.push(table(["Argument", "Required", "Description"], args))
+  if (flags.length) sections.push(table(["Option", "Description"], flags))
+  await write("navigation/cli-" + names.join("-"), sections.join("\n\n"))
+  for (const sub of command.commands)
+    await commandHelp(sub, [...names, sub.name()])
+}
+for (const cmd of program.commands) await commandHelp(cmd, [cmd.name()])
+
+// These are the public entry points. Only their named exports belong in the index.
+for (const [page, path] of Object.entries({
+  "core-api": "index",
+  "server-api": "server/index",
+  "migration-api": "migrations",
+  adapters: "adapters",
+})) {
+  const file = join(
+    import.meta.dirname,
+    "../../../packages/def9/src",
+    path + ".ts"
+  )
+  const source = ts.createSourceFile(
+    file,
+    await readFile(file, "utf8"),
+    ts.ScriptTarget.Latest
+  )
+  const rows: string[][] = []
+  for (const statement of source.statements) {
+    if (!ts.isExportDeclaration(statement)) continue
+    const clause = statement.exportClause
+    if (!clause || !ts.isNamedExports(clause))
+      throw new Error("Expected named exports in " + file)
+    for (const item of clause.elements)
+      rows.push([
+        code(item.name.text),
+        statement.isTypeOnly || item.isTypeOnly ? "Type" : "Value",
+      ])
+  }
+  rows.sort(([a], [b]) => a.localeCompare(b))
+  await write("navigation/" + page, table(["Export", "Kind"], rows))
+}
+
+const fields = Object.entries(appConfigSchema.shape).map(([name, schema]) => {
+  const description =
+    schema.description ??
+    ("unwrap" in schema ? schema.unwrap().description : undefined)
+  if (!description) throw new Error("Describe the app setting " + name)
+  return [
+    code(name),
+    schema.safeParse(undefined).success ? "No" : "Yes",
+    cell(description),
+  ]
+})
+await write(
+  "navigation/configuration",
+  table(["Field", "Required", "Description"], fields)
+)

@@ -149,7 +149,13 @@ test("each page links to its plain text copy", () => {
 test("llms.txt introduces Def9 and links only to files that exist", () => {
   const index = read("llms.txt")
   assert.match(index, /^# Def9\n\n> /)
-  for (const section of ["Guide", "Modules", "Reference"])
+  for (const section of [
+    "Framework",
+    "Modules",
+    "Client SDK",
+    "CLI",
+    "Reference",
+  ])
     assert.ok(index.includes(`\n## ${section}\n`), section)
   const links = [...index.matchAll(/\]\(([^)]+)\)/g)].map(([, url]) => url!)
   assert.equal(new Set(links).size, pages.length - 1)

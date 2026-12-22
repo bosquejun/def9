@@ -1,0 +1,25 @@
+---
+title: "describe"
+description: "Inspect the modules and operations in a compiled Def9 app as versioned JSON without opening a database or running the server."
+seo:
+  title: "def9 describe"
+  description: "Inspect the modules and operations in a compiled Def9 app as versioned JSON without opening a database or running the server."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-describe.mdx</include>
+
+## Inspect an app
+
+```bash
+def9 describe > app.json
+```
+
+The CLI compiles the project and reads `dist/def9.config.js`. It writes JSON to standard output and diagnostics to standard error, so redirection captures only the description.
+
+## Read the output
+
+Read `version` before consuming the document. Version `1` contains a `modules` array. Each entry has an `id`, admin and migration metadata, and an `operations` array.
+
+For each operation, inspect `name`, `kind`, `auth` and `paginated`. Optional fields include `feature`, `description` and `tenant`. Compare builds to spot changes to the API your [client](/docs/client) calls.

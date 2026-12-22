@@ -1,0 +1,44 @@
+---
+title: "Error handling"
+description: "Handle a failed Def9 request according to its cause and choose when to retry, clear a session or show a validation message."
+seo:
+  title: "Handle Client SDK errors"
+  description: "Handle a failed Def9 request according to its cause and choose when to retry, clear a session or show a validation message."
+---
+
+## Handle errors
+
+A failed call throws a `Def9Error`. `isError()` checks for one code, and types its details:
+
+```ts
+import { isError } from "@def9/client"
+
+try {
+  await api.tasks.complete({ id })
+} catch (error) {
+  if (!isError(error, api.tasks.complete, "ALREADY_DONE")) throw error
+  // Someone finished it first. Nothing to do.
+}
+```
+
+It only accepts codes the operation can return, so a typo is an error in your editor. A `Def9Error` also has a `message` for people, the HTTP `status`, and a `requestId` to find the request in the app's log.
+
+Two codes come from the client itself: `NETWORK_ERROR` when no answer arrived, and `INVALID_RESPONSE` when the answer wasn't from Def9, such as a proxy's error page.
+
+### In a form
+
+`formErrors()` sorts an error into messages: `fields` for what's wrong with the input, and `form` for everything else.
+
+```ts
+import { formErrors } from "@def9/client"
+
+try {
+  await api.tasks.items.create({ title: "" })
+} catch (error) {
+  formErrors(error) // { fields: { title: "Enter a title" } }
+}
+```
+
+To check a form before sending it, use the same schema the server does: `api.tasks.items.create.definition.input`.
+
+See [HTTP errors](/docs/errors) for status codes and recovery steps.

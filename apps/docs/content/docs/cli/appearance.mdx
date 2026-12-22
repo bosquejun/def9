@@ -1,0 +1,30 @@
+---
+title: "Appearance"
+description: "Choose interactive or script-friendly Def9 CLI output, capture an app description as JSON and keep terminal diagnostics separate."
+seo:
+  title: "CLI terminal output"
+  description: "Choose interactive or script-friendly Def9 CLI output, capture an app description as JSON and keep terminal diagnostics separate."
+---
+
+## Terminal behavior
+
+With terminal input and output, `def9` opens the [interactive menu](/docs/cli/tui). When piping or redirecting the bare command, expect help text.
+
+## Capture structured output
+
+Use [describe](/docs/cli/describe) for scripts that need the app definition.
+
+```bash
+def9 describe > app.json 2> diagnostics.log
+```
+
+The JSON goes to `app.json`. Review diagnostics separately and check the process exit code before consuming the file. Avoid parsing the banner, progress indicator or menu text.
+
+
+## Control the banner, motion and color
+
+| Variable                  | What it does                   |
+| ------------------------- | ------------------------------ |
+| `DEF9_CLI_NO_BANNER=1`    | Hides the banner               |
+| `DEF9_CLI_NO_ANIMATION=1` | Turns off animations           |
+| `NO_COLOR=1`              | Turns off color and animations |

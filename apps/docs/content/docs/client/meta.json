@@ -1,0 +1,32 @@
+{
+  "title": "Client SDK",
+  "description": "Call an API from TypeScript",
+  "root": true,
+  "pages": [
+    "---Get started---",
+    "index",
+    "installation",
+    "configuration",
+    "---Essentials---",
+    "queries",
+    "mutations",
+    "pagination",
+    "error-handling",
+    "---Authentication---",
+    "sessions",
+    "api-keys",
+    "organizations",
+    "---Integrations---",
+    "tanstack-query",
+    "react",
+    "vue",
+    "---Advanced---",
+    "custom-fetch",
+    "server-side",
+    "cancellation",
+    "---Resources---",
+    "[Roadmap](/docs/roadmap#planned)",
+    "[GitHub](https://github.com/def9dev)"
+  ],
+  "icon": "client"
+}

@@ -1,0 +1,23 @@
+---
+title: "check"
+description: "Compile a Def9 app and validate its configuration without starting the HTTP server or needing a database connection."
+seo:
+  title: "def9 check"
+  description: "Compile a Def9 app and validate its configuration without starting the HTTP server or needing a database connection."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-check.mdx</include>
+
+## Validate an app
+
+```bash
+def9 check
+```
+
+Use this after changing a contract, handler or module registration. The CLI runs `build:source` and loads `dist/def9.config.js`.
+
+A successful check exits with code `0`. A build or validation error makes the command fail, so it can gate later steps in CI.
+
+Use [describe](/docs/cli/describe) to inspect the registered operations or [migrate status](/docs/cli/migrate-status) to check the target database.

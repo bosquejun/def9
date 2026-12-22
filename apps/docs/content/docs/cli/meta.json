@@ -1,0 +1,32 @@
+{
+  "title": "CLI",
+  "description": "Work from the terminal",
+  "root": true,
+  "pages": [
+    "---Get started---",
+    "index",
+    "installation",
+    "tui",
+    "---Project---",
+    "create",
+    "init",
+    "add",
+    "---Development---",
+    "develop",
+    "check",
+    "describe",
+    "---Production---",
+    "build",
+    "---Database---",
+    "migrate",
+    "migrate-new",
+    "migrate-status",
+    "---Configuration---",
+    "environment",
+    "appearance",
+    "---Resources---",
+    "[Roadmap](/docs/roadmap#planned)",
+    "[GitHub](https://github.com/def9dev)"
+  ],
+  "icon": "cli"
+}

@@ -1,0 +1,49 @@
+[data-def9-art] {
+  --face: var(--surface-elevated);
+  --edge: var(--surface-inset);
+  --side: var(--accent);
+  --key: var(--blueprint-solid);
+  --wash: var(--blueprint-muted);
+  --rule: var(--input-outline);
+  --dim: var(--muted-foreground);
+  color: var(--foreground);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+[data-def9-art] text { font: 600 12px ui-monospace, monospace; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-def9-art] [data-move] {
+    animation: def9-enter 640ms cubic-bezier(.18,.81,.27,1) both;
+    animation-delay: var(--t);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  [data-def9-art] [data-move="draw"] {
+    stroke-dasharray: 1;
+    animation-name: def9-draw;
+    animation-duration: 870ms;
+  }
+  [data-def9-art] [data-move="bar"] {
+    animation-name: def9-bar;
+    transform-origin: left;
+    animation-duration: 450ms;
+  }
+  [data-def9-art] [data-move="hit"] { animation-name: def9-hit; }
+}
+@keyframes def9-enter {
+  from { opacity: 0; transform: translate(var(--x), var(--y)); }
+  to { opacity: 1; transform: translate(0,0); }
+}
+@keyframes def9-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes def9-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes def9-hit {
+  0% { opacity: 0; transform: scale(.1); }
+  65% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1); }
+}

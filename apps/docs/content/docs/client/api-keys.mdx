@@ -1,0 +1,37 @@
+---
+title: "API keys"
+description: "Use a Def9 API key from a trusted service, keep the credential out of browser bundles and handle rotation in a running application."
+seo:
+  title: "Use API keys from a service"
+  description: "Use a Def9 API key from a trusted service, keep the credential out of browser bundles and handle rotation in a running application."
+---
+
+## Choose the caller
+
+A script or background process can authenticate with an API key. For an interactive browser app, use a [session](/docs/client/sessions).
+
+## Make a service request
+
+1. Configure [Auth](/docs/auth) and grant only the access required for the operation.
+2. Load the credential from the service's runtime settings.
+3. Send it to the intended API origin using the scheme in the app's [HTTP documentation](/docs/http).
+4. Test a read operation before enabling writes.
+
+## Rotate a key
+
+Issue the replacement, update the service and confirm that requests succeed. Revoke the old credential once callers have switched. If a key was exposed, revoke it immediately and check recent use.
+
+
+## From a script or a server
+
+Outside a browser there's no page address and no cookie jar, so set `baseUrl` and send [an API key](/docs/auth#api-keys):
+
+```ts
+const api = createClient({
+  modules: { tasks },
+  baseUrl: "https://app.example.com",
+  headers: { authorization: `Bearer ${process.env.API_KEY}` },
+})
+```
+
+Never put an API key in browser code, where anyone can read it.

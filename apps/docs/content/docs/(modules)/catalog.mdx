@@ -1,0 +1,23 @@
+---
+title: "Modules"
+description: "Choose the Def9 modules that supply accounts, organization membership and an admin interface for your application."
+seo:
+  title: "Module catalog"
+  description: "Choose the Def9 modules that supply accounts, organization membership and an admin interface for your application."
+---
+
+## Choose a module
+
+| Module | Use it when you need |
+| --- | --- |
+| [Auth](/docs/auth) | Sign-in, sessions and API keys |
+| [Organizations](/docs/organizations) | Membership and roles scoped to an organization |
+| [Admin](/docs/admin) | An operator interface for your modules |
+
+Start with Auth for user accounts. Add Organizations when a person needs different permissions in different workspaces. Add Admin when operators need a place to manage records.
+
+## Connect a module
+
+Use [`def9 add`](/docs/cli/add) to install a module in an existing project. Follow its setup guide to register it and apply migrations.
+
+Writing your own domain logic? [Build a module](/docs/modules), then [call its operations](/docs/client) from your UI.

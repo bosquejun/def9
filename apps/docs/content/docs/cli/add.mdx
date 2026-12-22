@@ -1,0 +1,27 @@
+---
+title: "add"
+description: "Install a Def9 module in your app and find the registration and migration steps required to start using its operations."
+seo:
+  title: "def9 add"
+  description: "Install a Def9 module in your app and find the registration and migration steps required to start using its operations."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-add.mdx</include>
+
+## Add a module
+
+```bash
+def9 add auth
+```
+
+The CLI accepts a module name or the corresponding scoped package name, such as `@def9/auth`.
+
+| Module | Setup guide |
+| --- | --- |
+| `auth` | [Accounts and sessions](/docs/auth) |
+| `organizations` | [Organization membership](/docs/organizations) |
+| `admin` | [Admin screens](/docs/admin) |
+
+Check registration and required settings in the setup guide. After building, inspect [migration status](/docs/cli/migrate-status).

@@ -1,0 +1,36 @@
+---
+title: "build"
+description: "Compile the Def9 app configuration and server entry point for deployment or to run database migrations from a release."
+seo:
+  title: "def9 build"
+  description: "Compile the Def9 app configuration and server entry point for deployment or to run database migrations from a release."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-build.mdx</include>
+
+## Build an app
+
+```bash
+def9 build
+```
+
+Run the command from the package that defines `build:source`. The default compiled configuration and server entry point are `dist/def9.config.js` and `dist/server.js`.
+
+## Server entry point
+
+The build writes `dist/server.js`, which starts the app. To write your own, add `src/server.ts`:
+
+```ts title="src/server.ts"
+import { createApp } from "def9/server"
+
+import config from "./def9.config.ts"
+
+const app = createApp(config)
+process.once("SIGTERM", () => void app.close())
+process.once("SIGINT", () => void app.close())
+await app.start()
+```
+
+ Use the same build for [migrations](/docs/cli/migrate) and [deployment](/docs/deploy). Rebuild after changing the configuration or adding a migration.

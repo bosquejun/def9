@@ -1,0 +1,34 @@
+---
+title: "Queries"
+description: "Read records with a typed Def9 query, find the expected input in the contract and distinguish an empty result from a failure."
+seo:
+  title: "Read data with a query"
+  description: "Read records with a typed Def9 query, find the expected input in the contract and distinguish an empty result from a failure."
+---
+
+## Find the operation
+
+Open the [contract](/docs/contracts) or run [`def9 describe`](/docs/cli/describe). Look for an operation with `kind` set to `query`. The contract determines whether it accepts a filter, an identifier or no input.
+
+## Load a result
+
+For a task list, read the list query when the view opens. Keep the filter and page size together so you can reuse them when requesting the [next page](/docs/client/pagination). Render the empty state only after the query succeeds.
+
+| State | UI |
+| --- | --- |
+| First request pending | Show the loading state |
+| Success, zero matches | Offer to clear filters |
+| Success, records available | Render the rows |
+| Request failed | Handle the [error](/docs/client/error-handling) |
+
+For shared data across screens, pass the operation's options to [TanStack Query](/docs/client/tanstack-query). Use a [mutation](/docs/client/mutations) to change the data.
+
+
+## Task list example
+
+Use the [task client](/docs/client/configuration) from the module guide.
+
+```ts
+const page = await api.tasks.listByStatus({ status: "open", limit: 10 })
+for (const task of page.data) console.log(task.title)
+```

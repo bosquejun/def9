@@ -1,0 +1,22 @@
+---
+title: "Server-side usage"
+description: "Call a Def9 API from a server-rendered page or background process while keeping each visitor’s credentials and cache separate."
+seo:
+  title: "Server-side Client SDK usage"
+  description: "Call a Def9 API from a server-rendered page or background process while keeping each visitor’s credentials and cache separate."
+---
+
+## Choose an identity
+
+For a server-rendered page, forward the visitor's session only to the trusted API origin. For an unattended process, use an [API key](/docs/client/api-keys) with the permissions the task needs.
+
+## Scope data to one request
+
+1. Read the incoming session and selected organization.
+2. Create a client with an absolute API URL and [fetch implementation](/docs/client/custom-fetch) scoped to that request.
+3. Run the [queries](/docs/client/queries) needed for the page.
+4. Return only the data intended for this visitor.
+
+With [TanStack Query](/docs/client/tanstack-query), create a fresh cache for each server request. A process-wide cache could serve one visitor's results to another.
+
+If the runtime provides a disconnect signal, pass it to [cancellable requests](/docs/client/cancellation).

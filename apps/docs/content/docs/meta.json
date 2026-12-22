@@ -1,3 +1,9 @@
 {
-  "pages": ["(guide)", "(modules)", "(reference)"]
+  "pages": [
+    "(guide)",
+    "(modules)",
+    "client",
+    "cli",
+    "(reference)"
+  ]
 }

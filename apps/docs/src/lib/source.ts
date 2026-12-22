@@ -1,5 +1,11 @@
 import { Icon } from "@def9/ui/components/icon"
-import { Book02Icon, LibraryIcon, PuzzleIcon } from "@hugeicons/core-free-icons"
+import {
+  Book02Icon,
+  CommandLineIcon,
+  LibraryIcon,
+  PuzzleIcon,
+  SourceCodeIcon,
+} from "@hugeicons/core-free-icons"
 import { llms, loader } from "fumadocs-core/source"
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema"
 import { defineDocs } from "fumadocs-mdx/macro"
@@ -32,6 +38,8 @@ const docs = defineDocs({
 const icons = {
   guide: Book02Icon,
   modules: PuzzleIcon,
+  client: SourceCodeIcon,
+  cli: CommandLineIcon,
   reference: LibraryIcon,
   ...moduleIcons,
 }

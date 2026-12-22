@@ -1,0 +1,25 @@
+---
+title: "Errors"
+description: "Interpret Def9 HTTP failures, identify where a request stopped and decide when to retry or correct an operation’s input."
+seo:
+  title: "HTTP errors and recovery"
+  description: "Interpret Def9 HTTP failures, identify where a request stopped and decide when to retry or correct an operation’s input."
+---
+
+## Diagnose a failed operation
+
+Check the [HTTP response](/docs/http) before interpreting the application error. Distinguish a response from a transport error, where the caller may have received no HTTP status at all.
+
+| Status | Check first |
+| --- | --- |
+| `400` | Input shape and required fields |
+| `401` | Missing or expired credentials |
+| `403` | Operation permission and organization membership |
+| `404` | Path, identifier and record visibility |
+| `409` | A conflicting change or existing record |
+| `429` | Rate limits and retry timing |
+| `500` | Server diagnostics for the failed operation |
+
+## Recover safely
+
+Keep the submitted values when correcting input. If the result of a write is unknown, check the record before retrying it. For UI behavior, see [Client SDK error handling](/docs/client/error-handling).

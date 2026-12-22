@@ -1,0 +1,27 @@
+---
+title: "migrate status"
+description: "Compare a built Def9 release to a target database and detect pending migrations or supported schema drift before rollout."
+seo:
+  title: "def9 migrate status"
+  description: "Compare a built Def9 release to a target database and detect pending migrations or supported schema drift before rollout."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-migrate-status.mdx</include>
+
+## Check migration status
+
+```bash
+def9 migrate status
+```
+
+Run [build](/docs/cli/build) first. Select the same environment and database you intend to use for the release.
+
+| Result | Exit code | Next step |
+| --- | --- | --- |
+| Up to date | `0` | Continue the rollout |
+| Pending migrations | `1` | Review the pending changes and [apply them](/docs/cli/migrate) |
+| Detected schema drift | `1` | Compare the database with the expected schema |
+
+A failed command can also indicate a configuration or connection error. Read the diagnostic before applying changes. This check leaves migrations unapplied.

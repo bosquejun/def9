@@ -1,0 +1,20 @@
+---
+title: "Environment variables"
+description: "Check the runtime values that affect Def9 CLI commands and make sure migration checks use the database intended for the release."
+seo:
+  title: "CLI environment variables"
+  description: "Check the runtime values that affect Def9 CLI commands and make sure migration checks use the database intended for the release."
+---
+
+## Check the target
+
+Run the CLI from the app package. Inspect its `.env` file and the environment of the process running the command. See the [environment reference](/docs/environment) for variable names.
+
+| Command | What to check |
+| --- | --- |
+| [develop](/docs/cli/develop) | Local server and database settings |
+| [check](/docs/cli/check) | Values read by the app configuration |
+| [migrate status](/docs/cli/migrate-status) | Compiled release and database location |
+| [migrate](/docs/cli/migrate) | Same environment and build used for the status check |
+
+Keep credentials in your runtime environment. Avoid printing the complete environment to CI logs.

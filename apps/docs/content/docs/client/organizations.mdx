@@ -1,0 +1,34 @@
+---
+title: "Organizations"
+description: "Scope Def9 operations and cached data to the selected organization so a user can switch workspaces without mixing their records."
+seo:
+  title: "Scope Client SDK calls to an organization"
+  description: "Scope Def9 operations and cached data to the selected organization so a user can switch workspaces without mixing their records."
+---
+
+## Select a workspace
+
+Load the signed-in user's memberships from [Organizations](/docs/organizations). Select the active organization before calling a tenant-scoped operation. The server must still authorize each call.
+
+## Change organizations
+
+Suppose a user moves from Acme to Northwind while a list request is pending. Cancel the previous request, select Northwind and request the new list. Hide Acme's records until the correct result arrives.
+
+## Keep caches separate
+
+Use the [TanStack Query](/docs/client/tanstack-query) integration's tenant-aware query keys. If you add your own derived cache, include the organization, operation and input in its key. Clear private data when the [session](/docs/client/sessions) ends.
+
+
+## Supply the tenant
+
+If your app has [organizations](/docs/organizations), say which one is open. A function is read on every call:
+
+```ts
+let current: string | undefined
+export const api = createClient({
+  modules: { auth, organizations, tasks },
+  tenant: () => current,
+})
+```
+
+Don't send the `Def9-Tenant` header yourself. The query options use `tenant` to keep each organization's data apart in the cache.

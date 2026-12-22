@@ -1,0 +1,37 @@
+---
+title: "Custom fetch"
+description: "Wrap fetch to adapt a Def9 client to your runtime while preserving request headers, abort signals and response handling."
+seo:
+  title: "Customize fetch for the Client SDK"
+  description: "Wrap fetch to adapt a Def9 client to your runtime while preserving request headers, abort signals and response handling."
+---
+
+## Wrap the runtime fetch
+
+A small wrapper can record request latency without logging the request body or credentials.
+
+```ts
+const timedFetch: typeof fetch = async (input, init) => {
+  const start = performance.now()
+  try {
+    return await fetch(input, init)
+  } finally {
+    console.debug("API duration (ms)", performance.now() - start)
+  }
+}
+```
+
+Use the wrapper as the fetch implementation in your [client configuration](/docs/client/configuration). Forward both arguments unchanged unless the integration needs to modify them.
+
+## Preserve the response
+
+Return the original response so the client can read the body. Preserve the [abort signal](/docs/client/cancellation) and let transport errors reach the caller. When forwarding credentials on the [server](/docs/client/server-side), check the destination origin first.
+
+
+## Task list example
+
+Use the [task client](/docs/client/configuration) from the module guide.
+
+```ts
+const api = createClient({ modules: { tasks }, fetch: timedFetch })
+```

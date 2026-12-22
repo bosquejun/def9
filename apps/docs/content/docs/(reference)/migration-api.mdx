@@ -1,0 +1,26 @@
+---
+title: "Migration API"
+description: "Use Def9 migration helpers to add shared entity columns and tenant scope when creating or changing a database table."
+seo:
+  title: "Migration API"
+  description: "Use Def9 migration helpers to add shared entity columns and tenant scope when creating or changing a database table."
+---
+
+## Shared columns
+
+Import the builders from `def9/migrations` when writing a migration by hand.
+
+| Helper | Effect |
+| --- | --- |
+| `addEntityColumns(table)` | Adds the text primary key `id` and required text fields `createdAt` and `updatedAt` |
+| `addTenantColumn(table)` | Adds `tenantId` with the default tenant value |
+
+## Tenant scope
+
+Add the tenant column when the model becomes tenant scoped. Decide which organization should own existing records. Create the index on `tenantId` separately, using the table name followed by `_tenantId_index`.
+
+[Generate a migration](/docs/cli/migrate-new) to see how a model change translates into database operations. To run pending migrations programmatically, use the [server API](/docs/server-api).
+
+## Exports
+
+<include>../../generated/navigation/migration-api.mdx</include>

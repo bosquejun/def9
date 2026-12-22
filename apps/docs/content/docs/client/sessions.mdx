@@ -1,0 +1,36 @@
+---
+title: "Sessions"
+description: "Read the signed-in user with the Def9 Auth client, keep the session state current and clear private results when a user signs out."
+seo:
+  title: "Manage sessions with the Auth client"
+  description: "Read the signed-in user with the Def9 Auth client, keep the session state current and clear private results when a user signs out."
+---
+
+## Start with Auth
+
+Register the [Auth module](/docs/auth) on the server and its contract on the [client](/docs/client/configuration). The `@def9/auth/client` entry point supplies the Auth-specific client helpers.
+
+## Restore a session
+
+When the app opens, request the current session before displaying a private workspace. While the request is pending, keep the UI in a loading state. A missing session leads to sign-in. A network failure should offer a retry.
+
+## Change accounts
+
+After sign-in, reload the session and organization memberships. On sign-out, cancel pending queries and clear private cached records before another user signs in.
+
+For background services without an interactive user, see [API keys](/docs/client/api-keys).
+
+
+## Who is signed in
+
+The session options know that signing in or out changes everything:
+
+```tsx
+const { data } = useQuery(session.queryOptions()) // { user, roles }, or null
+const signIn = useMutation(session.signIn())
+const signOut = useMutation(session.signOut())
+```
+
+They clear what was loaded for the previous person, so the next one never sees it.
+
+Create `session` in [the query options file](/docs/client/tanstack-query).

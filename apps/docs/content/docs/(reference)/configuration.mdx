@@ -1,0 +1,23 @@
+---
+title: "Configuration"
+description: "Look up the top-level fields of a Def9 app configuration and check how a compiled project loads its module and runtime settings."
+seo:
+  title: "App configuration"
+  description: "Look up the top-level fields of a Def9 app configuration and check how a compiled project loads its module and runtime settings."
+---
+
+## App settings
+
+The app configuration brings registered modules and runtime settings together. Follow the [project structure](/docs/project-structure) to find the file in a generated app.
+
+<include>../../generated/navigation/configuration.mdx</include>
+
+## Validate a change
+
+Run [`def9 check`](/docs/cli/check) after editing the configuration. The CLI compiles the project and loads `dist/def9.config.js`. Unrecognized top-level keys fail validation.
+
+Use [`def9 describe`](/docs/cli/describe) to verify which modules and operations the configuration exposes.
+
+## Runtime values
+
+Review [environment variables](/docs/environment) for values that depend on where the process runs. Rebuild the application before running migration commands against a changed configuration.

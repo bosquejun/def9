@@ -1,0 +1,41 @@
+---
+title: "Events"
+description: "React to a change in a Def9 module and move work that can happen later into a separate background job or listener."
+seo:
+  title: "Respond to module events"
+  description: "React to a change in a Def9 module and move work that can happen later into a separate background job or listener."
+---
+
+## React to an event
+
+The task list's contract declares `taskCompleted`, and `complete` emits it. The module doesn't know who's listening. The app decides that in its config:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import { fastify } from "@def9/fastify"
+import { sqlite, sqliteJobs } from "@def9/sqlite"
+import { defineConfig, on } from "def9"
+
+import tasks from "./modules/tasks/index.ts"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), tasks()],
+  jobs: { store: sqliteJobs() },
+  listeners: [
+    on(tasks.contract.events.taskCompleted, {
+      name: "logCompletedTask",
+      run: async ({ taskId }, { logger }) => {
+        logger.info("A task was completed", { taskId })
+      },
+    }),
+  ],
+})
+```
+
+A listener gets the event's payload, then `api`, `logger` and the `event` itself. Use `api` to call another module's operations.
+
+Listeners run as jobs. They never slow down or break the operation that emitted the event, and they're tried up to five times. `event.id` stays the same each time, so you can use it to skip work you've already done.
+
+See how to [keep jobs across restarts](/docs/jobs-and-events#keep-jobs-when-the-app-restarts).

@@ -1,0 +1,23 @@
+---
+title: Architecture
+description: Follow a Def9 operation from its TypeScript contract to a request, a server handler and a record in the database.
+seo:
+  title: "Architecture in Def9"
+  description: "Follow a Def9 operation from its TypeScript contract to a request, a server handler and a record in the database."
+---
+
+## Follow a request
+
+Consider a task list. The web app needs to read open tasks and mark one as complete.
+
+1. A [contract](/docs/contracts) declares a query and a mutation. Each has an input schema and an output schema.
+2. The [Client SDK](/docs/client) turns those declarations into typed functions. The client and the [REST adapter](/docs/rest) agree on the method and URL.
+3. [Fastify](/docs/fastify) receives the request. Def9 checks its input, the caller's identity and the operation's [permissions](/docs/permissions).
+4. A [handler](/docs/handlers) performs the work. It can use services and [models](/docs/models) backed by [SQLite](/docs/sqlite).
+5. Def9 checks the result against the output schema. The caller receives a [response](/docs/http) with the data and metadata.
+
+## Decide where code belongs
+
+Keep each feature's contract and implementation in its [module](/docs/modules). The app chooses the modules, framework and database in [`def9.config.ts`](/docs/configuration). Import only the contract into the browser.
+
+For example, finishing a task can emit an [event](/docs/events). The app can choose to notify someone later without making the task module depend on a notification service.

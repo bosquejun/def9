@@ -1,0 +1,20 @@
+---
+title: "REST"
+description: "Call Def9 operations over HTTP from clients that do not use TypeScript and compare the wire format with a typed SDK call."
+seo:
+  title: "Call Def9 operations over REST"
+  description: "Call Def9 operations over HTTP from clients that do not use TypeScript and compare the wire format with a typed SDK call."
+---
+
+## Choose an integration
+
+A Def9 operation is defined once in a [module contract](/docs/contracts). Use the [Client SDK](/docs/client) when your app can import the contract directly. A mobile app, shell script or another backend can use HTTP.
+
+## Make a request
+
+1. Find the operation in the [OpenAPI description](/docs/openapi). Check the method, path and input schema.
+2. Supply credentials and organization context required by the operation.
+3. Encode the input using the [HTTP conventions](/docs/http).
+4. Read the status before decoding the result. For failures, look up the [error](/docs/errors) and decide whether the caller can correct the request.
+
+For paginated results, follow the continuation information returned by the server and keep the same filters for later requests.

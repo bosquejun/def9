@@ -20,10 +20,15 @@ const pagesIn = (folder: Folder): string[] => [
 /** What an AI agent reads first, in the format of llmstxt.org. */
 export function llmsIndex() {
   const byUrl = new Map(source.getPages().map((page) => [page.url, page]))
+  // Resource links repeat in every sidebar. Only index actual docs once.
+  const listed = new Set<string>()
   const sections = source.getPageTree().children.flatMap((node) => {
     if (node.type !== "folder") return []
-    const links = pagesIn(node).map((url) => {
-      const { title, seo } = byUrl.get(url)!.data
+    const links = pagesIn(node).flatMap((url) => {
+      const page = byUrl.get(url)
+      if (!page || listed.has(url)) return []
+      listed.add(url)
+      const { title, seo } = page.data
       return `- [${title}](${address(markdownUrl(url))}): ${seo.description}`
     })
     return [`## ${String(node.name)}`, links.join("\n")]

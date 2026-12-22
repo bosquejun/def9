@@ -1,0 +1,29 @@
+---
+title: "Installation"
+description: "Install the Def9 TypeScript client in a web app and make the module contracts available to the code that calls the API."
+seo:
+  title: "Install the Client SDK"
+  description: "Install the Def9 TypeScript client in a web app and make the module contracts available to the code that calls the API."
+---
+
+## Install the client
+
+Run this in the package that makes requests.
+
+```bash
+npm install @def9/client
+```
+
+The [TanStack Query integration](/docs/client/tanstack-query) ships as a subpath of the same package. A plain TypeScript app can use the client directly.
+
+## Find the contracts
+
+For a module you own, import its contract file. For a packaged module such as [Auth](/docs/auth), use its public contract entry point.
+
+```ts
+import { contract as auth } from "@def9/auth/contract"
+```
+
+Keep database code and secrets in the server package. If the web app lives in a separate workspace, make the contract package a dependency of that workspace.
+
+[Configure the client](/docs/client/configuration) with the modules your app calls.

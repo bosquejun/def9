@@ -1,0 +1,20 @@
+---
+title: "Fastify"
+description: "Connect a Def9 application to its Fastify server adapter and understand how a request reaches a module operation."
+seo:
+  title: "Fastify server adapter"
+  description: "Connect a Def9 application to its Fastify server adapter and understand how a request reaches a module operation."
+---
+
+## Where Fastify fits
+
+Def9 defines the operations your app supports. Fastify receives HTTP requests and serves the routes provided by the server adapter. Keep inputs in the [contract](/docs/contracts) and business logic in the module's handler.
+
+## Trace a request
+
+1. Run [`def9 describe`](/docs/cli/describe) to confirm the module and operation are registered.
+2. Check the method and path in the [OpenAPI description](/docs/openapi).
+3. Start the [development server](/docs/cli/develop) and make a request with the expected credentials.
+4. Compare the response to the [HTTP conventions](/docs/http).
+
+If the operation is missing from the description, review the [app configuration](/docs/configuration) first. To change startup behavior, see the [server entry point](/docs/cli/build).

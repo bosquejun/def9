@@ -1,0 +1,56 @@
+---
+title: "React"
+description: "Connect the Def9 client to React with TanStack Query and provide a shared cache to components that read and update data."
+seo:
+  title: "Use the Client SDK with React"
+  description: "Connect the Def9 client to React with TanStack Query and provide a shared cache to components that read and update data."
+---
+
+## Provide a cache
+
+Install `@tanstack/react-query` in the React app. Keep one `QueryClient` for the browser tree.
+
+```tsx
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import type { ReactNode } from "react"
+
+const cache = new QueryClient()
+
+export function Providers({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={cache}>
+      {children}
+    </QueryClientProvider>
+  )
+}
+```
+
+Wrap the component tree that uses queries in `Providers`. For [server rendering](/docs/client/server-side), construct the cache per request.
+
+## Display a query
+
+Create [the shared query options](/docs/client/tanstack-query). This component reads the open tasks and marks one as done.
+
+```tsx title="src/web/task-list.tsx"
+import { useMutation, useQuery } from "@tanstack/react-query"
+
+import { q } from "./query.ts"
+
+export function TaskList() {
+  const tasks = useQuery(q.tasks.listByStatus.queryOptions({ status: "open" }))
+  const complete = useMutation(q.tasks.complete.mutationOptions())
+
+  if (tasks.isPending) return <p>Loading…</p>
+  if (tasks.isError) return <p role="alert">{tasks.error.message}</p>
+  return (
+    <ul>
+      {tasks.data.data.map(({ id, title }) => (
+        <li key={id}>
+          {title}
+          <button onClick={() => complete.mutate({ id })}>Done</button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+```

@@ -55,7 +55,8 @@ const commands = [
   },
 ]
 
-export async function run(argv: string[], version: string) {
+/** Build the same command tree for execution and the docs reference. */
+export function createProgram(argv: string[], version: string) {
   let bannerShown = argv[0] === "describe"
   function showBanner() {
     if (bannerShown || !wantsBanner()) return
@@ -169,6 +170,11 @@ export async function run(argv: string[], version: string) {
     .command("tui")
     .description("Open the interactive command menu")
     .action(openMenu)
+  return { program, interactive, openMenu, showBanner }
+}
+
+export async function run(argv: string[], version: string) {
+  const { program, interactive, openMenu, showBanner } = createProgram(argv, version)
   try {
     if (argv.length === 0) {
       if (interactive) await openMenu()

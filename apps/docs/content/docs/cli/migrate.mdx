@@ -1,0 +1,23 @@
+---
+title: "migrate"
+description: "Run pending database migrations from a built Def9 app using the environment and database settings of the target release."
+seo:
+  title: "def9 migrate"
+  description: "Run pending database migrations from a built Def9 app using the environment and database settings of the target release."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-migrate.mdx</include>
+
+## Apply migrations
+
+```bash
+def9 migrate
+```
+
+[Build the app](/docs/cli/build) first. This command reads the compiled configuration. Check the environment, including any local `.env` file, before running against a database.
+
+For production, [back up the database](/docs/backup) and inspect [migration status](/docs/cli/migrate-status) first. Run the status check again after applying changes.
+
+To author a migration, use [migrate new](/docs/cli/migrate-new).

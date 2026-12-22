@@ -114,51 +114,8 @@ If strangers shouldn't register, turn off sign-up with `DEF9_AUTH_ALLOW_SIGN_UP=
 
 ## Back up
 
-Don't copy the database file while the app runs: recent changes may still be in a second file beside it. Let SQLite make the copy. This script does, and checks the result:
-
-```ts title="src/backup.ts"
-import { existsSync } from "node:fs"
-import { backup, DatabaseSync } from "node:sqlite"
-
-const [source, destination] = process.argv.slice(2)
-if (!source || !destination)
-  throw new Error("Usage: node dist/backup.js DATABASE NEW_FILE")
-if (existsSync(destination)) throw new Error(`${destination} already exists`)
-
-// Only this account may read the copy, which holds password hashes.
-process.umask(0o077)
-const db = new DatabaseSync(source, { readOnly: true })
-await backup(db, destination)
-db.close()
-
-const copy = new DatabaseSync(destination, { readOnly: true })
-const result = copy.prepare("PRAGMA integrity_check").get()
-copy.close()
-if (result?.integrity_check !== "ok") throw new Error("The copy is damaged")
-console.log(`Saved ${destination}`)
-```
-
-It works while the app runs:
-
-```
-node dist/backup.js /var/lib/my-app/app.sqlite /var/backups/my-app/2026-12-21.sqlite
-```
-
-Run it every day and before each release. Keep copies on another machine, and note which version of the app each one came from. Your `.env` isn't in the database, so back that up separately.
+[Take a consistent SQLite backup](/docs/backup#back-up) before each deployment and store it off the server.
 
 ## Restore
 
-Practice this once before you need it.
-
-1. Stop the app. Keep the current database: it may have what the backup lacks.
-2. Copy the backup to a new path, so nothing is overwritten:
-
-   ```
-   node dist/backup.js /var/backups/my-app/2026-12-21.sqlite /var/lib/my-app/restored.sqlite
-   ```
-
-3. Set `DEF9_SQLITE_PATH` to the new file.
-4. Run the version of the app the backup came from. To move to a newer one, apply migrations as usual.
-5. Start it and check something you know should be there.
-
-A backup is a picture of an earlier moment. Everything after it is gone, and what you removed since then is back: people you took out of an organization, sessions you ended and API keys you revoked. Remove them again before you let people in.
+[Practice restoring to a separate database](/docs/backup#restore) before you need to recover a live app.

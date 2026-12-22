@@ -1,0 +1,23 @@
+---
+title: "Installation"
+description: "Set up the Def9 command line in your project and check which executable your terminal or package scripts will use."
+seo:
+  title: "Install the Def9 CLI"
+  description: "Set up the Def9 command line in your project and check which executable your terminal or package scripts will use."
+---
+
+## Start a project
+
+Def9 is in preview. Use a registry that has the Def9 packages and Node 24 or newer. To start a new app, run the CLI without a global installation.
+
+```bash
+npx @def9/cli create my-app
+```
+
+For an existing package, use [init](/docs/cli/init). Both paths add the CLI to the app.
+
+## Run the local executable
+
+Run `npx def9 --help` from the package directory. Examples here use `def9` directly, as in a package script. From a shell, prefix them with `npx` to use the local binary.
+
+Run `npx def9` without a command to open the [interactive menu](/docs/cli/tui).

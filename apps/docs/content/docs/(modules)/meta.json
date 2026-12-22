@@ -1,7 +1,17 @@
 {
   "title": "Modules",
-  "description": "Features you can install",
+  "description": "Add features to an app",
   "icon": "modules",
   "root": true,
-  "pages": ["auth", "organizations", "admin"]
+  "pages": [
+    "catalog",
+    "---Identity---",
+    "auth",
+    "organizations",
+    "---Administration---",
+    "admin",
+    "---Resources---",
+    "[Roadmap](/docs/roadmap#planned)",
+    "[GitHub](https://github.com/def9dev)"
+  ]
 }

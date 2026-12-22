@@ -1,0 +1,33 @@
+---
+title: "Mutations"
+description: "Submit a typed mutation to a Def9 module, handle validation failures and refresh affected records after the server accepts a change."
+seo:
+  title: "Write data with a mutation"
+  description: "Submit a typed mutation to a Def9 module, handle validation failures and refresh affected records after the server accepts a change."
+---
+
+## Submit a change
+
+Choose an operation whose contract declares a mutation. For a task form, collect the fields the create operation expects, then submit them together when the user saves.
+
+1. Disable repeated submissions while the request is in flight.
+2. On success, use the returned record or reload the affected list.
+3. On validation failure, preserve the form and let the user correct it.
+
+## Refresh cached results
+
+After a successful create, invalidate the affected list for the current [organization](/docs/client/organizations). An edit can also affect a detail view or move a record out of the active filter.
+
+## Handle an interrupted request
+
+A lost response can leave the outcome unknown. Check the server state before retrying a create or payment. [Cancelling the request](/docs/client/cancellation) only stops the client from waiting for it.
+
+
+## Task list example
+
+Use the [task client](/docs/client/configuration) from the module guide.
+
+```ts
+const { data: task } = await api.tasks.items.create({ title: "Water the plants" })
+await api.tasks.complete({ id: task.id })
+```
