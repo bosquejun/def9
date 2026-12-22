@@ -95,6 +95,8 @@ jobs:
     needs: propose
     if: needs.propose.outputs.publish
     runs-on: ubuntu-latest
+    # Holds NPM_TOKEN, so no other job can read it.
+    environment: prod
     timeout-minutes: 15
     permissions:
       # Creates the GitHub release and its tag.
@@ -134,7 +136,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::Add the NPM_TOKEN secret to the repository, then run this job again."
+            echo "::error::Add the NPM_TOKEN secret to the prod environment, then run this job again."
             exit 1
           fi
           node scripts/release.mjs
