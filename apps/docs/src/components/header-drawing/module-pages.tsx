@@ -1,4 +1,4 @@
-import { Block } from "@def9/ui/components/block"
+import { Block, PuzzlePlaceholder } from "@def9/ui/components/block"
 import { Icon } from "@def9/ui/components/icon"
 import { UserIcon } from "@hugeicons/core-free-icons"
 
@@ -60,6 +60,42 @@ export function Screens() {
           <Row x={-8} y={-12} width={32} after={820} />
           <Row x={-8} y={-2} width={26} after={970} />
           <Row x={-8} y={8} width={18} after={1120} />
+        </Slab>
+      </Slide>
+    </Figure>
+  )
+}
+
+/** The reader's dashed piece gets a screen, with a switch at each record. */
+export function AdminPanel() {
+  return (
+    <Figure top={54} bottom={52}>
+      <Place at={[0, 12]} scale={0.8}>
+        <PuzzlePlaceholder tone="highlight" />
+      </Place>
+      <Slide from={[0, 18]} after={200}>
+        <Slab at={[0, -18]} width={58} height={44} depth={5}>
+          {[-14, -2, 10].map((y, index) => (
+            <g key={y}>
+              <Row x={-23} y={y} width={26} after={620 + index * 150} />
+              <rect
+                x={12}
+                y={y - 1}
+                width={12}
+                height={6}
+                rx={3}
+                className={
+                  index ? "fill-input-outline" : "fill-blueprint-solid"
+                }
+              />
+              <circle
+                cx={index ? 15 : 21}
+                cy={y + 2}
+                r={2}
+                className="fill-blueprint-foreground"
+              />
+            </g>
+          ))}
         </Slab>
       </Slide>
     </Figure>
