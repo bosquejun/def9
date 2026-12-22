@@ -30,9 +30,11 @@ It prints the variables to set in another terminal, so the site's install guide 
 bun run check:install
 ```
 
-This follows the site's install guide and tutorial with npm in temporary projects outside the checkout, including every `npm`, `npx` and `curl` command they show. It also covers restarting in development, inspection, builds and database upgrades, and signs the original account in after the upgrade. It starts the local registry itself. Pass the URL of another registry on 127.0.0.1 to `scripts/check-npm-install.mjs` to use that one. This command installs packages and runs their scripts.
+This follows the site's install guide and tutorial with npm in temporary projects outside the checkout, including every `npm`, `npx` and `curl` command they show. It also covers restarting in development, adding modules to a running app, stopping with Ctrl+C, inspection, builds and database upgrades, and signs the original account in after the upgrade. It starts the local registry itself. Pass the URL of another registry on 127.0.0.1 to `scripts/check-npm-install.mjs` to use that one. This command installs packages and runs their scripts.
 
-Downloads from npm are kept in `node_modules/.cache/def9-npm`. The first run takes about 90 seconds, and later ones about 40.
+CI runs it on Windows and macOS, on the code in the commit. On Windows it types the commands into the PowerShell that comes with the system, sends the install guide's PowerShell requests, and runs the other pages' `curl` commands in Git Bash. When a page's request differs between shells, show both with `tab="macOS or Linux"` and `tab="Windows"` on the code blocks, and the check runs the right one.
+
+Downloads from npm are kept in `node_modules/.cache/def9-npm`. Once the packages are built, a run takes a minute or two.
 
 The CLI uses React for its terminal interface. In the headless project, npm 11 retained React through auth's optional peer with `--omit=dev` alone. After building, `npm ci --omit=dev --omit=optional` installed the tested Fastify and SQLite server without React. Check whether your own dependencies need optional packages before using these flags. An app with admin has different dependencies.
 

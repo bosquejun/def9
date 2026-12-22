@@ -1,0 +1,2 @@
+# Checks compare files with what the site shows, so Windows keeps the same ends of lines.
+* text=auto eol=lf

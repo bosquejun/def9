@@ -2,7 +2,7 @@
 // Def9 packages come from local-registry.mjs, or from the local registry URL
 // passed as an argument. No workspace imports or links.
 import assert from "node:assert/strict"
-import { execFile, execFileSync, spawn } from "node:child_process"
+import { execFile, spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { once } from "node:events"
 import {
@@ -16,15 +16,21 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { delimiter, join } from "node:path"
+import { join } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
+import {
+  endTree,
+  ownTerminal,
+  pressCtrlC,
+} from "../apps/cli/tests/support/terminal.ts"
 import { checkAgentDocs } from "./check-agent-docs.mjs"
 import { writeWaitlist } from "./check-waitlist.mjs"
 import { pageCommands, pageRequests } from "./docs-pages.mjs"
 import { feedback, pack, registerFeedback } from "./packages.mjs"
+import { eventually, readerEnv, request, typed, windows } from "./reader.mjs"
 
 const { version } = JSON.parse(
   readFileSync(new URL("../apps/cli/package.json", import.meta.url))
@@ -54,26 +60,21 @@ const cache = fileURLToPath(
 )
 // npx reuses an installed CLI of the same version, which would be an old build.
 rmSync(join(cache, "_npx"), { recursive: true, force: true })
-const root = realpathSync(mkdtempSync(join(tmpdir(), "def9-npm-")))
+// People's folders can have spaces. Windows shortens some names in its own.
+const root = realpathSync.native(mkdtempSync(join(tmpdir(), "def9 npm ")))
 const app = join(root, "my-app")
+const config = "src/def9.config.ts"
 const release = join(root, "release")
-const env = {
-  PATH: process.env.PATH.split(delimiter)
-    .filter(
-      (dir) => !existsSync(join(dir, "bun")) && !dir.includes("node_modules")
-    )
-    .join(delimiter),
-  HOME: root,
-  npm_config_registry: registry.href,
+// Other packages keep npm's address, so the cache above knows them next time.
+writeFileSync(join(root, ".npmrc"), `@def9:registry=${registry.href}\n`)
+const env = readerEnv(root, {
   npm_config_cache: cache,
   npm_config_audit: "false",
   npm_config_fund: "false",
-  npm_config_fetch_retries: "0",
   npm_config_update_notifier: "false",
   DEF9_AUTH_SETUP_TOKEN: randomUUID(),
   DEF9_PORT: "0",
-  CHOKIDAR_USEPOLLING: "true",
-}
+})
 const read = (path) => readFileSync(join(app, path), "utf8")
 // What has run, spelled as the site spells it.
 const ran = new Set()
@@ -85,16 +86,17 @@ async function run(cwd, cmd, ...args) {
   )
   console.log("$", cmd, ...args)
   const started = performance.now()
-  const running = promisify(execFile)(cmd, args, {
+  const running = promisify(execFile)(...typed(cmd, args), {
     cwd,
     env,
     encoding: "utf8",
-    timeout: 120000,
+    timeout: 300000,
     maxBuffer: 16 * 1024 * 1024,
   })
   running.child.stdin.end()
   running.child.stderr.pipe(process.stderr, { end: false })
-  const { stdout: output } = await running
+  const { stdout: output, stderr } = await running
+  assert.doesNotMatch(stderr, /DeprecationWarning/)
   const seconds = ((performance.now() - started) / 1000).toFixed(1)
   console.log(`${cmd} ${args.slice(0, 4).join(" ")} took ${seconds}s`)
   if (!args.includes("describe"))
@@ -163,27 +165,21 @@ async function verifyBoard(url, cookie, develop) {
   console.log("Feedback retained its ID after adoption and stayed isolated")
 }
 
-/** Sends a page's requests with curl, as a reader would. */
-function followPage(page, url) {
-  return pageRequests(page, {
+/** Sends a page's requests as a reader would. */
+function followPage(page, url, lang) {
+  const values = {
     "http://127.0.0.1:39490": url,
     YOUR_SETUP_TOKEN: env.DEF9_AUTH_SETUP_TOKEN,
     YOUR_PASSWORD: account.password,
-  }).map((command) =>
-    JSON.parse(
-      execFileSync("sh", ["-c", command], {
-        cwd: app,
-        env,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 5000,
-      })
-    )
+  }
+  return pageRequests(page, values, lang).map((code) =>
+    request(code, lang, { cwd: app, env })
   )
 }
 
 function followInstall(url) {
-  const [health, setup, ...others] = followPage("install", url)
+  const lang = windows ? "powershell" : "bash"
+  const [health, setup, ...others] = followPage("install", url, lang)
   assert.ok(health.data)
   assert.equal(setup.data.user.email, account.email)
   assert.deepEqual(others, [], "The guide has a request this check ignores")
@@ -191,7 +187,7 @@ function followInstall(url) {
 }
 
 async function followTutorial(url) {
-  const [joined, invalid, signedIn, list] = followPage("waitlist", url)
+  const [joined, invalid, signedIn, list] = followPage("waitlist", url, "bash")
   assert.deepEqual(joined, {
     data: { success: true },
     error: null,
@@ -212,17 +208,38 @@ async function followTutorial(url) {
   console.log("The tutorial's requests and client passed")
 }
 
+/** Installs modules while the app runs, as the install guide does. */
+async function addModules() {
+  for (const name of ["organizations", "admin"]) {
+    await cli("add", name)
+    const first = read(config)
+    await cli("add", name)
+    assert.equal(read(config), first)
+  }
+}
+
+/** Opens the admin with its script, which has another address in development. */
+async function openAdmin(url) {
+  const page = await fetch(url + "/admin/")
+  const [, src] = /<script [^>]*src="([^"]*\.js[^"]*)"/.exec(await page.text())
+  const script = await fetch(new URL(src, page.url))
+  assert.equal(script.status, 200)
+  assert.match(script.headers.get("content-type"), /javascript/)
+  return url
+}
+
 async function verifyServer(develop) {
   const server = spawn(
-    process.execPath,
-    develop
-      ? ["node_modules/@def9/cli/bin/def9.mjs", "develop"]
-      : ["dist/server.js"],
+    ...(develop
+      ? typed("npm", ["run", "dev"])
+      : [process.execPath, ["dist/server.js"]]),
     {
       cwd: develop ? app : release,
       env: { ...env, DEF9_SQLITE_PATH: join(app, ".data/app.sqlite") },
+      ...ownTerminal,
     }
   )
+  // Its output only closes once everything it started has ended.
   const closed = once(server, "close")
   let log = ""
   for (const stream of [server.stdout, server.stderr])
@@ -230,7 +247,7 @@ async function verifyServer(develop) {
       log += chunk
     })
   async function listening() {
-    const deadline = Date.now() + 30000
+    const deadline = Date.now() + 90000
     while (
       !log.includes("Def9 API listening at ") &&
       server.exitCode === null &&
@@ -264,32 +281,40 @@ async function verifyServer(develop) {
       signal: AbortSignal.timeout(5000),
     })
     assert.equal(response.status, 200)
+    const { id } = (await response.json()).data.user
     await verifyBoard(
       url,
       response.headers.getSetCookie()[0].split(";")[0],
       develop
     )
-    if (!develop) {
-      const page = await fetch(url + "/admin/")
-      assert.equal(page.status, 200)
-      assert.match(await page.text(), /<script/)
-    }
+    if (develop) {
+      await addModules()
+      // The app restarts for each change, with another address every time.
+      const latest = () => log.split("API listening at ").at(-1).split(/\s/)[0]
+      url = await eventually(() => openAdmin(latest()), 90)
+    } else await openAdmin(url)
     console.log(
       develop
         ? "develop and first admin setup passed"
         : "Built admin served and original account signed in"
     )
-    return (await response.json()).data.user.id
+    await pressCtrlC(server)
+    const timeout = delay(20000, ["still running"], { ref: false })
+    const [code] = await Promise.race([closed, timeout])
+    // PowerShell and npm have codes of their own for a command that's stopped.
+    if (develop && windows) assert.notEqual(code, "still running", log)
+    else assert.equal(code, 0, log)
+    await assert.rejects(fetch(url), "Something still answers after Ctrl+C")
+    console.log("Ctrl+C stopped everything it started")
+    return id
   } finally {
-    if (server.exitCode === null) server.kill("SIGTERM")
-    await closed
+    await endTree(server)
   }
 }
 
 async function checkNewApp() {
   await bootstrap(root, "create", "my-app")
   checkAgentDocs(app)
-  const config = "src/def9.config.ts"
   const { scripts } = JSON.parse(read("package.json"))
   assert.equal(scripts.dev, "def9 develop")
   assert.match(scripts.start, /node .*dist\/server\.js/)
@@ -314,14 +339,8 @@ async function checkNewApp() {
   assert.ok(!existsSync(join(app, "dist/admin-app")))
   await cli("migrate")
   const owner = await verifyServer(true)
-  // verifyServer starts the CLI itself, so that stopping it leaves no children.
-  ran.add("npx def9 develop").add("npm run dev")
-  for (const name of ["organizations", "admin"]) {
-    await cli("add", name)
-    const first = read(config)
-    await cli("add", name)
-    assert.equal(read(config), first)
-  }
+  // What verifyServer started. The script runs the same command as npx.
+  ran.add("npm run dev").add("npx def9 develop")
   assert.match(read(config), /host: '127.0.0.1'/)
   // The packages that the client and admin guides ask for.
   const screens =
@@ -427,11 +446,8 @@ async function checkExistingProject() {
   await run(existing, "npm", "ci", "--omit=dev", "--omit=optional")
   for (const dep of ["react", "react-dom", "@def9/admin", "@def9/ui"])
     assert.ok(!existsSync(join(existing, "node_modules", dep)), dep)
-  await run(
-    existing,
-    "node",
-    "--input-type=module",
-    "-e",
+  writeFileSync(
+    join(existing, "headless.js"),
     `import { createApp } from "@def9/core/server"
     import config from "./dist/def9.config.js"
     const app = createApp(config)
@@ -440,6 +456,7 @@ async function checkExistingProject() {
       if ((await fetch(url + "/api/health")).status !== 200) throw Error("Unhealthy headless server")
     } finally { await app.close() }`
   )
+  await run(existing, "node", "headless.js")
   console.log(
     "Existing project kept its dev script. Headless server passed its health check without React."
   )
@@ -460,5 +477,6 @@ try {
   console.log("Every npm and npx command on the site ran.")
 } finally {
   registryProcess?.kill()
-  rmSync(root, { recursive: true, force: true })
+  // Windows refuses while a process that should have ended has a file open.
+  rmSync(root, { recursive: true, force: true, maxRetries: 10 })
 }

@@ -25,11 +25,17 @@ process.on("exit", () => rmSync(folder, { recursive: true, force: true }))
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () => process.exit())
 
+// Git for Windows has a tar of its own, which reads C: as another computer.
+const tar =
+  process.platform === "win32"
+    ? join(process.env.SystemRoot, "System32", "tar.exe")
+    : "tar"
+
 /** The same archive as another version, which needs that version of the rest. */
 function repack(file) {
   const directory = join(folder, "next", basename(file, ".tgz"))
   mkdirSync(directory, { recursive: true })
-  execFileSync("tar", ["-xzf", file, "-C", directory])
+  execFileSync(tar, ["-xzf", file, "-C", directory])
   const path = join(directory, "package/package.json")
   const manifest = JSON.parse(readFileSync(path, "utf8"))
   manifest.version = nextVersion
@@ -40,7 +46,7 @@ function repack(file) {
   const archive = `${directory}-next.tgz`
   // macOS adds its own file attributes, which pnpm refuses.
   const args = ["--no-xattrs", "-czf", archive, "-C", directory, "package"]
-  execFileSync("tar", args, { env: { ...process.env, COPYFILE_DISABLE: "1" } })
+  execFileSync(tar, args, { env: { ...process.env, COPYFILE_DISABLE: "1" } })
   return archive
 }
 
@@ -51,7 +57,7 @@ const archives = files.map((file) => {
   const data = readFileSync(file)
   // Bun resolves workspace: and catalog: ranges while packing.
   const manifest = JSON.parse(
-    execFileSync("tar", ["-xzOf", file, "package/package.json"])
+    execFileSync(tar, ["-xzOf", file, "package/package.json"])
   )
   const integrity = `sha512-${createHash("sha512").update(data).digest("base64")}`
   return { file: basename(file), data, manifest, integrity }
