@@ -1,7 +1,13 @@
 {
   "name": "@def9/client",
   "version": "0.0.1",
-  "private": true,
+  "description": "A typed client for Def9 apps, with TanStack Query options",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/client"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
@@ -28,5 +34,11 @@
     "@tanstack/query-core": "^5.108.7",
     "@types/node": "^24",
     "def9": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

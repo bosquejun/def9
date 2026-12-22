@@ -1,7 +1,13 @@
 {
   "name": "@def9/auth",
   "version": "0.0.1",
-  "private": true,
+  "description": "Accounts, sessions, roles, permissions and API keys for Def9 apps",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/modules/auth"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
@@ -69,5 +75,11 @@
     "@types/react": "^19",
     "def9": "workspace:*",
     "react": "catalog:"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

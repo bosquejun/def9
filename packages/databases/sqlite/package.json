@@ -1,7 +1,13 @@
 {
   "name": "@def9/sqlite",
   "version": "0.0.1",
-  "private": true,
+  "description": "Store a Def9 app's data in SQLite, with migrations and durable jobs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/databases/sqlite"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -25,5 +31,11 @@
   "devDependencies": {
     "@types/node": "^24",
     "def9": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

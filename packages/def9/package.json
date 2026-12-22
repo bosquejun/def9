@@ -1,7 +1,13 @@
 {
   "name": "def9",
   "version": "0.0.1",
-  "private": true,
+  "description": "Build TypeScript apps from full-stack modules with typed contracts, models and services",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/def9"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
@@ -22,5 +28,11 @@
   },
   "devDependencies": {
     "@types/node": "^24"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

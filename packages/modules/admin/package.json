@@ -1,7 +1,13 @@
 {
   "name": "@def9/admin",
   "version": "0.0.1",
-  "private": true,
+  "description": "An admin for Def9 apps, made of the screens their modules provide",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/modules/admin"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
@@ -43,5 +49,11 @@
     "@types/react-dom": "^19",
     "def9": "workspace:*",
     "fastify": "catalog:"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

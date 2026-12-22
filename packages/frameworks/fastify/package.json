@@ -1,7 +1,13 @@
 {
   "name": "@def9/fastify",
   "version": "0.0.1",
-  "private": true,
+  "description": "Serve a Def9 app with Fastify",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/frameworks/fastify"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/index.js"
@@ -26,5 +32,11 @@
     "@types/node": "^24",
     "def9": "workspace:*",
     "fastify": "catalog:"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

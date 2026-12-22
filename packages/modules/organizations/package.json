@@ -1,7 +1,13 @@
 {
   "name": "@def9/organizations",
   "version": "0.0.1",
-  "private": true,
+  "description": "Organizations, members and invitations for Def9 apps, with data kept apart for each one",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/modules/organizations"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
@@ -64,5 +70,11 @@
     "@types/react": "^19",
     "def9": "workspace:*",
     "react": "catalog:"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

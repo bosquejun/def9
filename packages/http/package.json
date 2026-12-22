@@ -1,7 +1,13 @@
 {
   "name": "@def9/http",
   "version": "0.0.1",
-  "private": true,
+  "description": "The REST adapter for Def9: routes, request checks, envelopes and OpenAPI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/http"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
@@ -22,5 +28,11 @@
   "devDependencies": {
     "@types/node": "^24",
     "def9": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

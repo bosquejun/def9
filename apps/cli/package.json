@@ -1,7 +1,13 @@
 {
   "name": "@def9/cli",
   "version": "0.0.1",
-  "private": true,
+  "description": "Command-line tools for creating, running and upgrading Def9 apps",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "apps/cli"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -33,5 +39,12 @@
     "@types/semver": "^7",
     "def9": "workspace:*",
     "fastify": "catalog:"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
