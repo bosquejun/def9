@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/bosquejun/def9/discussions/categories/q-a
+    about: Get help with an app or a module. Your answer helps the next person too.
+  - name: Report a security problem privately
+    url: https://github.com/bosquejun/def9/security/advisories/new
+    about: Please don't describe it in a public issue.

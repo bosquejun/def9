@@ -1,0 +1,27 @@
+name: Report a problem
+description: Something in Def9 or its docs is wrong, broken or unclear.
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you get instead? Paste the full error, without passwords, tokens or keys.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can someone else see it?
+      description: The commands or code that lead to it, starting from a new app if you can. For a problem in the docs, link the page.
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Your operating system, and what `npx def9 --version` and `node --version` print.
+      placeholder: |
+        macOS 26
+        Def9 0.1.2
+        Node 24.1.0
+    validations:
+      required: true
