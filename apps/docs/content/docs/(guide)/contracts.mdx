@@ -168,6 +168,34 @@ The caller names each request in an `Idempotency-Key` header. If the same name a
 
 See [Repeated requests](/docs/http#repeated-requests) for what callers get back.
 
+### Requests from another service
+
+A payment provider or a mail service tells you what happened by calling your app. Declare that request with `webhook()`:
+
+```ts
+shopEvents: webhook({
+  path: "/webhooks/shop",
+  description: "Receives events from the shop.",
+  headers: ["shop-signature"],
+  errors: ["NOT_FROM_SHOP"],
+})
+```
+
+Anyone can call this address, so the handler has to check who did. Services sign the exact text they send, so that's what you get, together with the headers you name:
+
+```ts
+shopEvents({ input: { body, headers }, use }) {
+  // Raises NOT_FROM_SHOP when the signature doesn't fit the body.
+  return use(shopService).receive(body, headers["shop-signature"])
+}
+```
+
+- **Check the signature first**, with the service's own library, and only then read the body.
+- **Expect the same event twice**, because services send again when they aren't sure you got it. Remember the IDs of events you've handled.
+- **Answer quickly.** Store the event, do the work in a [job](/docs/jobs-and-events) and return `{ success: true }`.
+
+App-wide rate limits skip webhooks, unless you give one a `rateLimit`. They aren't part of [the typed client](/docs/client).
+
 ## Resources
 
 Most entities need the same few operations. `resource()` declares them all:

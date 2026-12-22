@@ -55,6 +55,7 @@ export {
   type Module,
   type ModuleOptions,
 } from "./contract/module.ts"
+export { webhook } from "./contract/webhook.ts"
 export {
   mutation,
   query,

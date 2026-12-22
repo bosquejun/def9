@@ -33,6 +33,24 @@ export type RestRequest = Pick<Request, "method" | "url"> & {
   /** IP address of the caller, for rate limits. Hosts take it from the connection or a trusted proxy. */
   ip?: string
   json?: Request["json"]
+  text?: Request["text"]
+}
+
+/** What a webhook's handler gets: the exact text of the body, and the headers it named. */
+async function readWebhook(request: RestRequest, names: readonly string[]) {
+  const body = request.text ? await request.text() : (request.body ?? "")
+  if (typeof body !== "string") {
+    throw new Error("A host must pass the body of a webhook as text")
+  }
+  return {
+    body,
+    headers: Object.fromEntries(
+      names.flatMap((name) => {
+        const value = request.headers?.get(name)
+        return typeof value === "string" ? [[name, value]] : []
+      })
+    ),
+  }
 }
 
 /** Resolves a request to an operation, invokes it, and returns the REST envelope. */
@@ -149,9 +167,14 @@ export function createDispatcher(
         )
       }
 
+      const definition = runner.operationDefinition(name)
+      const webhook =
+        definition && "webhook" in definition ? definition.webhook : undefined
       let input: unknown
       try {
-        if (request.method === "GET") {
+        if (webhook) {
+          input = await readWebhook(request, webhook.headers)
+        } else if (request.method === "GET") {
           input = queryReaders.get(name)?.(url.searchParams) ?? {}
         } else if (request.json) {
           input = request.body === null ? {} : await request.json()

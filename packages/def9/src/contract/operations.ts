@@ -8,6 +8,7 @@ import {
   operationAuthSchema,
   type defaultOperationAuth,
 } from "./permissions.ts"
+import { webhookSchema } from "./webhook-schema.ts"
 
 const objectOutputMessage =
   "Expected a Zod object output, or an array of objects for a list. Success data is never null or a scalar, so return { success: true } when there is nothing else to report."
@@ -153,6 +154,7 @@ export const mutationSchema = z
       .describe(
         "Lets a caller that lost the response send the request again with the same Idempotency-Key. It gets the first answer, and the operation never runs twice. Def9 stores each answer for a day, so leave it off when the answer holds a one-time secret. Needs a signed-in caller and a database."
       ),
+    webhook: webhookSchema.optional(),
   })
   .superRefine(({ auth, idempotent }, context) => {
     if (!idempotent || auth !== "public") return

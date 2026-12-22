@@ -10,6 +10,7 @@ import {
   rebaseReferences,
   type JsonSchema,
 } from "./json-schema.ts"
+import { describeParameters, mutationTraits } from "./parameters.ts"
 import { accessBadge, operationTitle, titleCase } from "./text.ts"
 import {
   idempotencyErrors,
@@ -235,21 +236,23 @@ export function createOpenApiDocument(
         .map(({ feature }) => feature)
         .filter((feature, index, all) => all.indexOf(feature) !== index)
     )
-    for (const {
-      moduleId,
-      feature,
-      name,
-      pathname,
-      method,
-      definition,
-      errors,
-      rateLimited,
-      canForbid,
-      extensionPoints,
-      tenant,
-      item,
-      created,
-    } of routes) {
+    for (const route of routes) {
+      const {
+        moduleId,
+        feature,
+        name,
+        pathname,
+        method,
+        definition,
+        errors,
+        rateLimited,
+        canForbid,
+        extensionPoints,
+        tenant,
+        item,
+        created,
+      } = route
+      const { idempotent, webhook } = mutationTraits(route)
       const operationId = `${moduleId}.${name}`
       const input = addSchema(`${operationId}.Input`, definition.input, "input")
       const response = addSchema(
@@ -270,70 +273,16 @@ export function createOpenApiDocument(
       }
 
       const { shape } = input
-      const { id, ...bodyProperties } = shape.properties ?? {}
-      const queryParameters =
-        method === "GET"
-          ? Object.entries(
-              item ? bodyProperties : (shape.properties ?? {})
-            ).map(([name, schema]) => ({
-              name,
-              in: "query",
-              required: shape.required?.includes(name) ?? false,
-              schema,
-            }))
-          : []
-      const tenantParameters = tenant
-        ? [
-            {
-              name: "Def9-Tenant",
-              in: "header",
-              required: tenant === "required",
-              description:
-                "The tenant, such as an organization, the request acts in.",
-              schema: { type: "string" },
-            },
-          ]
-        : []
-      const idempotent = "idempotent" in definition && definition.idempotent
-      const keyParameters = idempotent
-        ? [
-            {
-              name: "Idempotency-Key",
-              in: "header",
-              required: false,
-              description:
-                "Your own name for this request, such as a UUID. Send the request again with the same key and input to get the first answer, instead of running the operation twice.",
-              schema: { type: "string", minLength: 1, maxLength: 255 },
-            },
-          ]
-        : []
-      const parameters = [
-        ...(item
-          ? [
-              {
-                name: "id",
-                in: "path",
-                required: true,
-                schema: id ?? { type: "string" },
-              },
-            ]
-          : []),
-        ...queryParameters,
-        ...tenantParameters,
-        ...keyParameters,
-      ]
+      const { id: _, ...bodyProperties } = shape.properties ?? {}
+      const parameters = describeParameters(route, shape)
       const bodyRequired = item
         ? shape.required?.filter((name) => name !== "id")
         : shape.required
       const tag = addTag(moduleId, sections.has(feature) ? feature : undefined)
       const operationErrors = [invalidInput, internal]
       if (method !== "GET") {
-        operationErrors.push(
-          invalidJson,
-          originNotAllowed,
-          tooLarge,
-          unsupportedMedia
-        )
+        operationErrors.push(originNotAllowed, tooLarge, unsupportedMedia)
+        if (!webhook) operationErrors.push(invalidJson)
       }
       if (item) operationErrors.push(idTooLong)
       if (definition.auth !== "public") operationErrors.push(unauthenticated)
@@ -383,7 +332,18 @@ export function createOpenApiDocument(
         description: definition.description,
         "x-badges": [accessBadge(moduleId, definition.auth)],
         ...(method === "GET" || parameters.length ? { parameters } : {}),
+        ...(webhook
+          ? {
+              requestBody: {
+                required: true,
+                description:
+                  "The exact text the sender signed, usually an object in JSON.",
+                content: jsonContent({}),
+              },
+            }
+          : {}),
         ...(method !== "GET" &&
+        !webhook &&
         (!item || Object.keys(bodyProperties).length > 0)
           ? {
               requestBody: {

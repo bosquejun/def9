@@ -14,6 +14,7 @@ import {
   mutation,
   query,
   resource,
+  webhook,
 } from "@def9/core"
 import { addEntityColumns, type Migration } from "@def9/core/migrations"
 import {
@@ -77,6 +78,7 @@ export const contract = defineContract({
       output: Book,
       errors: ["ON_LOAN"],
     }),
+    returned: webhook({ headers: ["post-signature"] }),
     limited: mutation({
       auth: "public",
       rateLimit: { max: 1, window: "1m", by: "ip" },
@@ -124,6 +126,7 @@ const handlers = defineHandlers(library, {
     if (input.title === "taken") throw error("ON_LOAN", { until: loanEnd })
     return use(shelf).create({ title: input.title })
   },
+  returned: () => ({ success: true }),
   limited: () => ({}),
 })
 

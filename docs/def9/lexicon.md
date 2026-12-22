@@ -11,12 +11,13 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Operation | One named entry in a contract; becomes a route, a client method, a hook and an agent tool | `query`, `mutation`, `resource` |
 | Query | An operation that reads; served over GET | `query` |
 | Mutation | An operation that changes data; served over POST unless overridden | `mutation` |
+| Webhook | A mutation another service sends, with its exact body and chosen headers | `webhook` |
 | Resource | A model's standard operations (list, get, getMany, create, update, remove) derived from one schema | `resource` |
 | Handler | The server function that implements an operation; transport-free: the same handler serves HTTP, MCP and later transports | `defineHandlers` |
 | Envelope | The REST response shape `{ data, error, meta }` | built in |
 | Error code | A stable, typed failure an operation can return | `error()` in the contract |
 | Cursor | An opaque pointer to the next page of a list | `meta.pagination.nextCursor` |
-| Raw route | A Fetch handler for what an operation can't express: streams, webhooks, uploads | `defineRawRoute` |
+| Raw route | A Fetch handler for what an operation can't express: streams, uploads | `defineRawRoute` |
 | Model | A table, defined by a Zod schema plus storage options | `defineModel` |
 | Service | A module's business logic, reused by handlers, jobs and agents | `defineService` |
 | `use()` | How definitions reach each other inside one module, extension points included | built in |

@@ -85,12 +85,15 @@ type ClientEntry<Entry, Errors> = Entry extends {
 
 export type ModuleContracts = Readonly<Record<string, Contract>>
 
-/** Every module's operations, by module ID. */
+/** Every module's operations, by module ID. Webhooks are for the service that sends them. */
 export type Client<Modules extends ModuleContracts> = {
   readonly [Id in keyof Modules]: {
-    readonly [Name in keyof Modules[Id]["operations"]]: ClientEntry<
-      Modules[Id]["operations"][Name],
-      ContractErrors<Modules[Id]>
-    >
+    readonly [
+      Name in keyof Modules[Id]["operations"] as Modules[Id]["operations"][Name] extends {
+        webhook: object
+      }
+        ? never
+        : Name
+    ]: ClientEntry<Modules[Id]["operations"][Name], ContractErrors<Modules[Id]>>
   }
 }

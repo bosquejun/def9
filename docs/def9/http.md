@@ -113,5 +113,5 @@ Every call returns `{ data, meta }` and throws a typed `Def9Error` on failure, b
 
 ## Exceptions
 
-- **Raw routes** skip the envelope. Streams, webhooks, uploads and file downloads return whatever `Response` they need.
+- **Raw routes** (planned) skip the envelope. Streams, uploads and file downloads return whatever `Response` they need. A [webhook](contract.md#webhooks) is an operation and answers with the envelope.
 - **MCP tools** return `data` and `meta` as structured content. Errors become tool errors carrying the same `code`, `message` and `details`.

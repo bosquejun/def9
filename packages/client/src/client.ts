@@ -119,21 +119,23 @@ export function createClient<const Modules extends ModuleContracts>(
 
     return Object.freeze(
       Object.fromEntries(
-        Object.entries(contract.operations).map(([name, entry]) => [
-          name,
-          "kind" in entry
-            ? Object.freeze(
-                Object.fromEntries(
-                  Object.entries(entry.operations).map(
-                    ([operation, definition]) => [
-                      operation,
-                      createCall(`${name}.${operation}`, definition),
-                    ]
+        Object.entries(contract.operations)
+          .filter(([, entry]) => !("webhook" in entry && entry.webhook))
+          .map(([name, entry]) => [
+            name,
+            "kind" in entry
+              ? Object.freeze(
+                  Object.fromEntries(
+                    Object.entries(entry.operations).map(
+                      ([operation, definition]) => [
+                        operation,
+                        createCall(`${name}.${operation}`, definition),
+                      ]
+                    )
                   )
                 )
-              )
-            : createCall(name, entry),
-        ])
+              : createCall(name, entry),
+          ])
       )
     )
   }
