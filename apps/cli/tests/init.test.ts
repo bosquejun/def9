@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
 import { cli, setUp } from "./support/project.ts"
+import { askToStop, ownTerminal } from "./support/terminal.ts"
 
 const exec = promisify(execFile)
 const modules = fileURLToPath(new URL("../node_modules", import.meta.url))
@@ -50,6 +51,7 @@ test("init adds a config that compiles and starts the auth module", async (t) =>
   const server = spawn(process.execPath, ["dist/server.js"], {
     cwd: app.project,
     env,
+    ...ownTerminal,
   })
   const closed = new Promise<number | null>((done) =>
     server.once("close", done)
@@ -75,7 +77,7 @@ test("init adds a config that compiles and starts the auth module", async (t) =>
   assert.equal((await fetch(`${address}/api/health`)).status, 200)
 
   // Platforms stop an app with SIGTERM, and count another exit code as a crash.
-  server.kill("SIGTERM")
+  await askToStop(server)
   assert.equal(await closed, 0)
 })
 

@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
 import { inspectVersions } from "../src/versions.ts"
+import { addBatchFile } from "./support/terminal.ts"
 
 const exec = promisify(execFile)
 const cli = fileURLToPath(new URL("../bin/def9.mjs", import.meta.url))
@@ -69,6 +70,7 @@ if (args[0] === "install" && process.env.FAIL_INSTALL) process.exit(1)
 `
   )
   await chmod(join(bin, "npm"), 0o755)
+  await addBatchFile(join(bin, "npm"))
   return {
     project,
     packageJson: () => readFile(join(project, "package.json"), "utf8"),

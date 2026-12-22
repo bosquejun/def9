@@ -11,7 +11,7 @@ import { refreshAgentsFile } from "../init/agents.ts"
 import { findPackageManager, readPackage } from "../init/project.ts"
 import { commandHeading, status } from "../progress.ts"
 import { inspectVersions, officialPackages } from "../versions.ts"
-import { startChild } from "./child-process.ts"
+import { commandLine, startChild } from "./child-process.ts"
 
 const releases = "https://github.com/bosquejun/def9/releases"
 
@@ -21,10 +21,11 @@ async function findRelease(target: string) {
     throw new Error("Give a version such as 0.2.0, or an npm tag.")
   let version: unknown
   try {
+    const shell = process.platform === "win32"
+    const args = ["view", `@def9/core@${target}`, "version", "--json"]
     const { stdout } = await promisify(execFile)(
-      "npm",
-      ["view", `@def9/core@${target}`, "version", "--json"],
-      { shell: process.platform === "win32" }
+      ...commandLine("npm", args, shell),
+      { shell }
     )
     version = JSON.parse(stdout || "null")
   } catch (cause) {

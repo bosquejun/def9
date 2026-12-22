@@ -13,6 +13,8 @@ import type { TestContext } from "node:test"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
+import { addBatchFile } from "./terminal.ts"
+
 const exec = promisify(execFile)
 export const cli = fileURLToPath(new URL("../../bin/def9.mjs", import.meta.url))
 
@@ -50,6 +52,7 @@ fs.writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\\n")
 `
     )
     await chmod(join(bin, manager), 0o755)
+    await addBatchFile(join(bin, manager))
   }
   const path = (name: string) => join(project, name)
   await writeFile(path("package.json"), JSON.stringify(packageJson, null, 2))

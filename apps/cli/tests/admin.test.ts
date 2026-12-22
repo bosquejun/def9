@@ -9,6 +9,8 @@ import { setTimeout as delay } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
+import { askToStop, ownTerminal } from "./support/terminal.ts"
+
 const exec = promisify(execFile)
 const cli = fileURLToPath(new URL("../bin/def9.mjs", import.meta.url))
 
@@ -89,12 +91,12 @@ test("build bundles the admin only when a module provides one", async (t) => {
 
 test(
   "develop serves the admin across restarts, and leaves its files to it",
-  { timeout: 30_000 },
+  { timeout: 60_000 },
   async (t) => {
     const { cwd, write } = await createProject(t, withAdmin)
     const develop = spawn(process.execPath, [cli, "develop"], {
       cwd,
-      stdio: ["ignore", "pipe", "pipe"],
+      ...ownTerminal,
     })
     const closed = once(develop, "close")
     let output = ""
@@ -103,13 +105,14 @@ test(
         output += text
       })
     }
-    t.after(async () => {
-      if (develop.exitCode === null) develop.kill("SIGTERM")
+    const stop = async () => {
+      if (develop.exitCode === null) await askToStop(develop)
       await closed
-    })
+    }
+    t.after(stop)
     const count = (text: string) => output.split(text).length - 1
     async function waitFor(text: string, times = 1) {
-      const deadline = Date.now() + 10_000
+      const deadline = Date.now() + 15_000
       while (count(text) < times) {
         if (Date.now() > deadline) assert.fail(`Missing "${text}":\n${output}`)
         await delay(25)
@@ -131,5 +134,7 @@ test(
     await waitFor("app started", 2)
     await delay(500)
     assert.equal(count("Admin with hot reload at"), 1)
+    // Windows can't delete the folder while a command runs in it.
+    await stop()
   }
 )
