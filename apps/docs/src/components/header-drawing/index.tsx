@@ -3,6 +3,7 @@ import type { ComponentType } from "react"
 
 import {
   Admin,
+  AdminPanel,
   Adopt,
   Auth,
   Members,
@@ -47,6 +48,7 @@ const drawings: Record<string, ComponentType> = {
   "compare-better-auth": LibraryOrModules,
   "compare-wasp": WholeAppOrServer,
   "multi-tenant-api": JoinOrganizations,
+  "admin-panel": AdminPanel,
   modules: LockIn,
   contracts: Contract,
   models: Database,

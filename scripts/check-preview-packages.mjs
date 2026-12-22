@@ -17,6 +17,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
+import { followAdminPanel } from "./check-admin-panel.mjs"
 import { checkAgentDocs } from "./check-agent-docs.mjs"
 import { followConcepts } from "./check-tasks.mjs"
 import { followTeams } from "./check-teams.mjs"
@@ -125,6 +126,13 @@ try {
     command: (...args) => inTeams(cli, ...args),
     node: inTeams,
   })
+  const panel = join(sandbox, "admin-panel")
+  const inPanel = (...args) =>
+    run(process.execPath, args, panel, { DEF9_SQLITE_PATH: "panel.sqlite" })
+  followAdminPanel(panel, manifest, {
+    command: (...args) => inPanel(cli, ...args),
+    node: inPanel,
+  })
   writeWaitlist(sandbox)
   registerFeedback(join(sandbox, "src/def9.config.ts"))
   command("add", "organizations")
@@ -148,7 +156,7 @@ try {
     `await (${exerciseWaitlist.toString()})()`,
   ])
   console.log(
-    "Packed Def9 modules passed init, the bundled docs, add, check, describe, build, migrations, the waitlist and multi-tenant tutorials, and the task list from the Concepts and Guides pages."
+    "Packed Def9 modules passed init, the bundled docs, add, check, describe, build, migrations, the waitlist, multi-tenant and admin panel tutorials, and the task list from the Concepts and Guides pages."
   )
 } finally {
   rmSync(sandbox, { recursive: true, force: true })

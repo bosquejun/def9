@@ -345,10 +345,8 @@ async function checkNewApp() {
   installed.catch(() => {})
   await run(app, "npm", "run", "build")
   // Every module here brings its own migrations.
-  assert.match(
-    await cli("migrate", "new", "add_priority"),
-    /No changes to write/
-  )
+  for (const name of ["add_priority", "add_flags"])
+    assert.match(await cli("migrate", "new", name), /No changes to write/)
   await cli("migrate")
   assert.match(await cli("migrate"), /No pending migrations/)
   assert.match(
