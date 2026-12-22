@@ -67,7 +67,7 @@ await db.schema
 
 That's all. Def9 fills in the tenant when you create a record, and adds it to every read, update and delete. Your services don't mention it, so they can't forget it. Using such a model outside a tenant throws an error.
 
-A [resource](/docs/contracts#resources) gets its `tenant` from the contract it's in. If you mark its model and forget the contract, `def9 check` tells you and the app doesn't start.
+A [resource](/docs/contracts#resources) gets its `tenant` from the contract it's in. If you mark its model, the contract has to say `"required"`. Otherwise `def9 check` tells you and the app doesn't start. Another operation in the same contract can still set its own `tenant: "optional"`.
 
 When you need the tenant itself, `tenant.id` is in every service's `setup`.
 

@@ -228,10 +228,11 @@ export function parseResourceHandler(
       throw new Error(`The model for ${label} has no ${field} column`)
     }
   }
-  const { operations } = resource
-  if (model.tenant && Object.values(operations).some((op) => !op.tenant)) {
+  // With "optional", a call that names no tenant would reach the model and throw.
+  const scopes = Object.values(resource.operations).map((op) => op.tenant)
+  if (model.tenant && scopes.some((scope) => scope !== "required")) {
     throw new Error(
-      `The model for ${label} belongs to a tenant, but the resource doesn't run in one, so every call would fail. Add tenant: "required" to the resource's defineContract(), or remove tenant: true from the model.`
+      `The model for ${label} belongs to a tenant, so every call needs one. Set tenant: "required" in the resource's defineContract(), or remove tenant: true from the model.`
     )
   }
   checkCreate(label, resource, model)
