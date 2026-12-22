@@ -1,5 +1,15 @@
 # @def9/core
 
+## 0.1.4
+
+### Patch Changes
+
+- 3883bb3: Coding agents can now find the docs for the version of Def9 you have installed. `@def9/core` includes them as Markdown, and `def9 create` and `def9 init` add a short block to `AGENTS.md` that says where they are, which commands to run and what is easy to get wrong. Your own text in the file stays as it is. If you have a `CLAUDE.md`, `def9 init` prints the line to add to it, because Claude Code otherwise skips `AGENTS.md`.
+
+  `def9 upgrade` keeps the block up to date. To add it to an app you already have, upgrade and then run `npx def9 init`.
+
+- afe4a83: `def9 check`, `def9 build` and startup now report a `resource()` whose `create` could never work, because its model has a column that nothing fills. Before, the check passed and every create answered `500`. If you see the new error, give the column a default, such as `.nullable().default(null)`, or leave `create` out of the resource's `operations`.
+
 ## 0.1.3
 
 No changes in this release.
