@@ -23,6 +23,7 @@ import { promisify } from "node:util"
 
 import { writeWaitlist } from "./check-waitlist.mjs"
 import { pageCommands, pageRequests } from "./docs-pages.mjs"
+import { feedback, pack, registerFeedback } from "./packages.mjs"
 
 let registryProcess
 async function startRegistry() {
@@ -289,9 +290,9 @@ async function checkNewApp() {
   writeWaitlist(app)
   await run(app, "npm", "install", "@def9/client")
   await cli("check")
-  await cli("add", "feedback")
+  await run(app, "npm", "install", await pack(feedback, root))
+  registerFeedback(join(app, config))
   const firstBoard = read(config)
-  await cli("add", "feedback")
   await cli("add", "auth")
   assert.equal(read(config), firstBoard)
   const customized = read(config).replace(
@@ -388,7 +389,7 @@ async function checkExistingProject() {
     JSON.parse(readFileSync(join(existing, "package.json"))).scripts.dev,
     "node custom.js"
   )
-  await run(existing, "npx", "--no", "def9", "add", "feedback")
+  await run(existing, "npx", "--no", "def9", "add", "organizations")
   await run(existing, "npm", "ci")
   await run(existing, "npm", "run", "build")
   // npm can retain the CLI's React through auth's optional peer.

@@ -6,7 +6,7 @@ Installing Def9, adding modules and what `def9 init` changes are covered on the 
 
 - `def9 check` runs the app's `build:source`, loads the compiled config with its environment, and validates module declarations. It does not start providers, apply migrations, verify handlers or inspect database drift. Use `def9 migrate status` for the database.
 - `def9 describe` does the same checks and emits versioned JSON on stdout with module IDs, admin and migration flags, operation names, features, descriptions, operation kinds, access requirements, tenancy and pagination. Build output and configuration logs go to stderr. Only inspect trusted projects since both commands execute project code.
-- `def9 add` supports auth, feedback, organizations and admin, reuses default imports, and preserves existing calls and options. It expects a direct `export default defineConfig({ modules: [...] })` with explicit calls. For computed lists install and register manually.
+- `def9 add` supports auth, organizations and admin, reuses default imports, and preserves existing calls and options. It expects a direct `export default defineConfig({ modules: [...] })` with explicit calls. For computed lists install and register manually.
 - If the config exists but doesn't import `@def9/auth`, `def9 init` says what to add instead of editing it.
 
 The separate `npm create def9` bootstrap package is pending. Source ejection and upstream diffs are deferred.

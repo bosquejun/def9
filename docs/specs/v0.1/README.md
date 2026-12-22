@@ -18,7 +18,7 @@ See the [decision map](../../../.scratch/preview/map.md) for unresolved release 
 2. [Package distribution](02-distribution.md)
 3. [CLI onboarding](03-cli.md)
 4. [Permission-aware admin and resource screens](04-admin.md)
-5. [Reusable feedback feature](05-feedback.md)
+5. [Feedback as the example module](05-feedback.md)
 6. [Reference application](06-demo.md)
 7. [Independent module authoring](07-documentation.md)
 8. [Preview release decision](08-release.md)

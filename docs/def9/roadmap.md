@@ -15,7 +15,7 @@ The [developer preview specification](../specs/v0.1/README.md) defines acceptanc
 1. Preserve isolation across single-tenant upgrades, organization switches and account changes.
 2. Prove a clean installation from packaged artifacts on Node 24+, both in an existing project and a new one.
 3. Support Fastify, SQLite, the typed client and optional React admin. Verify [permission-aware screens and opt-in resource CRUD](admin.md#generate-pages-for-a-resource) in a separate app.
-4. Demonstrate auth, organizations and an installable feedback feature. Verify the authoring guide with independent developers.
+4. Demonstrate auth, organizations and the feedback module, which belongs to the sample and is never published. Verify the authoring guide with independent developers.
 5. Keep the current Node test runner and Bun compatibility checks. Verify GitHub CI and document deployment limits.
 
 The [decision map](../../.scratch/preview/map.md) tracks the remaining deployment and demo choices. The preview [ships without email](../../.scratch/preview/issues/01-modules.md), so an admin starts password resets. Email, PostgreSQL, shared counters, additional hosts, MCP, eject and diff are deferred.

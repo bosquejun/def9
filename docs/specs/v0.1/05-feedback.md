@@ -1,6 +1,6 @@
-# Reusable feedback feature
+# Feedback as the example module
 
-A developer should be able to install feedback in another app without copying application-specific server code.
+Feedback belongs to the sample app and is never published to npm. It shows what a module written outside Def9 can do, so checks install it from its archive and register it by hand, as they would anyone's module.
 
 ## Dependencies
 
@@ -15,7 +15,7 @@ Distribution, CLI and tenant isolation.
 
 ## Outside this specification
 
-A public feedback SaaS launch or an automatic commitment to support feedback as a flagship product.
+Publishing feedback to npm, a public feedback SaaS launch or supporting feedback as a Def9 product.
 
 ## Verification
 

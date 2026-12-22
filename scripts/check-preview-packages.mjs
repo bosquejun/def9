@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url"
 
 import { followConcepts } from "./check-tasks.mjs"
 import { exerciseWaitlist, writeWaitlist } from "./check-waitlist.mjs"
-import { pack, packages } from "./packages.mjs"
+import { feedback, pack, packages, registerFeedback } from "./packages.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const sandbox = mkdtempSync(join(tmpdir(), "def9-package-check-"))
@@ -75,7 +75,7 @@ function link(name, source) {
 }
 
 try {
-  for (const pkg of packages) await unpack(pkg)
+  for (const pkg of [...packages, feedback]) await unpack(pkg)
   link(
     "@types/react",
     join(root, "packages/admin-kit/node_modules/@types/react")
@@ -112,7 +112,7 @@ try {
     { command: (...args) => inTasks(cli, ...args), node: inTasks }
   )
   writeWaitlist(sandbox)
-  command("add", "feedback")
+  registerFeedback(join(sandbox, "src/def9.config.ts"))
   command("add", "organizations")
   command("add", "admin")
   command("add", "admin")

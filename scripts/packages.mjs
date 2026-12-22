@@ -1,11 +1,17 @@
-// The packages a Def9 app installs, packed as npm would receive them.
+// The packages Def9 publishes, packed as npm would receive them.
 import { execFile } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
+
+function load(folder) {
+  const cwd = join(root, folder)
+  const manifest = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"))
+  return { cwd, manifest }
+}
 
 export const packages = [
   "apps/cli",
@@ -15,16 +21,27 @@ export const packages = [
   "packages/frameworks/fastify",
   "packages/databases/sqlite",
   "packages/modules/auth",
-  "packages/modules/feedback",
   "packages/modules/organizations",
   "packages/modules/admin",
   "packages/ui",
   "packages/admin-kit",
-].map((folder) => {
-  const cwd = join(root, folder)
-  const manifest = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"))
-  return { cwd, manifest }
-})
+].map(load)
+
+/**
+ * The sample's module. It is never published, so checks install it from its
+ * archive, as an app would install a module that someone else wrote.
+ */
+export const feedback = load("packages/modules/feedback")
+
+/** Registers feedback by hand, because `def9 add` only knows Def9's modules. */
+export function registerFeedback(config) {
+  const source = readFileSync(config, "utf8")
+  const next =
+    `import feedback from "${feedback.manifest.name}"\n` +
+    source.replace(/(modules: \[[^\]]*?),?(\s*\])/, "$1, feedback()$2")
+  if (!next.includes("feedback()")) throw new Error(`No modules in ${config}`)
+  writeFileSync(config, next)
+}
 
 /** Packs a built package into a folder and returns the archive's path. */
 export async function pack({ cwd, manifest: { name, version } }, destination) {
