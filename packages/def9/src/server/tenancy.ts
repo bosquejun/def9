@@ -30,7 +30,9 @@ export function createTenancy(
     > {
       const scope = definition.tenant
       if (!scope) return { tenant: undefined }
-      if (!provider) return { tenant: { id: defaultTenantId, roles: [] } }
+      if (!provider) {
+        return { tenant: { id: defaultTenantId, roles: [], implicit: true } }
+      }
       if (context.tenant) return { tenant: context.tenant }
       const requested = context.requestedTenant
       if (requested === undefined) {
