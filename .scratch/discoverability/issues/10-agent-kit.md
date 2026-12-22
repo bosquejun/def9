@@ -57,3 +57,11 @@ What to take from it:
 - **The five-run test needs apps from the published 0.1.2 as its "today" setup.** An app from this branch without `AGENTS.md` still has the docs and a README that names them.
 - **One error message did its job.** An agent used a Zod type that has no column, and `def9 migrate new` said what to use instead. It fixed that itself.
 - **"Nobody can save the same URL twice" is unclear.** Both agents read it as once per person and said so. Reword it, or accept both.
+
+## Five runs before the new files
+
+On 22 December 2026, five agents built the bookmarks module on apps made with the published 0.1.2, which has neither `AGENTS.md` nor docs inside `@def9/core`. **All five passed all 10 checks on the first try.** They used Claude Sonnet 5.6 in Claude Code. [The baseline](../../../scripts/agent-test/baseline.md) has the numbers and the common mistakes.
+
+- That already beats the goal of four out of five. So a second round with the same model can't show whether the new files help, unless it compares the work and not only the passes.
+- Four of the five never opened def9.dev. They learned Def9 from its compiled code, which is what the docs inside `@def9/core` should replace.
+- Still open: whether to run a second round at all, and with which model.
