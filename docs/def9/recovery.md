@@ -47,13 +47,25 @@ The [snapshot command](../../scripts/snapshot-sqlite.mjs) uses SQLite's backup A
 
 Use disposable data. Start the sample with `bun run start:api` and the web app in a second terminal with `bun run dev --filter=@def9/web`. Use separate browser profiles for the owner and invited member. Keep setup tokens, session cookies and invitation links out of recordings.
 
-| Step | Expected result |
-| --- | --- |
-| Complete first-admin setup. Create Orchid and Iris and save different titles in each. Restart the API on the same file. | Each board retains only its own titles and record IDs. |
-| Sign up the second account and attempt to open Orchid before joining. | The account cannot read the board. |
-| Create a role without membership management permissions. Invite the second account to Orchid and accept once. | The new member sees Orchid only. Reusing the invite fails. |
-| Try to manage invitations as the member. | The member cannot issue invitations. The owner still can. |
-| Remove the member while their board is open. Refresh and try opening a saved item URL and submitting a new title. | Both requests fail. The board clears private rows after access loss. Restarting the API does not restore membership. |
-| Expire the session, then refresh a protected page at a 390-pixel viewport. Repeat using only the keyboard and reduced motion. | Sign-in is reachable, private rows are absent and no control requires horizontal scrolling. |
+| Step                                                                                                                          | Expected result                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Complete first-admin setup. Create Orchid and Iris and save different titles in each. Restart the API on the same file.       | Each board retains only its own titles and record IDs.                                                               |
+| Sign up the second account and attempt to open Orchid before joining.                                                         | The account cannot read the board.                                                                                   |
+| Create a role without membership management permissions. Invite the second account to Orchid and accept once.                 | The new member sees Orchid only. Reusing the invite fails.                                                           |
+| Try to manage invitations as the member.                                                                                      | The member cannot issue invitations. The owner still can.                                                            |
+| Remove the member while their board is open. Refresh and try opening a saved item URL and submitting a new title.             | Both requests fail. The board clears private rows after access loss. Restarting the API does not restore membership. |
+| Expire the session, then refresh a protected page at a 390-pixel viewport. Repeat using only the keyboard and reduced motion. | Sign-in is reachable, private rows are absent and no control requires horizontal scrolling.                          |
 
-Record the Git revision, Node and Bun versions, package versions, browser, viewport and result for each step. Mark any absent UI control as a gap. The HTTP drill does not establish that browser controls work. A hosted HTTPS rehearsal remains separate.
+Record the Git revision, Node and Bun versions, package versions, browser, viewport and result for each step. Mark any absent UI control as a gap. The HTTP drill does not establish that browser controls work.
+
+## Deployment rehearsal
+
+```sh
+bun run check:deploy
+```
+
+The [rehearsal](../../scripts/check-deploy.mjs) installs the newest Def9 from npm in a temporary folder and follows the [deploy](https://def9.dev/docs/deploy) and [backup](https://def9.dev/docs/backup) guides with the files those pages show. It adds the waitlist tutorial, organizations and the admin, removes the development packages, and puts an HTTPS server in front.
+
+It checks that production refuses pending migrations, that session cookies are secure, and that another site's requests are refused. It backs up the running app, restores into a new file, and compares accounts, membership and data. It then kills the process and checks that nothing saved was lost. Pass a version to try another one, such as `bun run check:deploy 0.1.1`.
+
+The HTTPS server is a small stand-in that sends the same headers as Caddy, on one computer. A run on a real server, with a real domain and certificate, remains separate.
