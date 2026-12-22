@@ -14,6 +14,7 @@ Follow [the preview specification](../../docs/specs/v0.1/README.md) and [glossar
 
 - [Select the fourth official module](issues/01-modules.md): the preview ships without email, and account recovery stays with an admin.
 - [Define the supported deployment](issues/02-deployment.md): one server with SQLite, HTTPS and daily backups is supported for real data, as a preview.
+- [Choose a public reference application](issues/03-demo.md): the demo stays local until the first ten developers have tried Def9.
 
 ## Not yet specified
 

@@ -35,7 +35,7 @@ Start with developers who maintain their own products. Small agencies and intern
 - Core contracts remain independent of the transport and UI. The app coordinates modules through providers, bindings and listeners. Document required peers.
 - Runtime input and output validation, access checks and tenant isolation apply to each operation. Declare rate limits where needed.
 - Coding agents use the same contracts and scriptable tools as people. Runtime MCP tools, source ejection, other hosts and databases are outside this preview.
-- See the [release specification](docs/specs/v0.1/README.md) for acceptance gates and the [decision map](.scratch/preview/map.md) for remaining choices.
+- See the [release specification](docs/specs/v0.1/README.md) for acceptance gates and the [decision map](.scratch/preview/map.md) for what was decided.
 
 ## Brand Commitments
 

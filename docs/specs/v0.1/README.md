@@ -10,7 +10,7 @@ Solo TypeScript developers should be able to add a feature to an existing app or
 4. **Authoring.** Follow the feedback example to add a different feature with a contract, migration, service, handler, typed client and optional admin page. Verify a clean install and an upgrade with retained rows.
 5. **Validation.** Run Node and Bun CI and record independent onboarding results. Recruit ten developers before expanding infrastructure. Record time to first feature, where help was needed and repeat usage. Require a documented backup and restore exercise before recommending real data.
 
-See the [decision map](../../../.scratch/preview/map.md) for unresolved release boundaries. Billing, additional databases, alternate hosts, eject, diff and MCP are deferred. Track implementation in [the milestone log](../../milestones/v0.1.md).
+See the [decision map](../../../.scratch/preview/map.md) for the release boundaries. Billing, additional databases, alternate hosts, eject, diff and MCP are deferred. Track implementation in [the milestone log](../../milestones/v0.1.md).
 
 ## Implementation specifications
 
