@@ -1,6 +1,6 @@
 # @def9/fastify
 
-Serves a [Def9](https://github.com/bosquejun/def9) app with [Fastify](https://fastify.dev). Every app made with `npx @def9/cli create` already has it.
+Serves a [Def9](https://def9.dev) app with [Fastify](https://fastify.dev). Every app made with `npx @def9/cli create` already has it.
 
 ```sh
 npm install @def9/fastify
@@ -26,8 +26,8 @@ The app listens on `http://127.0.0.1:39490`. Change that with `DEF9_HOST` and `D
 
 ## Read more
 
-- [Fastify](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/fastify.mdx)
-- [Deploy an app](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/deploy.mdx)
+- [Fastify](https://def9.dev/docs/fastify)
+- [Deploy an app](https://def9.dev/docs/deploy)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 

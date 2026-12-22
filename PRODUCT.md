@@ -51,7 +51,7 @@ Start with developers who maintain their own products. Small agencies and intern
 
 - A working sample app (`apps/sample`) with a feedback module, seed data, admin screens and a Scalar API reference.
 - A React web sample (`apps/web`) that uses the API through `@def9/client`.
-- A documentation site (`apps/docs`) whose code runs in the checks. It isn't hosted yet. Its counts of operations and permissions come from the contracts, so quote those instead of writing your own.
+- A documentation site (`apps/docs`) whose code runs in the checks. It's live at [def9.dev](https://def9.dev). Its counts of operations and permissions come from the contracts, so quote those instead of writing your own.
 - A v0.1 progress log: [docs/milestones/v0.1.md](docs/milestones/v0.1.md).
 - Logo, mark and loader artwork in `packages/ui/assets/source/`.
 - **None yet:** users, testimonials, download counts, benchmarks, case studies, press or pricing. Don't fabricate any of them. Def9 is open source and has no paid tier.

@@ -1,6 +1,6 @@
 # @def9/sqlite
 
-Keeps a [Def9](https://github.com/bosquejun/def9) app's data in SQLite. It also runs migrations and stores background jobs, so they survive a restart. Every app made with `npx @def9/cli create` already has it.
+Keeps a [Def9](https://def9.dev) app's data in SQLite. It also runs migrations and stores background jobs, so they survive a restart. Every app made with `npx @def9/cli create` already has it.
 
 ```sh
 npm install @def9/sqlite
@@ -26,8 +26,8 @@ The database is the file `.data/app.sqlite`. Set `DEF9_SQLITE_PATH` to keep it s
 
 ## Read more
 
-- [SQLite](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/sqlite.mdx)
-- [Back up and restore](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/backup.mdx)
+- [SQLite](https://def9.dev/docs/sqlite)
+- [Back up and restore](https://def9.dev/docs/backup)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 

@@ -3,6 +3,8 @@
   "version": "0.1.1",
   "description": "The React components and styles behind the Def9 admin",
   "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bosquejun/def9.git",

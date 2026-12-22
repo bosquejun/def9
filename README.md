@@ -8,7 +8,7 @@ Def9 is a developer preview, so its APIs can still change. To start an app from 
 npx @def9/cli create my-app
 ```
 
-The [install guide](apps/docs/content/docs/%28guide%29/install.mdx) takes it from there, and the [release notes](https://github.com/bosquejun/def9/releases) say what changed in each version. The rest of this page is about working in this repository. See the [preview scope](docs/specs/v0.1/README.md), [verification log](docs/milestones/v0.1.md) and [architecture](docs/def9/architecture.md).
+The [install guide](https://def9.dev/docs/install) takes it from there, and the [release notes](https://github.com/bosquejun/def9/releases) say what changed in each version. The rest of this page is about working in this repository. See the [preview scope](docs/specs/v0.1/README.md), [verification log](docs/milestones/v0.1.md) and [architecture](docs/def9/architecture.md).
 
 Run `bun run check:recovery` to verify SQLite backups with disposable data. See [recovery and invitation walkthrough](docs/def9/recovery.md).
 

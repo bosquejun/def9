@@ -1,6 +1,6 @@
 # @def9/client
 
-A typed client for [Def9](https://github.com/bosquejun/def9) apps. It takes the same contracts your server uses, so inputs, results and errors have the right types. It works with any UI framework, or none.
+A typed client for [Def9](https://def9.dev) apps. It takes the same contracts your server uses, so inputs, results and errors have the right types. It works with any UI framework, or none.
 
 ```sh
 npm install @def9/client
@@ -34,9 +34,9 @@ export const q = createQueryOptions(api)
 
 ## Read more
 
-- [Client guide](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/client/index.mdx)
-- [TanStack Query](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/client/tanstack-query.mdx)
-- [Handle errors](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/client/error-handling.mdx)
+- [Client guide](https://def9.dev/docs/client)
+- [TanStack Query](https://def9.dev/docs/client/tanstack-query)
+- [Handle errors](https://def9.dev/docs/client/error-handling)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 

@@ -1,6 +1,6 @@
 # @def9/admin
 
-An admin for the people who run your [Def9](https://github.com/bosquejun/def9) app. Its screens come from the modules you install: accounts, roles and API keys from auth, members and invites from organizations, and whatever you add for your own.
+An admin for the people who run your [Def9](https://def9.dev) app. Its screens come from the modules you install: accounts, roles and API keys from auth, members and invites from organizations, and whatever you add for your own.
 
 ```sh
 npx def9 add admin
@@ -29,8 +29,8 @@ To write screens for your own module, use [`@def9/admin-kit`](https://www.npmjs.
 
 ## Read more
 
-- [Admin guide](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28modules%29/admin/index.mdx)
-- [Add your own screens](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28modules%29/admin/screens.mdx)
+- [Admin guide](https://def9.dev/docs/admin)
+- [Add your own screens](https://def9.dev/docs/admin/screens)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 

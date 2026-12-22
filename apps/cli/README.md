@@ -1,6 +1,6 @@
 # @def9/cli
 
-The `def9` command creates, runs, checks and upgrades [Def9](https://github.com/bosquejun/def9) apps.
+The `def9` command creates, runs, checks and upgrades [Def9](https://def9.dev) apps.
 
 ## Start an app
 
@@ -28,8 +28,8 @@ Run `npx def9 --help` for the rest, or `npx def9` alone for a menu.
 
 ## Read more
 
-- [Every command](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/cli/index.mdx)
-- [Install Def9](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/install.mdx)
+- [Every command](https://def9.dev/docs/cli)
+- [Install Def9](https://def9.dev/docs/install)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 

@@ -3,6 +3,8 @@
   "version": "0.1.1",
   "description": "The REST adapter for Def9: routes, request checks, envelopes and OpenAPI",
   "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bosquejun/def9.git",

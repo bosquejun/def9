@@ -3,6 +3,8 @@
   "version": "0.1.1",
   "description": "A typed client for Def9 apps, with TanStack Query options",
   "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bosquejun/def9.git",

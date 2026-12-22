@@ -1,6 +1,6 @@
 # @def9/organizations
 
-Teams for [Def9](https://github.com/bosquejun/def9) apps, with members, invites and roles. Modules that support tenants keep each organization's data apart from everyone else's.
+Teams for [Def9](https://def9.dev) apps, with members, invites and roles. Modules that support tenants keep each organization's data apart from everyone else's.
 
 It needs [`@def9/auth`](https://www.npmjs.com/package/@def9/auth).
 
@@ -8,7 +8,7 @@ It needs [`@def9/auth`](https://www.npmjs.com/package/@def9/auth).
 npx def9 add organizations
 ```
 
-If your app already has data, read [Adopt existing data](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28modules%29/organizations/adopt.mdx) first.
+If your app already has data, read [Adopt existing data](https://def9.dev/docs/organizations/adopt) first.
 
 ## Use it
 
@@ -29,9 +29,9 @@ export default defineConfig({
 
 ## Read more
 
-- [Organizations guide](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28modules%29/organizations/index.mdx)
-- [Members and invites](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28modules%29/organizations/members.mdx)
-- [Keep data apart](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28modules%29/organizations/tenants.mdx)
+- [Organizations guide](https://def9.dev/docs/organizations)
+- [Members and invites](https://def9.dev/docs/organizations/members)
+- [Keep data apart](https://def9.dev/docs/organizations/tenants)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 

@@ -3,6 +3,8 @@
   "version": "0.1.1",
   "description": "An admin for Def9 apps, made of the screens their modules provide",
   "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bosquejun/def9.git",

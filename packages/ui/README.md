@@ -1,6 +1,6 @@
 # @def9/ui
 
-The React components and styles behind the [Def9](https://github.com/bosquejun/def9) admin. Use them in the screens you write with [`@def9/admin-kit`](https://www.npmjs.com/package/@def9/admin-kit), so they match the rest.
+The React components and styles behind the [Def9](https://def9.dev) admin. Use them in the screens you write with [`@def9/admin-kit`](https://www.npmjs.com/package/@def9/admin-kit), so they match the rest.
 
 ```sh
 npm install @def9/ui
@@ -22,7 +22,7 @@ The admin already loads the styles. They need Tailwind CSS 4 anywhere else, and 
 
 ## Read more
 
-- [Add your own screens](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28modules%29/admin/screens.mdx)
+- [Add your own screens](https://def9.dev/docs/admin/screens)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 

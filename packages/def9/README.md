@@ -73,13 +73,13 @@ export const contract = defineContract({
 })
 ```
 
-[The tutorial](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/waitlist.mdx) adds the table, the service and the handlers.
+[The tutorial](https://def9.dev/docs/waitlist) adds the table, the service and the handlers.
 
 ## Read more
 
-- [Install Def9](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/install.mdx)
-- [Build a waitlist module](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/waitlist.mdx)
-- [How it works](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/architecture.mdx)
+- [Install Def9](https://def9.dev/docs/install)
+- [Build a waitlist module](https://def9.dev/docs/waitlist)
+- [How it works](https://def9.dev/docs/architecture)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 

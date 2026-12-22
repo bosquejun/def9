@@ -1,6 +1,6 @@
 # @def9/auth
 
-Accounts for [Def9](https://github.com/bosquejun/def9) apps: sign-up and sign-in, sessions, roles, permissions and API keys. Every app made with `npx @def9/cli create` already has it. In a project without it:
+Accounts for [Def9](https://def9.dev) apps: sign-up and sign-in, sessions, roles, permissions and API keys. Every app made with `npx @def9/cli create` already has it. In a project without it:
 
 ```sh
 npx def9 add auth
@@ -28,14 +28,14 @@ export default defineConfig({
 })
 ```
 
-Every option has a default, so `auth()` is enough to start. Nobody can sign up or in until you [create the first admin](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/install.mdx#create-your-admin-account).
+Every option has a default, so `auth()` is enough to start. Nobody can sign up or in until you [create the first admin](https://def9.dev/docs/install#create-your-admin-account).
 
 Browser code imports `@def9/auth/contract` and `@def9/auth/client`, which contain no server code.
 
 ## Read more
 
-- [Auth guide](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28modules%29/auth.mdx)
-- [Permissions](https://github.com/bosquejun/def9/blob/main/apps/docs/content/docs/%28guide%29/permissions.mdx)
+- [Auth guide](https://def9.dev/docs/auth)
+- [Permissions](https://def9.dev/docs/permissions)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 
