@@ -1,6 +1,8 @@
 # Def9
 
-Build a TypeScript SaaS application one feature at a time. A module can bring its own Zod contract, database migrations, typed operations and optional admin screens. The sample combines authentication, organizations, feedback and a React admin on Fastify and SQLite.
+Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate.
+
+A module can bring its own database tables, API, permissions and admin screens, all typed from one Zod contract, and you write your own the same way. The sample in this repository combines authentication, organizations, feedback and a React admin on Fastify and SQLite.
 
 Def9 is a developer preview, so its APIs can still change. To start an app from [the packages on npm](https://www.npmjs.com/org/def9), with Node 24 or newer, run
 

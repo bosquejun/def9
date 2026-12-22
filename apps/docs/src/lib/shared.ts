@@ -1,9 +1,13 @@
 export const appName = "Def9"
-export const title = "Def9: a TypeScript framework of installable features"
+/** The home page's title in search results, which show about 60 characters. */
+export const title =
+  "Def9: TypeScript SaaS framework with auth, teams and admin"
+/** The one sentence that says what Def9 is. docs/def9/brand.md says where it goes. */
 export const description =
-  "Def9 is a TypeScript framework of installable full-stack features, all typed from one Zod contract."
-/** The home page in search results, which has room for more. */
-export const homeDescription = `${description} Install auth, teams and an admin, then write your own.`
+  "Def9 is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate."
+/** What comes second, where there's room. */
+export const moduleDescription =
+  "A module can bring its own database tables, API, permissions and admin screens, all typed from one Zod contract, and you write your own the same way."
 /** Where the site lives. Search engines and link previews need full addresses. */
 export const siteUrl = "https://def9.dev"
 /** Where the code and the release notes are. */

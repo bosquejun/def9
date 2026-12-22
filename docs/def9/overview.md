@@ -1,6 +1,6 @@
 # Overview
 
-Def9 (pronounced "define") is an open-source TypeScript meta-framework of installable full-stack features. Each module carries its own data models, services, API and optional React UI, all typed from one Zod contract. It takes the module architecture Medusa proved for commerce and makes it general-purpose.
+Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate. Each module carries its own data models, services, API and optional React UI, all typed from one Zod contract. It takes the module architecture Medusa proved for commerce and makes it general-purpose.
 
 **Tagline:** *Def9 once. Ship everywhere.*
 
@@ -8,7 +8,7 @@ Def9 (pronounced "define") is an open-source TypeScript meta-framework of instal
 
 - **Audience:** solo and indie developers shipping side projects who want building blocks (auth, billing, admin, waitlist), not a starter kit they can't take apart.
 - **First use case:** admin dashboards. Doc sites come second.
-- **Pitch:** add a module and get its table, API, types, AI-agent tools and, if you want them, its admin screens, all from one Zod contract.
+- **Pitch:** add a module and get its table, API, types and, if you want them, its admin screens, all from one Zod contract.
 - **Headless-first:** every module works as an API on its own. UI is an option you turn on.
 - **Stack:** a core built on the Web Fetch standard, Kysely for the database, Zod for schemas, React for optional UI.
 

@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": [
+          "apps/docs/scripts/images.ts"
+        ],
+        "createdAt": "2026-12-22T06:50:31.320Z",
+        "reason": "DESIGN.md: Geist is the declared interface font"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "geist",
+        "files": [
+          "apps/docs/scripts/images.ts"
+        ],
+        "createdAt": "2026-12-22T06:50:31.352Z",
+        "reason": "DESIGN.md: local alias for the declared Geist Variable, embedded to draw the image"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "spartan",
+        "files": [
+          "apps/docs/scripts/images.ts"
+        ],
+        "createdAt": "2026-12-22T06:50:31.386Z",
+        "reason": "DESIGN.md: local alias for the declared League Spartan Variable, embedded to draw the image"
+      }
+    ]
+  }
+}

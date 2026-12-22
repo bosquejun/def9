@@ -16,11 +16,13 @@ web
 
 ## Product Purpose
 
-Def9 (pronounced "define") is an open-source TypeScript framework for solo developers building SaaS products. Install one feature at a time. A module packages its Zod contract, server behavior, data and optional admin screens. The app selects its modules and providers in `def9.config.ts`.
+Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate. It is open source and made for solo developers. A module packages its Zod contract, server behavior, data and optional admin screens. The app selects its modules and providers in `def9.config.ts`.
 
 ## Positioning
 
-**Build your SaaS one feature at a time.** The test of this promise is adding a second feature to a working application without rebuilding its admin, permissions, transport or data access.
+**A TypeScript framework for SaaS apps, with auth, teams and an admin as modules you install instead of a boilerplate you maintain.** Never call it a starter kit: it has no billing, email or social sign-in.
+
+The promise is building your SaaS one feature at a time. Its test is adding a second feature to a working application without rebuilding its admin, permissions, transport or data access.
 
 Start with developers who maintain their own products. Small agencies and internal tool builders are secondary audiences. Preserve an independent open-source core under [MIT](LICENSE). Commercial services are a future decision.
 
@@ -40,7 +42,7 @@ Start with developers who maintain their own products. Small agencies and intern
 ## Brand Commitments
 
 - **Name:** "Def9" in prose, `def9` in code and commands, `@def9/*` for packages. Pronounced "define".
-- **Tagline:** *Def9 once. Ship everywhere.*
+- **Tagline:** *Def9 once. Ship everywhere.* Use it only in playful spots, never as a description.
 - **Personality:** confident, built for developers, a tool rather than a corporation.
 - **Voice by surface:** product UI, CLI output and error messages are plain and exact. Marketing (landing page, README hero, social) may be confident and playful. Approved copy is in [docs/def9/brand.md](docs/def9/brand.md).
 - **Look:** Graphite Blueprint, quiet on every page. Def9 is an app you assemble, so its drawings show modules as blocks on a drafting sheet. [DESIGN.md](DESIGN.md) §12 says what each line means and how much each page gets.

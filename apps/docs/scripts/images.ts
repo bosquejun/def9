@@ -175,7 +175,7 @@ p { margin-top: 24px; font-size: 27px; line-height: 1.4; color: var(--sidebar-fo
 </style><div class="grid"></div>${drawing}
 <img class="logo" src="${dataUrl("image/svg+xml", read("assets/source/def9-wordmark.svg"))}">
 <div class="text"><h1><span>Install features.</span>Write what’s yours.</h1>
-<p>A TypeScript framework<br>of installable full-stack features.</p></div>`
+<p>A TypeScript framework for SaaS apps,<br>with auth, teams and an admin.</p></div>`
 
 const mark = read("assets/source/logo-transparent.svg").replace(
   'width="1296" height="1200" viewBox="0 0 1296 1200"',

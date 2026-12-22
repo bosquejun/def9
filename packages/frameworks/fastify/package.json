@@ -2,6 +2,11 @@
   "name": "@def9/fastify",
   "version": "0.1.1",
   "description": "Serve a Def9 app with Fastify",
+  "keywords": [
+    "typescript",
+    "nodejs",
+    "fastify"
+  ],
   "license": "MIT",
   "homepage": "https://def9.dev",
   "bugs": "https://github.com/bosquejun/def9/issues",

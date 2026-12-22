@@ -2,6 +2,18 @@
   "name": "@def9/cli",
   "version": "0.1.1",
   "description": "Command-line tools for creating, running and upgrading Def9 apps",
+  "keywords": [
+    "typescript",
+    "framework",
+    "saas",
+    "nodejs",
+    "auth",
+    "multi-tenant",
+    "admin",
+    "fastify",
+    "sqlite",
+    "zod"
+  ],
   "license": "MIT",
   "homepage": "https://def9.dev",
   "bugs": "https://github.com/bosquejun/def9/issues",

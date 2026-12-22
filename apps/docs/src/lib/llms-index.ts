@@ -1,6 +1,12 @@
 import type { Folder } from "fumadocs-core/page-tree"
 
-import { appName, description, githubUrl, siteUrl } from "./shared.ts"
+import {
+  appName,
+  description,
+  githubUrl,
+  moduleDescription,
+  siteUrl,
+} from "./shared.ts"
 import { markdownUrl, source } from "./source.ts"
 
 const address = (path: string) => new URL(path, siteUrl).href
@@ -36,6 +42,7 @@ export function llmsIndex() {
   return `${[
     `# ${appName}`,
     `> ${description}`,
+    moduleDescription,
     `${appName} is in preview, so its APIs can still change. Its packages are on npm under @def9, and the code is at ${githubUrl}. Start an app with npx @def9/cli create my-app. Apps need Node 24 or newer, and run on Fastify with SQLite. Its modules so far: auth, organizations and admin. Every page below is Markdown. For all of them in one file, read ${address("/llms-full.txt")}.`,
     ...sections,
   ].join("\n\n")}\n`

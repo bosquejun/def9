@@ -2,6 +2,12 @@
   "name": "@def9/auth",
   "version": "0.1.1",
   "description": "Accounts, sessions, roles, permissions and API keys for Def9 apps",
+  "keywords": [
+    "typescript",
+    "saas",
+    "nodejs",
+    "auth"
+  ],
   "license": "MIT",
   "homepage": "https://def9.dev",
   "bugs": "https://github.com/bosquejun/def9/issues",

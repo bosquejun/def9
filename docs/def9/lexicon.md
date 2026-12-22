@@ -6,7 +6,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 
 | Term | Meaning | Defined with |
 | --- | --- | --- |
-| Module | One installable full-stack feature that works on its own | `defineModule` |
+| Module | One installable part of an app, such as auth or the admin, described by its own contract | `defineModule` |
 | Contract | A module's single source of truth: schemas, config shape, permissions, operations, errors and extension points. It describes the module; the app configures it | `defineContract` |
 | Operation | One named entry in a contract; becomes a route, a client method, a hook and an agent tool | `query`, `mutation`, `resource` |
 | Query | An operation that reads; served over GET | `query` |

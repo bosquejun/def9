@@ -220,7 +220,7 @@ components:
 
 **Brand:** def9.  
 **Tagline:** Def9 once. Ship everywhere.  
-**Positioning:** Contract-first building blocks for indie developers.  
+**Positioning:** A TypeScript framework for SaaS apps, with modules you install instead of a boilerplate you maintain.  
 **Design direction:** Graphite Blueprint
 
 ## 1. Purpose

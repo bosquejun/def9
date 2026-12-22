@@ -2,6 +2,12 @@
 
 Def9 is a framework for building apps out of installable modules, each declared by a contract. This glossary names the concepts that modules and apps share.
 
+## Building blocks
+
+**Module**:
+One installable part of an app, such as auth or the admin, described by its own contract.
+_Avoid_: plugin, package, feature (as a name for the part itself)
+
 ## Access
 
 **Permission**:
@@ -36,7 +42,7 @@ _Avoid_: workspace, account, space
 
 **Organization**:
 The **Tenant** the organizations module provides, which people create and join.
-_Avoid_: team, company, org (in prose)
+_Avoid_: company, org (in prose), team (except when introducing Def9 to newcomers)
 
 **Member**:
 A person who belongs to an **Organization**, holding exactly one **Tenant role** there.

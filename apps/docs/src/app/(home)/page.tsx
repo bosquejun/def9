@@ -15,13 +15,13 @@ import { JsonLd } from "@/components/json-ld"
 import { pageMetadata } from "@/lib/metadata"
 import { readModuleFacts, type ModuleFacts } from "@/lib/module-facts"
 import { moduleIcons, moduleShapes, type ModuleId } from "@/lib/modules"
-import { homeDescription, title } from "@/lib/shared"
+import { description, title } from "@/lib/shared"
 import { homeData } from "@/lib/structured-data"
 
 export const metadata: Metadata = {
   ...pageMetadata({
     title,
-    description: homeDescription,
+    description,
     path: "/",
     text: { "text/plain": "/llms.txt" },
   }),
@@ -79,12 +79,12 @@ function Hero({ facts }: { facts: ModuleFacts }) {
         <div className="installer-intro relative flex flex-col items-start gap-space-xlarge">
           <div className="grid gap-space-medium">
             <p className="max-w-[36ch] text-xl leading-[1.4] font-medium tracking-[-0.01em] text-balance text-foreground">
-              Def9 (pronounced “define”) is a TypeScript framework of
-              installable full-stack features.
+              Def9 (pronounced “define”) is a TypeScript framework for SaaS
+              apps.
             </p>
             <p className="max-w-[60ch] text-base text-pretty text-muted-foreground">
-              Each module ships its own database tables, API and optional admin
-              screens, all typed from one Zod contract.
+              Install auth, teams and an admin as modules you update, not a
+              boilerplate you maintain.
             </p>
           </div>
           <Link href="/docs/install" className={buttonVariants({ size: "lg" })}>
