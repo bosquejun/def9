@@ -18,6 +18,32 @@ function escapeHtml(text: string) {
   return text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`)
 }
 
+/** The page that loads the app and shows the logo until it starts. */
+function indexHtml(title: string) {
+  return `<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>${escapeHtml(title)}</title>
+  </head>
+  <body>
+    <div id="root">
+      <div class="app-shell def9-splash" role="status">
+        <span class="def9-loader-art" aria-hidden="true"></span>
+        <span class="sr-only">Loading…</span>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
+`
+}
+
 /**
  * Writes the entry that joins the installed modules' screens into one app.
  * Everything is an import of a real file, so bundling needs no plugin magic.
@@ -43,31 +69,7 @@ export async function writeSource({ options, entries, workDir }: Context) {
   const publicDir = join(workDir, "public")
   await mkdir(publicDir, { recursive: true })
   await Promise.all([
-    writeFile(
-      join(workDir, "index.html"),
-      `<!doctype html>
-<html lang="en" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="noindex" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css" />
-    <title>${escapeHtml(options.title)}</title>
-  </head>
-  <body>
-    <div id="root">
-      <div class="app-shell def9-splash" role="status">
-        <span class="def9-loader-art" aria-hidden="true"></span>
-        <span class="sr-only">Loading…</span>
-      </div>
-    </div>
-    <script type="module" src="./main.js"></script>
-  </body>
-</html>
-`
-    ),
+    writeFile(join(workDir, "index.html"), indexHtml(options.title)),
     writeFile(join(publicDir, "favicon.svg"), faviconSvg),
     writeFile(
       join(publicDir, "manifest.webmanifest"),

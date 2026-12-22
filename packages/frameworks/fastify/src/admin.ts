@@ -90,6 +90,8 @@ export function mountAdmin(app: FastifyInstance, admin: AdminMount) {
       if (request.headers["if-none-match"] === file.etag) {
         return reply.code(304).send()
       }
+      // The URL only picks a file read at startup and is never in the body.
+      // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
       return reply.send(file.body)
     })
   }

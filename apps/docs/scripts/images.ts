@@ -192,9 +192,9 @@ const icons = [
   { file: "favicon.ico", size: 48, mark: 0.92 },
 ]
 
-function drawIcons() {
-  const page = open(
-    `<!doctype html><pre></pre><script>
+/** A page that draws every icon and leaves them as base64 in its text. */
+function iconPage() {
+  return `<!doctype html><pre></pre><script>
 const image = new Image()
 image.onload = () => {
   document.querySelector("pre").textContent = JSON.stringify(${JSON.stringify(icons)}.map(({ size, mark }) => {
@@ -209,9 +209,11 @@ image.onload = () => {
   }))
 }
 image.src = ${JSON.stringify(dataUrl("image/svg+xml", mark))}
-</script>`,
-    "--dump-dom"
-  )
+</script>`
+}
+
+function drawIcons() {
+  const page = open(iconPage(), "--dump-dom")
   const drawn = JSON.parse(/<pre>(.+?)<\/pre>/.exec(page)![1]!) as string[]
   icons.forEach(({ file, size }, index) => {
     const png = Buffer.from(drawn[index]!, "base64")
