@@ -34,12 +34,17 @@ async function readManifest(directory: string) {
 }
 
 /** Finds a package as Node would, in the nearest node_modules above a folder. */
-function resolvePackage(name: string, from: string): string | undefined {
+export function findPackage(name: string, from: string): string | undefined {
   const directory = join(from, "node_modules", name)
-  if (existsSync(join(directory, "package.json")))
-    return realpathSync(directory)
+  if (existsSync(join(directory, "package.json"))) return directory
   const parent = dirname(from)
-  return parent === from ? undefined : resolvePackage(name, parent)
+  return parent === from ? undefined : findPackage(name, parent)
+}
+
+/** The folder a package's link points at, so that each copy counts once. */
+function resolvePackage(name: string, from: string) {
+  const directory = findPackage(name, from)
+  return directory && realpathSync(directory)
 }
 
 export type InstalledPackage = {

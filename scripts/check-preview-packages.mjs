@@ -17,6 +17,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
+import { checkAgentDocs } from "./check-agent-docs.mjs"
 import { followConcepts } from "./check-tasks.mjs"
 import { followTeams } from "./check-teams.mjs"
 import { exerciseWaitlist, writeWaitlist } from "./check-waitlist.mjs"
@@ -108,6 +109,7 @@ try {
   }
   writeFileSync(join(sandbox, "package.json"), JSON.stringify(manifest))
   command("init")
+  checkAgentDocs(sandbox)
   const tasks = join(sandbox, "tasks")
   const inTasks = (...args) =>
     run(process.execPath, args, tasks, { DEF9_SQLITE_PATH: "tasks.sqlite" })
@@ -146,7 +148,7 @@ try {
     `await (${exerciseWaitlist.toString()})()`,
   ])
   console.log(
-    "Packed Def9 modules passed init, add, check, describe, build, migrations, the waitlist and multi-tenant tutorials, and the task list from the Concepts and Guides pages."
+    "Packed Def9 modules passed init, the bundled docs, add, check, describe, build, migrations, the waitlist and multi-tenant tutorials, and the task list from the Concepts and Guides pages."
   )
 } finally {
   rmSync(sandbox, { recursive: true, force: true })

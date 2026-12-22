@@ -7,6 +7,7 @@ import { promisify } from "node:util"
 import semver from "semver"
 import { z } from "zod"
 
+import { refreshAgentsFile } from "../init/agents.ts"
 import { findPackageManager, readPackage } from "../init/project.ts"
 import { commandHeading, status } from "../progress.ts"
 import { inspectVersions, officialPackages } from "../versions.ts"
@@ -113,12 +114,13 @@ export async function upgrade(target: string) {
   if (!found)
     throw new Error("This project has no Def9 packages. Run def9 init first.")
   const current = before.packages.every((entry) => entry.version === version)
+  const manager = await findPackageManager()
   if (!changes.length && current && !before.problems.length) {
+    await refreshAgentsFile(manager)
     status(`Every Def9 package is already at ${version}.`, "done")
     return
   }
 
-  const manager = await findPackageManager()
   if (changes.length) {
     const indent = /^([ \t]+)"/m.exec(project.text)?.[1] ?? 2
     await writeFile("package.json", `${JSON.stringify(next, null, indent)}\n`)
@@ -137,6 +139,7 @@ export async function upgrade(target: string) {
     )
   }
 
+  await refreshAgentsFile(manager)
   const { problems } = await inspectVersions()
   for (const problem of problems) status(problem, "warning")
   status(`Def9 is at ${version}.`, problems.length ? "warning" : "done")

@@ -5,6 +5,8 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
+import { writeCoreDocs } from "./core-docs.mjs"
+
 const root = fileURLToPath(new URL("../", import.meta.url))
 
 function load(folder) {
@@ -44,7 +46,10 @@ export function registerFeedback(config) {
 }
 
 /** Packs a built package into a folder and returns the archive's path. */
-export async function pack({ cwd, manifest: { name, version } }, destination) {
+export async function pack(pkg, destination) {
+  const { cwd, manifest } = pkg
+  const { name, version } = manifest
+  if (name === "@def9/core") writeCoreDocs(pkg)
   await promisify(execFile)(
     "bun",
     ["pm", "pack", "--ignore-scripts", "--destination", destination],

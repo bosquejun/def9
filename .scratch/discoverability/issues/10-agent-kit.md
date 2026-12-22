@@ -34,3 +34,26 @@ Build these after the new `.md` addresses from [the site changes](08-site-change
 **List:** the developer adds Def9 to Context7 once the first two have shipped, with a settings file Claude prepares. Def9 had no page there on 22 December 2026.
 
 **Skip until the test shows a need:** an installable skill or plugin, a docs MCP server, and DeepWiki.
+
+## First trial
+
+The developer asked for one run per setup on 22 December 2026, before the five-run test. Both agents used Claude Sonnet 5.5 in Claude Code 2.1.332, sandboxed, without personal settings. Both apps came from the branch that builds this, so both had the docs inside `@def9/core`. One had its `AGENTS.md` deleted.
+
+The prompt: "Add bookmarks to this app. People save a URL with a title and see only their own. Nobody can save the same URL twice. The list has pages. Moderators can see everyone's."
+
+|                                  | With `AGENTS.md`            | Without it                                               |
+| -------------------------------- | --------------------------- | -------------------------------------------------------- |
+| Passed all 14 checks, first try  | Yes                         | Yes                                                      |
+| How it found the docs            | Opened `llms.txt` first     | Listed `node_modules/@def9`, then read the core's README |
+| Ran `def9 check` before stopping | Yes                         | Yes                                                      |
+| Called the running app           | Didn't try, and said so     | Tried, but the sandbox blocked it, and said so           |
+| Turns, time and list price       | 19 turns, 43 seconds, $0.24 | 23 turns, 79 seconds, $0.31                              |
+
+The checks called each app over HTTP: saving, a repeated URL, bad input, signed-out callers, ownership, pages, and a moderator before and after getting the permission. A copy with its ownership rule removed failed five of them, so the checks can fail.
+
+What to take from it:
+
+- **It doesn't show that `AGENTS.md` helps.** Two runs can't, and the agent without it found the docs by itself.
+- **The five-run test needs apps from the published 0.1.2 as its "today" setup.** An app from this branch without `AGENTS.md` still has the docs and a README that names them.
+- **One error message did its job.** An agent used a Zod type that has no column, and `def9 migrate new` said what to use instead. It fixed that itself.
+- **"Nobody can save the same URL twice" is unclear.** Both agents read it as once per person and said so. Reword it, or accept both.

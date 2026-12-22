@@ -83,6 +83,8 @@ export const contract = defineContract({
 - [Build a waitlist module](https://def9.dev/docs/waitlist)
 - [How it works](https://def9.dev/docs/architecture)
 
+This package also holds the docs for its own version, as Markdown in `docs`. Start with `docs/llms.txt`.
+
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.
 
 MIT licensed.

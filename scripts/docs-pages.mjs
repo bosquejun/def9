@@ -14,6 +14,8 @@ const pages = new Map(
     ])
 )
 
+export const pageCount = pages.size
+
 /** A page's fenced code blocks, with the file each one names in its title. */
 function codeBlocks(page) {
   const file = pages.get(page)
