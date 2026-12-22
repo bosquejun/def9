@@ -30,10 +30,26 @@ export type CallOptions = {
   headers?: HeadersInit
 }
 
+/** Settings for one call of an operation that is safe to send again. */
+export type IdempotentCallOptions = CallOptions & {
+  /**
+   * Names this request. The client makes a key for each call and sends the
+   * request again with it after a lost connection. Pass your own to also cover
+   * a person who tries again: the same key gets the first answer.
+   */
+  idempotencyKey?: string
+}
+
+type OptionsOf<Definition extends Operation> = Definition extends {
+  idempotent: true
+}
+  ? IdempotentCallOptions
+  : CallOptions
+
 type CallArguments<Definition extends Operation> =
   InputArguments<Definition> extends [input: infer Input]
-    ? [input: Input, options?: CallOptions]
-    : [input?: InputArguments<Definition>[0], options?: CallOptions]
+    ? [input: Input, options?: OptionsOf<Definition>]
+    : [input?: InputArguments<Definition>[0], options?: OptionsOf<Definition>]
 
 /** What a call resolves with. */
 export type CallResult<Definition extends Operation> = {

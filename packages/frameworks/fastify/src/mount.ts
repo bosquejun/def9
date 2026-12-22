@@ -11,6 +11,7 @@ const forwardedHeaders = [
   "sec-fetch-site",
   "user-agent",
   "def9-tenant",
+  "idempotency-key",
 ] as const
 
 export function mountFastify(app: FastifyInstance, adapter: RestAdapter) {

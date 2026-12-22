@@ -147,6 +147,21 @@ export const mutationSchema = z
       .enum(["POST", "PUT", "PATCH", "DELETE"])
       .default("POST")
       .describe("HTTP method used by the REST adapter. Defaults to POST."),
+    idempotent: z
+      .literal(true)
+      .optional()
+      .describe(
+        "Lets a caller that lost the response send the request again with the same Idempotency-Key. It gets the first answer, and the operation never runs twice. Def9 stores each answer for a day, so leave it off when the answer holds a one-time secret. Needs a signed-in caller and a database."
+      ),
+  })
+  .superRefine(({ auth, idempotent }, context) => {
+    if (!idempotent || auth !== "public") return
+    context.addIssue({
+      code: "custom",
+      path: ["idempotent"],
+      message:
+        "A public operation can't be idempotent, because a key belongs to a signed-in caller",
+    })
   })
   .describe("Definition of a write operation with input and output validation.")
 

@@ -8,6 +8,7 @@ export {
   type Tenant,
   type TenantScope,
 } from "./app/tenant.ts"
+export { idempotencyHeader } from "./idempotency/rules.ts"
 export { bind, type Binding } from "./app/bindings.ts"
 export { defineConfig, type AppConfig } from "./app/config.ts"
 export { on, type Listener, type ListenerContext } from "./app/listeners.ts"

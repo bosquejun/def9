@@ -11,7 +11,11 @@ import {
   type JsonSchema,
 } from "./json-schema.ts"
 import { accessBadge, operationTitle, titleCase } from "./text.ts"
-import { tenantErrors } from "@def9/core/adapters"
+import {
+  idempotencyErrors,
+  outcomeDetailsSchema,
+  tenantErrors,
+} from "@def9/core/adapters"
 
 const openApiInfoSchema = z.strictObject({
   title: z.string().min(1).default("Def9 API"),
@@ -133,6 +137,28 @@ export function createOpenApiDocument(
     tenantErrors.tenant_not_found.code,
     404,
     tenantErrors.tenant_not_found.message
+  )
+  const [keyInvalid, keyReused, inProgress] = (
+    [
+      "idempotency_key_invalid",
+      "idempotency_key_reused",
+      "request_in_progress",
+    ] as const
+  ).map((name) => {
+    const { code, kind, message } = idempotencyErrors[name]
+    return describeError(
+      "ErrorEnvelope",
+      code,
+      statusByErrorKind[kind],
+      message
+    )
+  })
+  const outcomeUnknown = describeError(
+    "ErrorEnvelope",
+    idempotencyErrors.outcome_unknown.code,
+    500,
+    "The first request with this key stopped before it answered, so it may have taken effect",
+    outcomeDetailsSchema
   )
   const originNotAllowed = describeError(
     "ErrorEnvelope",
@@ -268,6 +294,19 @@ export function createOpenApiDocument(
             },
           ]
         : []
+      const idempotent = "idempotent" in definition && definition.idempotent
+      const keyParameters = idempotent
+        ? [
+            {
+              name: "Idempotency-Key",
+              in: "header",
+              required: false,
+              description:
+                "Your own name for this request, such as a UUID. Send the request again with the same key and input to get the first answer, instead of running the operation twice.",
+              schema: { type: "string", minLength: 1, maxLength: 255 },
+            },
+          ]
+        : []
       const parameters = [
         ...(item
           ? [
@@ -281,6 +320,7 @@ export function createOpenApiDocument(
           : []),
         ...queryParameters,
         ...tenantParameters,
+        ...keyParameters,
       ]
       const bodyRequired = item
         ? shape.required?.filter((name) => name !== "id")
@@ -301,6 +341,9 @@ export function createOpenApiDocument(
       if (tenant === "required") operationErrors.push(tenantRequired)
       if (tenant) operationErrors.push(tenantNotFound)
       if (rateLimited) operationErrors.push(tooManyRequests)
+      if (idempotent) {
+        operationErrors.push(keyInvalid, keyReused, inProgress, outcomeUnknown)
+      }
       if (extensionPoints) operationErrors.push(extensionFailed)
       for (const [code, error] of errors ?? []) {
         if (code === "RATE_LIMITED") continue
@@ -339,7 +382,7 @@ export function createOpenApiDocument(
         summary: definition.label ?? operationTitle(name),
         description: definition.description,
         "x-badges": [accessBadge(moduleId, definition.auth)],
-        ...(method === "GET" || item || tenant ? { parameters } : {}),
+        ...(method === "GET" || parameters.length ? { parameters } : {}),
         ...(method !== "GET" &&
         (!item || Object.keys(bodyProperties).length > 0)
           ? {
@@ -368,6 +411,15 @@ export function createOpenApiDocument(
             headers: {
               "x-request-id": { schema: { type: "string" } },
               ...(created ? { Location: { schema: { type: "string" } } } : {}),
+              ...(idempotent
+                ? {
+                    "Idempotent-Replayed": {
+                      description:
+                        "Set to true on the stored answer to an earlier request with the same key.",
+                      schema: { type: "string", const: "true" },
+                    },
+                  }
+                : {}),
             },
             content: jsonContent({ $ref: response.$ref }),
           },

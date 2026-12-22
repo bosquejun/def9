@@ -3,8 +3,8 @@ import { listOperations } from "@def9/core/adapters"
 import { createRouteTable } from "@def9/http/routes"
 import { z } from "zod"
 
-import { send, type Transport } from "./request.ts"
-import type { CallOptions, Client, ModuleContracts } from "./types.ts"
+import { send, type Target, type Transport } from "./request.ts"
+import type { Client, IdempotentCallOptions, ModuleContracts } from "./types.ts"
 
 const baseUrlSchema = z
   .string()
@@ -88,14 +88,16 @@ export function createClient<const Modules extends ModuleContracts>(
       const route = byOperation.get(name)
       if (!route) throw new Error(`Missing route for ${id}.${name}`)
       const operation = `${id}.${name}`
-      const target = {
+      const target: Target = {
         operation,
         route,
         paginated: "paginate" in definition && definition.paginate === true,
+        idempotent:
+          "idempotent" in definition && definition.idempotent === true,
       }
       return Object.freeze(
         Object.assign(
-          (input?: unknown, options?: CallOptions) =>
+          (input?: unknown, options?: IdempotentCallOptions) =>
             send(transport(currentTenant()), target, input, options),
           {
             operation,
@@ -106,7 +108,7 @@ export function createClient<const Modules extends ModuleContracts>(
               const bound = transport(id)
               return {
                 tenant: id,
-                call: (input: unknown, options?: CallOptions) =>
+                call: (input: unknown, options?: IdempotentCallOptions) =>
                   send(bound, target, input, options),
               }
             },

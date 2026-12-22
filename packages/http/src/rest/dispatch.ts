@@ -1,5 +1,7 @@
 import { createId } from "@def9/core"
 import {
+  idempotencyErrors,
+  idempotencyHeader,
   sessionCookieHeader,
   tenantErrors,
   tenantHeader,
@@ -64,9 +66,11 @@ export function createDispatcher(
     const startedAt = performance.now()
     let operation: string | undefined
     let path = ""
+    let replayed: true | undefined
 
     const complete = (response: Response) => {
       response.headers.set("x-request-id", requestId)
+      if (replayed) response.headers.set("idempotent-replayed", "true")
       logger.info(
         `${request.method} ${path || "(invalid URL)"} ${response.status}`,
         {
@@ -86,6 +90,19 @@ export function createDispatcher(
       message: string,
       details?: unknown
     ) => complete(errorResponse(status, code, message, details, requestId))
+    const report = (error: unknown) => {
+      try {
+        reportError(error, {
+          requestId,
+          moduleId: runner.id,
+          operation,
+          method: request.method,
+          path,
+        })
+      } catch {
+        // A failing reporter must not change the response.
+      }
+    }
 
     try {
       if (!URL.canParse(request.url, "http://localhost")) {
@@ -177,8 +194,12 @@ export function createDispatcher(
             tenant: request.headers?.get(tenantHeader) ?? undefined,
           },
         },
-        { requestId }
+        {
+          requestId,
+          idempotencyKey: request.headers?.get(idempotencyHeader) ?? undefined,
+        }
       )
+      replayed = result.replayed
       switch (result.kind) {
         case "not_found":
           return fail(404, "NOT_FOUND", "Operation not found")
@@ -190,6 +211,22 @@ export function createDispatcher(
         case "tenant_not_found": {
           const { code, kind, message } = tenantErrors[result.kind]
           return fail(statusByErrorKind[kind], code, message)
+        }
+        case "idempotency_not_supported":
+        case "idempotency_key_invalid":
+        case "idempotency_key_reused":
+        case "request_in_progress": {
+          const { code, kind, message } = idempotencyErrors[result.kind]
+          const response = fail(statusByErrorKind[kind], code, message)
+          if (result.kind === "request_in_progress") {
+            response.headers.set("retry-after", "1")
+          }
+          return response
+        }
+        case "outcome_unknown": {
+          if (result.cause !== undefined) report(result.cause)
+          const { code, message } = idempotencyErrors.outcome_unknown
+          return fail(500, code, message, { saved: result.saved })
         }
         case "rate_limited": {
           const response = fail(
@@ -246,17 +283,7 @@ export function createDispatcher(
         }
       }
     } catch (error) {
-      try {
-        reportError(error, {
-          requestId,
-          moduleId: runner.id,
-          operation,
-          method: request.method,
-          path,
-        })
-      } catch {
-        // A failing reporter must not change the response.
-      }
+      report(error)
       return fail(500, "INTERNAL", "Internal server error")
     }
   }
