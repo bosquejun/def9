@@ -1,0 +1,97 @@
+---
+title: Def9 or a SaaS boilerplate?
+description: What each one gives you, who makes the updates, and when a boilerplate is the better choice.
+seo:
+  title: "Def9 or a SaaS boilerplate? How they compare"
+  description: "A SaaS boilerplate is a copy you maintain. Def9's modules are packages you update. See how Def9 compares with MakerKit and Open SaaS."
+---
+
+Choose a SaaS boilerplate, also called a starter kit, if you want a whole app to edit, often with billing, email and social sign-in already in it. Choose Def9 if you'd rather install auth, teams and an admin as packages you update, and write the rest yourself.
+
+Def9 (pronounced "define") is a TypeScript framework for SaaS apps. Each part you install is a [module](/docs/modules), which can bring its own tables, API, permissions and admin screens. You write your own features the same way. Def9 is in preview, so its APIs can still change.
+
+## Side by side
+
+MakerKit is a paid boilerplate, and Open SaaS is a free one.
+
+|                         | Def9                                | MakerKit                                         | Open SaaS                                 |
+| ----------------------- | ----------------------------------- | ------------------------------------------------ | ----------------------------------------- |
+| What you start with     | A small app and the modules you add | [A copy of the kit][mk-pricing]                  | [A copy of the template][os-readme]       |
+| Getting updates         | [`npx def9 upgrade`][upgrade]       | [Merge its repository into yours][mk-update]     | [Its docs advise against it][os-update]   |
+| Changing built-in parts | Through options                     | Any line                                         | Any line                                  |
+| Sign-in                 | [Email and password][auth]          | [Password, magic link, Google, GitHub][mk-intro] | [Email, Google, GitHub, Discord][os-auth] |
+| Teams                   | [Yes][organizations]                | [Yes][mk-intro]                                  | Not in [its feature list][os-readme]      |
+| Admin                   | [Yes][admin]                        | [Yes][mk-intro]                                  | [Yes][os-admin]                           |
+| Billing                 | [Not yet][roadmap]                  | [Stripe, Lemon Squeezy][mk-intro]                | [Stripe, Polar, Lemon Squeezy][os-readme] |
+| Sending email           | [Not yet][roadmap]                  | [Resend, Nodemailer][mk-home]                    | [SendGrid, Mailgun, SMTP][os-readme]      |
+| Landing page            | You build it                        | [Yes][mk-pricing]                                | [Yes][os-tour]                            |
+| Database                | [SQLite][deploy]                    | [PostgreSQL][mk-intro]                           | [PostgreSQL][os-deploy]                   |
+| Price                   | Free, MIT license                   | [Paid once, updates included][mk-pricing]        | [Free, MIT license][os-license]           |
+
+Checked on 22 December 2026 in each project's own pages, which the table links to. The MakerKit column is its Next.js and Supabase kit. It sells kits for other stacks too.
+
+## Who makes the updates
+
+A boilerplate is a copy. Once you've changed it, new versions of the original don't reach you by themselves:
+
+- **MakerKit** keeps releasing updates. You merge its repository into yours, and [resolve any conflicts by hand][mk-update].
+- **Open SaaS** [advises against merging template changes][os-update] into an app you've started, because your code will have moved away from the template.
+
+Def9's modules stay in their own packages, apart from your code. [`npx def9 upgrade`][upgrade] moves all of Def9's packages to one version, so there's nothing to merge. You then check that the app compiles and apply any new migrations. Until the first stable release, an update can still ask you to change your own code.
+
+## What you give up
+
+- **Editing the built-in parts.** You can change a module through its options, [leave out its admin screens](/docs/modules#use-only-part-of-a-module), or write your own module beside it. In a boilerplate, you can change every line.
+- **Ready-made pages for your customers.** Def9 brings an admin for the people who run the app. The landing page, sign-up and everything else your customers see is yours to build. [The typed client](/docs/client) connects it to your app, with any frontend framework or none.
+
+## When a boilerplate is the better choice
+
+- You need **billing, email or sign-in with Google or GitHub** now. Def9 has [none of them yet][roadmap].
+- You want to **start from finished pages** and change them.
+- You want **PostgreSQL, Next.js or several servers**. A Def9 app starts its own Fastify server, keeps its data in SQLite, and runs on [one machine][deploy].
+- You expect to **rewrite how auth, teams or the admin work**, and you're happy to maintain the result.
+
+## When Def9 is the better choice
+
+- You want **updates to auth, teams and the admin** without merging them into your code.
+- You want **only your own code** in your repository: a config and the modules you write.
+- You want **your features to work like the built-in ones**. From one contract, Def9 gives each of them HTTP endpoints, validation, permission checks and a typed client.
+- **One server** is enough for now, and you'd rather not run a separate database.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Install"
+    href="/docs/install"
+    description="Create a new app and sign in for the first time."
+  />
+  <Card
+    title="Build a waitlist module"
+    href="/docs/waitlist"
+    description="Write your own module, from contract to database."
+  />
+  <Card
+    title="Roadmap"
+    href="/docs/roadmap"
+    description="See what Def9 can't do yet, and what's planned."
+  />
+</Cards>
+
+[admin]: /docs/admin
+[auth]: /docs/auth
+[deploy]: /docs/deploy#whats-supported
+[organizations]: /docs/organizations
+[roadmap]: /docs/roadmap
+[upgrade]: /docs/cli/upgrade
+[mk-home]: https://makerkit.dev
+[mk-intro]: https://makerkit.dev/docs/next-supabase-turbo/introduction
+[mk-pricing]: https://makerkit.dev/pricing
+[mk-update]: https://makerkit.dev/docs/next-supabase-turbo/installation/updating-codebase
+[os-admin]: https://docs.opensaas.sh/general/admin-dashboard/
+[os-auth]: https://docs.opensaas.sh/guides/authentication/
+[os-deploy]: https://docs.opensaas.sh/guides/deploying/
+[os-license]: https://github.com/wasp-lang/open-saas/blob/main/LICENSE
+[os-readme]: https://github.com/wasp-lang/open-saas#readme
+[os-tour]: https://docs.opensaas.sh/start/guided-tour/
+[os-update]: https://docs.opensaas.sh/guides/updating-opensaas/

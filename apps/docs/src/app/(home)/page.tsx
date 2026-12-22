@@ -179,6 +179,27 @@ function Modules() {
   )
 }
 
+/** Answers what people who searched for a boilerplate ask first. */
+function Boilerplate() {
+  return (
+    <section className="border-t">
+      <div className="landing-width landing-section">
+        <div className="flex max-w-[65ch] flex-col items-start gap-space-medium">
+          <h2 className={heading}>Why not a boilerplate?</h2>
+          <p className="text-pretty text-muted-foreground">
+            A boilerplate is a copy you maintain, so new versions reach you only
+            if you merge them in. Def9’s modules are packages, and one command
+            updates them all.
+          </p>
+          <Link href="/docs/compare-saas-boilerplates" className={textLink}>
+            Compare Def9 with a boilerplate
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /** The way in: the three steps every app goes through, on a blue sheet. */
 function Close() {
   const command = "font-mono text-[0.8125rem]"
@@ -269,6 +290,7 @@ export default async function HomePage() {
       <Hero facts={facts} />
       <Example />
       <Modules />
+      <Boilerplate />
       <Close />
     </>
   )
