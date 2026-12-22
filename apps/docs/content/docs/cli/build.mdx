@@ -18,6 +18,8 @@ def9 build
 
 Run the command from the package that defines `build:source`. The default compiled configuration and server entry point are `dist/def9.config.js` and `dist/server.js`.
 
+The build fails if an operation has no handler, as [check](/docs/cli/check) does.
+
 ## Server entry point
 
 The build writes `dist/server.js`, which starts the app. To write your own, add `src/server.ts`:

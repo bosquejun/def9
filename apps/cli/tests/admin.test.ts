@@ -41,6 +41,7 @@ cpSync("src/def9.config.ts", "dist/def9.config.js")`
   await write(
     "node_modules/@def9/core/server.js",
     `
+export async function findMissingHandlers() { return [] }
 export async function buildAdmin(config) {
   if (config.broken) throw new Error("no admin", { cause: new Error("the reason") })
   console.log("building=" + process.env.DEF9_CLI_BUILDING)

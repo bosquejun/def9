@@ -4,8 +4,11 @@ import { pathToFileURL } from "node:url"
 
 import { z } from "zod"
 
+import { unwrapModule, type AppConfig } from "../app/config.ts"
+import { listOperations } from "../contract/listing.ts"
 import type { Module } from "../contract/module.ts"
 import type { JobDefinition } from "../jobs/definition.ts"
+import { parseHandlers } from "./handlers.ts"
 
 /** Imports the code that default-exports a module's handlers. */
 export type HandlerSource = () => Promise<unknown>
@@ -73,4 +76,38 @@ export async function loadModuleHandlers(module: Module, load: HandlerSource) {
       cause: error,
     })
   }
+}
+
+/**
+ * Lists the operations that no handler implements, such as `waitlist.list`,
+ * without starting the app. It loads handlers the way startup does, but never
+ * runs a `setup` hook. A module that only a hook or a custom server entry can
+ * supply handlers for is left to startup.
+ */
+export async function findMissingHandlers(
+  config: AppConfig,
+  options: {
+    /** Whether the app has its own server entry, which can pass handlers to `createApp()`. */
+    customEntry?: boolean
+  } = {}
+) {
+  const missing: string[] = []
+  for (const entry of config.modules) {
+    // The hook's handlers replace the module's loader.
+    if ("module" in entry && entry.setup) continue
+    const module = unwrapModule(entry)
+    const load = findHandlerSources(process.cwd(), [module]).get(module)
+    if (!load && (config.setup || options.customEntry)) continue
+    const handlers = load
+      ? parseHandlers(module, (await loadModuleHandlers(module, load)).handlers)
+      : []
+    // A resource's one entry implements all of its operations, such as items.list.
+    const implemented = new Set(handlers.map(([name]) => name))
+    for (const name of listOperations(module.id, module.contract)
+      .operationNames) {
+      if (!implemented.has(name.split(".")[0]!))
+        missing.push(`${module.id}.${name}`)
+    }
+  }
+  return missing
 }

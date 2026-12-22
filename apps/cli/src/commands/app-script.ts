@@ -14,6 +14,26 @@ try {
 `
 
 /**
+ * Script that stops when an operation has no handler. The server would refuse
+ * to start, and TypeScript can't tell, because a custom entry may split a
+ * module's handlers into groups.
+ */
+export const requireHandlers = () => `
+{
+  const { findMissingHandlers } = await import("@def9/core/server")
+  const missing = await findMissingHandlers(config, {
+    customEntry: ${existsSync("src/server.ts")},
+  })
+  if (missing.length) {
+    throw new Error([
+      ...missing.map((name) => "Missing handler for " + name),
+      "Implement every operation of the contract in the module's defineHandlers().",
+    ].join("\\n"))
+  }
+}
+`
+
+/**
  * Runs a script with the app's compiled `config` in the app's own process, so
  * `@def9/core` and the config resolve from the app and its .env file applies, as
  * they do for the server.

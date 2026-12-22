@@ -61,3 +61,69 @@ test("inspection compiles current contracts, isolates JSON and never starts the 
     await assert.rejects(run(command), { code: 1, stdout: "" })
   }
 })
+
+test("check and build name every operation without a handler", async (t) => {
+  const cwd = await mkdtemp(join(import.meta.dirname, "inspect-"))
+  t.after(() => rm(cwd, { recursive: true, force: true }))
+  await mkdir(join(cwd, "src"))
+  const write = (path: string, text: string) => writeFile(join(cwd, path), text)
+  await write(
+    "package.json",
+    JSON.stringify({
+      type: "module",
+      scripts: { "build:source": "node build.js" },
+    })
+  )
+  await write(
+    "build.js",
+    `import {cpSync} from "node:fs"
+    cpSync("src","dist",{recursive:true})`
+  )
+  await write(
+    "src/def9.config.js",
+    `
+    import {defineConfig} from "@def9/core"
+    import notes from "./notes.js"
+    export default defineConfig({modules:[notes]})
+  `
+  )
+  await write(
+    "src/notes.js",
+    `
+    import {defineContract,defineModule,query} from "@def9/core"
+    import {z} from "zod"
+    const operation = query({auth:"public",input:z.object({}),output:z.object({})})
+    export default defineModule({
+      id:"notes",
+      contract:defineContract({operations:{list:operation,count:operation}}),
+      server:() => import("./handlers.js"),
+    })
+  `
+  )
+  const handlers = (names: string[]) =>
+    write(
+      "src/handlers.js",
+      `
+      import {defineHandlers} from "@def9/core/server"
+      import notes from "./notes.js"
+      export default defineHandlers(notes,{${names.map((name) => `${name}:() => ({})`).join()}})
+    `
+    )
+  const run = (command: string) =>
+    exec(process.execPath, [cli, command], { cwd })
+
+  await handlers([])
+  for (const command of ["check", "build"]) {
+    await assert.rejects(run(command), {
+      code: 1,
+      stderr:
+        /Missing handler for notes\.list\nMissing handler for notes\.count\n/,
+    })
+  }
+  // The contract is still worth reading while its handlers are unfinished.
+  assert.equal(JSON.parse((await run("describe")).stdout).modules.length, 1)
+
+  await handlers(["list", "count"])
+  assert.match((await run("check")).stdout, /Configuration valid/)
+  await run("build")
+})

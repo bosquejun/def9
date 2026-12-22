@@ -4,8 +4,8 @@ Installing Def9, adding modules and what `def9 init` changes are covered on the 
 
 ## Commands
 
-- `def9 check` runs the app's `build:source`, loads the compiled config with its environment, and validates module declarations. It does not start providers, apply migrations, verify handlers or inspect database drift. Use `def9 migrate status` for the database.
-- `def9 describe` does the same checks and emits versioned JSON on stdout with module IDs, admin and migration flags, operation names, features, descriptions, operation kinds, access requirements, tenancy and pagination. Build output and configuration logs go to stderr. Only inspect trusted projects since both commands execute project code.
+- `def9 check` runs the app's `build:source`, loads the compiled config with its environment, validates module declarations, and loads each module's handlers to name operations that have none. Handlers from a `setup` hook or a custom `src/server.ts` wait for startup. It does not start providers, apply migrations or inspect database drift. Use `def9 migrate status` for the database.
+- `def9 describe` does the same checks, except for handlers, and emits versioned JSON on stdout with module IDs, admin and migration flags, operation names, features, descriptions, operation kinds, access requirements, tenancy and pagination. Build output and configuration logs go to stderr. Only inspect trusted projects since both commands execute project code.
 - `def9 add` supports auth, organizations and admin, reuses default imports, and preserves existing calls and options. It expects a direct `export default defineConfig({ modules: [...] })` with explicit calls. For computed lists install and register manually.
 - `def9 upgrade` moves every official package to one version. It changes `package.json` in one go, and unlocks only Def9's entries in npm's lockfile, because npm refuses to move packages that are each other's peers.
 - `def9 check`, `build` and `develop` stop when the packages don't work together or an app has two copies of one. The list of packages is in [versions.ts](../../apps/cli/src/versions.ts).

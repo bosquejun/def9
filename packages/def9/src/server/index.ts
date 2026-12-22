@@ -23,6 +23,7 @@ export {
 export type { EnqueueOptions } from "../jobs/queue.ts"
 export { createApp } from "./app.ts"
 export { createMigration } from "./create-migration.ts"
+export { findMissingHandlers } from "./discovery.ts"
 export {
   applyPendingMigrations,
   databaseDrift,

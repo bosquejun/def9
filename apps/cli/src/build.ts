@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises"
 
 import { z } from "zod"
 
-import { startAppScript } from "./commands/app-script.ts"
+import { requireHandlers, startAppScript } from "./commands/app-script.ts"
 import { startChild } from "./commands/child-process.ts"
 import { commandHeading, startProgress, status } from "./progress.ts"
 import { requireMatchingVersions } from "./versions.ts"
@@ -67,10 +67,11 @@ export async function compileApp() {
   return true
 }
 
-/** Bundles the admin when a module provides one. Headless apps skip all of it. */
-async function bundleAdmin() {
+/** Checks the handlers, then bundles the admin when a module provides one. */
+async function finishBuild() {
   const { code } = await startAppScript(
     `
+  if (config.modules?.length) ${requireHandlers()}
   const isAdmin = (entry) => (entry.module ?? entry).adminApp
   if (config.modules?.some(isAdmin)) {
     const { buildAdmin } = await import("@def9/core/server")
@@ -91,7 +92,7 @@ export async function build(version: string) {
   const started = performance.now()
   if (!(await compileApp())) return
   await prepareServerEntry()
-  if (!(await bundleAdmin())) return
+  if (!(await finishBuild())) return
   if (process.stdout.isTTY && !process.env.CI) {
     const elapsed = ((performance.now() - started) / 1000).toFixed(1)
     status(`Build complete in ${elapsed}s`, "done")

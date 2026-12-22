@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { readBuildScript, startProjectBuild } from "../build.ts"
 import { requireMatchingVersions } from "../versions.ts"
-import { startAppScript } from "./app-script.ts"
+import { requireHandlers, startAppScript } from "./app-script.ts"
 
 // Only public contract metadata crosses the process boundary. An installed
 // module can contain credentials in its options and provider configuration.
@@ -29,7 +29,7 @@ const reportSchema = z.object({
   ),
 })
 
-const inspectScript = `
+const inspectScript = (mode: "check" | "describe") => `
 const { defineConfig } = await import("@def9/core")
 const { listOperations } = await import("@def9/core/adapters")
 const modules = defineConfig(config).modules.map(entry => {
@@ -49,10 +49,11 @@ const modules = defineConfig(config).modules.map(entry => {
   })
   return { id: module.id, admin: !!module.admin, migrations: entry.migrations !== "app" && !!module.migrations, operations }
 })
+${mode === "check" ? requireHandlers() : ""}
 process.send({version: 1, modules})
 `
 
-/** Compile fresh source, then inspect contracts without starting any providers. */
+/** Compile fresh source, then inspect contracts, and handlers for `check`, without starting any providers. */
 export async function inspect(mode: "check" | "describe", version: string) {
   const script = await readBuildScript()
   if (mode === "check") await requireMatchingVersions(version)
@@ -73,7 +74,7 @@ export async function inspect(mode: "check" | "describe", version: string) {
     throw new Error("Expected build:source to produce dist/def9.config.js.")
   }
   let report: unknown
-  const { code } = await startAppScript(inspectScript, [], {
+  const { code } = await startAppScript(inspectScript(mode), [], {
     onOutput,
     onMessage(message) {
       report = message

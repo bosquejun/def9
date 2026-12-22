@@ -5,8 +5,21 @@ import { dirname, join } from "node:path"
 import { test, type TestContext } from "node:test"
 import { pathToFileURL } from "node:url"
 
-import { defineConfig, defineContract, defineModule, query } from "@def9/core"
-import { createApp, defineHandlers, defineJob } from "@def9/core/server"
+import {
+  defineConfig,
+  defineContract,
+  defineEntity,
+  defineModule,
+  query,
+  resource,
+} from "@def9/core"
+import {
+  createApp,
+  defineHandlers,
+  defineJob,
+  defineServerModule,
+  findMissingHandlers,
+} from "@def9/core/server"
 import { z, ZodError } from "zod"
 
 const def9 = JSON.stringify(import.meta.resolve("@def9/core"))
@@ -205,5 +218,48 @@ test("a loader must return handlers for its own module instance", async (t) => {
       assert.match(error.cause.message, cause)
       return true
     })
+  }
+})
+
+test("operations without a handler are listed without starting the app", async (t) => {
+  await useAppRoot(t)
+  const notes = defineModule({
+    id: "notes",
+    contract: defineContract({
+      operations: {
+        ...contract.operations,
+        count: query({
+          auth: "public",
+          input: z.object({}),
+          output: z.object({ total: z.number() }),
+        }),
+        items: resource(defineEntity({ schema: { title: z.string() } }), {
+          auth: "public",
+          operations: ["list", "get"],
+        }),
+      },
+    }),
+    server: async (): Promise<unknown> => ({
+      default: defineHandlers(notes, { hello: () => ({ message: "loaded" }) }),
+    }),
+  })
+  const greet = defineModule({ id: "greet", contract })
+  const never = () => assert.fail("must not run setup")
+
+  assert.deepEqual(
+    await findMissingHandlers(defineConfig({ modules: [notes, greet] })),
+    ["notes.count", "notes.items.list", "notes.items.get", "greet.hello"]
+  )
+  // A hook or a custom entry can supply these, so only startup can tell.
+  const supplied = [
+    [defineConfig({ modules: [greet], setup: never }), {}],
+    [
+      defineConfig({ modules: [defineServerModule(greet, { setup: never })] }),
+      {},
+    ],
+    [defineConfig({ modules: [greet] }), { customEntry: true }],
+  ] as const
+  for (const [config, options] of supplied) {
+    assert.deepEqual(await findMissingHandlers(config, options), [])
   }
 })

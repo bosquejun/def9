@@ -18,6 +18,15 @@ def9 check
 
 Use this after changing a contract, handler or module registration. The CLI runs `build:source` and loads `dist/def9.config.js`.
 
+It also loads each module's handlers and names every operation that has none:
+
+```text
+Missing handler for waitlist.list
+Implement every operation of the contract in the module's defineHandlers().
+```
+
+If a `setup` hook or your own `src/server.ts` supplies a module's handlers, Def9 checks them when the app starts instead.
+
 A successful check exits with code `0`. A build or validation error makes the command fail, so it can gate later steps in CI.
 
 The command also stops if the app's Def9 packages don't work together, for example when one was updated without the others. [Build](/docs/cli/build) and [develop](/docs/cli/develop) do the same. Run [upgrade](/docs/cli/upgrade) to fix it.
