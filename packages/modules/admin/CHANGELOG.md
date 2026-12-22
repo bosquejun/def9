@@ -1,5 +1,22 @@
 # @def9/admin
 
+## 0.1.4
+
+### Patch Changes
+
+- c44b482: An organization's Members and Invites pages load while `npm run dev` runs. They said "This didn't load", as did any admin screen that uses the contract of another module you installed from npm. An admin you built with `npm run build` was not affected.
+
+  Every module's screens now also share one copy of `@def9/core`, even if the app has another version of it installed.
+
+- 22bbb46: `http://localhost:39490/admin` opens the admin while `npm run dev` runs. It ended on a 404 unless you typed a slash at the end, and so did `http://localhost:39491/admin`. Both now work at any `path` you give the admin, and keep the query string. An admin you built with `npm run build` was not affected.
+- Updated dependencies [3883bb3]
+- Updated dependencies [50df68e]
+- Updated dependencies [afe4a83]
+  - @def9/core@0.1.4
+  - @def9/admin-kit@0.1.4
+  - @def9/client@0.1.4
+  - @def9/ui@0.1.4
+
 ## 0.1.3
 
 ### Patch Changes
