@@ -51,6 +51,8 @@ jobs:
         run: |
           node --test scripts/snapshot-sqlite.test.mjs
           node scripts/check-recovery.mjs
+      - name: Use the admin with only a keyboard
+        run: node scripts/check-keyboard.mjs
       - name: Verify packed modules and the authoring tutorial
         run: node scripts/check-preview-packages.mjs
 

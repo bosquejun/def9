@@ -28,8 +28,9 @@ export function SiteHeader({ pageTitle }: { pageTitle?: string }) {
   const { home, current, isExact } = useNavigation()
   // A page below a nav item's own, such as a record or /new, adds its title.
   const below = current && current !== home && !isExact ? pageTitle : undefined
+  // A page that no nav item leads to still has its own title.
   const page =
-    below ?? (current && current !== home ? current.label : undefined)
+    below ?? (current ? current !== home && current.label : pageTitle)
   useEffect(() => {
     document.title = page ? `${page} · ${title}` : title
   }, [page, title])

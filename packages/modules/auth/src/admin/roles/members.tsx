@@ -102,7 +102,7 @@ export function RoleMembers({ roleId }: { roleId: string }) {
                         <Button
                           variant="destructive"
                           size="sm"
-                          aria-label={`Take the role away from ${label}`}
+                          aria-label={`Remove ${label} from this role`}
                         >
                           Remove
                         </Button>

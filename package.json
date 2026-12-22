@@ -10,6 +10,7 @@
     "seed:sample": "bun run --filter @def9/sample seed",
     "lint": "node scripts/check-file-size.mjs && node scripts/check-spacing.mjs && turbo lint",
     "check:deploy": "node scripts/check-deploy.mjs",
+    "check:keyboard": "turbo build --filter=@def9/sample && node scripts/check-keyboard.mjs",
     "check:recovery": "turbo build --filter=@def9/sample && node --test scripts/snapshot-sqlite.test.mjs && node scripts/check-recovery.mjs",
     "check:packages": "turbo build && node scripts/check-preview-packages.mjs",
     "check:install": "turbo build && node scripts/check-npm-install.mjs",

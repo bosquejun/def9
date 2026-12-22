@@ -82,7 +82,11 @@ export default function Invites() {
                   <TableCell className="text-right">
                     <ConfirmDialog
                       trigger={
-                        <Button variant="destructive" size="sm">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          aria-label={`Revoke invite that expires ${formatDate(invite.expiresAt)}`}
+                        >
                           Revoke
                         </Button>
                       }

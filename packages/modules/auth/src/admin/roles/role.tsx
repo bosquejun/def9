@@ -73,8 +73,7 @@ export default function RoleSettings() {
             icon: CheckListIcon,
             content: (
               <PermissionEditor
-                // Saved grants from elsewhere start the editor over.
-                key={granted.permissions.join(" ")}
+                key={role.id}
                 roleId={role.id}
                 installed={installed}
                 granted={granted.permissions}

@@ -95,7 +95,11 @@ function SessionRow({ session }: { session: Session }) {
       {session.current ? null : (
         <ConfirmDialog
           trigger={
-            <Button variant="destructive" size="sm">
+            <Button
+              variant="destructive"
+              size="sm"
+              aria-label={`Sign out ${device.name}, ${details.join(", ")}`}
+            >
               Sign out
             </Button>
           }

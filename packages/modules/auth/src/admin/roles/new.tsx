@@ -34,7 +34,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query"
-import { useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
 import { contract, permissions } from "../../contract.ts"
 import { sortRoles } from "./access.ts"
@@ -59,6 +59,11 @@ export default function NewRole() {
   )
   const [step, setStep] = useState(0)
   const [reached, setReached] = useState(0)
+  // Each step starts at its top. The first focuses its own field.
+  const stepRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (step > 0) stepRef.current?.focus()
+  }, [step])
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const [people, setPeople] = useState<Member[]>([])
   // Set when the role was made but a later part of creating it failed.
@@ -197,7 +202,13 @@ export default function NewRole() {
               ) : null}
 
               {step === 1 ? (
-                <div className="grid gap-space-large">
+                <div
+                  ref={stepRef}
+                  tabIndex={-1}
+                  role="group"
+                  aria-label="Permissions"
+                  className="grid gap-space-large outline-none"
+                >
                   <CopyFrom known={known} onCopy={setChosen} />
                   <PermissionChecklist
                     installed={installed}
@@ -213,7 +224,15 @@ export default function NewRole() {
               ) : null}
 
               {step === 2 ? (
-                <PeopleStep people={people} onChange={setPeople} />
+                <div
+                  ref={stepRef}
+                  tabIndex={-1}
+                  role="group"
+                  aria-label="People"
+                  className="outline-none"
+                >
+                  <PeopleStep people={people} onChange={setPeople} />
+                </div>
               ) : null}
 
               {unfinished ? (

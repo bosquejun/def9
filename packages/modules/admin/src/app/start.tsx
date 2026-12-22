@@ -3,6 +3,7 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 
 import { createAdmin } from "./admin.tsx"
+import { keepFocus } from "./shell/keep-focus.ts"
 import { applyTheme } from "./theme/theme.ts"
 
 /** Starts the admin with the modules that `def9 build` found in the config. */
@@ -14,5 +15,6 @@ export function startAdmin(options: {
   applyTheme()
   const root = document.getElementById("root")
   if (!root) throw new Error("The page has no #root element")
+  keepFocus()
   createRoot(root).render(<StrictMode>{createAdmin(options)}</StrictMode>)
 }

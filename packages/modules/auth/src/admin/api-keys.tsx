@@ -59,7 +59,11 @@ export default function ApiKeys() {
               confirmLabel="Revoke key"
               pendingLabel="Revoking…"
               trigger={
-                <Button variant="destructive" size="sm">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  aria-label={`Revoke ${key.name}`}
+                >
                   Revoke
                 </Button>
               }
@@ -101,6 +105,9 @@ function RoleChoices() {
   )
 }
 
+/** Stays the same function, so a refresh doesn't take the focus back. */
+const focusOnce = (element: HTMLElement | null) => element?.focus()
+
 function CreateKey({ close }: { close: () => void }) {
   const { api, id } = useModule(contract)
   const client = useQueryClient()
@@ -136,7 +143,9 @@ function CreateKey({ close }: { close: () => void }) {
   if (secret)
     return (
       <section className="grid justify-items-start gap-space-medium rounded-lg border p-space-large text-sm">
-        <h2 className="font-medium">Save your key now</h2>
+        <h2 ref={focusOnce} tabIndex={-1} className="font-medium outline-none">
+          Save your key now
+        </h2>
         <p>
           This is the only time the full key appears. Store it in a secret
           manager.
@@ -156,6 +165,7 @@ function CreateKey({ close }: { close: () => void }) {
       <LabelledInput
         label="Key name"
         name="name"
+        autoFocus
         required
         maxLength={100}
         autoComplete="off"

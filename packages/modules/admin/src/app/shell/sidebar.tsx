@@ -267,9 +267,23 @@ function TenantSwitcher() {
   )
 }
 
+/** Set while the sidebar's button is replaced by the other one. */
+let toggled = false
+
+/** Opening or closing swaps the button, so the new one takes the focus. */
+const takeFocus = (button: HTMLButtonElement | null) => {
+  if (button && toggled) button.focus()
+  if (button) toggled = false
+}
+
 function CloseSidebar() {
+  const { isMobile } = useSidebar()
   return (
     <SidebarTrigger
+      ref={takeFocus}
+      onClick={() => {
+        toggled = !isMobile
+      }}
       aria-label="Close sidebar"
       className="shrink-0 text-sidebar-foreground hover:bg-transparent hover:text-foreground"
     />
@@ -288,10 +302,14 @@ function OpenSidebar({ children }: { children?: ReactNode }) {
         <TooltipTrigger
           render={
             <button
+              ref={takeFocus}
               type="button"
               aria-label="Open sidebar"
               className="group/brand grid size-8 place-items-center rounded-sm text-sidebar-foreground ring-sidebar-ring outline-hidden transition-colors duration-100 hover:text-foreground focus-visible:ring-2"
-              onClick={toggleSidebar}
+              onClick={() => {
+                toggled = true
+                toggleSidebar()
+              }}
             />
           }
         >

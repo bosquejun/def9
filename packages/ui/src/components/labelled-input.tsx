@@ -28,7 +28,9 @@ export function LabelledInput({
       />
       {note ? (
         <p
+          key={error ? "error" : "hint"}
           id={`${id}-note`}
+          role={error ? "alert" : undefined}
           className={
             error ? "text-sm text-error" : "text-sm text-muted-foreground"
           }

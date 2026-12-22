@@ -1,5 +1,10 @@
 @import "@def9/ui/globals.css";
 
+/* Takes focus when a page opens, so the next Tab reaches its first control. */
+h1[tabindex="-1"] {
+  outline: none;
+}
+
 .def9-sign-in-grid,
 .def9-module-illustration {
   container-type: inline-size;

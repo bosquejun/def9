@@ -27,6 +27,15 @@ export function PermissionEditor(props: EditorProps) {
   const { q } = useModule(contract)
   const [saved, setSaved] = useState(() => new Set(props.granted))
   const [chosen, setChosen] = useState(saved)
+  // Grants saved here or elsewhere replace the choices, and keep the filter,
+  // the open sections and the keyboard's place.
+  const [granted, setGranted] = useState(props.granted)
+  if (granted.join() !== props.granted.join()) {
+    const next = new Set(props.granted)
+    setGranted(props.granted)
+    setSaved(next)
+    setChosen(next)
+  }
   const save = useMutation(q.setRolePermissions.mutationOptions())
   const locked = (name: string) => builtIn && keptBySystemAdmin.includes(name)
   const changes =

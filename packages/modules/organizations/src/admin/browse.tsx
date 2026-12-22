@@ -57,6 +57,11 @@ export default function AllOrganizations() {
                       variant="outline"
                       size="sm"
                       disabled={organization.id === openId}
+                      aria-label={
+                        organization.id === openId
+                          ? `Open now: ${organization.name}`
+                          : `Open ${organization.name}`
+                      }
                       onClick={() => open(organization.id)}
                     >
                       {organization.id === openId ? "Open now" : "Open"}

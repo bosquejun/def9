@@ -48,6 +48,7 @@ export function Stepper({
                 className="h-auto gap-space-small px-space-small py-space-xsmall text-left"
                 aria-current={active ? "step" : undefined}
                 disabled={index > reached}
+                focusableWhenDisabled={false}
                 onClick={() => onSelect(index)}
               >
                 <span
