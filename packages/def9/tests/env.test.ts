@@ -9,8 +9,8 @@ import {
   envBoolean,
   envInt,
   query,
-} from "def9"
-import { createApp, defineHandlers } from "def9/server"
+} from "@def9/core"
+import { createApp, defineHandlers } from "@def9/core/server"
 import { z, ZodError } from "zod"
 
 const billingEnv = defineEnv({

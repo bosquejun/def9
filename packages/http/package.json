@@ -23,11 +23,11 @@
     "zod": "catalog:"
   },
   "peerDependencies": {
-    "def9": "workspace:^"
+    "@def9/core": "workspace:^"
   },
   "devDependencies": {
-    "@types/node": "^24",
-    "def9": "workspace:*"
+    "@def9/core": "workspace:*",
+    "@types/node": "^24"
   },
   "files": [
     "dist"

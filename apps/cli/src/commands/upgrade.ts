@@ -22,18 +22,18 @@ async function findRelease(target: string) {
   try {
     const { stdout } = await promisify(execFile)(
       "npm",
-      ["view", `def9@${target}`, "version", "--json"],
+      ["view", `@def9/core@${target}`, "version", "--json"],
       { shell: process.platform === "win32" }
     )
     version = JSON.parse(stdout || "null")
   } catch (cause) {
     throw new Error(
-      `npm could not find def9@${target}. Check the version and your connection.`,
+      `npm could not find @def9/core@${target}. Check the version and your connection.`,
       { cause }
     )
   }
   if (typeof version !== "string" || !semver.valid(version))
-    throw new Error(`npm has no single version for def9@${target}.`)
+    throw new Error(`npm has no single version for @def9/core@${target}.`)
   return version
 }
 

@@ -1,6 +1,6 @@
 import type { Socket } from "node:net"
 
-import type { Logger } from "def9/server"
+import type { Logger } from "@def9/core/server"
 import type { FastifyInstance } from "fastify"
 
 /**

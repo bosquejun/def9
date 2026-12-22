@@ -9,4 +9,4 @@ export type {
   ClientOperation,
   Json,
 } from "./types.ts"
-export { Def9Error, isError } from "def9"
+export { Def9Error, isError } from "@def9/core"

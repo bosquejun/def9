@@ -1,5 +1,5 @@
-import { id } from "def9"
-import { defineModel, fk } from "def9/server"
+import { id } from "@def9/core"
+import { defineModel, fk } from "@def9/core/server"
 import { z } from "zod"
 
 import { Role, User } from "../contract.ts"

@@ -1,5 +1,5 @@
-import type { Contract, Resource, ResourceOperationName } from "def9"
 import type { Grants } from "./context.ts"
+import type { Contract, Resource, ResourceOperationName } from "@def9/core"
 
 /** An operation with no tenant declaration cannot use tenant role grants. */
 export function permitted(

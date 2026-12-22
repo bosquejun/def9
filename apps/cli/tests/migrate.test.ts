@@ -24,12 +24,12 @@ test("migrate runs the app's own def9 against its compiled config", async (t) =>
     join(root, "dist", "def9.config.js"),
     "export default { pending: JSON.parse(process.env.PENDING), fails: process.env.FAILS }"
   )
-  // Stands in for def9/server, which this package doesn't depend on.
-  const def9 = join(root, "node_modules", "def9")
+  // Stands in for @def9/core/server, which this package doesn't depend on.
+  const def9 = join(root, "node_modules", "@def9", "core")
   await mkdir(def9, { recursive: true })
   await writeFile(
     join(def9, "package.json"),
-    '{"name":"def9","type":"module","exports":{"./server":"./server.js"}}'
+    '{"name":"@def9/core","type":"module","exports":{"./server":"./server.js"}}'
   )
   await writeFile(
     join(def9, "server.js"),

@@ -1,7 +1,7 @@
 import { format } from "node:util"
 
-import type { LogFields, LogLevel } from "def9/adapters"
-import type { Logger } from "def9/server"
+import type { LogFields, LogLevel } from "@def9/core/adapters"
+import type { Logger } from "@def9/core/server"
 import type { FastifyBaseLogger } from "fastify"
 
 const levels = ["trace", "debug", "info", "warn", "error", "fatal", "silent"]

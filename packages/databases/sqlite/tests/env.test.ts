@@ -5,8 +5,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 
+import { defineConfig } from "@def9/core"
 import { sqlite, sqliteEnv } from "@def9/sqlite"
-import { defineConfig } from "def9"
 
 /** Opens the provider from a fresh working directory and returns that directory. */
 async function opens(

@@ -3,16 +3,16 @@ import { once } from "node:events"
 import { connect } from "node:net"
 import { test, type TestContext } from "node:test"
 
-import { fastify } from "@def9/fastify"
-import { errorEnvelopeSchema } from "@def9/http"
 import {
   defineConfig,
   defineContract,
   defineLogger,
   defineModule,
   query,
-} from "def9"
-import { createApp, defineHandlers } from "def9/server"
+} from "@def9/core"
+import { createApp, defineHandlers } from "@def9/core/server"
+import { fastify } from "@def9/fastify"
+import { errorEnvelopeSchema } from "@def9/http"
 import Fastify from "fastify"
 import { z } from "zod"
 

@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
+import { listOperations } from "@def9/core/adapters"
 import { createRouteTable } from "@def9/http/routes"
-import { listOperations } from "def9/adapters"
 
 import { waitlist } from "../examples/waitlist.ts"
 

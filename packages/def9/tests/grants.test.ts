@@ -7,9 +7,13 @@ import {
   defineModule,
   definePermissions,
   mutation,
-} from "def9"
-import type { AuthProvider } from "def9/adapters"
-import { createApp, defineAuthProvider, defineHandlers } from "def9/server"
+} from "@def9/core"
+import type { AuthProvider } from "@def9/core/adapters"
+import {
+  createApp,
+  defineAuthProvider,
+  defineHandlers,
+} from "@def9/core/server"
 import { z } from "zod"
 
 const permissions = definePermissions({

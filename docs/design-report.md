@@ -89,7 +89,7 @@ A vertical slice lives in one folder: `contract.ts`, `module.ts`, `server/` (mod
 **The `def9` namespace.** Every definition function is also exposed on a `def9` object. Because Def9 is pronounced "define", each call reads as plain English: `def9.module` reads "define module". Named exports (`defineModule`, `defineModel`, ...) stay available for people who prefer them and for better tree-shaking.
 
 ```ts
-import { def9 } from 'def9'
+import { def9 } from '@def9/core'
 
 export const helpDesk = def9.module({ id: 'help-desk', config, contract })
 export const tickets  = def9.model(helpDesk, { name: 'tickets', schema })

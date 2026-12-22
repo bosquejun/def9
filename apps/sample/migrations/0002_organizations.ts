@@ -1,5 +1,5 @@
-import { defaultTenantId } from "def9"
-import type { Migration } from "def9/migrations"
+import { defaultTenantId } from "@def9/core"
+import type { Migration } from "@def9/core/migrations"
 
 // Feedback belongs to an organization. Existing feedback goes to the default
 // one, reserved for explicit adoption.

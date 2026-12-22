@@ -4,7 +4,7 @@ import { fastify } from "@def9/fastify"
 import organizations from "@def9/organizations"
 import feedback from "@def9/feedback"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig } from "def9"
+import { defineConfig } from "@def9/core"
 
 export default defineConfig({
   framework: fastify({ scalar: { title: "Def9 Sample API" } }),

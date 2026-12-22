@@ -30,8 +30,8 @@ const reportSchema = z.object({
 })
 
 const inspectScript = `
-const { defineConfig } = await import("def9")
-const { listOperations } = await import("def9/adapters")
+const { defineConfig } = await import("@def9/core")
+const { listOperations } = await import("@def9/core/adapters")
 const modules = defineConfig(config).modules.map(entry => {
   const module = entry.module ?? entry
   const listing = listOperations(module.id, module.contract)

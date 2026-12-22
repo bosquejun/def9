@@ -1,8 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { defineModule } from "def9"
-import { createModuleRunner, defineHandlers, defineService } from "def9/server"
+import { defineModule } from "@def9/core"
+import {
+  createModuleRunner,
+  defineHandlers,
+  defineService,
+} from "@def9/core/server"
 import { ZodError } from "zod"
 
 import { feedback } from "./support/feedback.ts"

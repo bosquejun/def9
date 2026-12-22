@@ -1,6 +1,6 @@
+import { defineConfig } from "@def9/core"
+import { createApp } from "@def9/core/server"
 import { sqliteDb } from "@def9/sqlite"
-import { defineConfig } from "def9"
-import { createApp } from "def9/server"
 import type { z } from "zod"
 
 import config from "./def9.config.ts"

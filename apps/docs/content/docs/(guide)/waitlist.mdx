@@ -22,7 +22,7 @@ import {
   mutation,
   query,
   successOutput,
-} from "def9"
+} from "@def9/core"
 import { z } from "zod"
 
 export const permissions = definePermissions({
@@ -69,8 +69,8 @@ export const contract = defineContract({
 The module has an ID, its contract, and loaders for its server code. They're functions, so nothing on the server loads until it's needed.
 
 ```ts title="src/modules/waitlist/index.ts"
-import { defineModule } from "def9"
 import { contract } from "./contract.ts"
+import { defineModule } from "@def9/core"
 
 const waitlist = defineModule({
   id: "waitlist",
@@ -88,7 +88,7 @@ The ID also sets the module's URL. Def9 uses the plural, so this one is at `/api
 A migration changes the database, and runs once in each. `addEntityColumns` adds the ID and dates.
 
 ```ts title="src/modules/waitlist/server/migrations.ts"
-import { addEntityColumns, type Migration } from "def9/migrations"
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
 
 const migrations: Record<string, Migration> = {
   "0001_init": {
@@ -111,7 +111,7 @@ The table's name is the plural of the module's ID. Once a migration has run anyw
 A service holds the logic and is the only place that touches the database.
 
 ```ts title="src/modules/waitlist/server/services.ts"
-import { defineModel, defineService, UniqueConflictError } from "def9/server"
+import { defineModel, defineService, UniqueConflictError } from "@def9/core/server"
 import type { z } from "zod"
 import type { contract } from "../contract.ts"
 import waitlist from "../index.ts"
@@ -154,9 +154,9 @@ export const waitlistService = defineService(waitlist, {
 Handlers connect each operation in the contract to a service. Their input is already validated, and their types come from the contract.
 
 ```ts title="src/modules/waitlist/server/handlers.ts"
-import { defineHandlers } from "def9/server"
 import waitlist from "../index.ts"
 import { waitlistService } from "./services.ts"
+import { defineHandlers } from "@def9/core/server"
 
 export default defineHandlers(waitlist, {
   join: ({ input, use }) => use(waitlistService).join(input.email),
@@ -172,9 +172,9 @@ Import your module in the config and call it in `modules`:
 
 ```ts title="src/def9.config.ts"
 import auth from "@def9/auth"
+import { defineConfig } from "@def9/core"
 import { fastify } from "@def9/fastify"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig } from "def9"
 
 import waitlist from "./modules/waitlist/index.ts"
 

@@ -5,7 +5,7 @@ The [developer preview specification](../specs/v0.1/README.md) defines acceptanc
 ## Step 0: claim the name
 
 - [ ] Register `def9.dev`, which was available on 12 Dec 2026. `def9.com` is taken.
-- [ ] Create the `@def9` npm organization and publish a placeholder `def9` package (0.0.0 with a README). `def9` and `create-def9` were both free on 12 Dec 2026.
+- [x] Create the `@def9` npm organization. npm refuses the plain name `def9` as too similar to other packages, so the core is `@def9/core`.
 - [x] Create the GitHub organization: [def9dev](https://github.com/def9dev).
 - [ ] Claim `def9dev` on X and Bluesky, to match the GitHub organization.
 - [x] Adopt the [MIT license](../../LICENSE).

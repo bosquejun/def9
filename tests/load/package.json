@@ -9,10 +9,10 @@
   },
   "devDependencies": {
     "@def9/auth": "workspace:*",
+    "@def9/core": "workspace:*",
     "@def9/fastify": "workspace:*",
     "@def9/sqlite": "workspace:*",
     "@types/node": "^24",
-    "def9": "workspace:*",
     "fastify": "catalog:",
     "zod": "catalog:"
   }

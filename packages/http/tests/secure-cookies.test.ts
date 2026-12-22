@@ -1,9 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import {
+  defineContract,
+  defineModule,
+  mutation,
+  successOutput,
+} from "@def9/core"
+import { createModuleRunner, defineHandlers } from "@def9/core/server"
 import { createRestAdapter, type RestAdapterOptions } from "@def9/http"
-import { defineContract, defineModule, mutation, successOutput } from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
 import { z } from "zod"
 
 const module = defineModule({

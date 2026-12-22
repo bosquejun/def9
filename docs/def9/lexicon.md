@@ -56,7 +56,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 
 | Term | Meaning | Defined with |
 | --- | --- | --- |
-| Core | The framework itself: definitions, pipeline, startup checks | `def9` |
+| Core | The framework itself: definitions, pipeline, startup checks | `@def9/core` |
 | Adapter | Connects the core to a server, database or agent protocol | `@def9/adapter-*` |
 | Integration | Connects module pages to a React router | `@def9/client-*` |
 | Auth provider | The core interface that resolves who is calling | `AuthProvider` |
@@ -77,4 +77,4 @@ Each `defineX` function is also available as `def9.x`: `def9.module`, `def9.cont
 - Say **extension point**, never hook. React owns "hook" in Def9.
 - Operation names are verbs: `getTop`, `submitVote`. Module IDs are kebab-case nouns: `feedback`, `billing`.
 - The core is **the core**, not the runtime, kernel or engine.
-- Write "Def9" in prose and `def9` in code, package names and commands.
+- Write "Def9" in prose and `def9` in code and commands. Its packages are `@def9/*`.

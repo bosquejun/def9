@@ -4,22 +4,22 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 
-import { openSqlite, sqliteDatabase } from "@def9/sqlite"
 import {
   defineConfig,
   defineContract,
   defineLogger,
   defineModule,
   query,
-} from "def9"
-import type { Migration } from "def9/migrations"
+} from "@def9/core"
+import type { Migration } from "@def9/core/migrations"
 import {
   applyPendingMigrations,
   createApp,
   databaseDrift,
   defineHandlers,
   pendingMigrations,
-} from "def9/server"
+} from "@def9/core/server"
+import { openSqlite, sqliteDatabase } from "@def9/sqlite"
 import { sql } from "kysely"
 import { z } from "zod"
 

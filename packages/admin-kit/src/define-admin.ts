@@ -1,5 +1,5 @@
 import type { IconSvgElement } from "@hugeicons/react"
-import { permissionSchema, declaresPermission, type Contract } from "def9"
+import { permissionSchema, declaresPermission, type Contract } from "@def9/core"
 import { resourceOf, resourcePath } from "./resource.ts"
 import type { ComponentType } from "react"
 import { z } from "zod"

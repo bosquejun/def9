@@ -20,7 +20,7 @@ import {
   mutation,
   query,
   resource,
-} from "def9"
+} from "@def9/core"
 import { z } from "zod"
 
 const status = z.enum(["open", "done"])
@@ -186,7 +186,7 @@ An event announces that something happened, so other parts of the app can react 
 When one file gets long, give each feature its own `defineContract()` and join them:
 
 ```ts
-import { combineContracts } from "def9"
+import { combineContracts } from "@def9/core"
 
 export const contract = combineContracts({
   entity: Task,
@@ -198,4 +198,4 @@ Operation names must be unique across the parts. Each part declares the errors a
 
 ## Keep it safe for browsers
 
-Your frontend imports this file, so it may import only `def9`, Zod and other contract files. Keep secrets, settings and server code out of it.
+Your frontend imports this file, so it may import only `@def9/core`, Zod and other contract files. Keep secrets, settings and server code out of it.

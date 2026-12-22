@@ -24,15 +24,16 @@
     "zod": "catalog:"
   },
   "peerDependencies": {
+    "@def9/core": "workspace:^",
     "@hugeicons/react": "^1.1.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.90.0",
     "@tanstack/react-router": "^1.171.0",
-    "def9": "workspace:^",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@def9/core": "workspace:*",
     "@hugeicons/react": "catalog:",
     "@tanstack/query-core": "^5.108.7",
     "@tanstack/react-form": "^1.33.6",
@@ -40,7 +41,6 @@
     "@tanstack/react-router": "^1.171.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "def9": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

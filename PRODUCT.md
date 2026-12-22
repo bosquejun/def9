@@ -39,7 +39,7 @@ Start with developers who maintain their own products. Small agencies and intern
 
 ## Brand Commitments
 
-- **Name:** "Def9" in prose, `def9` in code, packages and commands. Pronounced "define".
+- **Name:** "Def9" in prose, `def9` in code and commands, `@def9/*` for packages. Pronounced "define".
 - **Tagline:** *Def9 once. Ship everywhere.*
 - **Personality:** confident, built for developers, a tool rather than a corporation.
 - **Voice by surface:** product UI, CLI output and error messages are plain and exact. Marketing (landing page, README hero, social) may be confident and playful. Approved copy is in [docs/def9/brand.md](docs/def9/brand.md).

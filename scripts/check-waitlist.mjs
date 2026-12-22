@@ -37,8 +37,8 @@ export async function exerciseWaitlist() {
   const { default: assert } = await import("node:assert/strict")
   const { createClient } = await import("@def9/client")
   const { createRestAdapter } = await import("@def9/http")
-  const { defineConfig, defineLogger } = await import("def9")
-  const { createApp } = await import("def9/server")
+  const { defineConfig, defineLogger } = await import("@def9/core")
+  const { createApp } = await import("@def9/core/server")
   const { default: config } = await import("./dist/def9.config.js")
   const { contract: waitlist } =
     await import("./dist/modules/waitlist/contract.js")

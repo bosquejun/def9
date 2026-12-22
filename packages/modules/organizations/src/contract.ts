@@ -1,4 +1,4 @@
-import { combineContracts } from "def9"
+import { combineContracts } from "@def9/core"
 
 import { invites } from "./contract/invites.ts"
 import { members } from "./contract/members.ts"

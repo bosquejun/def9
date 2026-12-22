@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { defineContract, defineModule, id } from "def9"
-import { defineModel, fk } from "def9/server"
+import { defineContract, defineModule, id } from "@def9/core"
+import { defineModel, fk } from "@def9/core/server"
 import { z } from "zod"
 
 const shop = defineModule({

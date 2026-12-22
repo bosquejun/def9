@@ -123,9 +123,9 @@ Writes go through the same model:
 - `findById`, `update` and `delete` take a `where` option with extra conditions the row must meet. `where` is one `[column, value]` condition or a list of them, and an array value matches any of its members.
 - An update writes only the columns it is given. Column defaults apply to `create` alone.
 
-A write that repeats a unique value or primary key throws `UniqueConflictError` from `def9/server`. Catch it where a check comes before the write, because two requests can pass the check together, and throw the module's own error, such as auth's `EMAIL_TAKEN`. Its `columns` names the unique columns, when the database says which. Uncaught, it becomes `500 INTERNAL`. A `resource()` answers `409 ALREADY_EXISTS` by itself. An adapter throws it from `def9/adapters` in place of its driver's error.
+A write that repeats a unique value or primary key throws `UniqueConflictError` from `@def9/core/server`. Catch it where a check comes before the write, because two requests can pass the check together, and throw the module's own error, such as auth's `EMAIL_TAKEN`. Its `columns` names the unique columns, when the database says which. Uncaught, it becomes `500 INTERNAL`. A `resource()` answers `409 ALREADY_EXISTS` by itself. An adapter throws it from `@def9/core/adapters` in place of its driver's error.
 
-A write that names a missing row, or deletes one that a `'restrict'` key still refers to, throws `ForeignKeyConflictError` from `def9/server`. Handle it the same way. A `resource()` answers `422 INVALID_REFERENCE` or `409 IN_USE` by itself.
+A write that names a missing row, or deletes one that a `'restrict'` key still refers to, throws `ForeignKeyConflictError` from `@def9/core/server`. Handle it the same way. A `resource()` answers `422 INVALID_REFERENCE` or `409 IN_USE` by itself.
 
 The database adapter implements `insert`, `update` and `delete` alongside `findMany`. See the [feedback service](../../packages/modules/feedback/src/server/services.ts) and [handler](../../packages/modules/feedback/src/server/handlers.ts).
 
@@ -184,7 +184,7 @@ apps/sample/migrations/
 Start the app from its root. Def9 discovers numbered files in `migrations/` and passes a Kysely migration provider to the configured database adapter before handler setup. The sample ships TypeScript migrations that Node 24 loads directly. Deploy the migration directory alongside the app.
 
 ```ts
-import { addEntityColumns, type Migration } from 'def9/migrations'
+import { addEntityColumns, type Migration } from '@def9/core/migrations'
 
 export default {
   async up(db) {
@@ -215,7 +215,7 @@ In production, run `def9 migrate` before starting the new version. [Deploy](../.
 - **`def9 migrate`** applies every pending migration, from the modules and the app, and prints each one. It doesn't start the app.
 - **`def9 migrate status`** lists pending migrations and [drift](#drift) without changing anything, and exits with 1 if it finds either.
 - Both read the compiled `dist/def9.config.js` and the app's `.env`, so run `def9 build` first, from the app's root.
-- Without the CLI in production, call `applyPendingMigrations(config)` or `pendingMigrations(config)` from `def9/server`.
+- Without the CLI in production, call `applyPendingMigrations(config)` or `pendingMigrations(config)` from `@def9/core/server`.
 
 Choose the startup behavior yourself with `migrations: 'apply'` or `migrations: 'check'` in `defineConfig()`, or with [`DEF9_DATABASE_MIGRATIONS`](environment.md). Applying at startup suits an app that runs as a single instance. Def9 only treats the app as production when `NODE_ENV` says so, so set it, or set `check`, on your server.
 

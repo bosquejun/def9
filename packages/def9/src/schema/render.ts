@@ -93,7 +93,7 @@ export function renderMigration(changes: readonly Change[]) {
   const imports = usesHelper
     ? "import { addEntityColumns, type Migration }"
     : "import type { Migration }"
-  return `${imports} from "def9/migrations"
+  return `${imports} from "@def9/core/migrations"
 
 export default {
   async up(db) {

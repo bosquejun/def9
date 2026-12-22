@@ -1,4 +1,4 @@
-import { Def9Error, type ValidationDetails } from "def9"
+import { Def9Error, type ValidationDetails } from "@def9/core"
 
 /** Messages for a form: one for the whole form, and one per field. */
 export type FormErrors = {

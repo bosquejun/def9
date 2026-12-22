@@ -1,14 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { sqliteDatabase } from "@def9/sqlite"
-import { defineConfig, defineContract, defineModule, query } from "def9"
+import { defineConfig, defineContract, defineModule, query } from "@def9/core"
 import {
   createApp,
   defineHandlers,
   defineModel,
   defineService,
-} from "def9/server"
+} from "@def9/core/server"
+import { sqliteDatabase } from "@def9/sqlite"
 import { z } from "zod"
 
 test("model reads use the declared primary key for paging and single-row lookups", async () => {

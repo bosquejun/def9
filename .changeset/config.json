@@ -4,7 +4,7 @@
   "access": "public",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["def9", "@def9/*"]],
+  "fixed": [["@def9/*"]],
   "ignore": [
     "@def9/docs-site",
     "@def9/feedback",

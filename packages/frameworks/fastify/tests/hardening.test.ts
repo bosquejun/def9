@@ -2,8 +2,6 @@ import assert from "node:assert/strict"
 import { request } from "node:http"
 import { test, type TestContext } from "node:test"
 
-import { fastify } from "@def9/fastify"
-import { errorEnvelopeSchema } from "@def9/http"
 import {
   defineConfig,
   defineContract,
@@ -11,8 +9,10 @@ import {
   defineModule,
   mutation,
   query,
-} from "def9"
-import { createApp, defineHandlers } from "def9/server"
+} from "@def9/core"
+import { createApp, defineHandlers } from "@def9/core/server"
+import { fastify } from "@def9/fastify"
+import { errorEnvelopeSchema } from "@def9/http"
 import { z } from "zod"
 
 const io = {

@@ -9,14 +9,14 @@ import {
   mutation,
   query,
   successOutput,
-} from "def9"
+} from "@def9/core"
 import {
   createApp,
   defineHandlers,
   defineServerModule,
   defineService,
   page,
-} from "def9/server"
+} from "@def9/core/server"
 import { z } from "zod"
 
 const permissions = definePermissions({

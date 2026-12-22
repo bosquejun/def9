@@ -1,9 +1,9 @@
 /** What `def9 create` puts in every new app, newest import first. */
 const starter = [
   { binding: "auth", from: "@def9/auth" },
+  { binding: "{ defineConfig }", from: "@def9/core" },
   { binding: "{ fastify }", from: "@def9/fastify" },
   { binding: "{ sqlite }", from: "@def9/sqlite" },
-  { binding: "{ defineConfig }", from: "def9" },
 ]
 
 /** Where `def9 create` puts the config. */

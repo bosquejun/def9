@@ -50,7 +50,7 @@ export const notesModel = defineModel(notes, { tenant: true })
 **3. Add the column in the migration that creates the table:**
 
 ```ts
-import { addEntityColumns, addTenantColumn } from "def9/migrations"
+import { addEntityColumns, addTenantColumn } from "@def9/core/migrations"
 
 await db.schema
   .createTable("notes")

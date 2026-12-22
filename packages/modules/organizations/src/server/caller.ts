@@ -1,5 +1,5 @@
-import type { AuthUser } from "def9"
-import type { UserAccess } from "def9/server"
+import type { AuthUser } from "@def9/core"
+import type { UserAccess } from "@def9/core/server"
 
 /** Whether the caller is a program, such as one using an API key. */
 export function isService(user: AuthUser) {

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { Def9Error } from "@def9/core"
 import { mountFastify } from "@def9/fastify"
 import { createOpenApiDocument, createRestAdapter } from "@def9/http"
-import { Def9Error } from "def9"
 import fastify from "fastify"
 
 import { shelf, startShelf } from "./support/shelf.ts"

@@ -1,9 +1,6 @@
 import assert from "node:assert/strict"
 import { test, type TestContext } from "node:test"
 
-import { mountFastify } from "@def9/fastify"
-import { createOpenApiDocument, createRestAdapter } from "@def9/http"
-import { sqlite } from "@def9/sqlite"
 import {
   defineConfig,
   defineContract,
@@ -11,9 +8,12 @@ import {
   defineLogger,
   defineModule,
   resource,
-} from "def9"
-import { addEntityColumns, type Migration } from "def9/migrations"
-import { createApp, defineHandlers, defineModel, fk } from "def9/server"
+} from "@def9/core"
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
+import { createApp, defineHandlers, defineModel, fk } from "@def9/core/server"
+import { mountFastify } from "@def9/fastify"
+import { createOpenApiDocument, createRestAdapter } from "@def9/http"
+import { sqlite } from "@def9/sqlite"
 import fastify from "fastify"
 import { z } from "zod"
 

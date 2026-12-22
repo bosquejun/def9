@@ -1,15 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { createRestAdapter } from "@def9/http"
 import {
   combineContracts,
   defineContract,
   defineModule,
   mutation,
   query,
-} from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
+} from "@def9/core"
+import { createModuleRunner, defineHandlers } from "@def9/core/server"
+import { createRestAdapter } from "@def9/http"
 import { z } from "zod"
 
 test("derives lowercase hyphenated paths and rejects route collisions", () => {

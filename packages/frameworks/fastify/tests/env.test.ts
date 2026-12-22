@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { defineConfig } from "@def9/core"
 import { fastify } from "@def9/fastify"
-import { defineConfig } from "def9"
 
 test("DEF9_HOST and DEF9_PORT set the listen address unless the config does", async (t) => {
   t.after(() => {

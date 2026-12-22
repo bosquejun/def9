@@ -5,7 +5,7 @@
 Every definition takes the module as its first argument and an options object as its second: `define*(module, { ... })`. The module supplies context and types, so nothing else has to be passed or annotated.
 
 ```ts
-import { def9 } from 'def9'
+import { def9 } from '@def9/core'
 
 export const feedback = def9.module({ id: 'feedback', contract })
 export const items    = def9.model(feedback, { name: 'items', schema: Item })
@@ -49,7 +49,7 @@ In-process calls skip only what belongs to HTTP: routing, rate limits and body s
 
 ## The auth provider
 
-An installed module supplies the app's `AuthProvider`, such as `modules: [auth()]` from `@def9/auth`. A module does this with a lazy `authProvider: () => import("./server/provider.ts")` loader in `defineModule()`. That file default-exports `defineAuthProvider(module, ({ options, use }) => provider)` from `def9/server`. Def9 calls it at startup, after migrations, with the module's parsed options, its module-lifetime services and the `permissions` every installed module declares, so the provider can read the module's own tables. A custom provider can be attached to any module with `defineServerModule(module, { auth })`. At most one module may supply one. HTTP passes the authorization and cookie headers as credential strings. The provider resolves a user with a string ID or returns `null`. For permission-protected operations, the runner calls `hasPermission(user, name)` with a qualified name such as `feedback:items.read`.
+An installed module supplies the app's `AuthProvider`, such as `modules: [auth()]` from `@def9/auth`. A module does this with a lazy `authProvider: () => import("./server/provider.ts")` loader in `defineModule()`. That file default-exports `defineAuthProvider(module, ({ options, use }) => provider)` from `@def9/core/server`. Def9 calls it at startup, after migrations, with the module's parsed options, its module-lifetime services and the `permissions` every installed module declares, so the provider can read the module's own tables. A custom provider can be attached to any module with `defineServerModule(module, { auth })`. At most one module may supply one. HTTP passes the authorization and cookie headers as credential strings. The provider resolves a user with a string ID or returns `null`. For permission-protected operations, the runner calls `hasPermission(user, name)` with a qualified name such as `feedback:items.read`.
 
 Handlers also receive `ip` and `userAgent` from the request when the host passes them: the REST adapter reads the connection's address and the `User-Agent` header, cut to 512 characters. Both are `undefined` for in-process calls. Public handlers receive `authUser: AuthUser | null`. Every other handler, whether its operation omits `auth`, sets `auth: 'authenticated'` or requires a permission, receives an authenticated `AuthUser`. Server code that has already resolved a user calls operations with [`app.api(module).as(user)`](composition.md#app-level-calls), which enforces the same permission check. Transport adapters use the untyped runners in `app.modules`.
 
@@ -97,11 +97,11 @@ Def9 writes to the console by default. Use `app.logger` in server code and the `
 
 Module loggers include `moduleId`. Handlers and context-lifetime services also include `operation` and, for REST calls, `requestId`. The REST adapter logs each completed dispatch at `info` with the method, pathname, status, elapsed time, and request ID. REST error responses carry that same ID. Shared module-lifetime services carry module fields because multiple operations can use the same instance.
 
-Set `logger` in `defineConfig` to use your own destination. For Pino, use `pinoLogger` from `def9/adapters`.
+Set `logger` in `defineConfig` to use your own destination. For Pino, use `pinoLogger` from `@def9/core/adapters`.
 
 ```ts
-import { defineConfig } from "def9"
-import { pinoLogger } from "def9/adapters"
+import { defineConfig } from "@def9/core"
+import { pinoLogger } from "@def9/core/adapters"
 import pino from "pino"
 
 export default defineConfig({
@@ -110,7 +110,7 @@ export default defineConfig({
 })
 ```
 
-Other destinations can use `defineLogger({ write(record) { /* send the record */ } })` from `def9`. The synchronous writer receives `level`, `message`, and `fields`. Framework adapters receive the app logger in their `create({ logger })` context. The built-in Fastify provider forwards host messages to that logger. For a Fastify instance you construct yourself, pass `toFastifyLogger(app.logger)` from `@def9/fastify` as its `loggerInstance`.
+Other destinations can use `defineLogger({ write(record) { /* send the record */ } })` from `@def9/core`. The synchronous writer receives `level`, `message`, and `fields`. Framework adapters receive the app logger in their `create({ logger })` context. The built-in Fastify provider forwards host messages to that logger. For a Fastify instance you construct yourself, pass `toFastifyLogger(app.logger)` from `@def9/fastify` as its `loggerInstance`.
 
 ## Headless mode
 

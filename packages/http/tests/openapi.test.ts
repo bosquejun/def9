@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { createOpenApiDocument, createRestAdapter } from "@def9/http"
 import {
   combineContracts,
   defineContract,
@@ -9,8 +8,13 @@ import {
   defineModule,
   query,
   resource,
-} from "def9"
-import { createModuleRunner, defineHandlers, defineModel } from "def9/server"
+} from "@def9/core"
+import {
+  createModuleRunner,
+  defineHandlers,
+  defineModel,
+} from "@def9/core/server"
+import { createOpenApiDocument, createRestAdapter } from "@def9/http"
 import { z } from "zod"
 
 test("OpenAPI groups a combined contract's operations by feature", () => {

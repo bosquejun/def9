@@ -1,4 +1,4 @@
-import { defineService } from "def9/server"
+import { defineService } from "@def9/core/server"
 import type { z } from "zod"
 
 import type { contract } from "../contract.ts"

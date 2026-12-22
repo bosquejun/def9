@@ -48,7 +48,7 @@ If your app has its own `migrations` folder, deploy it with `dist`.
 `npx def9 migrate` works before you remove the development packages. After that, use a short script instead:
 
 ```ts title="src/migrate.ts"
-import { applyPendingMigrations } from "def9/server"
+import { applyPendingMigrations } from "@def9/core/server"
 
 import config from "./def9.config.ts"
 

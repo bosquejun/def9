@@ -2,12 +2,22 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import {
+  defineContract,
+  defineModule,
+  extension,
+  mutation,
+  query,
+} from "@def9/core"
+import {
+  createModuleRunner,
+  defineHandlers,
+  defineService,
+} from "@def9/core/server"
+import {
   createOpenApiDocument,
   createRestAdapter,
   errorEnvelopeSchema,
 } from "@def9/http"
-import { defineContract, defineModule, extension, mutation, query } from "def9"
-import { createModuleRunner, defineHandlers, defineService } from "def9/server"
 import { z } from "zod"
 
 test("a failing extension point answers 500 EXTENSION_FAILED, which OpenAPI documents", async () => {

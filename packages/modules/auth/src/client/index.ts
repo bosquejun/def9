@@ -1,11 +1,11 @@
 // Session options for TanStack Query, in any UI framework. Only types come
 // from TanStack, and nothing here may import the server.
+import { Def9Error } from "@def9/core"
 import type {
   DataTag,
   MutationFunctionContext,
   QueryClient,
 } from "@tanstack/query-core"
-import { Def9Error } from "def9"
 
 type SessionKey = readonly [module: string, name: "currentSession"]
 

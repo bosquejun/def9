@@ -1,9 +1,9 @@
 import { mkdirSync } from "node:fs"
 import { dirname } from "node:path"
 
-import { defineEnv } from "def9"
-import type { DatabaseProvider } from "def9/adapters"
-import type { MigrationProvider } from "def9/migrations"
+import { defineEnv } from "@def9/core"
+import type { DatabaseProvider } from "@def9/core/adapters"
+import type { MigrationProvider } from "@def9/core/migrations"
 import { Kysely } from "kysely"
 import { z } from "zod"
 

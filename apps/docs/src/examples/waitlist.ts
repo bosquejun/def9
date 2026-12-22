@@ -5,7 +5,7 @@ import {
   mutation,
   query,
   successOutput,
-} from "def9"
+} from "@def9/core"
 import { z } from "zod"
 
 const email = z.email("Enter a valid email address")

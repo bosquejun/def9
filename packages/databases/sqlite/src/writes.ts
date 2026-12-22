@@ -2,7 +2,7 @@ import {
   ForeignKeyConflictError,
   UniqueConflictError,
   type Conditions,
-} from "def9/adapters"
+} from "@def9/core/adapters"
 import { sql, type Kysely } from "kysely"
 
 import { writeFilter } from "./conditions.ts"

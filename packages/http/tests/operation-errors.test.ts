@@ -1,18 +1,18 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import {
-  createOpenApiDocument,
-  createRestAdapter,
-  errorEnvelopeSchema,
-} from "@def9/http"
-import { defineContract, defineModule, error, query } from "def9"
+import { defineContract, defineModule, error, query } from "@def9/core"
 import {
   AppError,
   createModuleRunner,
   defineHandlers,
   defineService,
-} from "def9/server"
+} from "@def9/core/server"
+import {
+  createOpenApiDocument,
+  createRestAdapter,
+  errorEnvelopeSchema,
+} from "@def9/http"
 import { z } from "zod"
 
 test("declared operation errors drive the runner, REST responses, and OpenAPI", async () => {

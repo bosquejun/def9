@@ -15,10 +15,10 @@ If your app already has data, read [Adopt existing data](https://github.com/bosq
 ```ts
 // src/def9.config.ts
 import auth from "@def9/auth"
+import { defineConfig } from "@def9/core"
 import { fastify } from "@def9/fastify"
 import organizations from "@def9/organizations"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig } from "def9"
 
 export default defineConfig({
   framework: fastify(),

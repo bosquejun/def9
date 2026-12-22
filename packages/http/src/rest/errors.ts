@@ -1,4 +1,4 @@
-import { createLogger, type Logger } from "def9/server"
+import { createLogger, type Logger } from "@def9/core/server"
 
 /** Where an unexpected error happened, so a log line can be matched to the response. */
 export type RestErrorContext = {

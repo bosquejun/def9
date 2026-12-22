@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test, type TestContext } from "node:test"
 
-import { sqliteDatabase, sqliteDb } from "@def9/sqlite"
 import {
   defineConfig,
   defineContract,
@@ -10,15 +9,16 @@ import {
   mutation,
   resource,
   successOutput,
-} from "def9"
-import { addEntityColumns } from "def9/migrations"
+} from "@def9/core"
+import { addEntityColumns } from "@def9/core/migrations"
 import {
   createApp,
   defineHandlers,
   defineModel,
   defineResourcePolicy,
   defineService,
-} from "def9/server"
+} from "@def9/core/server"
+import { sqliteDatabase, sqliteDb } from "@def9/sqlite"
 import { z } from "zod"
 
 const Post = defineEntity({

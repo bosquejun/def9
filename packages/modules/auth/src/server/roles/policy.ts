@@ -1,4 +1,4 @@
-import { defineResourcePolicy } from "def9/server"
+import { defineResourcePolicy } from "@def9/core/server"
 
 import auth from "../../index.ts"
 import { systemAdminRole } from "../../roles.ts"

@@ -7,15 +7,15 @@ import {
   defineLogger,
   defineModule,
   query,
-} from "def9"
+} from "@def9/core"
 import {
   createLogger,
   createApp,
   defineHandlers,
   defineServerModule,
   defineService,
-} from "def9/server"
-import type { LogRecord } from "def9/adapters"
+} from "@def9/core/server"
+import type { LogRecord } from "@def9/core/adapters"
 import { z, ZodError } from "zod"
 
 test("an app scopes its logger to modules, handlers, and both service lifetimes", async (t) => {

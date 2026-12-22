@@ -1,5 +1,5 @@
-import { defaultTenantId } from "def9"
-import { addEntityColumns, type Migration } from "def9/migrations"
+import { defaultTenantId } from "@def9/core"
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
 
 const migrations: Record<string, Migration> = {
   "0001_init": {

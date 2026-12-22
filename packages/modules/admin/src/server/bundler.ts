@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url"
 
+import type { AdminAppContext } from "@def9/core/server"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import type { AdminAppContext } from "def9/server"
 import {
   build,
   createServer,

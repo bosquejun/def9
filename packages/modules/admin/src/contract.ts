@@ -1,4 +1,4 @@
-import { defineContract, definePermissions, query } from "def9"
+import { defineContract, definePermissions, query } from "@def9/core"
 import { z } from "zod"
 
 export const permissions = definePermissions({

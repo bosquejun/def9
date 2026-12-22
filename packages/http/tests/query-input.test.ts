@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { defineContract, defineModule, query } from "@def9/core"
+import { createModuleRunner, defineHandlers } from "@def9/core/server"
 import { createOpenApiDocument, createRestAdapter } from "@def9/http"
 import { writeQuery } from "@def9/http/routes"
-import { defineContract, defineModule, query } from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
 import { z } from "zod"
 
 /** Serves a query that returns the input its handler received. */

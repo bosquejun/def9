@@ -7,8 +7,6 @@ import { test } from "node:test"
 
 import auth, { session as sessionStrategy } from "@def9/auth"
 import { createSessionToken } from "@def9/auth/server"
-import { createRestAdapter } from "@def9/http"
-import { sqlite } from "@def9/sqlite"
 import {
   createId,
   defineConfig,
@@ -16,8 +14,10 @@ import {
   defineModule,
   definePermissions,
   query,
-} from "def9"
-import { createApp, defineHandlers } from "def9/server"
+} from "@def9/core"
+import { createApp, defineHandlers } from "@def9/core/server"
+import { createRestAdapter } from "@def9/http"
+import { sqlite } from "@def9/sqlite"
 import { z } from "zod"
 
 const sessionCookieName = "__Host-def9_session"

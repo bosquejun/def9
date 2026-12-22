@@ -1,4 +1,4 @@
-import type { DatabaseCodecs } from "def9/adapters"
+import type { DatabaseCodecs } from "@def9/core/adapters"
 
 const utcDateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 

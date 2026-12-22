@@ -10,8 +10,8 @@ Install the module with no options and it signs users in with cookie sessions st
 
 ```ts
 import auth, { basic, bearer, session } from "@def9/auth"
+import { defineConfig } from "@def9/core"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig } from "def9"
 
 export default defineConfig({
   database: sqlite({ filename: ".data/app.sqlite" }),

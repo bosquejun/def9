@@ -3,10 +3,10 @@ import { test } from "node:test"
 
 import admin from "@def9/admin"
 import auth from "@def9/auth"
+import { defineConfig, defineLogger } from "@def9/core"
+import { createApp } from "@def9/core/server"
 import { fastify } from "@def9/fastify"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig, defineLogger } from "def9"
-import { createApp } from "def9/server"
 
 const setupToken = "a setup token of at least 32 characters"
 const password = "a long enough password"

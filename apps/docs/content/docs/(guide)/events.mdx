@@ -12,9 +12,9 @@ The task list's contract declares `taskCompleted`, and `complete` emits it. The 
 
 ```ts title="src/def9.config.ts"
 import auth from "@def9/auth"
+import { defineConfig, on } from "@def9/core"
 import { fastify } from "@def9/fastify"
 import { sqlite, sqliteJobs } from "@def9/sqlite"
-import { defineConfig, on } from "def9"
 
 import tasks from "./modules/tasks/index.ts"
 

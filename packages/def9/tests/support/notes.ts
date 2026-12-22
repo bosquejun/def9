@@ -1,5 +1,11 @@
-import { defineContract, defineModule, extension, mutation, query } from "def9"
-import { defineHandlers, defineService } from "def9/server"
+import {
+  defineContract,
+  defineModule,
+  extension,
+  mutation,
+  query,
+} from "@def9/core"
+import { defineHandlers, defineService } from "@def9/core/server"
 import { z } from "zod"
 
 import { feedback } from "./feedback.ts"

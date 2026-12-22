@@ -1,6 +1,5 @@
 import { z } from "zod"
 
-import { tenantErrors } from "def9/adapters"
 import { errorEnvelopeSchema, successEnvelopeSchema } from "../envelopes.ts"
 import { healthPath, healthSchema } from "../health.ts"
 import type { RestAdapter } from "../rest/adapter.ts"
@@ -12,6 +11,7 @@ import {
   type JsonSchema,
 } from "./json-schema.ts"
 import { accessBadge, operationTitle, titleCase } from "./text.ts"
+import { tenantErrors } from "@def9/core/adapters"
 
 const openApiInfoSchema = z.strictObject({
   title: z.string().min(1).default("Def9 API"),

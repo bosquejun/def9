@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { defineContract, defineModule, query } from "@def9/core"
+import { createModuleRunner, defineHandlers } from "@def9/core/server"
 import { createRestAdapter, type RestErrorContext } from "@def9/http"
-import { defineContract, defineModule, query } from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
 import { z } from "zod"
 
 const failure = new Error("pepper k1 is not configured")

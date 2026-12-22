@@ -1,16 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { fastify, mountFastify } from "@def9/fastify"
-import { createRestAdapter, responseEnvelopeSchema } from "@def9/http"
 import {
   combineContracts,
   defineContract,
   defineModule,
   mutation,
   query,
-} from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
+} from "@def9/core"
+import { createModuleRunner, defineHandlers } from "@def9/core/server"
+import { fastify, mountFastify } from "@def9/fastify"
+import { createRestAdapter, responseEnvelopeSchema } from "@def9/http"
 import Fastify from "fastify"
 import { z } from "zod"
 

@@ -1,5 +1,5 @@
-import { defineEnv, envBoolean } from "def9"
-import { createLogger, type ModuleRunner } from "def9/server"
+import { defineEnv, envBoolean } from "@def9/core"
+import { createLogger, type ModuleRunner } from "@def9/core/server"
 
 import { createDispatcher, type RestRequest } from "./dispatch.ts"
 import { logRestErrors, type RestErrorReporter } from "./errors.ts"

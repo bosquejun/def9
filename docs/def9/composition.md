@@ -53,7 +53,7 @@ The planned first case is auth's email: password reset needs mail sent, but auth
 
 ```ts
 // contract.ts: the module declares the shape
-import { defineContract, extension } from "def9"
+import { defineContract, extension } from "@def9/core"
 
 export const contract = defineContract({
   extensionPoints: {
@@ -77,7 +77,7 @@ export default defineHandlers(auth, handlers, {
 })
 
 // def9.config.ts: the app binds it
-import { bind, defineConfig } from "def9"
+import { bind, defineConfig } from "@def9/core"
 
 export default defineConfig({
   modules: [auth(), email()],
@@ -96,7 +96,7 @@ export default defineConfig({
 - **Bindings are always async.** They receive the validated input, and a context with the calling operation's `api` and `logger`. Def9 validates their output against the extension point's `output` schema before the module sees it.
 - **One binding per extension point.** Two fail when the config is defined, and so does a binding for a module that isn't installed.
 - **Every extension point needs a binding or a default.** One with neither stops the app at startup, naming the extension point.
-- **When a binding or default throws**, or returns what the output schema refuses, the operation fails with `500 EXTENSION_FAILED`, whose `details.extension` names the extension point, such as `auth.sendEmail`. The error itself goes to the log, never to the caller. Def9 never falls back to the default. A service that can carry on without it can catch `ExtensionFailedError` from `def9/server`.
+- **When a binding or default throws**, or returns what the output schema refuses, the operation fails with `500 EXTENSION_FAILED`, whose `details.extension` names the extension point, such as `auth.sendEmail`. The error itself goes to the log, never to the caller. Def9 never falls back to the default. A service that can carry on without it can catch `ExtensionFailedError` from `@def9/core/server`.
 - **Bad input from the module** fails as `500 INTERNAL`, because it's a bug in the module, not in the binding.
 - **Add extension points only when a real module needs one.**
 
@@ -158,7 +158,7 @@ await app.api(billing).asSystem('seed').createPlan(plan)
 Handlers and context services receive `api` in their context. Module services outlive any one request and have no actor, so they don't. These docs write `ctx.api()` for this function. Start the app before using `app.api()`.
 
 - **Results** are `{ data, meta }`. `meta.pagination` is present for paginated queries, and `meta` is `null` otherwise.
-- **Failures throw a `Def9Error`**, exported from `def9`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN` or `RATE_LIMITED`. [`isError()`](client.md#failures) types the details.
+- **Failures throw a `Def9Error`**, exported from `@def9/core`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN` or `RATE_LIMITED`. [`isError()`](client.md#failures) types the details.
 - **A nested failure is not the outer operation's error.** If a handler or service lets a `Def9Error` escape, the REST adapter answers `500 INTERNAL`. Catch it and throw one of your own declared errors to tell the caller more.
 - **Nested calls keep the request:** the actor, the request ID in logs, the session token, and any session change the called operation makes. Calls through `app.api()` have no transport, so a session change there has no effect on a cookie.
 - **Only installed modules can be called.** Passing another module to `app.api()` is a type error, and both forms throw at runtime.

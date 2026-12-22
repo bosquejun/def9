@@ -13,7 +13,7 @@ A **handler** connects one operation in the contract to your code. A **service**
 This service reads and changes tasks:
 
 ```ts title="src/modules/tasks/server/services.ts"
-import { defineService } from "def9/server"
+import { defineService } from "@def9/core/server"
 import type { z } from "zod"
 
 import type { contract } from "../contract.ts"
@@ -107,7 +107,7 @@ export const tasksService = defineService(tasks, {
 ## Handlers
 
 ```ts title="src/modules/tasks/server/handlers.ts"
-import { defineHandlers } from "def9/server"
+import { defineHandlers } from "@def9/core/server"
 
 import tasks from "../index.ts"
 import { tasksModel } from "./models.ts"

@@ -400,7 +400,7 @@ async function checkExistingProject() {
   // Another registry, given as an argument, has only the current version.
   if (registryProcess) {
     await run(existing, "npx", "--no", "def9", "upgrade", "next")
-    for (const name of ["def9", "@def9/auth", "@def9/cli", "@def9/http"])
+    for (const name of ["@def9/core", "@def9/auth", "@def9/cli", "@def9/http"])
       assert.equal(
         JSON.parse(
           readFileSync(join(existing, "node_modules", name, "package.json"))
@@ -419,7 +419,7 @@ async function checkExistingProject() {
     "node",
     "--input-type=module",
     "-e",
-    `import { createApp } from "def9/server"
+    `import { createApp } from "@def9/core/server"
     import config from "./dist/def9.config.js"
     const app = createApp(config)
     const url = await app.start()

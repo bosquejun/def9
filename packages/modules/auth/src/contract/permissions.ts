@@ -1,4 +1,4 @@
-import { crud, definePermissions } from "def9"
+import { crud, definePermissions } from "@def9/core"
 
 // Accounts come from signUp and completeSetup, so nothing creates users directly.
 const { create: _, ...userPermissions } = crud("users")

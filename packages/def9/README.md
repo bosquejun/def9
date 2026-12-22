@@ -1,4 +1,4 @@
-# def9
+# @def9/core
 
 Def9 (pronounced "define") is a TypeScript framework of installable full-stack features. A feature is called a **module**. Each one brings its own API, database tables, permissions and, if you want them, admin screens. You install the modules you need and write the ones that make your app different.
 
@@ -17,9 +17,9 @@ A new app has accounts and sign-in, on Fastify and SQLite. Its config chooses al
 ```ts
 // src/def9.config.ts
 import auth from "@def9/auth"
+import { defineConfig } from "@def9/core"
 import { fastify } from "@def9/fastify"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig } from "def9"
 
 export default defineConfig({
   framework: fastify(),
@@ -41,7 +41,7 @@ import {
   mutation,
   query,
   successOutput,
-} from "def9"
+} from "@def9/core"
 import { z } from "zod"
 
 export const permissions = definePermissions({

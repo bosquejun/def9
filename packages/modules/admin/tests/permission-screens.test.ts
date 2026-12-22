@@ -9,7 +9,7 @@ import {
   query,
   resource,
   crud,
-} from "def9"
+} from "@def9/core"
 import { z } from "zod"
 import { visibleTo, pageRule } from "../dist/app/navigation/navigation.js"
 import {

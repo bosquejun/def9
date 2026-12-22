@@ -1,4 +1,4 @@
-import type { ErrorKind } from "def9"
+import type { ErrorKind } from "@def9/core"
 
 export const statusByErrorKind = {
   bad_request: 400,

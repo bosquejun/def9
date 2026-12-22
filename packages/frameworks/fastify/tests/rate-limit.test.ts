@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
 import { test, type TestContext } from "node:test"
 
+import { defineContract, defineModule, query } from "@def9/core"
+import { createModuleRunner, defineHandlers } from "@def9/core/server"
 import { fastify } from "@def9/fastify"
 import { createOpenApiDocument, createRestAdapter } from "@def9/http"
-import { defineContract, defineModule, query } from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
 import { z } from "zod"
 
 const door = defineModule({

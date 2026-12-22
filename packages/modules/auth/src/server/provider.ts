@@ -1,6 +1,6 @@
-import type { AuthCredentials, AuthProvider } from "def9/adapters"
-import { readSessionToken } from "def9/adapters"
-import { defineAuthProvider } from "def9/server"
+import type { AuthCredentials, AuthProvider } from "@def9/core/adapters"
+import { readSessionToken } from "@def9/core/adapters"
+import { defineAuthProvider } from "@def9/core/server"
 import { z } from "zod"
 
 import auth, { type AuthStrategy } from "../index.ts"

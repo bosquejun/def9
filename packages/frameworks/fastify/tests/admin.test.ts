@@ -4,9 +4,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 
+import type { AdminMount } from "@def9/core/adapters"
+import { createLogger } from "@def9/core/server"
 import { fastify } from "@def9/fastify"
-import type { AdminMount } from "def9/adapters"
-import { createLogger } from "def9/server"
 
 async function serve(t: TestContext, admin: AdminMount) {
   const host = fastify({ port: 0 }).create({
@@ -51,7 +51,10 @@ test("every admin page answers with the app, under a strict policy", async (t) =
 })
 
 test("serves the admin's web manifest with its media type", async (t) => {
-  const get = await serve(t, { path: "/manage", directory: await builtAdmin(t) })
+  const get = await serve(t, {
+    path: "/manage",
+    directory: await builtAdmin(t),
+  })
   const manifest = await get("/manage/manifest.webmanifest")
   assert.equal(manifest.status, 200)
   assert.match(

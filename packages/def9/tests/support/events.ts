@@ -7,9 +7,9 @@ import {
   memoryJobs,
   mutation,
   type Listener,
-} from "def9"
-import type { LoggerAdapter } from "def9/adapters"
-import { createApp, defineHandlers, defineService } from "def9/server"
+} from "@def9/core"
+import type { LoggerAdapter } from "@def9/core/adapters"
+import { createApp, defineHandlers, defineService } from "@def9/core/server"
 import { z } from "zod"
 
 /** Publishes `signedUp` when someone signs up, and `closed` when an account closes. */

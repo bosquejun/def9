@@ -1,6 +1,6 @@
 // Contract, module, and app configuration API for module and app authors.
-// Migration helpers live in def9/migrations, provider contracts for database,
-// framework, and auth adapters in def9/adapters, and the runtime in def9/server.
+// Migration helpers live in @def9/core/migrations, provider contracts for database,
+// framework, and auth adapters in @def9/core/adapters, and the runtime in @def9/core/server.
 export { type AuthUser } from "./app/auth.ts"
 export {
   defaultTenantId,

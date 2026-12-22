@@ -22,8 +22,8 @@
     "zod": "catalog:"
   },
   "peerDependencies": {
-    "@tanstack/query-core": "^5.90.0",
-    "def9": "workspace:^"
+    "@def9/core": "workspace:^",
+    "@tanstack/query-core": "^5.90.0"
   },
   "peerDependenciesMeta": {
     "@tanstack/query-core": {
@@ -31,9 +31,9 @@
     }
   },
   "devDependencies": {
+    "@def9/core": "workspace:*",
     "@tanstack/query-core": "^5.108.7",
-    "@types/node": "^24",
-    "def9": "workspace:*"
+    "@types/node": "^24"
   },
   "files": [
     "dist"

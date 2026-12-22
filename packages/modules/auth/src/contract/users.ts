@@ -1,4 +1,4 @@
-import { defineContract, resource } from "def9"
+import { defineContract, resource } from "@def9/core"
 
 import { permissions } from "./permissions.ts"
 import { User } from "./schemas.ts"

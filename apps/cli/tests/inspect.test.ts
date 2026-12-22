@@ -33,7 +33,7 @@ test("inspection compiles current contracts, isolates JSON and never starts the 
   await writeFile(
     source,
     `
-    import {defineConfig} from "def9"
+    import {defineConfig} from "@def9/core"
     import auth from "@def9/auth"
     console.log("loading app")
     export default defineConfig({

@@ -112,8 +112,8 @@ export function followConcepts(root, tsconfig, { command, node }) {
 // Runs as a Node module inside the app, so it can't use this file's imports.
 async function exerciseTasks() {
   const { default: assert } = await import("node:assert/strict")
-  const { defineConfig, defineLogger } = await import("def9")
-  const { createApp } = await import("def9/server")
+  const { defineConfig, defineLogger } = await import("@def9/core")
+  const { createApp } = await import("@def9/core/server")
   const { default: config } = await import("./dist/def9.config.js")
   const { default: tasks } = await import("./dist/modules/tasks/index.js")
   const messages = []

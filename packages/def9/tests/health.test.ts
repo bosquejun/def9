@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { defineConfig, defineLogger } from "def9"
-import type { FrameworkContext } from "def9/adapters"
-import { createApp } from "def9/server"
+import { defineConfig, defineLogger } from "@def9/core"
+import type { FrameworkContext } from "@def9/core/adapters"
+import { createApp } from "@def9/core/server"
 
 type CheckHealth = NonNullable<FrameworkContext["checkHealth"]>
 

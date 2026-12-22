@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { defineContract, defineModule, mutation, query } from "@def9/core"
+import { createModuleRunner, defineHandlers } from "@def9/core/server"
 import { createRestAdapter } from "@def9/http"
-import { defineContract, defineModule, mutation, query } from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
 import { z } from "zod"
 
 const io = { auth: "public", input: z.object({}) } as const

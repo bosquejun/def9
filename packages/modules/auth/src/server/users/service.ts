@@ -1,5 +1,5 @@
-import type { AuthUser } from "def9"
-import { defineService, UniqueConflictError } from "def9/server"
+import type { AuthUser } from "@def9/core"
+import { defineService, UniqueConflictError } from "@def9/core/server"
 import type { z } from "zod"
 
 import type { User } from "../../contract.ts"

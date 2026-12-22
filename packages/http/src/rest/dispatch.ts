@@ -1,10 +1,10 @@
-import { createId } from "def9"
+import { createId } from "@def9/core"
 import {
   sessionCookieHeader,
   tenantErrors,
   tenantHeader,
-} from "def9/adapters"
-import type { Logger, ModuleRunner } from "def9/server"
+} from "@def9/core/adapters"
+import type { Logger, ModuleRunner } from "@def9/core/server"
 import { z } from "zod"
 
 import {

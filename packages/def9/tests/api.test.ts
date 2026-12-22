@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Def9Error } from "def9"
-import { defineService } from "def9/server"
+import { Def9Error } from "@def9/core"
+import { defineService } from "@def9/core/server"
 import { ZodError } from "zod"
 
 import { feedback } from "./support/feedback.ts"

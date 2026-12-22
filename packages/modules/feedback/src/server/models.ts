@@ -1,4 +1,4 @@
-import { defineModel } from "def9/server"
+import { defineModel } from "@def9/core/server"
 
 import feedback from "../index.ts"
 

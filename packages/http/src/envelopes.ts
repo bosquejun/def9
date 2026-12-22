@@ -1,5 +1,5 @@
-import { createId } from "def9"
-import { paginationMetaSchema } from "def9/adapters"
+import { createId } from "@def9/core"
+import { paginationMetaSchema } from "@def9/core/adapters"
 import { z } from "zod"
 
 import { jsonSchema, queryInput } from "./json-value.ts"

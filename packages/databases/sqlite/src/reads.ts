@@ -1,4 +1,4 @@
-import type { ModelReadOptions } from "def9/adapters"
+import type { ModelReadOptions } from "@def9/core/adapters"
 import { sql, type Kysely } from "kysely"
 
 import { conditionFilters } from "./conditions.ts"

@@ -6,7 +6,7 @@ Def9 is confident, playful and built for developers: it should feel like a tool,
 
 **Def9 once. Ship everywhere.**
 
-The name refers to the `define*` API at the heart of the framework and to `def`, the keyword that defines a function in Python and Ruby. It's pronounced "define". Write "Def9" in prose and `def9` in code, package names and commands.
+The name refers to the `define*` API at the heart of the framework and to `def`, the keyword that defines a function in Python and Ruby. It's pronounced "define". Write "Def9" in prose and `def9` in code and commands. Its packages are `@def9/*`.
 
 ## Copy
 

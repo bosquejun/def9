@@ -5,8 +5,8 @@ import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 import { pathToFileURL } from "node:url"
 
-import { defineConfig, defineContract, defineModule, query } from "def9"
-import { buildAdmin, defineAdminApp, type AdminEntry } from "def9/server"
+import { defineConfig, defineContract, defineModule, query } from "@def9/core"
+import { buildAdmin, defineAdminApp, type AdminEntry } from "@def9/core/server"
 import { z } from "zod"
 
 // Def9 finds admin files with a hook that only Node has.
@@ -187,7 +187,7 @@ test("config rejects two admins, and the admin can't cover the API", async () =>
 })
 
 test("a build doesn't need the app's secrets, but the app does", async (t) => {
-  const { defineEnv } = await import("def9")
+  const { defineEnv } = await import("@def9/core")
   const env = defineEnv({
     TEST_ADMIN_SECRET: z.string(),
     TEST_ADMIN_LEVEL: z.enum(["low", "high"]).optional(),

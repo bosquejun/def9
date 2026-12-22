@@ -1,6 +1,6 @@
+import type { Contract, Operation } from "@def9/core"
+import { listOperations } from "@def9/core/adapters"
 import { createRouteTable } from "@def9/http/routes"
-import type { Contract, Operation } from "def9"
-import { listOperations } from "def9/adapters"
 import { z } from "zod"
 
 import { send, type Transport } from "./request.ts"

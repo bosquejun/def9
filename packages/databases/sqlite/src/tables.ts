@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite"
 
-import type { Table } from "def9/adapters"
+import type { Table } from "@def9/core/adapters"
 import { z } from "zod"
 
 const columnSchema = z.object({

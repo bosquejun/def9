@@ -1,5 +1,5 @@
-import { id as idSchema, type AuthUser } from "def9"
-import { defineService } from "def9/server"
+import { id as idSchema, type AuthUser } from "@def9/core"
+import { defineService } from "@def9/core/server"
 
 import { Session } from "../../contract.ts"
 import auth from "../../index.ts"

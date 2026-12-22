@@ -1,7 +1,7 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite"
 
-import type { Conditions, ModelReadOptions } from "def9/adapters"
-import type { MigrationProvider } from "def9/migrations"
+import type { Conditions, ModelReadOptions } from "@def9/core/adapters"
+import type { MigrationProvider } from "@def9/core/migrations"
 import { Kysely, SqliteDialect } from "kysely"
 import { z } from "zod"
 

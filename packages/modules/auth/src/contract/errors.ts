@@ -1,4 +1,4 @@
-import { error } from "def9"
+import { error } from "@def9/core"
 import { z } from "zod"
 
 /** Errors that operations of more than one feature can return. */

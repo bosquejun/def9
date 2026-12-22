@@ -1,5 +1,5 @@
-import type { AuthUser } from "def9"
-import { defineService, Page } from "def9/server"
+import type { AuthUser } from "@def9/core"
+import { defineService, Page } from "@def9/core/server"
 import type { z } from "zod"
 
 import type { contract } from "../../contract.ts"

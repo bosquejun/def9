@@ -2,9 +2,9 @@ import assert from "node:assert/strict"
 import { setTimeout as sleep } from "node:timers/promises"
 import { test } from "node:test"
 
-import { Def9Error, defineLogger, memoryJobs } from "def9"
-import type { JobStore, LogRecord } from "def9/adapters"
-import { defineJob } from "def9/server"
+import { Def9Error, defineLogger, memoryJobs } from "@def9/core"
+import type { JobStore, LogRecord } from "@def9/core/adapters"
+import { defineJob } from "@def9/core/server"
 import { z } from "zod"
 
 import { testJobStore } from "./support/job-store.ts"

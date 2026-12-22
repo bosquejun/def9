@@ -1,4 +1,4 @@
-import { defineEntity } from "def9"
+import { defineEntity } from "@def9/core"
 import { z } from "zod"
 
 /** A user stored by the auth module. */

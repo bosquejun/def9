@@ -6,8 +6,8 @@ import { test } from "node:test"
 
 import admin from "@def9/admin"
 import auth from "@def9/auth"
-import { defineConfig } from "def9"
-import { buildAdmin } from "def9/server"
+import { defineConfig } from "@def9/core"
+import { buildAdmin } from "@def9/core/server"
 
 import { notes } from "./support/notes.ts"
 

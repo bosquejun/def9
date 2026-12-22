@@ -1,4 +1,4 @@
-import { defineService } from "def9/server"
+import { defineService } from "@def9/core/server"
 
 import { authEnv } from "../../env.ts"
 import auth from "../../index.ts"

@@ -1,5 +1,5 @@
-import { defineContract, defineModule, query } from "def9"
-import { defineHandlers } from "def9/server"
+import { defineContract, defineModule, query } from "@def9/core"
+import { defineHandlers } from "@def9/core/server"
 import { z } from "zod"
 
 export const contract = defineContract({

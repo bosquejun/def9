@@ -15,7 +15,7 @@ try {
 
 /**
  * Runs a script with the app's compiled `config` in the app's own process, so
- * `def9` and the config resolve from the app and its .env file applies, as
+ * `@def9/core` and the config resolve from the app and its .env file applies, as
  * they do for the server.
  */
 export function startAppScript(

@@ -91,9 +91,9 @@ function hasRelease() {
 }
 
 async function publish(dryRun) {
-  // `def9 upgrade` looks for a new def9, and new apps start from the CLI, so
+  // `def9 upgrade` looks for a new core, and new apps start from the CLI, so
   // those two appear last, when the packages they install are there.
-  const last = ["def9", "@def9/cli"]
+  const last = ["@def9/core", "@def9/cli"]
   const ordered = packages.toSorted(
     (a, b) => last.indexOf(a.manifest.name) - last.indexOf(b.manifest.name)
   )

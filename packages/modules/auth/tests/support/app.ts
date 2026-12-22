@@ -5,8 +5,8 @@ import { join } from "node:path"
 import { createRestAdapter } from "@def9/http"
 import { sqlite } from "@def9/sqlite"
 import type auth from "@def9/auth"
-import { defineConfig, defineLogger, type Module } from "def9"
-import { createApp } from "def9/server"
+import { defineConfig, defineLogger, type Module } from "@def9/core"
+import { createApp } from "@def9/core/server"
 
 /** The first system admin, which startApp creates unless told not to. */
 export const admin = {

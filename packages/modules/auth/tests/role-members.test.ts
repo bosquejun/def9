@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import auth from "@def9/auth"
-import { Def9Error } from "def9"
+import { Def9Error } from "@def9/core"
 
 import { startApp } from "./support/app.ts"
 

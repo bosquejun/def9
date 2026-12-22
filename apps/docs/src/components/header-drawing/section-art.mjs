@@ -140,7 +140,7 @@ function network(name){
     signals[name]()
 }
 const ref={
-  reference:['API','api'],'core-api':['def9','box'],'server-api':['server','stack'],'migration-api':['SQL','disk'],
+  reference:['API','api'],'core-api':['core','box'],'server-api':['server','stack'],'migration-api':['SQL','disk'],
   adapters:['adapter','link'],configuration:['config','gear'],environment:['.env','key'],http:['HTTP','swap'],
   errors:['4xx','alert'],roadmap:['next','flag']
 }

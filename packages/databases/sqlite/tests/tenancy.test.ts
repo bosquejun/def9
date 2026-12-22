@@ -4,7 +4,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { sqlite } from "@def9/sqlite"
 import {
   defaultTenantId,
   defineConfig,
@@ -14,12 +13,12 @@ import {
   definePermissions,
   mutation,
   query,
-} from "def9"
+} from "@def9/core"
 import {
   addEntityColumns,
   addTenantColumn,
   type Migration,
-} from "def9/migrations"
+} from "@def9/core/migrations"
 import {
   createApp,
   defineAuthProvider,
@@ -27,7 +26,8 @@ import {
   defineModel,
   defineService,
   defineTenantProvider,
-} from "def9/server"
+} from "@def9/core/server"
+import { sqlite } from "@def9/sqlite"
 import { z } from "zod"
 
 const Note = defineEntity({ schema: { body: z.string() }, idPrefix: "nte" })

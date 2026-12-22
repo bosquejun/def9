@@ -1,4 +1,4 @@
-import { defineService, UniqueConflictError } from "def9/server"
+import { defineService, UniqueConflictError } from "@def9/core/server"
 
 import auth from "../../index.ts"
 import { hoursFromNow, isExpired } from "../expiry.ts"

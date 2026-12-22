@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite"
 
-import type { MigrationProvider } from "def9/migrations"
+import type { MigrationProvider } from "@def9/core/migrations"
 import type { Kysely } from "kysely"
 import { Migrator, type MigratorProps } from "kysely/migration"
 

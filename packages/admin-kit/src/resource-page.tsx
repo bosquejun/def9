@@ -3,6 +3,7 @@ import type {
   MutationOptions,
   QueryOptions,
 } from "@def9/client/query"
+import type { Contract, Resource, ResourceOperationName } from "@def9/core"
 import { Button } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import {
@@ -10,7 +11,6 @@ import {
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query"
-import type { Contract, Resource, ResourceOperationName } from "def9"
 import { useContext, useState } from "react"
 
 import { ConfirmDialog } from "./confirm-dialog.tsx"

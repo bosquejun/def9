@@ -56,4 +56,4 @@ When the app stops, the worker stops claiming, gives running jobs up to 10 secon
 
 ## Writing a store
 
-A store implements `JobStore` from `def9/adapters`: `enqueue`, `claim`, `complete`, `retry`, `fail` and `claimSchedule`, described in the type. `claim` and `claimSchedule` must each be one atomic step, so two instances never take the same job or slot. `complete`, `retry` and `fail` change a job only while its `attempts` still equal the try's, so a try whose lease another instance took over changes nothing. Run `packages/def9/tests/support/job-store.ts` against every store.
+A store implements `JobStore` from `@def9/core/adapters`: `enqueue`, `claim`, `complete`, `retry`, `fail` and `claimSchedule`, described in the type. `claim` and `claimSchedule` must each be one atomic step, so two instances never take the same job or slot. `complete`, `retry` and `fail` change a job only while its `attempts` still equal the try's, so a try whose lease another instance took over changes nothing. Run `packages/def9/tests/support/job-store.ts` against every store.

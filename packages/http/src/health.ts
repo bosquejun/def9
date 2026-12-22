@@ -1,5 +1,5 @@
-import { createId } from "def9"
-import type { Logger } from "def9/server"
+import { createId } from "@def9/core"
+import type { Logger } from "@def9/core/server"
 import { z } from "zod"
 
 import { errorResponse, successResponse } from "./envelopes.ts"
@@ -47,8 +47,8 @@ export function createHealthHandler({
         `Def9: ${healthPath} answered 503, so the app is unhealthy`,
         {
           method,
-        path: healthPath,
-        requestId,
+          path: healthPath,
+          requestId,
           status: 503,
           err,
         }

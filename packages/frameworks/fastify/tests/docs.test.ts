@@ -1,10 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import {
+  defineContract,
+  defineModule,
+  error,
+  mutation,
+  query,
+} from "@def9/core"
+import { createModuleRunner, defineHandlers } from "@def9/core/server"
 import { fastify } from "@def9/fastify"
 import { createOpenApiDocument, createRestAdapter } from "@def9/http"
-import { defineContract, defineModule, error, mutation, query } from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
 import { z } from "zod"
 
 import { feedback, records } from "./support/feedback.ts"

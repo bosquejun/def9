@@ -26,13 +26,13 @@
   },
   "peerDependencies": {
     "@def9/admin-kit": "workspace:^",
+    "@def9/core": "workspace:^",
     "@def9/ui": "workspace:^",
     "@hugeicons/core-free-icons": "^4.0.0",
     "@hugeicons/react": "^1.1.0",
     "@tanstack/query-core": "^5.90.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.90.0",
-    "def9": "workspace:^",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
@@ -63,6 +63,7 @@
   },
   "devDependencies": {
     "@def9/admin-kit": "workspace:*",
+    "@def9/core": "workspace:*",
     "@def9/http": "workspace:*",
     "@def9/sqlite": "workspace:*",
     "@def9/ui": "workspace:*",
@@ -73,7 +74,6 @@
     "@tanstack/react-query": "^5.108.7",
     "@types/node": "^24",
     "@types/react": "^19",
-    "def9": "workspace:*",
     "react": "catalog:"
   },
   "files": [

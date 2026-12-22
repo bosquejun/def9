@@ -3,10 +3,10 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import auth from "@def9/auth"
+import { defineConfig, defineLogger } from "@def9/core"
+import { createApp } from "@def9/core/server"
 import { createRestAdapter } from "@def9/http"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig, defineLogger } from "def9"
-import { createApp } from "def9/server"
 
 import organizations from "@def9/organizations"
 

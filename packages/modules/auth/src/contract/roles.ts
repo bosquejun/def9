@@ -6,7 +6,7 @@ import {
   query,
   resource,
   successOutput,
-} from "def9"
+} from "@def9/core"
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"

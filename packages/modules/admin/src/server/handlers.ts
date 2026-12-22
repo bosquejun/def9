@@ -1,4 +1,4 @@
-import { defineHandlers } from "def9/server"
+import { defineHandlers } from "@def9/core/server"
 
 import admin from "../index.ts"
 

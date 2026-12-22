@@ -1,13 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { defineContract, defineModule, query } from "@def9/core"
+import { createModuleRunner, defineHandlers, page } from "@def9/core/server"
 import {
   createOpenApiDocument,
   createRestAdapter,
   errorEnvelopeSchema,
 } from "@def9/http"
-import { defineContract, defineModule, query } from "def9"
-import { createModuleRunner, defineHandlers, page } from "def9/server"
 import { z } from "zod"
 
 test("adds query pagination input and exposes page metadata through REST and OpenAPI", async () => {

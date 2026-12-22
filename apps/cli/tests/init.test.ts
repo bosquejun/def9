@@ -77,7 +77,7 @@ test("init adds a config that compiles and starts the auth module", async (t) =>
   assert.match(stdout, /Start the API with npm run dev/)
   const installs = await app.installs()
   assert.equal(installs.length, 2)
-  assert.match(installs[0], /^npm install def9@\S+ @def9\/auth@/)
+  assert.match(installs[0], /^npm install @def9\/auth@\S+ @def9\/core@/)
   assert.match(installs[1], /^npm install -D @def9\/cli@/)
 
   await symlink(modules, app.path("node_modules"))
@@ -141,7 +141,7 @@ test("init fits into a project that has its own scripts, tsconfig and config", a
     name: "app",
     type: "module",
     scripts: { build: "vite build" },
-    dependencies: { def9: "0.0.1" },
+    dependencies: { "@def9/core": "0.0.1" },
   })
   await mkdir(dirname(app.path("src/def9.config.ts")))
   await writeFile(app.path("src/def9.config.ts"), "export default {}\n")

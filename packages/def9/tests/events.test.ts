@@ -10,9 +10,13 @@ import {
   event,
   mutation,
   on,
-} from "def9"
-import type { LogRecord } from "def9/adapters"
-import { createModuleRunner, defineHandlers, defineService } from "def9/server"
+} from "@def9/core"
+import type { LogRecord } from "@def9/core/adapters"
+import {
+  createModuleRunner,
+  defineHandlers,
+  defineService,
+} from "@def9/core/server"
 import { z, ZodError } from "zod"
 
 import { getTop } from "./support/feedback.ts"

@@ -2,8 +2,8 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
+import type { AdminAppContext } from "@def9/core/server"
 import { faviconSvg } from "@def9/ui/lib/logo"
-import type { AdminAppContext } from "def9/server"
 
 import type admin from "../index.ts"
 

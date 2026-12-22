@@ -12,7 +12,6 @@ import { dirname, join } from "node:path"
 import { test, type TestContext } from "node:test"
 import { fileURLToPath } from "node:url"
 
-import { openSqlite, sqlite } from "@def9/sqlite"
 import {
   defineConfig,
   defineContract,
@@ -21,7 +20,7 @@ import {
   id,
   mutation,
   successOutput,
-} from "def9"
+} from "@def9/core"
 import {
   applyPendingMigrations,
   createApp,
@@ -33,7 +32,8 @@ import {
   fk,
   ForeignKeyConflictError,
   UniqueConflictError,
-} from "def9/server"
+} from "@def9/core/server"
+import { openSqlite, sqlite } from "@def9/sqlite"
 import { z } from "zod"
 
 /** An empty app folder where generated migrations can import def9. */
@@ -46,9 +46,9 @@ async function setUp(t: TestContext) {
   })
   process.chdir(root)
   await writeFile("package.json", '{"type":"module"}')
-  await mkdir("node_modules")
-  const def9 = fileURLToPath(import.meta.resolve("def9"))
-  await symlink(dirname(dirname(def9)), "node_modules/def9", "dir")
+  await mkdir("node_modules/@def9", { recursive: true })
+  const def9 = fileURLToPath(import.meta.resolve("@def9/core"))
+  await symlink(dirname(dirname(def9)), "node_modules/@def9/core", "dir")
   const filename = join(root, "app.sqlite")
   return {
     filename,
@@ -103,7 +103,7 @@ test("models declare keys and indexes, and the database enforces them", async (t
   assert.deepEqual(made.notes, [])
   assert.equal(
     await readFile(String(made.path), "utf8"),
-    `import { addEntityColumns, type Migration } from "def9/migrations"
+    `import { addEntityColumns, type Migration } from "@def9/core/migrations"
 
 export default {
   async up(db) {

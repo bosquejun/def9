@@ -1,4 +1,4 @@
-import { defineEnv, envBoolean, envInt } from "def9"
+import { defineEnv, envBoolean, envInt } from "@def9/core"
 import { z } from "zod"
 
 import { pepperSchema } from "./pepper.ts"

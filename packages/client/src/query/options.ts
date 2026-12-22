@@ -1,4 +1,4 @@
-import { Def9Error } from "def9"
+import { Def9Error } from "@def9/core"
 
 import type { CallOptions, CallResult, ClientOperation } from "../types.ts"
 import type {

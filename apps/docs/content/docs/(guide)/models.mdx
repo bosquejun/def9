@@ -13,8 +13,8 @@ A **model** describes a table to your code. A **migration** creates or changes t
 The task list has two tables: the tasks, and a record of when each was finished.
 
 ```ts title="src/modules/tasks/server/models.ts"
-import { id } from "def9"
-import { defineModel, fk } from "def9/server"
+import { id } from "@def9/core"
+import { defineModel, fk } from "@def9/core/server"
 import { z } from "zod"
 
 import tasks from "../index.ts"
@@ -72,7 +72,7 @@ A column that can be empty is `.nullable()`, never `.optional()`.
 ## Write the first migration
 
 ```ts title="src/modules/tasks/server/migrations.ts"
-import { addEntityColumns, type Migration } from "def9/migrations"
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
 
 const migrations: Record<string, Migration> = {
   "0001_init": {

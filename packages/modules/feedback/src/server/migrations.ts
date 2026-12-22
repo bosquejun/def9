@@ -2,7 +2,7 @@ import {
   addEntityColumns,
   addTenantColumn,
   type Migration,
-} from "def9/migrations"
+} from "@def9/core/migrations"
 
 const migrations: Record<string, Migration> = {
   "0001_init": {

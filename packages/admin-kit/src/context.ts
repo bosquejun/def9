@@ -1,6 +1,6 @@
 import type { Client } from "@def9/client"
 import type { ClientQueryOptions } from "@def9/client/query"
-import type { Contract, Permission } from "def9"
+import type { Contract, Permission } from "@def9/core"
 import { createContext, useContext } from "react"
 
 type InstalledModule = { id: string; api: unknown; q: unknown }

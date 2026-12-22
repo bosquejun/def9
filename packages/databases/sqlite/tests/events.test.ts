@@ -4,7 +4,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { sqlite, sqliteJobs } from "@def9/sqlite"
 import {
   defineConfig,
   defineContract,
@@ -13,8 +12,9 @@ import {
   event,
   mutation,
   on,
-} from "def9"
-import { createApp, defineHandlers, defineService } from "def9/server"
+} from "@def9/core"
+import { createApp, defineHandlers, defineService } from "@def9/core/server"
+import { sqlite, sqliteJobs } from "@def9/sqlite"
 import { z } from "zod"
 
 const orders = defineModule({

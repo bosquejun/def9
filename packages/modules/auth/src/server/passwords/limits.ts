@@ -1,4 +1,4 @@
-import { ipGroup } from "def9"
+import { ipGroup } from "@def9/core"
 
 import type { AuthOptions } from "../../index.ts"
 

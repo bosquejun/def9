@@ -1,4 +1,4 @@
-import { defineHandlers } from "def9/server"
+import { defineHandlers } from "@def9/core/server"
 
 import feedback from "../index.ts"
 import { itemsService } from "./services.ts"

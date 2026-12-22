@@ -1,16 +1,20 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { mountFastify } from "@def9/fastify"
-import { createOpenApiDocument, createRestAdapter } from "@def9/http"
 import {
   defineConfig,
   defineContract,
   defineModule,
   definePermissions,
   query,
-} from "def9"
-import { createApp, defineHandlers, defineServerModule } from "def9/server"
+} from "@def9/core"
+import {
+  createApp,
+  defineHandlers,
+  defineServerModule,
+} from "@def9/core/server"
+import { mountFastify } from "@def9/fastify"
+import { createOpenApiDocument, createRestAdapter } from "@def9/http"
 import Fastify from "fastify"
 import { z } from "zod"
 

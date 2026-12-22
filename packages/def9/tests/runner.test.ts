@@ -7,13 +7,13 @@ import {
   defineModule,
   mutation,
   query,
-} from "def9"
+} from "@def9/core"
 import {
   createApp,
   createModuleRunner,
   defineHandlers,
   defineServerModule,
-} from "def9/server"
+} from "@def9/core/server"
 import { z, ZodError } from "zod"
 
 import { feedback, handlers, runner } from "./support/feedback.ts"

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import auth, { bearer, session } from "@def9/auth"
-import { defineConfig } from "def9"
+import { defineConfig } from "@def9/core"
 import { ZodError } from "zod"
 
 const variables = [

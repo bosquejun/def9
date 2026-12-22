@@ -1,8 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { defineModule } from "def9"
-import { createModuleRunner, defineHandlers, defineJob } from "def9/server"
+import { defineModule } from "@def9/core"
+import {
+  createModuleRunner,
+  defineHandlers,
+  defineJob,
+} from "@def9/core/server"
 import { z, ZodError } from "zod"
 
 import { mail, sharedMemoryJobs, startMail } from "./support/jobs.ts"

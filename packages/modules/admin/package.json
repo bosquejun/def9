@@ -38,16 +38,16 @@
     "zod": "catalog:"
   },
   "peerDependencies": {
-    "def9": "workspace:^"
+    "@def9/core": "workspace:^"
   },
   "devDependencies": {
     "@def9/auth": "workspace:*",
+    "@def9/core": "workspace:*",
     "@def9/fastify": "workspace:*",
     "@def9/sqlite": "workspace:*",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "def9": "workspace:*",
     "fastify": "catalog:"
   },
   "files": [

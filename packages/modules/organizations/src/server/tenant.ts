@@ -1,4 +1,4 @@
-import { defineTenantProvider } from "def9/server"
+import { defineTenantProvider } from "@def9/core/server"
 
 import organizations from "../index.ts"
 import { permissions } from "../contract/permissions.ts"

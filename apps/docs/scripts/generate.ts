@@ -6,12 +6,12 @@ import { dirname, join } from "node:path"
 
 import admin from "@def9/admin"
 import auth, { authEnv } from "@def9/auth"
+import type { EnvDefinition, Module } from "@def9/core"
+import { listOperations } from "@def9/core/adapters"
 import { fastifyEnv } from "@def9/fastify"
 import { createRouteTable } from "@def9/http/routes"
 import organizations from "@def9/organizations"
 import { sqliteEnv } from "@def9/sqlite"
-import type { EnvDefinition, Module } from "def9"
-import { listOperations } from "def9/adapters"
 
 import ts from "typescript"
 

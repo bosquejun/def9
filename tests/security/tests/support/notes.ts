@@ -8,9 +8,13 @@ import {
   query,
   resource,
   successOutput,
-} from "def9"
-import { addEntityColumns, type Migration } from "def9/migrations"
-import { defineHandlers, defineModel, defineResourcePolicy } from "def9/server"
+} from "@def9/core"
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
+import {
+  defineHandlers,
+  defineModel,
+  defineResourcePolicy,
+} from "@def9/core/server"
 import { z } from "zod"
 
 /** Text an unexpected error carries, which only the log may show. */

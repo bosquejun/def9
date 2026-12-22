@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import type { TestContext } from "node:test"
 
-import type { RateLimitStore } from "def9/adapters"
+import type { RateLimitStore } from "@def9/core/adapters"
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 

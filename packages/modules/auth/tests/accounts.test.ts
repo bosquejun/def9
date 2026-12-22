@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import auth, { basic, bearer, session } from "@def9/auth"
-import { createId } from "def9"
+import { createId } from "@def9/core"
 
 import { startApp } from "./support/app.ts"
 

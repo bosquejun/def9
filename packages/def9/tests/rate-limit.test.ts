@@ -13,14 +13,14 @@ import {
   query,
   resource,
   type Module,
-} from "def9"
-import type { RateLimitProvider } from "def9/adapters"
+} from "@def9/core"
+import type { RateLimitProvider } from "@def9/core/adapters"
 import {
   createApp,
   defineHandlers,
   defineServerModule,
   defineService,
-} from "def9/server"
+} from "@def9/core/server"
 import ts from "typescript"
 import { z } from "zod"
 
@@ -345,7 +345,7 @@ test("the editor suggests operation names", () => {
     new URL("rate-limit.fixture.ts", import.meta.url)
   )
   const source = `
-    import { defineConfig, defineContract, defineModule, query } from "def9"
+    import { defineConfig, defineContract, defineModule, query } from "@def9/core"
     import { z } from "zod"
     const ping = query({ auth: "public", input: z.object({}), output: z.object({}) })
     const door = defineModule({ id: "door", contract: defineContract({ operations: { knock: ping, ring: ping } }) })

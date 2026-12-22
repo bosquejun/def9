@@ -11,14 +11,14 @@ import {
   definePermissions,
   query,
   resource,
-} from "def9"
+} from "@def9/core"
 import {
   createApp,
   defineHandlers,
   defineModel,
   defineResourcePolicy,
   defineServerModule,
-} from "def9/server"
+} from "@def9/core/server"
 import { z } from "zod"
 
 const Item = defineEntity({

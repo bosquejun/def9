@@ -1,9 +1,9 @@
+import type { Def9Error, Operation } from "@def9/core"
 import type {
   DataTag,
   MutationFunctionContext,
   QueryFunctionContext,
 } from "@tanstack/query-core"
-import type { Def9Error, Operation } from "def9"
 import type { z } from "zod"
 
 import type { CallResult } from "../types.ts"

@@ -15,8 +15,8 @@ test("contract builder hovers show the descriptions from their Zod schemas", () 
     new URL("contract-hovers.fixture.ts", import.meta.url)
   )
   const source = `
-    import { defineContract, defineEntity, defineModule, definePermissions, error, mutation, query } from "def9"
-    import { defineHandlers, defineModel, defineService, page } from "def9/server"
+    import { defineContract, defineEntity, defineModule, definePermissions, error, mutation, query } from "@def9/core"
+    import { defineHandlers, defineModel, defineService, page } from "@def9/core/server"
     import { z } from "zod"
 
     const entity = defineEntity({ schema: { title: z.string() } })

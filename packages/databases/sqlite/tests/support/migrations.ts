@@ -1,4 +1,4 @@
-import type { Migration } from "def9/migrations"
+import type { Migration } from "@def9/core/migrations"
 
 export const baseline: Migration = {
   async up(db) {

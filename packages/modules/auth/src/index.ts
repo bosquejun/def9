@@ -1,5 +1,5 @@
-import { defineModule, rateLimitSchema } from "def9"
-import type { AuthProvider, PermissionScope } from "def9/adapters"
+import { defineModule, rateLimitSchema } from "@def9/core"
+import type { AuthProvider, PermissionScope } from "@def9/core/adapters"
 import { z } from "zod"
 
 import { contract } from "./contract.ts"

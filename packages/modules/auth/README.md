@@ -11,9 +11,9 @@ npx def9 add auth
 ```ts
 // src/def9.config.ts
 import auth, { bearer, session } from "@def9/auth"
+import { defineConfig } from "@def9/core"
 import { fastify } from "@def9/fastify"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig } from "def9"
 
 export default defineConfig({
   framework: fastify(),

@@ -12,7 +12,7 @@ import { promisify } from "node:util"
 const exec = promisify(execFile)
 const cli = fileURLToPath(new URL("../bin/def9.mjs", import.meta.url))
 
-/** An app whose `def9` is a stand-in that reports what the CLI asks of it. */
+/** An app whose `@def9/core` is a stand-in that reports what the CLI asks of it. */
 async function createProject(t: TestContext, config: string) {
   const cwd = await realpath(await mkdtemp(join(tmpdir(), "def9 admin cli ")))
   t.after(() => rm(cwd, { recursive: true, force: true }))
@@ -35,11 +35,11 @@ cpSync("src/def9.config.ts", "dist/def9.config.js")`
   await write("src/def9.config.ts", config)
   await write("src/notes/admin/index.ts", "")
   await write(
-    "node_modules/def9/package.json",
+    "node_modules/@def9/core/package.json",
     '{"type":"module","exports":{"./server":"./server.js"}}'
   )
   await write(
-    "node_modules/def9/server.js",
+    "node_modules/@def9/core/server.js",
     `
 export async function buildAdmin(config) {
   if (config.broken) throw new Error("no admin", { cause: new Error("the reason") })

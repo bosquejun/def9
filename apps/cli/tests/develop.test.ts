@@ -17,7 +17,7 @@ test(
     const cwd = await mkdtemp(join(tmpdir(), "def9 develop "))
     t.after(() => rm(cwd, { recursive: true, force: true }))
     await mkdir(join(cwd, "src"))
-    const core = join(cwd, "node_modules", "def9")
+    const core = join(cwd, "node_modules", "@def9", "core")
     await mkdir(core, { recursive: true })
     await writeFile(
       join(core, "package.json"),

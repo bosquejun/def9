@@ -1,4 +1,4 @@
-import type { defineHandlers } from "def9/server"
+import type { defineHandlers } from "@def9/core/server"
 
 import type auth from "../index.ts"
 

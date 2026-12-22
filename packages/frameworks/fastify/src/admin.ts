@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
 import { extname, join, relative, sep } from "node:path"
 
-import type { AdminMount } from "def9/adapters"
+import type { AdminMount } from "@def9/core/adapters"
 import type { FastifyInstance } from "fastify"
 
 const types: Record<string, string> = {

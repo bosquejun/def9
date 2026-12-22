@@ -5,7 +5,7 @@ import { commandHeading } from "../progress.ts"
 import { startAppScript } from "./app-script.ts"
 
 const script = `
-const def9 = await import("def9/server")
+const def9 = await import("@def9/core/server")
 const [, action, options] = process.argv
 const count = (list) => list.length + (list.length === 1 ? " migration" : " migrations")
 const print = (list) => {

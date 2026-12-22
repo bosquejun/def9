@@ -1,4 +1,4 @@
-import type { OperationListing } from "def9/adapters"
+import type { OperationListing } from "@def9/core/adapters"
 import { z } from "zod"
 
 const apiPrefix = "/api/v1"

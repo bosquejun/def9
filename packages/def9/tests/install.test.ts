@@ -8,13 +8,13 @@ import {
   mutation,
   query,
   successOutput,
-} from "def9"
+} from "@def9/core"
 import {
   createApp,
   defineAuthProvider,
   defineHandlers,
   defineService,
-} from "def9/server"
+} from "@def9/core/server"
 import { z, ZodError } from "zod"
 
 const contract = defineContract({

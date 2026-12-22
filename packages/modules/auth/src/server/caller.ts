@@ -1,4 +1,4 @@
-import type { AuthUser } from "def9"
+import type { AuthUser } from "@def9/core"
 
 /**
  * Whether the caller is a program, such as one using an API key. Services have

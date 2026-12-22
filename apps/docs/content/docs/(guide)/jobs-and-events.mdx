@@ -13,7 +13,7 @@ Some work shouldn't make a person wait: cleaning up old records, or telling anot
 This job removes finished tasks every night. The work is in the service from [Handlers and services](/docs/handlers#services), so the job only calls it:
 
 ```ts title="src/modules/tasks/server/jobs.ts"
-import { defineJob, defineService } from "def9/server"
+import { defineJob, defineService } from "@def9/core/server"
 
 import { Task } from "../contract.ts"
 import tasks from "../index.ts"
@@ -54,7 +54,7 @@ export const remindersService = defineService(tasks, {
 Register jobs by name with the module's handlers:
 
 ```ts title="src/modules/tasks/server/handlers.ts"
-import { defineHandlers } from "def9/server"
+import { defineHandlers } from "@def9/core/server"
 
 import tasks from "../index.ts"
 import { checkTask, removeOldTasks } from "./jobs.ts"

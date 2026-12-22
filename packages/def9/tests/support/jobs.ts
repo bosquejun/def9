@@ -6,15 +6,15 @@ import {
   memoryJobs,
   mutation,
   query,
-} from "def9"
-import type { JobProvider, LoggerAdapter } from "def9/adapters"
+} from "@def9/core"
+import type { JobProvider, LoggerAdapter } from "@def9/core/adapters"
 import {
   createApp,
   defineHandlers,
   defineJob,
   defineService,
   type JobDefinition,
-} from "def9/server"
+} from "@def9/core/server"
 import { z } from "zod"
 
 /** A module whose `queue` operation queues `deliver` through a service. */

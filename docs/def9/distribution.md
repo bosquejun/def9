@@ -57,7 +57,7 @@ The [release workflow](../../.github/workflows/release.yml) runs after CI passes
 
 GitHub doesn't start CI for a pull request that a workflow opens, so CI checks the release after the merge and before anything is published. If publishing stops partway, run the failed job again. It skips what npm already has.
 
-The `prod` environment on GitHub holds the `NPM_TOKEN` secret, which must be able to publish `def9` and `@def9/*`. The repository also needs the Actions setting that lets workflows create pull requests.
+The `prod` environment on GitHub holds the `NPM_TOKEN` secret, which must be able to publish `@def9/*`. The repository also needs the Actions setting that lets workflows create pull requests.
 
 To rehearse a release, run `bun run version-packages`, `bun run build` and `node scripts/release.mjs --dry-run` in a separate clone. Never use `changeset publish` or `npm publish` in a package's folder: both send `workspace:` and `catalog:` ranges to npm unchanged.
 
@@ -71,6 +71,6 @@ When the first version is out, remove the "Not on npm yet" note from the [instal
 
 ## Module dependencies
 
-List `def9` as a peer dependency, so the app supplies the only copy. Errors and models from a second copy aren't recognized. Between Def9 packages use `workspace:^`, which accepts the same version or a later fix in its series.
+List `@def9/core` as a peer dependency, so the app supplies the only copy. Errors and models from a second copy aren't recognized. Between Def9 packages use `workspace:^`, which accepts the same version or a later fix in its series.
 
 Document each required provider and peer. Organizations requires authentication and currently imports the auth contract in its admin. Keep the module’s business logic independent of other modules. Local features can use the same contract and lazy loaders as packages.

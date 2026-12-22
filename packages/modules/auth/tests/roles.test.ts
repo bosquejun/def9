@@ -11,8 +11,8 @@ import {
   defineModule,
   definePermissions,
   query,
-} from "def9"
-import { defineHandlers } from "def9/server"
+} from "@def9/core"
+import { defineHandlers } from "@def9/core/server"
 import { z } from "zod"
 
 import { admin, startApp } from "./support/app.ts"

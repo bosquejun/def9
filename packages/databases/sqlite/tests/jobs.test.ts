@@ -4,21 +4,21 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { openSqlite, sqlite, sqliteJobs } from "@def9/sqlite"
 import {
   defineConfig,
   defineContract,
   defineLogger,
   defineModule,
   mutation,
-} from "def9"
-import type { JobStore } from "def9/adapters"
+} from "@def9/core"
+import type { JobStore } from "@def9/core/adapters"
 import {
   createApp,
   defineHandlers,
   defineJob,
   defineService,
-} from "def9/server"
+} from "@def9/core/server"
+import { openSqlite, sqlite, sqliteJobs } from "@def9/sqlite"
 import { z } from "zod"
 
 import { testJobStore } from "../../../def9/tests/support/job-store.ts"

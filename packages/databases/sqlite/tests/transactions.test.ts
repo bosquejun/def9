@@ -2,21 +2,21 @@ import assert from "node:assert/strict"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { test, type TestContext } from "node:test"
 
-import { sqlite } from "@def9/sqlite"
 import {
   defineConfig,
   defineContract,
   defineModule,
   mutation,
   successOutput,
-} from "def9"
-import { addEntityColumns, type Migration } from "def9/migrations"
+} from "@def9/core"
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
 import {
   createApp,
   defineHandlers,
   defineModel,
   defineService,
-} from "def9/server"
+} from "@def9/core/server"
+import { sqlite } from "@def9/sqlite"
 import { z } from "zod"
 
 const success = { success: true as const }

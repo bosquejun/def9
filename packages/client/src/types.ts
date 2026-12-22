@@ -6,7 +6,7 @@ import type {
   OperationErrors,
   OperationMeta,
   OperationReference,
-} from "def9"
+} from "@def9/core"
 import type { z } from "zod"
 
 /** A value after a trip through JSON. A `Date` arrives as its ISO string. */

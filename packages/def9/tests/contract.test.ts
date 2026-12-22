@@ -11,8 +11,8 @@ import {
   mutation,
   query,
   successOutput,
-} from "def9"
-import { createModuleRunner, defineHandlers } from "def9/server"
+} from "@def9/core"
+import { createModuleRunner, defineHandlers } from "@def9/core/server"
 import { z, ZodError } from "zod"
 
 import { feedback, getTop } from "./support/feedback.ts"

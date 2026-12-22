@@ -1,9 +1,9 @@
+import { Def9Error, type PageMeta } from "@def9/core"
 import {
   QueryInputError,
   writeQuery,
   type OperationRoute,
 } from "@def9/http/routes"
-import { Def9Error, type PageMeta } from "def9"
 import { z } from "zod"
 
 import type { CallOptions } from "./types.ts"

@@ -5,12 +5,12 @@ import { dirname, join } from "node:path"
 import { test, type TestContext } from "node:test"
 import { pathToFileURL } from "node:url"
 
-import { defineConfig, defineContract, defineModule, query } from "def9"
-import { createApp, defineHandlers, defineJob } from "def9/server"
+import { defineConfig, defineContract, defineModule, query } from "@def9/core"
+import { createApp, defineHandlers, defineJob } from "@def9/core/server"
 import { z, ZodError } from "zod"
 
-const def9 = JSON.stringify(import.meta.resolve("def9"))
-const def9Server = JSON.stringify(import.meta.resolve("def9/server"))
+const def9 = JSON.stringify(import.meta.resolve("@def9/core"))
+const def9Server = JSON.stringify(import.meta.resolve("@def9/core/server"))
 const zod = JSON.stringify(import.meta.resolve("zod"))
 
 const contract = defineContract({

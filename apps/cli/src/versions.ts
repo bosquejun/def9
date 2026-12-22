@@ -7,12 +7,12 @@ import { z } from "zod"
 
 /** Every package Def9 publishes. They are released together, at one version. */
 export const officialPackages = [
-  "def9",
   "@def9/admin",
   "@def9/admin-kit",
   "@def9/auth",
   "@def9/cli",
   "@def9/client",
+  "@def9/core",
   "@def9/fastify",
   "@def9/http",
   "@def9/organizations",
@@ -123,10 +123,10 @@ function sameSeries(a: string, b: string) {
 /** Stops a command before it runs an app whose Def9 packages don't match. */
 export async function requireMatchingVersions(cliVersion: string) {
   const { packages, problems } = await inspectVersions()
-  const core = packages.find(({ name }) => name === "def9")
+  const core = packages.find(({ name }) => name === "@def9/core")
   if (core && !sameSeries(core.version, cliVersion))
     problems.push(
-      `This is the ${cliVersion} CLI, but def9 ${core.version} is installed.`
+      `This is the ${cliVersion} CLI, but @def9/core ${core.version} is installed.`
     )
   if (!problems.length) return
   throw new Error(

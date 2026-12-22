@@ -1,4 +1,4 @@
-import type { Conditions } from "def9/adapters"
+import type { Conditions } from "@def9/core/adapters"
 import { sql } from "kysely"
 
 /** Builds one SQL filter per condition. Def9 has already checked the column names. */

@@ -37,7 +37,7 @@ async function findPort() {
 }
 
 const script = `
-const { developAdmin } = await import("def9/server")
+const { developAdmin } = await import("@def9/core/server")
 const [, port, apiUrl] = process.argv
 const { url, close } = await developAdmin(config, { port: Number(port), apiUrl })
 for (const signal of ["SIGINT", "SIGTERM"]) {

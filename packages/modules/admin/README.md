@@ -14,9 +14,9 @@ Then open `http://localhost:39490/admin` and sign in. Only people with the `admi
 // src/def9.config.ts
 import admin from "@def9/admin"
 import auth from "@def9/auth"
+import { defineConfig } from "@def9/core"
 import { fastify } from "@def9/fastify"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig } from "def9"
 
 export default defineConfig({
   framework: fastify(),

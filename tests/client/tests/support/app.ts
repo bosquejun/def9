@@ -3,8 +3,6 @@ import type { TestContext } from "node:test"
 import auth, { bearer, session } from "@def9/auth"
 import { contract as authContract } from "@def9/auth/contract"
 import { createClient } from "@def9/client"
-import { fastify } from "@def9/fastify"
-import { sqlite } from "@def9/sqlite"
 import {
   Def9Error,
   defineConfig,
@@ -16,9 +14,11 @@ import {
   mutation,
   query,
   resource,
-} from "def9"
-import { addEntityColumns, type Migration } from "def9/migrations"
-import { createApp, defineHandlers, defineModel } from "def9/server"
+} from "@def9/core"
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
+import { createApp, defineHandlers, defineModel } from "@def9/core/server"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
 import { z } from "zod"
 
 const Book = defineEntity({

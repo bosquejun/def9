@@ -4,7 +4,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { sqlite, sqliteDb } from "@def9/sqlite"
 import {
   defineConfig,
   defineContract,
@@ -12,15 +11,16 @@ import {
   defineModule,
   mutation,
   successOutput,
-} from "def9"
-import { addEntityColumns, type Migration } from "def9/migrations"
+} from "@def9/core"
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
 import {
   createApp,
   defineHandlers,
   defineModel,
   defineService,
   UniqueConflictError,
-} from "def9/server"
+} from "@def9/core/server"
+import { sqlite, sqliteDb } from "@def9/sqlite"
 import { z } from "zod"
 
 const Note = defineEntity({

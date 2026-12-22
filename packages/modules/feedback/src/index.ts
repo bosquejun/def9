@@ -1,4 +1,4 @@
-import { defineModule } from "def9"
+import { defineModule } from "@def9/core"
 
 import { contract } from "./contract.ts"
 

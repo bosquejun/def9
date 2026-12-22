@@ -59,7 +59,7 @@ Def9 looks at a person's roles on every request, so a change works at once.
 `ownedBy` in the contract records who owns a task. This policy decides what that means:
 
 ```ts title="src/modules/tasks/server/policies.ts"
-import { defineResourcePolicy } from "def9/server"
+import { defineResourcePolicy } from "@def9/core/server"
 
 import { permissions } from "../contract.ts"
 import tasks from "../index.ts"

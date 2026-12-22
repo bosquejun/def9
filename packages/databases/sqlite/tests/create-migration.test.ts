@@ -13,14 +13,14 @@ import { dirname, join } from "node:path"
 import { test, type TestContext } from "node:test"
 import { fileURLToPath } from "node:url"
 
-import { openSqlite, sqlite } from "@def9/sqlite"
-import { defineConfig, defineContract, defineModule } from "def9"
+import { defineConfig, defineContract, defineModule } from "@def9/core"
 import {
   applyPendingMigrations,
   createMigration,
   defineModel,
   pendingMigrations,
-} from "def9/server"
+} from "@def9/core/server"
+import { openSqlite, sqlite } from "@def9/sqlite"
 import { z } from "zod"
 
 /** An empty app folder where generated migrations can import def9. */
@@ -33,9 +33,9 @@ async function setUp(t: TestContext) {
   })
   process.chdir(root)
   await writeFile("package.json", '{"type":"module"}')
-  await mkdir("node_modules")
-  const def9 = fileURLToPath(import.meta.resolve("def9"))
-  await symlink(dirname(dirname(def9)), "node_modules/def9", "dir")
+  await mkdir("node_modules/@def9", { recursive: true })
+  const def9 = fileURLToPath(import.meta.resolve("@def9/core"))
+  await symlink(dirname(dirname(def9)), "node_modules/@def9/core", "dir")
   const filename = join(root, "app.sqlite")
   /** A config whose ideas module has these fields. */
   function config(shape: Record<string, z.ZodType>) {
@@ -60,7 +60,7 @@ test("generated migrations follow the models and keep the data", async (t) => {
   })
   assert.equal(
     await readFile("migrations/0001_init.ts", "utf8"),
-    `import { addEntityColumns, type Migration } from "def9/migrations"
+    `import { addEntityColumns, type Migration } from "@def9/core/migrations"
 
 export default {
   async up(db) {
@@ -104,7 +104,7 @@ export default {
   assert.equal(result.path, "migrations/0002_add_status.ts")
   assert.match(
     await readFile("migrations/0002_add_status.ts", "utf8"),
-    /^import type \{ Migration \} from "def9\/migrations"\n/
+    /^import type \{ Migration \} from "@def9\/core\/migrations"\n/
   )
   assert.deepEqual(await pendingMigrations(second), [
     { source: "app", name: "0002_add_status" },

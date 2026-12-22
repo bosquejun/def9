@@ -1,4 +1,3 @@
-import { sqlite } from "@def9/sqlite"
 import {
   crud,
   defineConfig,
@@ -8,15 +7,16 @@ import {
   defineModule,
   definePermissions,
   resource,
-} from "def9"
-import { addEntityColumns, type Migration } from "def9/migrations"
+} from "@def9/core"
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
 import {
   createApp,
   defineHandlers,
   defineModel,
   defineResourcePolicy,
   defineServerModule,
-} from "def9/server"
+} from "@def9/core/server"
+import { sqlite } from "@def9/sqlite"
 import { z } from "zod"
 
 const Item = defineEntity({

@@ -1,4 +1,4 @@
-import { definePermissions } from "def9"
+import { definePermissions } from "@def9/core"
 
 /**
  * What a role can do inside an organization. A member's role grants these in

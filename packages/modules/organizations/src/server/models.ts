@@ -1,4 +1,4 @@
-import { defineModel, fk } from "def9/server"
+import { defineModel, fk } from "@def9/core/server"
 import { z } from "zod"
 
 import organizations from "../index.ts"

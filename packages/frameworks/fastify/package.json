@@ -24,13 +24,13 @@
     "zod": "catalog:"
   },
   "peerDependencies": {
-    "def9": "workspace:^",
+    "@def9/core": "workspace:^",
     "fastify": "catalog:"
   },
   "devDependencies": {
+    "@def9/core": "workspace:*",
     "@def9/sqlite": "workspace:*",
     "@types/node": "^24",
-    "def9": "workspace:*",
     "fastify": "catalog:"
   },
   "files": [

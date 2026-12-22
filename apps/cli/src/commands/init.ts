@@ -66,8 +66,8 @@ export async function init(version: string) {
   await install(
     manager,
     missing({
-      def9: version,
       "@def9/auth": version,
+      "@def9/core": version,
       // An existing config has already chosen its own framework and database.
       ...(hasConfig
         ? {}

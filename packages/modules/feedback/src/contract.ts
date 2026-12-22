@@ -1,4 +1,10 @@
-import { defineContract, defineEntity, error, mutation, query } from "def9"
+import {
+  defineContract,
+  defineEntity,
+  error,
+  mutation,
+  query,
+} from "@def9/core"
 import { z } from "zod"
 
 export const FeedbackItem = defineEntity({

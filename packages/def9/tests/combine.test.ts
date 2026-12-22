@@ -16,8 +16,12 @@ import {
   query,
   resource,
   successOutput,
-} from "def9"
-import { createApp, defineHandlers, defineServerModule } from "def9/server"
+} from "@def9/core"
+import {
+  createApp,
+  defineHandlers,
+  defineServerModule,
+} from "@def9/core/server"
 import { z } from "zod"
 
 const Note = defineEntity({ schema: { title: z.string() } })

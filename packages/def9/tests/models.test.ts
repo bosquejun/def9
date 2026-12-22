@@ -1,8 +1,18 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { createId, defineContract, defineEntity, defineModule, id } from "def9"
-import { createModuleRunner, defineHandlers, defineModel } from "def9/server"
+import {
+  createId,
+  defineContract,
+  defineEntity,
+  defineModule,
+  id,
+} from "@def9/core"
+import {
+  createModuleRunner,
+  defineHandlers,
+  defineModel,
+} from "@def9/core/server"
 import { z, ZodError } from "zod"
 
 import { feedback } from "./support/feedback.ts"

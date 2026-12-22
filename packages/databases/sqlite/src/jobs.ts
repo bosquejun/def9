@@ -1,5 +1,5 @@
-import type { JobProvider, JobStore, StoredJob } from "def9/adapters"
-import type { Migration } from "def9/migrations"
+import type { JobProvider, JobStore, StoredJob } from "@def9/core/adapters"
+import type { Migration } from "@def9/core/migrations"
 import { sql, type Kysely } from "kysely"
 
 import { sqliteDb } from "./provider.ts"

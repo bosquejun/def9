@@ -7,10 +7,10 @@ import { join } from "node:path"
 import { parseArgs } from "node:util"
 
 import auth, { bearer, session } from "@def9/auth"
+import { defineConfig, defineLogger, envInt } from "@def9/core"
+import { createApp } from "@def9/core/server"
 import { fastify } from "@def9/fastify"
 import { sqlite } from "@def9/sqlite"
-import { defineConfig, defineLogger, envInt } from "def9"
-import { createApp } from "def9/server"
 import { z } from "zod"
 
 const { values } = parseArgs({

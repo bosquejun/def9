@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import type { JobStore } from "def9/adapters"
+import type { JobStore } from "@def9/core/adapters"
 
 const base = 1_000_000
 

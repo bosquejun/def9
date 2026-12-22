@@ -121,7 +121,7 @@ The most specific limit wins:
 
 `memoryRateLimit()` is the default and keeps counts in the process. They start over on a restart, and each instance of an app counts on its own, so three instances allow up to three times the limit. Stores shared between instances, in the database and in Redis, are planned.
 
-A store implements `RateLimitProvider` from `def9/adapters`: one atomic `add`, plus `reset`. Pass it as `security: { rateLimit: { store } }`. An adapter should pass the [shared store tests](../../packages/def9/tests/support/rate-limit-store.ts). If a store fails while the app runs, requests go through unlimited and the error is logged, so an outage there doesn't stop the app. A store that can't open stops startup.
+A store implements `RateLimitProvider` from `@def9/core/adapters`: one atomic `add`, plus `reset`. Pass it as `security: { rateLimit: { store } }`. An adapter should pass the [shared store tests](../../packages/def9/tests/support/rate-limit-store.ts). If a store fails while the app runs, requests go through unlimited and the error is logged, so an outage there doesn't stop the app. A store that can't open stops startup.
 
 ### Behind a proxy
 

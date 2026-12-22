@@ -1,4 +1,4 @@
-import { defineHandlers } from "def9/server"
+import { defineHandlers } from "@def9/core/server"
 
 import auth from "../index.ts"
 import { userHandlers } from "./users/handlers.ts"

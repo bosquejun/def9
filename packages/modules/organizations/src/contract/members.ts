@@ -1,4 +1,4 @@
-import { defineContract, mutation, query } from "def9"
+import { defineContract, mutation, query } from "@def9/core"
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"

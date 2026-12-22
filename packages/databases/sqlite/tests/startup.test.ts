@@ -11,9 +11,9 @@ type FixtureDatabase = {
 }
 import { pathToFileURL } from "node:url"
 
+import { defineConfig } from "@def9/core"
+import { createApp } from "@def9/core/server"
 import { openSqlite, sqliteDatabase } from "@def9/sqlite"
-import { defineConfig } from "def9"
-import { createApp } from "def9/server"
 
 test("startup applies root migrations before discovered handlers read typed models", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "def9 migrations "))
@@ -52,7 +52,7 @@ test("startup applies root migrations before discovered handlers read typed mode
   await writeFile(
     moduleEntry,
     `
-    import { defineContract, defineModule, query } from ${JSON.stringify(import.meta.resolve("def9"))}
+    import { defineContract, defineModule, query } from ${JSON.stringify(import.meta.resolve("@def9/core"))}
     import { z } from ${zod}
     export default defineModule({
       id: "feedback",
@@ -67,7 +67,7 @@ test("startup applies root migrations before discovered handlers read typed mode
   await writeFile(
     join(moduleDirectory, "server", "handlers.js"),
     `
-    import { defineHandlers, defineModel, defineService } from ${JSON.stringify(import.meta.resolve("def9/server"))}
+    import { defineHandlers, defineModel, defineService } from ${JSON.stringify(import.meta.resolve("@def9/core/server"))}
     import { z } from ${zod}
     import module from "../index.js"
     const items = defineModel(module, {
