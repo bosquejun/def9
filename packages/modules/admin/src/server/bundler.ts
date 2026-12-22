@@ -53,6 +53,26 @@ function quietReactDom(): Plugin {
   }
 }
 
+/**
+ * Vite's base ends in a slash, and it answers 404 to the same address without
+ * one, which is the address people type. This runs before that check.
+ */
+function redirectToBase(path: string): Plugin {
+  return {
+    name: "def9:redirect-to-base",
+    configureServer({ middlewares }) {
+      middlewares.use((request, response, next) => {
+        const url = request.url ?? ""
+        const query = url.slice(path.length)
+        if (!url.startsWith(path) || (query && !query.startsWith("?"))) {
+          return next()
+        }
+        response.writeHead(302, { location: `${path}/${query}` }).end()
+      })
+    },
+  }
+}
+
 function viteConfig({ options, workDir }: Context): InlineConfig {
   return {
     configFile: false,
@@ -61,7 +81,13 @@ function viteConfig({ options, workDir }: Context): InlineConfig {
     // Modules are installed code, so nothing here should expose the app's .env.
     envDir: false,
     cacheDir: `${workDir}/cache`,
-    plugins: [shareLibraries(), react(), tailwindcss(), quietReactDom()],
+    plugins: [
+      redirectToBase(options.path),
+      shareLibraries(),
+      react(),
+      tailwindcss(),
+      quietReactDom(),
+    ],
   }
 }
 
