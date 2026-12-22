@@ -1,0 +1,42 @@
+# Get ten developers running Def9
+
+Label: wayfinder:map
+
+## Destination
+
+A decided plan that gets ten independent developers to a running Def9 app by 31 March 2027. It covers how people and AI assistants find Def9, what they read, what coding agents need to write working Def9 code, and how the launch goes.
+
+## Notes
+
+- Domain: documentation, search and AI-answer visibility, coding-agent support, launch.
+- Audience: solo TypeScript developers who often work with a coding agent, as [PRODUCT.md](../../PRODUCT.md) says.
+- Build each settled decision in its own session as soon as its ticket closes. Don't wait for the whole map.
+- Use free tools and unpaid promotion only. Claude plans and drafts. The developer approves and posts everything public.
+- Count the ten by hearing from them. Traffic, stars and npm downloads are early signals, not the goal.
+- Claim only what [PRODUCT.md](../../PRODUCT.md) lists as evidence. Never invent users, numbers or quotes.
+- Follow [AGENTS.md](../../AGENTS.md) and [DESIGN.md](../../DESIGN.md). Docs pages cover only what works today.
+- Skills: grilling and domain-modeling for decisions, research for research tickets, impeccable for page design.
+- This repository is public, and so are this map and its research branches.
+- Starting point on 22 December 2026: each docs page has its own title, description, canonical address and structured data. The site has a sitemap, `llms.txt`, `llms-full.txt` and a Markdown copy of each page. def9.dev was registered that day, and a web search for Def9 found nothing about it.
+
+## Decisions so far
+
+- [How developers and AI assistants look for something like Def9](issues/01-search-demand.md): they search for boilerplates, starter kits and admin panels, not modular frameworks, and Def9 doesn't appear yet.
+- [What gets docs crawled and cited in late 2026](issues/02-crawl-and-citation.md): indexing comes first and no markup raises citations by itself, so verify the site, fix the duplicate host and serve `.md` addresses.
+- [How comparable frameworks equip coding agents](issues/03-agent-support.md): docs inside the npm package plus an `AGENTS.md` pointer has the best evidence, and agents rarely open `llms.txt` or skills unprompted.
+- [Which launch channels fit, and their self-promotion rules](issues/04-launch-channels.md): no channel is likely to deliver ten running apps alone, and the best ones should wait until strangers can install unaided.
+
+## Not yet specified
+
+- What the landing page should change once the positioning is settled.
+- Whether a directory of community modules would bring people in, and what it needs first.
+- How to keep momentum after launch: how often to publish, and what to do with what the first developers struggle with.
+
+## Out of scope
+
+- A public demo. The preview map [keeps it local](../preview/issues/03-demo.md) until ten developers have tried Def9.
+- Paid promotion: ads, sponsorships and paid AI-visibility trackers. Ten developers is reachable without them.
+- Telemetry in the CLI. It could cost trust, and conversations show where people get stuck.
+- MCP tools inside Def9 apps. The [preview scope](../../docs/specs/v0.1/README.md) defers them. A docs MCP server is still open.
+- Translations.
+- New product features, such as PostgreSQL or email.
