@@ -19,6 +19,7 @@ const keys = {
   Tab: [9],
   Enter: [13, "\r"],
   Escape: [27],
+  Backspace: [8],
   Space: [32, " "],
   ArrowRight: [39],
   ArrowDown: [40],
@@ -94,12 +95,14 @@ export async function openChrome({ base, reducedMotion = false }) {
   await send("Page.enable")
   await send("Runtime.enable")
   await send("Emulation.setFocusEmulationEnabled", { enabled: true })
-  await send("Emulation.setDeviceMetricsOverride", {
-    width: 1280,
-    height: 800,
-    deviceScaleFactor: 1,
-    mobile: false,
-  })
+  const resize = (width) =>
+    send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: false,
+    })
+  await resize(1280)
   await send("Emulation.setEmulatedMedia", {
     features: [
       {
@@ -157,12 +160,26 @@ export async function openChrome({ base, reducedMotion = false }) {
     press,
     focused,
     describe,
+    resize,
     type: (text) => send("Input.insertText", { text }),
-    async go(path) {
+    /** Opens a page and waits for `ready`, a selector, to match in it. */
+    async go(path, ready = "h1") {
       await send("Page.navigate", { url: base + path })
-      await this.until("the page has a title", () =>
-        run(() => Boolean(document.querySelector("h1")))
+      await this.until(`${path} to have ${ready}`, () =>
+        run(
+          (path, ready) =>
+            location.pathname === path &&
+            Boolean(document.querySelector(ready)),
+          new URL(path, base).pathname,
+          ready
+        )
       )
+    },
+    /** Replaces the text of the focused field. */
+    async retype(text) {
+      await run(() => document.activeElement.select())
+      if (text) await this.type(text)
+      else await press("Backspace")
     },
     /** Waits for something to become true, for up to 8 seconds. */
     async until(what, check) {

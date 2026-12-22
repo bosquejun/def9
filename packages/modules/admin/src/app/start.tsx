@@ -4,12 +4,13 @@ import { createRoot } from "react-dom/client"
 
 import { createAdmin } from "./admin.tsx"
 import { keepFocus } from "./shell/keep-focus.ts"
+import type { AdminOptions } from "../index.ts"
 import { applyTheme } from "./theme/theme.ts"
 
 /** Starts the admin with the modules that `def9 build` found in the config. */
 export function startAdmin(options: {
   path: string
-  branding?: import("../index.ts").AdminOptions["branding"]
+  branding?: AdminOptions["branding"]
   shellModule?: string
   title: string
   modules: Record<string, ModuleAdmin>

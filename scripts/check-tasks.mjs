@@ -10,7 +10,7 @@ import {
 } from "node:fs"
 import { dirname, join } from "node:path"
 
-import { pageFiles } from "./docs-pages.mjs"
+import { codeBlocks, pageFiles } from "./docs-pages.mjs"
 
 const concepts = ["contracts", "modules", "models", "handlers", "permissions"]
 const guides = [
@@ -27,6 +27,16 @@ const guides = [
 ]
 const config = "src/def9.config.ts"
 
+/** The admin serves its own favicon, so these images load. */
+export const brand = {
+  title: "Studio",
+  branding: {
+    logo: "/admin/favicon.svg",
+    favicon: "/brand/mark.svg",
+    colors: { primary: "#0f766e", foreground: "#ffffff" },
+  },
+}
+
 function writePages(root, pages) {
   const written = new Set()
   for (const page of pages)
@@ -37,6 +47,17 @@ function writePages(root, pages) {
       mkdirSync(dirname(join(root, file)), { recursive: true })
       writeFileSync(join(root, file), source)
     }
+}
+
+/** Adds the route that the task editor page shows without its whole file. */
+export function overrideDetail(adminIndex) {
+  const { code } = codeBlocks("ui/task-editor").find(({ code }) =>
+    code.startsWith("pages: {")
+  )
+  const source = readFileSync(adminIndex, "utf8")
+  const overridden = source.replace(/pages: \{[^}]*\},/, code.trim())
+  assert.notEqual(overridden, source)
+  writeFileSync(adminIndex, overridden)
 }
 
 /**
@@ -96,17 +117,39 @@ export function followConcepts(root, tsconfig, { command, node }) {
   writeFileSync(
     join(root, config),
     `import admin from "@def9/admin"\n` +
-      listening.replace("[auth(), tasks()]", "[auth(), tasks(), admin()]")
+      listening.replace(
+        "[auth(), tasks()]",
+        `[auth(), tasks(), admin(${JSON.stringify(brand)})]`
+      )
   )
   const adminIndex = join(root, "src/modules/tasks/admin/index.ts")
-  const before = readFileSync(adminIndex,"utf8")
+  overrideDetail(adminIndex)
+  const before = readFileSync(adminIndex, "utf8")
   command("ui", "generate", "tasks", "--page", "list")
-  assert.equal(readFileSync(adminIndex,"utf8"), before)
+  assert.equal(readFileSync(adminIndex, "utf8"), before)
   command("ui", "eject", "tasks", "--page", "list")
-  const routes = readFileSync(adminIndex,"utf8")
+  const routes = readFileSync(adminIndex, "utf8")
   assert.match(routes, /items-list\.tsx/)
   assert.doesNotMatch(routes, /items-(detail|create)\.tsx/)
-  assert.match(command("ui","check"), /Screen contracts match/)
+  assert.match(command("ui", "check"), /Screen contracts match/)
+  // The copied screen is the app's to edit. The browser check looks for this.
+  const list = join(root, "src/modules/tasks/admin/items-list.tsx")
+  const copied = readFileSync(list, "utf8")
+  const edited = copied.replace(/New record(?=\s*<\/Button>)/, "New task")
+  assert.notEqual(edited, copied)
+  writeFileSync(list, edited)
+  // A later change to the contract must name what the copied screen missed.
+  const contract = join(root, "src/modules/tasks/contract.ts")
+  const original = readFileSync(contract, "utf8")
+  const drifted = original.replace(".max(200)", ".max(100)")
+  assert.notEqual(drifted, original)
+  writeFileSync(contract, drifted)
+  assert.throws(
+    () => command("ui", "check"),
+    /tasks\/items list: changed create\.title/
+  )
+  writeFileSync(contract, original)
+  assert.match(command("ui", "check"), /Screen contracts match/)
   command("build")
   const assets = readdirSync(join(root, "dist/admin-app"), { recursive: true })
   assert.ok(assets.some((file) => file.endsWith(".js")))

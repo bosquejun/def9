@@ -19,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 
 import { followAdminPanel } from "./check-admin-panel.mjs"
 import { checkAgentDocs } from "./check-agent-docs.mjs"
+import { useTasksAdmin } from "./check-tasks-admin.mjs"
 import { followConcepts } from "./check-tasks.mjs"
 import { followTeams } from "./check-teams.mjs"
 import { exerciseWaitlist, writeWaitlist } from "./check-waitlist.mjs"
@@ -40,7 +41,8 @@ const run = (cmd, args, cwd = sandbox, more) =>
     cwd,
     encoding: "utf8",
     env: { ...env, ...more },
-    stdio: ["ignore", "pipe", "inherit"],
+    // A failure's message has what the command wrote to stderr.
+    stdio: ["ignore", "pipe", "pipe"],
   })
 
 async function unpack(pkg) {
@@ -119,6 +121,7 @@ try {
     JSON.parse(readFileSync(join(sandbox, "tsconfig.json"), "utf8")),
     { command: (...args) => inTasks(cli, ...args), node: inTasks }
   )
+  await useTasksAdmin(tasks, (...args) => inTasks(cli, ...args))
   const teams = join(sandbox, "teams")
   const inTeams = (...args) =>
     run(process.execPath, args, teams, { DEF9_SQLITE_PATH: "teams.sqlite" })

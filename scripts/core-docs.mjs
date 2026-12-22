@@ -52,10 +52,13 @@ export function writeCoreDocs({ cwd, manifest: { version } }) {
         return before + to(page.file)
       })
       // Copy the pinned UI examples with the guide for offline use.
-      .replace(/\]\(\/(r\/(?:[\w-]+(?:\.[\w-]+)*\/)?[\w-]+\.json)\)/g, (_, path) => {
-        write(path, readFileSync(join(site, path), "utf8"))
-        return `](${to(path)})`
-      })
+      .replace(
+        /\]\(\/(r\/(?:[\w-]+(?:\.[\w-]+)*\/)?[\w-]+\.json)\)/g,
+        (_, path) => {
+          write(path, readFileSync(join(site, path), "utf8"))
+          return `](${to(path)})`
+        }
+      )
       // The site's index lists the newest version's pages.
       .replace(/\]\(https?:\/\/[^)\s]+\/llms\.txt\)/g, `](${to("llms.txt")})`)
     write(file, text)

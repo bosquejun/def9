@@ -61,4 +61,4 @@ admin({
 })
 ```
 
-For a custom signed-in layout, register a React component as `shell` in the module’s `defineAdmin` call and pass its module ID as `shellModule` to `admin()`. Render `children` for the current route. Supply navigation, a skip link and account controls yourself. The default sidebar also accepts widgets at `sidebar.header` and `sidebar.footer` when expanded.
+For a custom signed-in layout, register a React component as `shell` in the module’s `defineAdmin` call and pass its module ID as `shellModule` to `admin()`. Render `children` for the current route. Supply navigation, a skip link and account controls yourself. In the layout, `ModuleLink` opens the pages of the module it came from, and `usePermission` and `useTenant` work as they do on a page. The default sidebar also accepts widgets at `sidebar.header` and `sidebar.footer` when expanded.

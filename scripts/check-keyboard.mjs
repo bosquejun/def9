@@ -1,14 +1,12 @@
 // Uses the sample's admin with only a keyboard, then with reduced motion.
 // Focus must always land somewhere useful, never on nothing.
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { once } from "node:events"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { setTimeout as delay } from "node:timers/promises"
 
+import { apiClient, signIn, startServer } from "./app-server.mjs"
 import { openChrome } from "./chrome.mjs"
 
 const root = mkdtempSync(join(tmpdir(), "def9-keyboard-"))
@@ -16,52 +14,8 @@ const token = randomUUID()
 const admin = { email: "admin@example.test", password: randomUUID() }
 const settings = "/admin/settings/auth"
 
-const server = spawn(process.execPath, ["dist/server.js"], {
-  cwd: new URL("../apps/sample/", import.meta.url),
-  env: {
-    PATH: process.env.PATH,
-    DEF9_SQLITE_PATH: join(root, "app.sqlite"),
-    DEF9_PORT: "0",
-    DEF9_HOST: "127.0.0.1",
-    DEF9_AUTH_SETUP_TOKEN: token,
-    DEF9_SECURE_COOKIES: "false",
-  },
-})
-let log = ""
-for (const stream of [server.stdout, server.stderr])
-  stream.on("data", (chunk) => {
-    log += chunk
-  })
-
-async function address() {
-  for (let tries = 0; tries < 400 && server.exitCode === null; tries++) {
-    const [, base] = /listening at (http:\/\/127\.0\.0\.1:\d+)/.exec(log) ?? []
-    if (base) return base
-    await delay(50)
-  }
-  throw new Error(log.replaceAll(token, "<redacted>"))
-}
-
-let cookie = ""
-async function call(base, path, body) {
-  const response = await fetch(`${base}/api/v1/${path}`, {
-    method: body ? "POST" : "GET",
-    headers: { cookie, ...(body && { "content-type": "application/json" }) },
-    body: JSON.stringify(body),
-  })
-  const { data, error } = await response.json()
-  assert.equal(error, null)
-  cookie ||= response.headers.getSetCookie()[0]?.split(";")[0] ?? ""
-  return data
-}
-
-async function signIn(page) {
-  await page.go("/admin")
-  await page.lands('input "Email"')
-  await page.type(admin.email)
-  await page.press("Tab")
-  await page.type(admin.password)
-  await page.press("Enter")
+async function openAdmin(page) {
+  await signIn(page, admin)
   await page.until("the admin to open", () =>
     page.run(() => Boolean(document.getElementById("content")))
   )
@@ -196,7 +150,7 @@ async function checkControls(page, path) {
 async function checkReducedMotion(base) {
   const page = await openChrome({ base, reducedMotion: true })
   try {
-    await signIn(page)
+    await openAdmin(page)
     const running = await page.run(() => {
       const skeleton = document.createElement("div")
       skeleton.className = "animate-pulse"
@@ -214,9 +168,14 @@ async function checkReducedMotion(base) {
   }
 }
 
+const server = await startServer({
+  cwd: new URL("../apps/sample/", import.meta.url),
+  token,
+  env: { DEF9_SQLITE_PATH: join(root, "app.sqlite") },
+})
 let page
 try {
-  const base = await address()
+  const { base } = server
   page = await openChrome({ base })
 
   // The first admin is made with the keyboard too.
@@ -243,10 +202,11 @@ try {
     page.run(() => Boolean(document.getElementById("content")))
   )
 
-  await call(base, "auth/sign-in", admin)
-  const role = await call(base, "auth/roles", { name: "Support" })
+  const call = apiClient(base)
+  await call("auth/sign-in", admin)
+  const role = await call("auth/roles", { name: "Support" })
   for (const name of ["Backups", "Deploys"])
-    await call(base, "auth/api-keys", { name, roleIds: [] })
+    await call("auth/api-keys", { name, roleIds: [] })
 
   for (const [name, task] of Object.entries(tasks)) {
     try {
@@ -264,8 +224,6 @@ try {
   )
 } finally {
   await page?.close()
-  const closed = once(server, "close")
-  server.kill()
-  await closed
+  await server.close()
   rmSync(root, { recursive: true, force: true })
 }

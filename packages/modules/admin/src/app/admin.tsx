@@ -14,6 +14,7 @@ import { contract } from "../contract.ts"
 import { createAccess } from "./access/access.ts"
 import { createAdminRouter } from "./router.tsx"
 import { ShellContext } from "./shell/context.ts"
+import type { AdminOptions } from "../index.ts"
 import { rememberTenant, tenantAddress } from "./tenants.ts"
 
 /** Builds the whole admin from the installed modules' screens. */
@@ -25,7 +26,7 @@ export function createAdmin({
   modules,
 }: {
   path: string
-  branding?: import("../index.ts").AdminOptions["branding"]
+  branding?: AdminOptions["branding"]
   shellModule?: string
   title: string
   modules: Record<string, ModuleAdmin>
@@ -37,7 +38,9 @@ export function createAdmin({
     )
   }
   if (shellModule && !modules[shellModule]?.shell)
-    throw new Error("Missing admin shell from " + shellModule)
+    throw new Error(
+      `admin({ shellModule: "${shellModule}" }) needs an installed module of that ID whose defineAdmin() has a shell`
+    )
   const contracts = Object.fromEntries(
     Object.entries(modules).map(([id, module]) => [id, module.contract])
   )

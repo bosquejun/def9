@@ -1,10 +1,11 @@
 import type { ModuleAdmin } from "@def9/admin-kit/host"
 import { createContext, useContext } from "react"
 
+import type { AdminOptions } from "../../index.ts"
 import type { Access } from "../access/access.ts"
 
 type Shell = {
-  branding?: import("../../index.ts").AdminOptions["branding"]
+  branding?: AdminOptions["branding"]
   shellModule?: string
   title: string
   modules: Record<string, ModuleAdmin>

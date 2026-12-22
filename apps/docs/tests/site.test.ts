@@ -9,7 +9,7 @@ const read = (path: string) => readFileSync(join(out, path), "utf8")
 /** Built pages by URL, such as `/docs/install`. */
 const pages = new Map(
   readdirSync(out, { recursive: true, encoding: "utf8" })
-    .filter((file) => file.endsWith(".html") && !/^(404|_)/.test(file))
+    .filter((file) => file.endsWith(".html") && !/^(404|_|preview\/)/.test(file))
     .map((file) => [
       `/${file.replace(/\.html$/, "").replace(/^index$/, "")}`,
       read(file),

@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs"
 import { join, basename } from "node:path"
 import { test } from "node:test"
 
+import { previewNames } from "../src/lib/previews.ts"
+
 const root = join(import.meta.dirname, "..")
 const examples = join(root, "src/components/ui-examples")
 
@@ -23,6 +25,27 @@ for (const file of readdirSync(examples).filter((f) => f.endsWith(".tsx"))) {
     )
   })
 }
+
+test("every example has a preview page that search engines skip", () => {
+  const names = readdirSync(join(root, "content/docs/ui"))
+    .map((file) => readFileSync(join(root, "content/docs/ui", file), "utf8"))
+    .concat(
+      readFileSync(join(root, "content/generated/ui/registry.mdx"), "utf8")
+    )
+    .flatMap((page) =>
+      Array.from(
+        page.matchAll(/<Playground name="([^"]+)"/g),
+        ([, name]) => name
+      )
+    )
+  assert.deepEqual(names.sort(), [...previewNames].sort())
+  for (const name of names) {
+    const html = readFileSync(join(root, "out/preview", name + ".html"), "utf8")
+    assert.match(html, /<meta name="robots" content="noindex"/, name)
+  }
+  const sitemap = readFileSync(join(root, "out/sitemap.xml"), "utf8")
+  assert.doesNotMatch(sitemap, /preview/)
+})
 
 test("the docs export every registry entry at both URLs with the CLI's source", () => {
   const read = (file: string) => readFileSync(join(root, file), "utf8")

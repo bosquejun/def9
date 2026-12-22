@@ -1,4 +1,8 @@
-import { FloatingAreaContext, PageTitleContext } from "@def9/admin-kit/host"
+import {
+  FloatingAreaContext,
+  ModuleIdContext,
+  PageTitleContext,
+} from "@def9/admin-kit/host"
 import { SidebarInset, SidebarProvider } from "@def9/ui/components/sidebar"
 import { TooltipProvider } from "@def9/ui/components/tooltip"
 import { Outlet } from "@tanstack/react-router"
@@ -36,9 +40,12 @@ export function AdminLayout() {
       <FloatingAreaContext value={floating}>
         <TooltipProvider>
           {Shell ? (
-            <Shell>
-              <Outlet />
-            </Shell>
+            // The layout links to its own module's pages, as a widget does.
+            <ModuleIdContext value={shellModule}>
+              <Shell>
+                <Outlet />
+              </Shell>
+            </ModuleIdContext>
           ) : (
             <SidebarProvider
               defaultOpen={startsOpen()}

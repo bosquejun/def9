@@ -113,7 +113,10 @@ export async function ui(
     }
     return
   }
+  const installed = plans.some(({ path }) => lock[path])
   for (const { path, before, changed } of plans) {
+    // A newer version of an installed template can need another block.
+    if (installed && !lock[path] && before === undefined) continue
     if (action === "update" && !lock[path])
       throw new Error("Untracked file. Use ui add first: " + path)
     if (!changed) continue
