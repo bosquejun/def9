@@ -35,6 +35,7 @@ const scenes = new Map<string, [string, string]>([
   ["cli/create", ["cli", "create"]],
   ["cli/init", ["cli", "init"]],
   ["cli/add", ["cli", "add"]],
+  ["cli/upgrade", ["cli", "upgrade"]],
   ["cli/develop", ["cli", "develop"]],
   ["cli/check", ["cli", "check"]],
   ["cli/describe", ["cli", "describe"]],

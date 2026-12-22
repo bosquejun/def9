@@ -8,6 +8,7 @@ import {
   startProjectBuild,
 } from "../build.ts"
 import { commandHeading, startProgress, status } from "../progress.ts"
+import { requireMatchingVersions } from "../versions.ts"
 import { createAdminServer } from "./develop-admin.ts"
 import { startChild } from "./child-process.ts"
 
@@ -65,10 +66,11 @@ async function watchProject(
   if (fallback) await watchProject(cwd, onChange, signal, "polling")
 }
 
-export async function develop() {
+export async function develop(version: string) {
   const cwd = process.cwd()
   commandHeading("Develop", "Watch for changes · Ctrl+C to stop")
   await readBuildScript()
+  await requireMatchingVersions(version)
   const admin = await createAdminServer(cwd)
 
   type Child = ReturnType<typeof startChild>

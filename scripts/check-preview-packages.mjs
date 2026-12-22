@@ -15,7 +15,7 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
 import { followConcepts } from "./check-tasks.mjs"
 import { exerciseWaitlist, writeWaitlist } from "./check-waitlist.mjs"
@@ -84,6 +84,10 @@ try {
   mkdirSync(join(modules, ".bin"), { recursive: true })
   symlinkSync("../typescript/bin/tsc", join(modules, ".bin/tsc"))
   const cli = join(modules, "@def9/cli/bin/def9.mjs")
+  const { officialPackages } = await import(
+    pathToFileURL(join(modules, "@def9/cli/dist/versions.js")).href
+  )
+  assert.deepEqual([...officialPackages].sort(), [...names].sort())
   const command = (...args) => run(process.execPath, [cli, ...args])
   // Simulate the dependency declaration phase only. init and add must detect
   // installed dependencies and leave them alone.

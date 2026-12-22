@@ -7,6 +7,8 @@ Installing Def9, adding modules and what `def9 init` changes are covered on the 
 - `def9 check` runs the app's `build:source`, loads the compiled config with its environment, and validates module declarations. It does not start providers, apply migrations, verify handlers or inspect database drift. Use `def9 migrate status` for the database.
 - `def9 describe` does the same checks and emits versioned JSON on stdout with module IDs, admin and migration flags, operation names, features, descriptions, operation kinds, access requirements, tenancy and pagination. Build output and configuration logs go to stderr. Only inspect trusted projects since both commands execute project code.
 - `def9 add` supports auth, organizations and admin, reuses default imports, and preserves existing calls and options. It expects a direct `export default defineConfig({ modules: [...] })` with explicit calls. For computed lists install and register manually.
+- `def9 upgrade` moves every official package to one version. It changes `package.json` in one go, and unlocks only Def9's entries in npm's lockfile, because npm refuses to move packages that are each other's peers.
+- `def9 check`, `build` and `develop` stop when the packages don't work together or an app has two copies of one. The list of packages is in [versions.ts](../../apps/cli/src/versions.ts).
 - If the config exists but doesn't import `@def9/auth`, `def9 init` says what to add instead of editing it.
 
 The separate `npm create def9` bootstrap package is pending. Source ejection and upstream diffs are deferred.
@@ -52,6 +54,8 @@ Nothing is published yet. The packages stay `private` until the npm organization
 - **React is an optional peer dependency.**
 
 ## Module dependencies
+
+List `def9` as a peer dependency, so the app supplies the only copy. Errors and models from a second copy aren't recognized. Between Def9 packages use `workspace:^`, which accepts the same version or a later fix in its series.
 
 Document each required provider and peer. Organizations requires authentication and currently imports the auth contract in its admin. Keep the module’s business logic independent of other modules. Local features can use the same contract and lazy loaders as packages.
 

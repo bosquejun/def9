@@ -25,11 +25,18 @@ import { writeWaitlist } from "./check-waitlist.mjs"
 import { pageCommands, pageRequests } from "./docs-pages.mjs"
 import { feedback, pack, registerFeedback } from "./packages.mjs"
 
+const { version } = JSON.parse(
+  readFileSync(new URL("../apps/cli/package.json", import.meta.url))
+)
+// A pretend breaking release, which the registry serves to test an upgrade.
+const [major, minor] = version.split(".")
+const nextVersion = `${major}.${Number(minor) + 1}.0`
 let registryProcess
 async function startRegistry() {
   registryProcess = spawn(process.execPath, [
     fileURLToPath(new URL("./local-registry.mjs", import.meta.url)),
     "0",
+    nextVersion,
   ])
   registryProcess.stderr.pipe(process.stderr)
   for await (const chunk of registryProcess.stdout) {
@@ -40,9 +47,6 @@ async function startRegistry() {
 }
 const registry = new URL(process.argv[2] ?? (await startRegistry()))
 assert.equal(registry.hostname, "127.0.0.1", "Use a local test registry")
-const { version } = JSON.parse(
-  readFileSync(new URL("../apps/cli/package.json", import.meta.url))
-)
 // Third-party downloads are kept between runs. npm checks each one's integrity.
 const cache = fileURLToPath(
   new URL("../node_modules/.cache/def9-npm/", import.meta.url)
@@ -293,6 +297,7 @@ async function checkNewApp() {
   await run(app, "npm", "install", await pack(feedback, root))
   registerFeedback(join(app, config))
   const firstBoard = read(config)
+  assert.match(await cli("upgrade"), /already at/)
   await cli("add", "auth")
   assert.equal(read(config), firstBoard)
   const customized = read(config).replace(
@@ -351,6 +356,8 @@ async function checkNewApp() {
   const { packages } = JSON.parse(read("package-lock.json"))
   for (const [path, info] of Object.entries(packages)) {
     assert.ok(!info.link, path)
+    // A second copy wouldn't recognize the first one's errors and models.
+    assert.doesNotMatch(path, /node_modules\/.*node_modules\/(def9|@def9\/)/)
     if (!/^node_modules\/(def9|@def9\/[^/]+)$/.test(path)) continue
     const manifest = read(path + "/package.json")
     assert.doesNotMatch(manifest, /"(?:workspace|catalog):/)
@@ -390,6 +397,17 @@ async function checkExistingProject() {
     "node custom.js"
   )
   await run(existing, "npx", "--no", "def9", "add", "organizations")
+  // Another registry, given as an argument, has only the current version.
+  if (registryProcess) {
+    await run(existing, "npx", "--no", "def9", "upgrade", "next")
+    for (const name of ["def9", "@def9/auth", "@def9/cli", "@def9/http"])
+      assert.equal(
+        JSON.parse(
+          readFileSync(join(existing, "node_modules", name, "package.json"))
+        ).version,
+        nextVersion
+      )
+  }
   await run(existing, "npm", "ci")
   await run(existing, "npm", "run", "build")
   // npm can retain the CLI's React through auth's optional peer.

@@ -6,6 +6,7 @@ import { z } from "zod"
 import { startAppScript } from "./commands/app-script.ts"
 import { startChild } from "./commands/child-process.ts"
 import { commandHeading, startProgress, status } from "./progress.ts"
+import { requireMatchingVersions } from "./versions.ts"
 
 const packageSchema = z.object({
   scripts: z.object({
@@ -84,8 +85,9 @@ async function bundleAdmin() {
   return false
 }
 
-export async function build() {
+export async function build(version: string) {
   commandHeading("Build", "Compile the app for production")
+  await requireMatchingVersions(version)
   const started = performance.now()
   if (!(await compileApp())) return
   await prepareServerEntry()

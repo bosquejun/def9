@@ -1,0 +1,44 @@
+---
+title: "upgrade"
+description: "Move every Def9 package in your app to one version together, then update the database and check that the app still compiles."
+seo:
+  title: "def9 upgrade"
+  description: "Move every Def9 package in your app to one version together, then update the database and check that the app still compiles."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-upgrade.mdx</include>
+
+## Upgrade an app
+
+[Back up the database](/docs/backup#back-up) if it holds data you need. Then run this from the app's root:
+
+```bash
+npx def9 upgrade
+```
+
+Def9's packages are released together and share one version. The command finds the newest version on npm, changes every Def9 package in `package.json` to it, and installs them once. If the install fails, `package.json` and npm's lockfile go back to what they were. Packages from other authors stay at the versions you have.
+
+Read [what changed](https://github.com/bosquejun/def9/releases), then:
+
+1. Run [check](/docs/cli/check) to compile the app.
+2. Run [migrate](/docs/cli/migrate) to update the database.
+
+## Choose a version
+
+Name a version to move to that one instead:
+
+```bash
+def9 upgrade 0.2.0
+```
+
+Before 1.0, a change in the middle number, such as 0.1 to 0.2, can break your app. A change in the last number, such as 0.2.0 to 0.2.1, only fixes or adds things.
+
+The command never moves to an older version, because a database can't undo its migrations.
+
+## If packages don't match
+
+[Check](/docs/cli/check), [build](/docs/cli/build) and [develop](/docs/cli/develop) stop when Def9's packages don't work together, or when the app has two copies of one. Two copies of the core don't recognize each other's errors and models.
+
+`def9 upgrade` fixes a mismatch between Def9's own packages. If a module from another author needs an older Def9, look for a newer release of that module.

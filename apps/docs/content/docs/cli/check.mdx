@@ -20,4 +20,6 @@ Use this after changing a contract, handler or module registration. The CLI runs
 
 A successful check exits with code `0`. A build or validation error makes the command fail, so it can gate later steps in CI.
 
+The command also stops if the app's Def9 packages don't work together, for example when one was updated without the others. [Build](/docs/cli/build) and [develop](/docs/cli/develop) do the same. Run [upgrade](/docs/cli/upgrade) to fix it.
+
 Use [describe](/docs/cli/describe) to inspect the registered operations or [migrate status](/docs/cli/migrate-status) to check the target database.

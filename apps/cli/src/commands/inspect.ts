@@ -2,6 +2,7 @@ import { existsSync } from "node:fs"
 import { z } from "zod"
 
 import { readBuildScript, startProjectBuild } from "../build.ts"
+import { requireMatchingVersions } from "../versions.ts"
 import { startAppScript } from "./app-script.ts"
 
 // Only public contract metadata crosses the process boundary. An installed
@@ -52,8 +53,9 @@ process.send({version: 1, modules})
 `
 
 /** Compile fresh source, then inspect contracts without starting any providers. */
-export async function inspect(mode: "check" | "describe") {
+export async function inspect(mode: "check" | "describe", version: string) {
   const script = await readBuildScript()
+  if (mode === "check") await requireMatchingVersions(version)
   if (script !== "build:source") {
     throw new Error(
       "Define build:source in package.json to compile the app before inspection."

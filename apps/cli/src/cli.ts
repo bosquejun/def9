@@ -8,33 +8,33 @@ const commands = [
     name: "check",
     description:
       "Compile and validate the app configuration without starting the server",
-    async run() {
+    async run(version: string) {
       const { inspect } = await import("./commands/inspect.ts")
-      await inspect("check")
+      await inspect("check", version)
     },
   },
   {
     name: "describe",
     description: "Compile and print installed modules and operations as JSON",
-    async run() {
+    async run(version: string) {
       const { inspect } = await import("./commands/inspect.ts")
-      await inspect("describe")
+      await inspect("describe", version)
     },
   },
   {
     name: "develop",
     description: "Start the API and refresh it when the app changes",
-    async run() {
+    async run(version: string) {
       const { develop } = await import("./commands/develop.ts")
-      await develop()
+      await develop(version)
     },
   },
   {
     name: "build",
     description: "Compile the app and prepare its production server entry",
-    async run() {
+    async run(version: string) {
       const { build } = await import("./build.ts")
-      await build()
+      await build(version)
     },
   },
   {
@@ -120,6 +120,15 @@ export function createProgram(argv: string[], version: string) {
     .action(async (name: string) => {
       const { add } = await import("./commands/add.ts")
       await add(name, version)
+    })
+  program
+    .command("upgrade")
+    .description("Move every Def9 package in the app to one version")
+    .argument("[version]", "version or npm tag to move to", "latest")
+    .action(async (target: string) => {
+      showBanner()
+      const { upgrade } = await import("./commands/upgrade.ts")
+      await upgrade(target)
     })
   program
     .command("create")

@@ -70,7 +70,7 @@ function guides(){
     [[15,97],[236,98],[127,154],[124,41]].map(([x,y])=>at(x,y,path('M-4 0H4M0 -4V4',dim,'none',.9))).join('')
 }
 const cli={
-  cli:['def9','code'],installation:['--help','download'],tui:['tui','list'],create:['create','box'],init:['init','branch'],add:['add','add'],
+  cli:['def9','code'],installation:['--help','download'],tui:['tui','list'],create:['create','box'],init:['init','branch'],add:['add','add'],upgrade:['upgrade','reload'],
   develop:['develop','play'],check:['check','check'],describe:['describe','api'],build:['build','layers'],migrate:['migrate','disk'],
   'migrate-new':['migrate new','edit'],'migrate-status':['migrate status','check2'],environment:['.env','gear'],appearance:['stdout','wave']
 }
@@ -85,6 +85,7 @@ function terminal(name) {
     create:()=>draw('M16 57V84H25M16 72H25',out)+bar(22,58,71,out,key)+bar(28,70,40,out+210,dim)+bar(28,82,51,out+350,dim),
     develop:()=>draw('M13 75H29L36 63L43 85L50 70L55 75H100',out,key,2),
     add:()=>draw('M14 72H28M21 65V79',out,key,2)+bar(35,71,56,out+190,rule),
+    upgrade:()=>repeated(3,n=>bar(14,60+n*11,58,out+n*120,n===0?key:dim))+draw('M91 88V60M84 67L91 60L98 67',out+380,key,2),
     migrate:()=>repeated(4,n=>hit(out+145*n,rect(13+n*21,67,16,10,2,n===3?key:dim))),
     'migrate-status':()=>repeated(3,n=>hit(out+n*140,dot(17,61+n*11,2.7,key))+bar(26,60+n*11,49+n*8,out+120+n*140,dim)),
     'migrate-new':()=>bar(13,61,50,out,dim)+draw('M15 71V81H28',out+100)+bar(32,80,61,out+300,key),
