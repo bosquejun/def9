@@ -77,4 +77,4 @@ Email waits until we choose a provider. Until then, the work below avoids it: in
 
 ## How to validate it
 
-Run a feedback board with two organizations. Add a second feature using the module guide. Record setup time, assistance, failures and whether developers use Def9 again. Validate the preview before committing to the later catalog.
+Run a feedback board with two organizations. Add a second feature using the module guide, with [the test kit](../validation/README.md). Record setup time, assistance, failures and whether developers use Def9 again. Validate the preview before committing to the later catalog.

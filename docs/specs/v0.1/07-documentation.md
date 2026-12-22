@@ -10,7 +10,7 @@ A repeatable installation path and reference application.
 
 - Use a small waitlist as a second example. Declare a Zod contract, a typed model, migrations, handlers and an optional admin page.
 - Demonstrate typed client use, invalid input, an unauthorized operation and a successful call. Explain where to put each file.
-- Give an independent reader only the published guide. Record where they get stuck, how long they need and whether they finish without assistance.
+- Give an independent reader only the published guide. Record where they get stuck, how long they need and whether they finish without assistance. Use [the test kit](../../validation/README.md).
 - Update the guide for observed blockers and repeat with a new reader.
 
 ## Outside this specification

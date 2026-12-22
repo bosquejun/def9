@@ -149,7 +149,9 @@ Return the wrong shape, and TypeScript marks it here. Forget an operation, and [
 
 `where` limits any of them except `create`. It takes one `[column, value]` pair or a list, and an array value matches any of its members: `["status", ["open", "done"]]`.
 
-There are no joins or comparisons such as "older than" yet. Sort and filter as `removeDone` does.
+There are no joins or comparisons such as "older than" yet, so sort and filter as `removeDone` does. You also can't filter for an empty column. Keep a state such as open or done in a column of its own, as `status` is here.
+
+With `pagination`, you sort by exactly one column, and it can't be nullable.
 
 ## Store changes together
 
