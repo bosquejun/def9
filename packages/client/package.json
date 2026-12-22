@@ -1,6 +1,6 @@
 {
   "name": "@def9/client",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "A typed client for Def9 apps, with TanStack Query options",
   "keywords": [
     "typescript",

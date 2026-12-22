@@ -1,5 +1,13 @@
 # @def9/fastify
 
+## 0.1.3
+
+### Patch Changes
+
+- bcabcc1: Your app no longer prints a Fastify deprecation warning (`FSTDEP023`) each time it starts.
+- @def9/core@0.1.3
+  - @def9/http@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes

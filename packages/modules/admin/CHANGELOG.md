@@ -1,5 +1,14 @@
 # @def9/admin
 
+## 0.1.3
+
+### Patch Changes
+
+- @def9/admin-kit@0.1.3
+  - @def9/client@0.1.3
+  - @def9/core@0.1.3
+  - @def9/ui@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes
