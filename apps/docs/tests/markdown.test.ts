@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 
@@ -13,13 +13,22 @@ const docs = readdirSync(out, { recursive: true, encoding: "utf8" })
   .filter((file) => /^docs(\/.+)?\.html$/.test(file))
   .map((file) => `/${file.replace(/\.html$/, "")}`)
 
+/** The text of a page's main heading. */
+const heading = (html: string) =>
+  /<h1\b[^>]*>(.*?)<\/h1>/s
+    .exec(html)![1]!
+    .replace(/<[^>]+>/g, "")
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&amp;", "&")
+
 test("every page has Markdown at its own address with .md", () => {
   assert.ok(docs.includes("/docs") && docs.includes("/docs/client/react"))
   for (const url of docs) {
     const [first, blank, title] = read(`${url}.md`).split("\n")
     assert.equal(first, `[List of all pages](${siteUrl}/llms.txt)`, url)
     assert.equal(blank, "", url)
-    assert.match(title!, /^# ./, url)
+    assert.equal(title, `# ${heading(read(`${url}.html`))}`, url)
     assert.ok(read(`${url}.md`).includes(`\nSource: ${siteUrl}${url}\n`), url)
   }
   assert.match(read("/docs/waitlist.md"), /defineContract\(/)
@@ -30,12 +39,17 @@ test("the first addresses of the Markdown copies still work", () => {
     assert.equal(read(`/llms.mdx${url}.md`), read(`${url}.md`), url)
 })
 
-test("pages and llms.txt link to the Markdown beside each page", () => {
-  const index = read("llms.txt")
-  assert.ok(!index.includes("/llms.mdx/"))
+test("llms.txt lists every page's Markdown, and only files that exist", () => {
+  const listed = [...read("llms.txt").matchAll(/\]\(([^)]+)\)/g)].map(
+    ([, link]) => link!.replace(siteUrl, "")
+  )
+  assert.deepEqual(listed.sort(), docs.map((url) => `${url}.md`).sort())
+  for (const file of listed) assert.ok(existsSync(join(out, file)), file)
+})
+
+test("each page links to the Markdown beside it", () => {
   for (const url of docs) {
     const html = read(`${url}.html`)
-    assert.ok(index.includes(`](${siteUrl}${url}.md)`), url)
     assert.ok(
       html.includes(
         `<link rel="alternate" type="text/markdown" href="${siteUrl}${url}.md"/>`
