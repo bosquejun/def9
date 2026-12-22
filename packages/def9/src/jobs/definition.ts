@@ -8,6 +8,11 @@ import { scheduleSchema } from "./cron.ts"
 
 /** What a job's `run` receives. */
 export type JobContext<Definition extends Module, Input extends z.ZodType> = {
+  /**
+   * The ID `jobs.enqueue()` returned, the same on every try. Pass it to an
+   * outside service as an idempotency key, so a retry doesn't repeat the work.
+   */
+  id: string
   /** The input the job was queued with, parsed by its schema. */
   input: z.output<Input>
   /** Which try this is, starting at 1. */

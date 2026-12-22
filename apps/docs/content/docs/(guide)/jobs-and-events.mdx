@@ -88,6 +88,8 @@ Inside `transaction()`, the job is stored only if the changes are. It never runs
 
 A job that fails is tried again, waiting longer each time. One can also run twice if the app stops halfway. So check before you act: "send the reminder if it wasn't sent", not "send the reminder".
 
+When a job calls another service, such as a payment provider, pass it the job's `id` as an idempotency key if it accepts one. The `id` stays the same on every try, so the service can tell a retry from a new request.
+
 | Option      | Default | What it sets                                                      |
 | ----------- | ------- | ----------------------------------------------------------------- |
 | `input`     | nothing | A Zod schema for what the job is queued with                      |
@@ -96,7 +98,7 @@ A job that fails is tried again, waiting longer each time. One can also run twic
 | `backoffMs` | `1000`  | Wait before the first retry. It doubles each time, up to an hour. |
 | `timeoutMs` | `60000` | How long one try may take                                         |
 
-`run` receives `input`, `use`, `api` and `logger`, plus `attempt`, and a `signal` that aborts when the time is up or the app stops. Jobs run as [the system](/docs/permissions#programs-and-the-system).
+`run` receives `id`, `input`, `use`, `api` and `logger`, plus `attempt`, and a `signal` that aborts when the time is up or the app stops. Jobs run as [the system](/docs/permissions#programs-and-the-system).
 
 ## React to an event
 

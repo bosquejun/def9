@@ -398,7 +398,7 @@ function buildModuleRunner(
       jobs.push({
         name,
         definition,
-        run(input, { attempt, signal }) {
+        run(input, { id, attempt, signal }) {
           const context = systemContext(`job:${name}`)
           const jobLogger = logger.child({
             job: name,
@@ -408,6 +408,7 @@ function buildModuleRunner(
           const api: UseApi = (target) =>
             createModuleApi(target, getRunners?.() ?? [runner], context)
           return definition.run({
+            id,
             input,
             attempt,
             signal,
