@@ -21,6 +21,8 @@ const shortcuts: Record<string, Record<string, string[]>> = {
       "project-structure",
       "waitlist",
       "compare-saas-boilerplates",
+      "compare-better-auth",
+      "compare-wasp",
     ],
     Fundamentals: ["architecture", "contracts", "models", "handlers", "events"],
     "Run your app": [
@@ -95,6 +97,8 @@ const labels: Record<string, string> = {
   cli: "CLI overview",
   reference: "API reference",
   "compare-saas-boilerplates": "Def9 vs. a SaaS boilerplate",
+  "compare-better-auth": "Def9 vs. Better Auth",
+  "compare-wasp": "Def9 vs. Wasp",
   modules: "Define a module",
   "cli/add": "Install a module",
   "cli/environment": "CLI environment variables",
