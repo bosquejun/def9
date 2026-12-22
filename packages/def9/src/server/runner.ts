@@ -58,7 +58,7 @@ import { parseHandlers, type Handler, type HandlerGroup } from "./handlers.ts"
 import type { ResolvedTenant, TenantProvider } from "../app/tenant.ts"
 import { operationGrants } from "./grants.ts"
 import { createTenancy } from "./tenancy.ts"
-import { createResourceHandlers, PolicyDenied } from "./resources.ts"
+import { createResourceHandlers, PolicyDenied } from "./resources/index.ts"
 
 const invocationOptionsSchema = z.strictObject({
   requestId: z.string().min(1).optional(),

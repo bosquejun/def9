@@ -44,6 +44,8 @@ Add private storage columns with `columns` in `server/models.ts` when deriving a
 
 Entity-based responses project out those columns. Declare them in storage through migrations.
 
+To keep a record's owner out of responses, add its column here and name it in the resource's `ownedBy`. See [The owner](contract.md#the-owner).
+
 ### Model rules
 
 - **Only storage-shaped Zod:** types, `.nullable()`, `.default()`, enums. Refinements like `.min(3)` belong in the contract's input schema. Check model compatibility when generating migrations.

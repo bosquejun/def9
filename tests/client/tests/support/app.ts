@@ -26,6 +26,13 @@ const Book = defineEntity({
   idPrefix: "bok",
 })
 
+const reviewSchema = { text: z.string() }
+const Review = defineEntity({ schema: reviewSchema, idPrefix: "rev" })
+const SignedReview = defineEntity({
+  schema: { ...reviewSchema, authorId: z.string() },
+  idPrefix: "rev",
+})
+
 /** Every kind of value a URL can carry. */
 const filters = z.object({
   text: z.string().optional(),
@@ -49,6 +56,9 @@ export const contract = defineContract({
   },
   operations: {
     books: resource(Book, { auth: "public" }),
+    // The same rows, without and with who wrote them.
+    reviews: resource(Review, { ownedBy: "authorId" }),
+    signedReviews: resource(SignedReview, { ownedBy: "authorId" }),
     echo: query({
       auth: "public",
       input: filters,
@@ -88,16 +98,29 @@ const library = defineModule({
             .addColumn("title", "text", (column) => column.notNull())
             .addColumn("pages", "integer", (column) => column.notNull())
             .execute()
+          await db.schema
+            .createTable("library__reviews")
+            .$call(addEntityColumns)
+            .addColumn("text", "text", (column) => column.notNull())
+            .addColumn("authorId", "text", (column) => column.notNull())
+            .execute()
         },
       } satisfies Migration,
     },
   }),
 })
 const model = defineModel(library)
+const reviews = defineModel(library, {
+  name: "reviews",
+  primaryKey: { column: "id", prefix: "rev" },
+  schema: SignedReview,
+})
 const loanEnd = new Date("2030-01-02T03:04:05.000Z")
 
 const handlers = defineHandlers(library, {
   books: { model },
+  reviews: { model: reviews },
+  signedReviews: { model: reviews },
   echo: ({ input }) => ({ received: JSON.stringify(input), at: loanEnd }),
   lend({ input, error }) {
     if (input.id === "taken") throw error("ON_LOAN", { until: loanEnd })

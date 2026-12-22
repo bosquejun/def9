@@ -14,7 +14,10 @@ import type { Operation } from "../contract/operations.ts"
 import { isResource } from "../contract/resource.ts"
 import type { Actor, UseApi } from "./api.ts"
 import type { UserAccess } from "./grants.ts"
-import { parseResourceHandler, type ResourceHandler } from "./resources.ts"
+import {
+  parseResourceHandler,
+  type ResourceHandler,
+} from "./resources/index.ts"
 import type { UseService } from "./services.ts"
 
 type HandlerResult<Definition extends Operation> = Definition extends {
