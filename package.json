@@ -15,12 +15,15 @@
     "registry": "turbo build && node scripts/local-registry.mjs",
     "check:file-size": "node scripts/check-file-size.mjs",
     "format": "turbo format",
+    "changeset": "changeset",
+    "version-packages": "changeset version && bun install",
     "typecheck": "turbo typecheck typecheck:tests",
     "test": "turbo build && bun run --filter '*' test",
     "test:bun": "turbo build && node scripts/test-bun.mjs",
     "test:load": "bun run --filter @def9/load-tests load"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "turbo": "^2.11.13",

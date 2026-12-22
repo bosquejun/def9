@@ -44,4 +44,6 @@ Write relative TypeScript imports with the source file's `.ts` extension, such a
 
 Keep every source and test file at 500 lines or fewer, across the whole monorepo. When a file would grow past the limit, split it by concern: turn it into a folder named for the concern, with one file per responsibility and an `index.ts` that re-exports the public surface, so import paths stay stable. Split tests by the behavior they cover and move shared fixtures into `tests/support/`. `node scripts/check-file-size.mjs` (also run by `bun run lint`) enforces the limit on tracked `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, and `.css` files. Do not add entries to its pending-split list; remove them as files are split.
 
+When a change affects people who install a Def9 package, add a changeset with `bun run changeset` and describe the change for them. All published packages share one version. See [the distribution docs](docs/def9/distribution.md#versions-and-changelogs).
+
 When a change completes a Def9 v0.1 checklist item, update [the milestone tracker](docs/milestones/v0.1.md) in the same change. Check off the item after verifying its acceptance criteria and record the verification. Leave partially completed items open.

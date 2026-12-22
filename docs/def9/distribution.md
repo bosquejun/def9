@@ -35,6 +35,16 @@ The CLI uses React for its terminal interface. In the headless project, npm 11 r
 
 See the [local installation log](../milestones/npm-install.md) for versions and limitations.
 
+## Versions and changelogs
+
+[Changesets](https://github.com/changesets/changesets) keeps versions and writes a `CHANGELOG.md` for each package. Every package an app installs shares one version, because `def9 init` and `def9 add` install packages at the CLI's own version. The apps and test workspaces are never released. See the [config](../../.changeset/config.json).
+
+1. In a change that users will notice, run `bun run changeset`, choose the packages and the size of the bump, and describe the change for them. Commit the file it adds to `.changeset`.
+2. To see what the next release holds, run `bun run changeset status`.
+3. To prepare a release, run `bun run version-packages`. It raises the versions, writes the changelogs, removes the used changesets and updates `bun.lock`. Commit the result.
+
+Nothing is published yet. The packages stay `private` until the npm organization and release workflow are ready. `changeset publish` would send `workspace:` and `catalog:` ranges to npm unchanged, so publish archives made with `bun pm pack`, as the [local registry](../../scripts/packages.mjs) does.
+
 ## Modules ship whole
 
 - **Migrations** live inside the module package and come along when it's ejected.
