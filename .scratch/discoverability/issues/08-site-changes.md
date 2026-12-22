@@ -8,7 +8,7 @@ Blocked by: 02
 
 Which technical changes to def9.dev are worth making, given the evidence and what is already there?
 
-Known gaps to weigh: the sitemap has no dates, `/docs/install.md` returns 404 while the Markdown copy lives under `/llms.mdx/docs/install.md`, asking for `text/markdown` returns HTML, def9.vercel.app serves the same site, and the GitHub repository's homepage link points there.
+Known gaps to weigh: the sitemap has no dates, `/docs/install.md` returns 404 while the Markdown copy lives under `/llms.mdx/docs/install.md`, asking for `text/markdown` returns HTML, and def9.vercel.app serves the same site. The GitHub repository's homepage link pointed there until 22 December 2026.
 
 An SEO audit the developer ran on 22 December 2026, checked against the live home page the same day:
 
@@ -16,3 +16,5 @@ An SEO audit the developer ran on 22 December 2026, checked against the live hom
 - **Two images without alt text.** Not a problem. Both have an empty `alt`, which is right for decoration.
 - **Repeated link texts.** Not a problem. "Docs" and "GitHub" each appear twice and lead to the same place both times.
 - **Few sharing options.** Not worth adding for developers.
+
+IndexNow is no longer a candidate, because the developer [skipped Bing](05-search-registration.md).

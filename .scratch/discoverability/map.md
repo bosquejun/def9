@@ -25,16 +25,18 @@ A decided plan that gets ten independent developers to a running Def9 app by 31 
 - [What gets docs crawled and cited in late 2026](issues/02-crawl-and-citation.md): indexing comes first and no markup raises citations by itself, so verify the site, fix the duplicate host and serve `.md` addresses.
 - [How comparable frameworks equip coding agents](issues/03-agent-support.md): docs inside the npm package plus an `AGENTS.md` pointer has the best evidence, and agents rarely open `llms.txt` or skills unprompted.
 - [Which launch channels fit, and their self-promotion rules](issues/04-launch-channels.md): no channel is likely to deliver ten running apps alone, and the best ones should wait until strangers can install unaided.
+- [Register def9.dev with search engines](issues/05-search-registration.md): Google Search Console is set up, and Bing is skipped.
+- [What Def9 should be known as](issues/06-positioning.md): a TypeScript framework for SaaS apps, with auth, teams and an admin as modules you install instead of a boilerplate you maintain.
 
 ## Not yet specified
 
-- What the landing page should change once the positioning is settled.
 - Whether a directory of community modules would bring people in, and what it needs first.
 - How to keep momentum after launch: how often to publish, and what to do with what the first developers struggle with.
 
 ## Out of scope
 
 - A public demo. The preview map [keeps it local](../preview/issues/03-demo.md) until ten developers have tried Def9.
+- Bing Webmaster Tools and IndexNow. The developer [chose Google only](issues/05-search-registration.md).
 - Paid promotion: ads, sponsorships and paid AI-visibility trackers. Ten developers is reachable without them.
 - Telemetry in the CLI. It could cost trust, and conversations show where people get stuck.
 - MCP tools inside Def9 apps. The [preview scope](../../docs/specs/v0.1/README.md) defers them. A docs MCP server is still open.
