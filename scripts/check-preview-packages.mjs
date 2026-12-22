@@ -88,6 +88,8 @@ try {
     pathToFileURL(join(modules, "@def9/cli/dist/versions.js")).href
   )
   assert.deepEqual([...officialPackages].sort(), [...names].sort())
+  for (const name of names)
+    assert.ok(existsSync(join(modules, name, "README.md")), `${name} README`)
   const command = (...args) => run(process.execPath, [cli, ...args])
   // Simulate the dependency declaration phase only. init and add must detect
   // installed dependencies and leave them alone.
