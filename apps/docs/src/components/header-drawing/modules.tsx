@@ -11,7 +11,17 @@ import { File01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons"
 import { moduleIcons, moduleShapes } from "@/lib/modules"
 
 import styles from "./modules.module.css"
-import { Figure, Flat, line, Place, Rim, Row, Slab, Slide } from "./parts.tsx"
+import {
+  Disc,
+  Figure,
+  Flat,
+  line,
+  Place,
+  Rim,
+  Row,
+  Slab,
+  Slide,
+} from "./parts.tsx"
 
 const pieces = [
   { id: "admin", at: [0, -38], from: [0, -28] },
@@ -223,6 +233,91 @@ export function CopyOrModule() {
         <Slide from={[0, -54]} after={1100}>
           <Block tone="accent" />
           <Rim after={1500} />
+        </Slide>
+      </Place>
+    </Figure>
+  )
+}
+
+/** A library goes into the reader's code. The modules join up beside it. */
+export function LibraryOrModules() {
+  return (
+    <Figure top={44} bottom={44}>
+      <Slab at={[-41, 2]} width={36} height={36} depth={8}>
+        <Row x={-13} y={-13} width={26} />
+        <Row x={-13} y={-5} width={10} />
+        <Row x={-13} y={3} width={6} />
+        <Row x={-13} y={11} width={10} />
+      </Slab>
+      <Slide from={[0, -26]} after={250}>
+        <Disc at={[-35, 0]} radius={13} depth={8} />
+      </Slide>
+      <Place at={[24, 0]} scale={0.34}>
+        {(["walls", "top"] as const).map((part) =>
+          pieces.map(({ id, at, from }, index) =>
+            id === "yours" ? null : (
+              <Place key={part + id} at={at}>
+                <Slide from={from} after={900 + 260 * index}>
+                  {part === "walls" ? (
+                    <BlockWalls
+                      shape={moduleShapes[id]}
+                      tone={id === "auth" ? "accent" : "neutral"}
+                    />
+                  ) : (
+                    <BlockTop
+                      shape={moduleShapes[id]}
+                      icon={moduleIcons[id]}
+                      tone={id === "auth" ? "accent" : "neutral"}
+                    />
+                  )}
+                </Slide>
+              </Place>
+            )
+          )
+        )}
+      </Place>
+    </Figure>
+  )
+}
+
+/**
+ * One app has its database, server and pages made for it. Beside it, the module
+ * stands under a dashed sheet: the pages are the reader's to choose.
+ */
+export function WholeAppOrServer() {
+  return (
+    <Figure top={52} bottom={46}>
+      <Place at={[-39, 0]}>
+        <Disc at={[0, 24]} radius={26} depth={8} />
+        <Slide from={[0, -10]} after={250}>
+          <Slab at={[0, 2]} width={36} height={36} depth={8} />
+        </Slide>
+        <Slide from={[0, -14]} after={600}>
+          <Slab at={[0, -22]} width={36} height={36} depth={4}>
+            <Row x={-13} y={-13} width={26} />
+            <Row x={-13} y={-4} width={12} />
+            <Row x={-13} y={4} width={16} />
+          </Slab>
+        </Slide>
+      </Place>
+      <Place at={[39, 8]}>
+        <Place at={[0, 0]} scale={0.46}>
+          <Block tone="accent" />
+        </Place>
+        <Slide from={[0, -14]} after={1100}>
+          <Place at={[0, -34]}>
+            <Flat>
+              <rect
+                x={-18}
+                y={-18}
+                width={36}
+                height={36}
+                strokeDasharray="3 4"
+                className="fill-blueprint-muted/30 stroke-sidebar-foreground"
+                {...line}
+              />
+            </Flat>
+          </Place>
         </Slide>
       </Place>
     </Figure>

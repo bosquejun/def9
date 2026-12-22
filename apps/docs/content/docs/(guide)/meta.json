@@ -32,6 +32,8 @@
     "multi-tenant-api",
     "---Compare---",
     "compare-saas-boilerplates",
+    "compare-better-auth",
+    "compare-wasp",
     "---Deployment---",
     "deploy",
     "backup",
