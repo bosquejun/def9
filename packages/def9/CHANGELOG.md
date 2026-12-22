@@ -1,5 +1,13 @@
 # @def9/core
 
+## 0.1.2
+
+### Patch Changes
+
+- 53337f5: `def9 check` and `def9 build` now fail when an operation has no handler, and name each one. Before, both passed and the app stopped at startup.
+- 0e1209b: The package pages on npm link to the documentation at [def9.dev](https://def9.dev).
+- 1f1e72b: The package pages on npm say more plainly what Def9 is, and the packages have keywords, so they're easier to find.
+
 ## 0.1.1
 
 ### Patch Changes

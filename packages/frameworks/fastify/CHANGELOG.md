@@ -1,5 +1,16 @@
 # @def9/fastify
 
+## 0.1.2
+
+### Patch Changes
+
+- 2d8b946: The API reference at `/api/docs` now looks like the rest of Def9: its colors, type and rounded workspace, in dark and light, starting dark. Request samples use JavaScript `fetch` by default. The fonts and icon come with the package, so the page asks no other server for them, and the links to Scalar's own apps and its telemetry are off.
+- Updated dependencies [53337f5]
+- Updated dependencies [0e1209b]
+- Updated dependencies [1f1e72b]
+  - @def9/core@0.1.2
+  - @def9/http@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes
