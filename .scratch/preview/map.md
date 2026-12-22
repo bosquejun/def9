@@ -12,10 +12,12 @@ Follow [the preview specification](../../docs/specs/v0.1/README.md) and [glossar
 
 ## Decisions so far
 
+- [Select the fourth official module](issues/01-modules.md): the preview ships without email, and account recovery stays with an admin.
+
 ## Not yet specified
 
 Which operating costs and support commitments emerge from the first external deployments. Revisit after collecting independent developer feedback.
 
 ## Out of scope
 
-Billing, PostgreSQL, multiple hosts, source ejection, MCP and commercialization follow preview validation.
+Email, self-service account recovery, billing, PostgreSQL, multiple hosts, source ejection, MCP and commercialization follow preview validation.

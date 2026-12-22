@@ -10,7 +10,7 @@ All earlier gates and the outstanding deployment decision.
 
 - Record Node 24 and 26 and Bun CI results at the release commit. Include the HTTP security tests. Infrastructure failures stay open.
 - Demonstrate one persistent SQLite instance behind HTTPS. Back up a populated database, restore into a fresh location and verify membership and feedback.
-- Document recovery, migration and shutdown behavior, unsupported scale and remaining limitations. Record the selected email scope.
+- Document recovery, migration and shutdown behavior, unsupported scale and remaining limitations. State that the preview has no email and that an admin starts password resets.
 - Collect independent onboarding evidence and invite ten developers before expanding infrastructure. Separate measured adoption from targets.
 
 ## Outside this specification
