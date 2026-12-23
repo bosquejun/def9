@@ -19,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 
 import { followAdminPanel } from "./check-admin-panel.mjs"
 import { checkAgentDocs } from "./check-agent-docs.mjs"
+import { followBilling } from "./check-billing-pages.mjs"
 import { useTasksAdmin } from "./check-tasks-admin.mjs"
 import { followConcepts } from "./check-tasks.mjs"
 import { followTeams } from "./check-teams.mjs"
@@ -136,16 +137,23 @@ try {
     command: (...args) => inPanel(cli, ...args),
     node: inPanel,
   })
+  const plans = join(sandbox, "plans")
+  followBilling(plans, manifest, (...args) =>
+    run(process.execPath, [cli, ...args], plans, {
+      DEF9_SQLITE_PATH: "plans.sqlite",
+    })
+  )
   writeWaitlist(sandbox)
   registerFeedback(join(sandbox, "src/def9.config.ts"))
   command("add", "organizations")
+  command("add", "billing")
   command("add", "admin")
   command("add", "admin")
   command("check")
   const report = JSON.parse(command("describe"))
   assert.deepEqual(
     report.modules.map((m) => m.id),
-    ["auth", "waitlist", "feedback", "organizations", "admin"]
+    ["auth", "waitlist", "feedback", "organizations", "billing", "admin"]
   )
   assert.ok(!existsSync(env.DEF9_SQLITE_PATH), "Inspection opened the database")
   command("build")
@@ -159,7 +167,7 @@ try {
     `await (${exerciseWaitlist.toString()})()`,
   ])
   console.log(
-    "Packed Def9 modules passed init, the bundled docs, add, check, describe, build, migrations, the waitlist, multi-tenant and admin panel tutorials, and the task list from the Concepts and Guides pages."
+    "Packed Def9 modules passed init, the bundled docs, add, check, describe, build, migrations, the waitlist, multi-tenant and admin panel tutorials, the billing pages, and the task list from the Concepts and Guides pages."
   )
 } finally {
   rmSync(sandbox, { recursive: true, force: true })

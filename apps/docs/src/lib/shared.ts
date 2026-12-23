@@ -4,7 +4,7 @@ export const title =
   "Def9: TypeScript SaaS framework with auth, teams and admin"
 /** The one sentence that says what Def9 is. docs/def9/brand.md says where it goes. */
 export const description =
-  "Def9 is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate."
+  "Def9 is a TypeScript framework for SaaS apps: install auth, teams, billing and an admin as modules instead of maintaining a boilerplate."
 /** What comes second, where there's room. */
 export const moduleDescription =
   "A module can bring its own database tables, API, permissions and admin screens, all typed from one Zod contract, and you write your own the same way."

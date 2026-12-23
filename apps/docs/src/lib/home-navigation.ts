@@ -25,7 +25,7 @@ const shortcuts: Record<string, Record<string, string[]>> = {
     ],
   },
   catalog: {
-    "Available modules": ["auth", "organizations", "admin"],
+    "Available modules": ["auth", "organizations", "billing", "admin"],
     "Extend your app": ["cli/add", "modules", "admin/screens"],
   },
   client: {

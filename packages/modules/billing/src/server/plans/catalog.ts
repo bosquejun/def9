@@ -2,7 +2,13 @@ import type Stripe from "stripe"
 import { z } from "zod"
 
 import type { PriceProblem } from "../../contract/setup.ts"
-import { freePlan, intervals, type Interval, type Plan } from "../../plans.ts"
+import {
+  freePlan,
+  givesPlan,
+  intervals,
+  type Interval,
+  type Plan,
+} from "../../plans.ts"
 
 const storedPriceSchema = z.object({
   priceId: z.string(),
@@ -82,10 +88,6 @@ export function problemOf(
   )
   return shared ? "shared_product" : null
 }
-
-/** Whether a subscription is good for its plan. A late payment gets some time. */
-export const givesPlan = (status: string) =>
-  status === "trialing" || status === "active" || status === "past_due"
 
 type Paid = {
   status: string

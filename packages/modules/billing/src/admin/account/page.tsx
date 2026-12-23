@@ -8,13 +8,31 @@ import { Loader } from "@def9/ui/components/loader"
 import { CreditCardIcon, Invoice01Icon } from "@hugeicons/core-free-icons"
 import { usePrefetchQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
+import type { z } from "zod"
 
 import { contract } from "../../contract.ts"
+import type { Account, Plan } from "../../contract/schemas.ts"
+import { givesPlan } from "../../plans.ts"
 import { TestMode } from "../parts.tsx"
 import { Invoices } from "./invoices.tsx"
 import { Notice } from "./notice.tsx"
 import { CurrentPlan, PlanTab } from "./plan.tsx"
 import { useReturnFromStripe, useStripePage } from "./stripe-page.ts"
+
+/** What applies once the subscription is over, as a sentence. */
+function afterwards(
+  { subscription }: z.output<typeof Account>,
+  free: z.output<typeof Plan> | undefined
+) {
+  if (subscription && !givesPlan(subscription.status)) {
+    return free
+      ? `You stay on the ${free.name} plan.`
+      : "You have no plan until you subscribe again."
+  }
+  return free
+    ? `After that, the ${free.name} plan applies.`
+    : "After that, you have no plan."
+}
 
 /** What the open organization pays for, and where to change it. */
 export default function BillingSettings() {
@@ -29,10 +47,10 @@ export default function BillingSettings() {
   usePrefetchQuery(queries.plans)
   const { data: account } = useSuspenseQuery(queries.account)
   const { data: plans } = useSuspenseQuery(queries.plans)
-  const free = plans.find((plan) => plan.free)
-  const after = free
-    ? `After that, the ${free.name} plan applies.`
-    : "After that, you have no plan."
+  const after = afterwards(
+    account,
+    plans.find((plan) => plan.free)
+  )
 
   return (
     <AdminPage

@@ -1,0 +1,134 @@
+---
+title: Billing
+description: Plans, subscriptions and invoices, paid through Stripe.
+icon: billing
+seo:
+  title: "Stripe subscriptions and billing for your app"
+  description: "Add plans, subscriptions and invoices to a TypeScript app with Def9's billing module. People pay on Stripe's pages, and your code reads their limits."
+---
+
+`@def9/billing` lets people subscribe to your plans and pay through [Stripe](https://stripe.com). They pay on Stripe's own pages, so card numbers never reach your app.
+
+```bash
+npx def9 add billing
+```
+
+You can add it before you have a Stripe account. Everyone is then on one free plan, and nobody can pay. From there:
+
+1. [Write your plans](/docs/billing/plans).
+2. [Connect Stripe](/docs/billing/stripe), with a test key first.
+3. Let people choose a plan, in [the admin](#in-the-admin) or on [a page of your own](/docs/billing/billing-page).
+
+## Who pays
+
+- **With [organizations](/docs/organizations)**, each organization has one subscription, and everyone in it gets its plan.
+- **Without them**, each person has their own.
+
+Decide before you take real payments. A subscription stays with whoever bought it, so if you add organizations later, people's own subscriptions don't move to one.
+
+In an organization, everyone can see the plan. To change it, or to see invoices, someone needs `billing:subscription.manage` there. Its owner has that, and can [give it to others](/docs/auth#roles) through a role.
+
+## In the admin
+
+If you have [the admin](/docs/admin), each organization gets a **Billing** page in its settings. There people choose a plan, pay, and download invoices. An app without organizations needs [a page of its own](/docs/billing/billing-page) for that.
+
+The people who run your app get these screens:
+
+| Screen    | What it's for                                                                  |
+| --------- | ------------------------------------------------------------------------------ |
+| Overview  | What subscriptions bring in each month, and what needs attention               |
+| Customers | Everyone's plan and payments. You can cancel or resume a subscription for them |
+| Invoices  | Every invoice, and which ones aren't paid                                      |
+| Plans     | Your plans with their prices from Stripe, and what's wrong with any of them    |
+| Stripe    | Whether your key works, whether events arrive, and what Stripe sent            |
+
+## With organizations
+
+Modules don't know about each other, so two things are up to your config: which name goes on an organization's invoices, and what happens to its subscription when someone removes it.
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import billing from "@def9/billing"
+import { bind, defineConfig, on } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import organizations from "@def9/organizations"
+import { sqlite, sqliteJobs } from "@def9/sqlite"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), organizations(), billing()],
+  jobs: { store: sqliteJobs() },
+  bindings: [
+    bind(
+      billing.contract.extensionPoints.resolveCustomer,
+      async ({ user }, { api }) => {
+        const { data } = await api(organizations).getOrganization({})
+        return { name: data.name, email: user.email }
+      }
+    ),
+  ],
+  listeners: [
+    on(organizations.contract.events.organizationRemoved, {
+      name: "cancelRemovedOrganization",
+      run: async ({ id }, { api }) => {
+        await api(billing).cancelCustomer({ id, when: "now" })
+      },
+    }),
+  ],
+})
+```
+
+**Don't leave out the listener.** Without it, Stripe keeps charging for an organization that no longer exists. `sqliteJobs()` [keeps it from getting lost](/docs/jobs-and-events#keep-jobs-when-the-app-restarts) if the app stops at the wrong moment.
+
+## Options
+
+| Option                    | Default                              | What it sets                                                                               |
+| ------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `plans`                   | one free plan                        | [What people can subscribe to](/docs/billing/plans)                                        |
+| `stripe.secretKey`        | `DEF9_BILLING_STRIPE_SECRET_KEY`     | [Your Stripe key](/docs/billing/stripe#set-the-key). Keep it out of the code.              |
+| `stripe.webhookSecret`    | `DEF9_BILLING_STRIPE_WEBHOOK_SECRET` | [What proves that an event is from Stripe](/docs/billing/stripe#hear-about-changes)        |
+| `stripe.apiUrl`           | Stripe's own                         | The address of a stand-in for Stripe, for your tests                                       |
+| `appUrl`                  | `DEF9_BILLING_APP_URL`               | Where Stripe sends people back to                                                          |
+| `returnOrigins`           | none                                 | Other sites it may send them back to, such as the admin's if that has an address of its own |
+| `checkout.promotionCodes` | `false`                              | Whether people can enter a promotion code you made in Stripe                               |
+| `checkout.automaticTax`   | `false`                              | Whether [Stripe Tax](https://docs.stripe.com/tax/set-up) works out sales tax or VAT        |
+| `checkout.taxIds`         | `false`                              | Whether businesses can enter a tax ID for their invoices                                   |
+
+## Subscriptions
+
+What people do with their own subscription, or their organization's:
+
+<include>../../../generated/billing/account.mdx</include>
+
+The ones for everyone signed in answer about the current organization, or the person themselves. An API key works only in an app with organizations, because without them there's no person to bill.
+
+## Customers
+
+For the people who run the app:
+
+<include>../../../generated/billing/customers.mdx</include>
+
+## Stripe
+
+<include>../../../generated/billing/setup.mdx</include>
+
+## Events
+
+Your app can [react](/docs/events) when these happen:
+
+<include>../../../generated/billing/events.mdx</include>
+
+`customerId` is the ID of the organization or person who pays.
+
+Use events for extras, such as telling your team about a new customer. To decide what someone may do, [ask for their account](/docs/billing/plans#check-a-limit) instead: that's always up to date, while an event comes a moment later.
+
+## Permissions
+
+<include>../../../generated/billing/permissions.mdx</include>
+
+`billing:customers.*` count only when held app-wide. `billing:subscription.manage` works inside an organization.
+
+## Errors
+
+<include>../../../generated/billing/errors.mdx</include>

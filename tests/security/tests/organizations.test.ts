@@ -1,13 +1,16 @@
 // OWASP API1:2023 and API5:2023, access inside and between organizations.
 import assert from "node:assert/strict"
-import { test, type TestContext } from "node:test"
+import { test } from "node:test"
 
 import { z } from "zod"
 
-import { startServer } from "./support/app.ts"
+import {
+  base,
+  ownerRole,
+  startOrganization,
+  tokenSchema,
+} from "./support/organization.ts"
 
-const base = "/api/v1/organizations"
-const ownerRole = "rol_system_admin-built-in"
 const manageMembers = "organizations:members.manage"
 const manageOrganization = "organizations:organization.manage"
 
@@ -35,67 +38,6 @@ const access: Record<string, string> = {
   [`DELETE ${base}/current`]: manageOrganization,
 }
 
-const idSchema = z.object({ id: z.string() })
-const tokenSchema = z.object({ token: z.string() })
-
-async function startOrganization(t: TestContext) {
-  const server = await startServer(t, { tenants: true, limits: false })
-  const owner = await server.signUp("owner")
-  const { data } = await server.must("POST", base, {
-    headers: owner.session,
-    body: { name: "Acme" },
-  })
-  const { id } = idSchema.parse(data)
-  const inside = (headers: Record<string, string>) => ({
-    ...headers,
-    "def9-tenant": id,
-  })
-
-  /** Signs someone up who joins with a role granting these permissions. */
-  async function join(name: string, permissions: readonly string[] | "owner") {
-    const roleId =
-      permissions === "owner"
-        ? ownerRole
-        : await server.createRole(`${name}-role`, permissions)
-    const person = await server.signUp(name)
-    const invite = await server.must("POST", `${base}/current/invites`, {
-      headers: inside(owner.session),
-      body: { roleId },
-    })
-    await server.must("POST", `${base}/invites/accept`, {
-      headers: person.session,
-      body: { token: tokenSchema.parse(invite.data).token },
-    })
-    return { ...person, roleId, headers: inside(person.session) }
-  }
-
-  /** Calls every route with empty input, which access is checked before. */
-  async function outcomes(headers: Record<string, string>) {
-    const actual: Record<string, string> = {}
-    for (const route of Object.keys(access)) {
-      const [method, path] = route.split(" ")
-      const { status, code } = await server.call(
-        method,
-        path.replace("{id}", "missing"),
-        { headers, body: method === "GET" ? undefined : {} }
-      )
-      actual[route] =
-        status === 401
-          ? "unauthenticated"
-          : status === 403
-            ? "forbidden"
-            : code === "TENANT_NOT_FOUND"
-              ? "no tenant"
-              : status >= 500
-                ? "crashed"
-                : "allowed"
-    }
-    return actual
-  }
-
-  return { server, owner, inside, join, outcomes }
-}
-
 function expected(decide: (needs: string, route: string) => string) {
   return Object.fromEntries(
     Object.entries(access).map(([route, needs]) => [
@@ -119,12 +61,12 @@ test("every organization route has a decided access level", async (t) => {
 test("anonymous callers and strangers reach nothing in an organization", async (t) => {
   const { server, inside, outcomes } = await startOrganization(t)
   assert.deepEqual(
-    await outcomes(inside({})),
+    await outcomes(access, inside({})),
     expected(() => "unauthenticated")
   )
   const stranger = await server.signUp("stranger")
   assert.deepEqual(
-    await outcomes(inside(stranger.session)),
+    await outcomes(access, inside(stranger.session)),
     expected((needs, route) => {
       if (route.includes("/current")) return "no tenant"
       return needs === "signed-in" ? "allowed" : "forbidden"
@@ -142,7 +84,7 @@ test("each role held in an organization opens only its own routes", async (t) =>
   for (const [name, permissions] of Object.entries(callers)) {
     const { headers } = await join(name, permissions)
     assert.deepEqual(
-      await outcomes(headers),
+      await outcomes(access, headers),
       expected((needs, route) => {
         // They left with the call before this one.
         if (route === `DELETE ${base}/current`) return "no tenant"

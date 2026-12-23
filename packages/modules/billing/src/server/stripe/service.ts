@@ -1,5 +1,6 @@
 import { defineService } from "@def9/core/server"
 import Stripe from "stripe"
+import { z } from "zod"
 
 import billing from "../../index.ts"
 
@@ -24,8 +25,31 @@ const isMissing = (error: unknown) =>
 
 /** What an operator needs to know about a refusal, without anyone's data. */
 function factsOf(error: InstanceType<typeof errors.StripeError>) {
-  const { type, code, param, statusCode, requestId } = error
-  return { type, code, param, statusCode, requestId }
+  const { type, code, param, statusCode, requestId, message } = error
+  // Stripe names what a restricted key lacks, but only inside its message.
+  const permission =
+    error instanceof errors.StripePermissionError
+      ? /\brak_\w+/.exec(message)?.[0]
+      : undefined
+  return {
+    type,
+    code,
+    param,
+    statusCode,
+    requestId,
+    ...(permission && { permission }),
+  }
+}
+
+const thinSchema = z.object({ object: z.literal("v2.core.event") })
+
+/** Whether an event is in Stripe's short format, which only says what changed. */
+function isThin(body: string) {
+  try {
+    return thinSchema.safeParse(JSON.parse(body)).success
+  } catch {
+    return false
+  }
 }
 
 /** The one place that talks to Stripe. */
@@ -130,7 +154,15 @@ export const stripeService = defineService(billing, {
           if (error instanceof errors.StripeSignatureVerificationError) {
             return null
           }
-          throw error
+          // The library checks the signature first, so Stripe did send this.
+          if (!isThin(body)) throw error
+          logger.warn(
+            "Stripe sent a thin event, which billing can't read. Add an endpoint in Stripe with Snapshot as its payload format."
+          )
+          throw appError(
+            "SNAPSHOT_REQUIRED",
+            "This event is thin, so it lacks what billing reads. In Stripe, add an endpoint with Snapshot as its payload format instead."
+          )
         }
       },
     }

@@ -59,6 +59,7 @@ test("the landing header has three short menus and a reference link", () => {
       "/docs/catalog",
       "/docs/auth",
       "/docs/organizations",
+      "/docs/billing",
       "/docs/admin",
       "/docs/admin/screens",
     ],

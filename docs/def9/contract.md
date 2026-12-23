@@ -167,7 +167,7 @@ user_roles:       userId, roleId
 
 `hasPermission` looks up the grants of the user's roles on each check. See [Roles and permissions](auth.md#roles-and-permissions).
 
-Two things are deliberately not permissions: "only their own items" is a `can` policy on the server, and limits like "3 projects on the free plan" belong to billing, later.
+Two things are deliberately not permissions: "only their own items" is a `can` policy on the server, and limits like "3 projects on the free plan" belong to [billing](billing.md), whose plans have `limits`.
 
 ### Who does what
 

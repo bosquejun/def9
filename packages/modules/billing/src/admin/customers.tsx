@@ -1,6 +1,5 @@
 import { AdminPage, useModule, useModuleSearch } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
-import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
 import { Input } from "@def9/ui/components/input"
 import { Loader } from "@def9/ui/components/loader"
@@ -9,32 +8,44 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Suspense, useState } from "react"
 
 import { contract } from "../contract.ts"
+import { otherPrice } from "./attention.ts"
 import { CustomerTable } from "./customer-table.tsx"
-import { ShowMore, StatusFilter } from "./parts.tsx"
+import {
+  NothingYet,
+  OperatorTestMode,
+  ShowMore,
+  StatusFilter,
+} from "./parts.tsx"
 import { subscriptionStatuses } from "./status.tsx"
 
-type Status = (typeof subscriptionStatuses)[number]["value"]
+/** Stripe's states, and the one that only this app's config knows. */
+const states = [
+  ...subscriptionStatuses,
+  { value: otherPrice, label: "Other price" } as const,
+]
+type State = (typeof states)[number]["value"]
 
 /** Everyone who pays or tried to, with a way to find one of them. */
 export default function Customers() {
   const [{ status, search }, change] = useModuleSearch<"status" | "search">()
-  const chosen = subscriptionStatuses.find(({ value }) => value === status)
+  const chosen = states.find(({ value }) => value === status)
   return (
     <AdminPage
       title="Customers"
       description="Everyone who opened the payment page, the newest first."
+      actions={<OperatorTestMode />}
     >
       <div className="flex flex-wrap items-center gap-space-small">
         <Search value={search} onSearch={(search) => void change({ search })} />
         <StatusFilter
-          statuses={subscriptionStatuses}
+          statuses={states}
           value={chosen?.value}
           onChange={(status) => void change({ status })}
         />
       </div>
       <Suspense fallback={<Loader label="Loading customers…" />}>
         <Results
-          status={chosen?.value}
+          state={chosen?.value}
           search={search}
           onClear={() => void change({ status: undefined, search: undefined })}
         />
@@ -85,17 +96,21 @@ function Search({
 }
 
 function Results({
-  status,
+  state,
   search,
   onClear,
 }: {
-  status: Status | undefined
+  state: State | undefined
   search: string | undefined
   onClear: () => void
 }) {
   const { q } = useModule(contract)
   const list = useSuspenseInfiniteQuery(
-    q.listCustomers.infiniteQueryOptions({ limit: 25, status, search })
+    q.listCustomers.infiniteQueryOptions({
+      limit: 25,
+      search,
+      ...(state === otherPrice ? { unknownPrice: true } : { status: state }),
+    })
   )
   const customers = list.data.pages.flatMap((page) => page.data)
 
@@ -107,12 +122,12 @@ function Results({
       </div>
     )
   }
-  if (!status && !search) {
+  if (!state && !search) {
     return (
-      <EmptyState>
+      <NothingYet>
         Nobody has subscribed yet. Someone shows here once they open the payment
         page.
-      </EmptyState>
+      </NothingYet>
     )
   }
   return (
@@ -120,7 +135,9 @@ function Results({
       <p className="max-w-prose text-sm text-pretty text-muted-foreground">
         {search
           ? "No customer matches. Search for a whole email address, or for an ID from here or from Stripe."
-          : "No customer has this status."}
+          : state === otherPrice
+            ? "Every subscription has a price from your config."
+            : "No customer has this status."}
       </p>
       <Button variant="outline" onClick={onClear}>
         Show everyone

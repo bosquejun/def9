@@ -24,11 +24,11 @@ The [decision map](../../.scratch/preview/map.md) has every scope decision for t
 
 - [Deferred tenant columns](../specs/deferred-tenancy.md). Add storage for tenant-owned rows when the app enables a tenant provider. Verify upgrades for both app and package migrations before changing the preview default.
 
-- [Idempotent mutations](../specs/idempotency.md), as the first step of billing. A caller that loses a response can send the same request again without running it twice.
+- [Idempotent mutations](../specs/idempotency.md) have shipped. A caller that loses a response can send the same request again without running it twice.
 
 - **With email, once a provider is chosen:** auth's `sendEmail` extension point, an email module (Resend), email verification and self-service password reset.
 
-- **Right after v0.1, with billing:** links, `link.bind()` with `onMissing`, link widgets in admin, and the link startup checks. Billing's `resolveCustomer` is their first real use.
+- **Links:** `link.bind()` with `onMissing`, link widgets in admin, and the link startup checks. Billing shipped without them.
 
 - Auth strategies: generic OIDC (Auth0, Okta, Keycloak, Cognito), a Clerk preset, Auth.js once a Next.js integration exists
 - `@def9/docs` preset: `DocsLayout`, MDX content models, search. This tests whether the core is really generic.
@@ -47,7 +47,7 @@ Email waits until we choose a provider. Until then, the work below avoids it: in
 | --- | --- | --- |
 | `auth`, next stage | Listing and revoking your own sessions has shipped, with an admin screen. Next: TOTP two-factor with recovery codes, OAuth sign-in (Google, GitHub), passkeys | Nothing new. The `identities` table already allows delegated strategies. |
 | `organizations` | Organizations, members holding an auth role in each, single-use invite links, and tenants in the core (`tenant` on operations and models, the `Def9-Tenant` header) have shipped. See [organizations.md](organizations.md). Admin screens and switching are implemented. Later work includes tenant jobs and personal organizations | Done: `ctx.tenant` and grants scoped to an org. |
-| `billing` | Stripe checkout and customer portal, subscriptions, plans, webhooks that are safe to receive twice | Links and `resolveCustomer`. The customer is usually an org. |
+| `billing` | Plans, Stripe checkout and customer portal, subscriptions, invoices and admin screens have shipped. See [billing.md](billing.md). Next: prices per member and by usage, and hiding a plan | Nothing |
 | `jobs` | Shipped in the core as `defineJob`, with memory, SQLite and Postgres stores. See [jobs.md](jobs.md). A module may later add admin screens for failed jobs. | Nothing |
 
 **What makes an app production-ready**
@@ -58,7 +58,7 @@ Email waits until we choose a provider. Until then, the work below avoids it: in
 | `webhooks` | Outgoing events: endpoints customers subscribe, HMAC signatures, retries with backoff, a log of each delivery, replay from the admin | `jobs` and events |
 | `notifications` | In-app notifications first, with a preference for each user and channel. Email and push come later. | Events |
 | `storage` | Uploads to local disk, S3 or R2, signed URLs, checks on size and type, files linked to the records that own them | Links |
-| `entitlements` | Plan limits, usage metering and feature flags for each org | `billing` and `organizations` |
+| `entitlements` | Usage metering and feature flags for each org. Billing already has plan limits. | `billing` and `organizations` |
 
 **What sets Def9 apart**
 

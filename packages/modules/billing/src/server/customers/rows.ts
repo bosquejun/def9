@@ -81,7 +81,11 @@ export function toSubscriptionRow(
         ? null
         : (fromUnix(subscription.cancel_at) ??
           (subscription.cancel_at_period_end ? periodEndsAt : null)),
-    endedAt: fromUnix(subscription.ended_at),
+    // One that never began has no end either.
+    endedAt:
+      subscription.status === "incomplete_expired"
+        ? null
+        : fromUnix(subscription.ended_at),
   }
 }
 
@@ -115,6 +119,16 @@ export function isRunning<Row extends { status: string }>(
 ): subscription is Row {
   return subscription !== undefined && running.includes(subscription.status)
 }
+
+/** The states of a subscription that still counts. */
+export const openStatuses = [
+  "trialing",
+  "active",
+  "past_due",
+  "unpaid",
+  "paused",
+  "incomplete",
+] as const
 
 /** Whether a subscription still counts, so nobody can start a second one. */
 export const isOpen = (subscription: { status: string }) =>

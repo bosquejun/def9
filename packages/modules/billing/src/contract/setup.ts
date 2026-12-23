@@ -67,6 +67,11 @@ export const setup = defineContract({
       message:
         "The signature doesn't match. Check that the signing secret belongs to this webhook endpoint.",
     }),
+    SNAPSHOT_REQUIRED: error({
+      kind: "bad_request",
+      message:
+        "This event is thin, so it lacks what billing reads. In Stripe, add an endpoint with Snapshot as its payload format instead.",
+    }),
     WRONG_MODE: error({
       kind: "bad_request",
       message:
@@ -74,6 +79,26 @@ export const setup = defineContract({
     }),
   },
   operations: {
+    getMode: query({
+      path: "/mode",
+      auth: permissions.customers.read,
+      label: "Get Mode",
+      description:
+        "Whether the app takes payments, and whether they are only tests. It doesn't ask Stripe, so it's quick.",
+      input: z.object({}),
+      output: z.object({
+        canPay: z
+          .boolean()
+          .describe(
+            "Whether the app takes payments, which needs a Stripe key."
+          ),
+        testMode: z
+          .boolean()
+          .describe(
+            "Whether payments are only tests, made with a Stripe test key."
+          ),
+      }),
+    }),
     getSetup: query({
       path: "/setup",
       auth: permissions.customers.read,
@@ -140,7 +165,12 @@ export const setup = defineContract({
       label: "Receive Stripe Event",
       description:
         "Where Stripe sends its events. It refuses a request that Stripe didn't sign.",
-      errors: ["BILLING_NOT_SET_UP", "INVALID_SIGNATURE", "WRONG_MODE"],
+      errors: [
+        "BILLING_NOT_SET_UP",
+        "INVALID_SIGNATURE",
+        "SNAPSHOT_REQUIRED",
+        "WRONG_MODE",
+      ],
     }),
   },
 })

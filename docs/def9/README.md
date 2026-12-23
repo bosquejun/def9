@@ -1,6 +1,6 @@
 # Def9 design docs
 
-Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate. To learn how to use Def9, read [def9.dev](https://def9.dev/docs), whose pages are in [apps/docs](../../apps/docs/content/docs/%28guide%29/index.mdx) (`bun run dev --filter=@def9/docs-site`). These design notes include proposals. See the [preview scope](../specs/v0.1/README.md) and [implementation tracker](../milestones/v0.1.md) for current availability.
+Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams, billing and an admin as modules instead of maintaining a boilerplate. To learn how to use Def9, read [def9.dev](https://def9.dev/docs), whose pages are in [apps/docs](../../apps/docs/content/docs/%28guide%29/index.mdx) (`bun run dev --filter=@def9/docs-site`). These design notes include proposals. See the [preview scope](../specs/v0.1/README.md) and [implementation tracker](../milestones/v0.1.md) for current availability.
 
 | File | Covers |
 | --- | --- |
@@ -17,6 +17,7 @@ Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth
 | [client.md](client.md) | The typed client, TanStack Query options, forms and sessions |
 | [admin.md](admin.md) | The admin module, and how modules add screens to it |
 | [auth.md](auth.md) | The auth module: users, sessions, passwords, roles |
+| [billing.md](billing.md) | The billing module: customers, syncing with Stripe, and which plan applies |
 | [security.md](security.md) | Security defaults the core enforces |
 | [ai-native.md](ai-native.md) | Agent tools at runtime and agent-friendly development |
 | [distribution.md](distribution.md) | Install by default, eject to own |
@@ -37,7 +38,7 @@ Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth
 - **Relations:** `fk()` for real foreign keys inside a module. Across modules, links only.
 - **Migrations:** numbered app files use Kysely’s `Migration` interface. The database adapter runs pending migrations at startup using Kysely’s history.
 - **Model rules:** entity schemas live in `contract.ts` and models build on them, server-only fields are added in the model with `.extend()`, no transforms or refinements in models, `timestamps: true` set by the core, optional strict write validation in dev, transactions inside one module only.
-- **Links ship right after v0.1**, together with billing, their first real use. v0.1 has extension points with config `bind()` only.
+- **Links come later.** Billing shipped without them, through its `resolveCustomer` extension point. v0.1 has extension points with config `bind()` only.
 - **No hard dependencies:** every module works alone. The app connects modules with links and fills extension points with bindings.
 - **Ownership:** custom operations check ownership in their services. Resources use `defineResourcePolicy` on the server: `scope` filters queries (rows outside it are `NOT_FOUND`), `can` decides `update` and `remove` per row, and `ownedBy` sets the owner on `create`, in an entity field or in a column that only the model has. Review resource policies at runtime. The preview CLI checks configuration only.
 - **Handlers:** `defineHandlers` / `def9.handlers`. Handlers are transport-free, so the same ones serve HTTP, MCP and any later transport (SSE, WebSockets, GraphQL), each added as an adapter. `api` only ever means the caller (`ctx.api()`, `useApi()`).

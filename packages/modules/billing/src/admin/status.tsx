@@ -54,6 +54,16 @@ export function InvoiceBadge({
   return <Badge variant={tone}>{label}</Badge>
 }
 
+const reasons: Partial<Record<Sub["status"], string>> = {
+  past_due: "The last payment failed",
+  paused: "It’s paused",
+  incomplete: "It hasn’t started yet",
+}
+
+/** Why canceling can't wait for the end of a period that is paid for. */
+export const whyAtOnce = (status: Sub["status"]) =>
+  reasons[status] ?? "It isn’t paid for"
+
 /** What happens to a subscription next, and when. */
 export function nextStep({
   status,

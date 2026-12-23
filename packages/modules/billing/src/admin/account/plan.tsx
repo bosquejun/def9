@@ -5,9 +5,11 @@ import type { z } from "zod"
 
 import { contract } from "../../contract.ts"
 import type { Account, Plan } from "../../contract/schemas.ts"
-import { formatDate, priceText } from "../format.ts"
+import { givesPlan } from "../../plans.ts"
+import { formatDate } from "../format.ts"
 import { Failure, Section } from "../parts.tsx"
-import { nextStep, SubscriptionBadge } from "../status.tsx"
+import { PlanHeading } from "../plan-heading.tsx"
+import { whyAtOnce } from "../status.tsx"
 import { PlanChoice } from "./plans.tsx"
 import { thisPage, type StripePages } from "./stripe-page.ts"
 
@@ -43,17 +45,22 @@ export function PlanTab({
   )
 }
 
-/** What the plan's state means for the people who use it. */
-function standing({ plan, subscription }: Current) {
-  if (!subscription) {
-    return plan ? "There’s nothing to pay." : "Choose a plan to get started."
+/** What the plan's state means for the people who use it, if that's news. */
+function standing({ plan, subscription, ended, canManage }: Current) {
+  if (subscription) {
+    const { status } = subscription
+    if (status === "past_due") return "You keep it for now."
+    if (givesPlan(status)) return null
+    return plan
+      ? `For now, the ${plan.name} plan applies.`
+      : "It doesn’t apply for now."
   }
-  const next = nextStep(subscription)
-  if (next) return next
-  if (subscription.status === "past_due") return "You keep it for now."
-  return plan
-    ? `For now, the ${plan.name} plan applies.`
-    : "It doesn’t apply for now."
+  if (ended) {
+    const over = `${ended.plan?.name ?? "Your plan"} ended on ${formatDate(ended.endedAt)}`
+    return plan ? `${over}, so the ${plan.name} plan applies now.` : `${over}.`
+  }
+  if (plan) return "There’s nothing to pay."
+  return canManage ? "Choose a plan to get started." : null
 }
 
 /** The plan's name and state, with what it costs and what comes next. */
@@ -66,34 +73,27 @@ export function CurrentPlan({
   features?: boolean
 }) {
   const { plan, subscription } = account
-  const price = subscription && priceText(subscription)
+  const meaning = standing(account)
   return (
-    <section
-      aria-labelledby="current-plan"
-      className="flex flex-wrap items-start justify-between gap-space-medium"
-    >
-      <div className="grid min-w-0 gap-space-xsmall">
-        <h2
-          id="current-plan"
-          className="flex flex-wrap items-center gap-space-small text-base font-semibold"
-        >
-          {subscription
+    <section aria-labelledby="current-plan">
+      <PlanHeading
+        id="current-plan"
+        name={
+          subscription
             ? (subscription.plan?.name ?? "Custom plan")
-            : (plan?.name ?? "No plan")}
-          {subscription ? (
-            <SubscriptionBadge status={subscription.status} />
-          ) : null}
-        </h2>
-        <p className="max-w-prose text-pretty text-muted-foreground">
-          {standing(account)}
-        </p>
+            : (plan?.name ?? "No plan")
+        }
+        subscription={subscription}
+      >
+        {meaning ? (
+          <p className="max-w-prose text-pretty text-muted-foreground">
+            {meaning}
+          </p>
+        ) : null}
         {features && plan?.features.length ? (
           <p className="max-w-prose text-pretty">{plan.features.join(" · ")}</p>
         ) : null}
-      </div>
-      {price ? (
-        <p className="text-base font-medium tabular-nums">{price}</p>
-      ) : null}
+      </PlanHeading>
     </section>
   )
 }
@@ -133,7 +133,7 @@ function PaymentDetails({
 }
 
 function Cancel({
-  subscription: { plan, periodEndsAt, cancelsAtOnce },
+  subscription: { plan, status, periodEndsAt, cancelsAtOnce },
   after,
 }: {
   subscription: Subscribed
@@ -144,7 +144,7 @@ function Cancel({
   const name = plan?.name ?? "your plan"
   const lost =
     cancelsAtOnce || !periodEndsAt
-      ? `${plan?.name ?? "Your plan"} isn’t paid for, so it ends right away. ${after}`
+      ? `${whyAtOnce(status)}, so it ends right away. ${after}`
       : `You keep ${name} until ${formatDate(periodEndsAt)}. ${after}`
   return (
     <Section title="Cancel subscription" description={lost}>

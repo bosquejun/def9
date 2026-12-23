@@ -1,6 +1,9 @@
 import assert from "node:assert/strict"
 import { createHmac } from "node:crypto"
+import { once } from "node:events"
+import { request, type IncomingMessage } from "node:http"
 import { connect } from "node:net"
+import { text } from "node:stream/consumers"
 import { test, type TestContext } from "node:test"
 
 import {
@@ -118,26 +121,32 @@ test("a webhook gets the exact text the sender signed", async (t) => {
 })
 
 test("a changed, unsigned or oversized body is refused", async (t) => {
-  const { received, send } = await start(t)
+  const { address, received, send } = await start(t)
   const signature = { "shop-signature": sign('{"paid":1}') }
+  const notText = Buffer.from([0x7b, 0xff, 0x7d])
   for (const [body, headers] of [
     ['{"paid":100}', signature],
     ['{"paid":1} ', signature],
     ['{"paid":1}', {}],
     [undefined, signature],
-    // Bytes that aren't text can't stand for the text that was signed.
-    [Buffer.from([0x7b, 0xff, 0x7d]), { "shop-signature": sign("{\ufffd") }],
+    // A handler checks the text it reads, so bytes that aren't text never pass.
+    [notText, { "shop-signature": sign(notText) }],
   ] as const) {
     assert.deepEqual(await send(body, headers), {
       status: 400,
       code: "NOT_FROM_SHOP",
     })
   }
-  const huge = "x".repeat(1024 * 1024 + 1)
-  assert.deepEqual(await send(huge, { "shop-signature": sign(huge) }), {
-    status: 413,
-    code: "PAYLOAD_TOO_LARGE",
-  })
+  // The server refuses a declared length without reading the body, so sending
+  // one would race with the server closing the connection.
+  const huge = request(`${address}/api/v1/orders/webhooks/shop`, {
+    method: "POST",
+    headers: { ...signature, "content-length": String(1024 * 1024 + 1) },
+  }).end()
+  const [response] = (await once(huge, "response")) as [IncomingMessage]
+  assert.equal(response.statusCode, 413)
+  const { error } = JSON.parse(await text(response))
+  assert.equal(error.code, "PAYLOAD_TOO_LARGE")
   assert.deepEqual(received, [])
 })
 

@@ -63,6 +63,14 @@ test("mistakes in the config stop the app before anyone pays", () => {
   }
 })
 
+test("every kind of Stripe key that can take payments is accepted", () => {
+  for (const kind of ["sk", "rk", "rkcs"]) {
+    for (const mode of ["test", "live"]) {
+      billing({ stripe: { secretKey: [kind, mode, "abc"].join("_") } })
+    }
+  }
+})
+
 test("billing() works as it is, with a free plan and no key", async (t) => {
   const app = await startBilling(t, {
     options: {

@@ -126,6 +126,10 @@ export const plansSchema = z
 
 export type Plan = Readonly<z.output<typeof plansSchema>[number]>
 
+/** Whether a subscription is good for its plan. A late payment gets some time. */
+export const givesPlan = (status: string) =>
+  status === "trialing" || status === "active" || status === "past_due"
+
 /** The plan someone is on without paying, if the app has one. */
 export function freePlan(plans: readonly Plan[]) {
   return plans.find(({ prices }) => !prices)

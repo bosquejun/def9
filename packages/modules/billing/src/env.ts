@@ -8,7 +8,8 @@ export const secretKeySchema = z
     "This is a publishable key, which can't create payments. Use the secret key, which starts with sk_ or rk_."
   )
   .refine(
-    (key) => /^pk_|^(?:sk|rk)_(?:test|live)_\S+$/.test(key),
+    // The Stripe CLI makes sandboxes whose keys start with rkcs_test_.
+    (key) => /^pk_|^[rs]k[a-z]*_(?:test|live)_\S+$/.test(key),
     "Expected a Stripe secret key, which starts with sk_test_, sk_live_, rk_test_ or rk_live_."
   )
 

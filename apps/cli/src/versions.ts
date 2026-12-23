@@ -10,6 +10,7 @@ export const officialPackages = [
   "@def9/admin",
   "@def9/admin-kit",
   "@def9/auth",
+  "@def9/billing",
   "@def9/cli",
   "@def9/client",
   "@def9/core",

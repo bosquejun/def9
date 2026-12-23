@@ -1,6 +1,9 @@
+import { ModuleLink, useModule } from "@def9/admin-kit"
 import { Badge } from "@def9/ui/components/badge"
 import { Button } from "@def9/ui/components/button"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
+import { TableCell, TableRow } from "@def9/ui/components/table"
 import {
   Select,
   SelectContent,
@@ -10,11 +13,65 @@ import {
 } from "@def9/ui/components/select"
 import { cn } from "@def9/ui/lib/utils"
 import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Fragment, useId, useState, type ReactNode } from "react"
+
+import { contract } from "../contract.ts"
+
+/** A link that stands on its own, such as at the end of a row. */
+export const linkStyle =
+  "text-blueprint-hover underline-offset-4 hover:underline"
 
 /** Says that no real money moves, wherever amounts show. */
 export function TestMode({ on }: { on: boolean }) {
   return on ? <Badge variant="warning">Test mode</Badge> : null
+}
+
+/** Whether people can pay. It only changes when the app restarts. */
+function useModeQuery() {
+  const { q } = useModule(contract)
+  return { ...q.getMode.queryOptions({}), staleTime: Infinity }
+}
+
+/** The same for an operator's page whose own data doesn't say it. */
+export function OperatorTestMode() {
+  const { data } = useQuery(useModeQuery())
+  return <TestMode on={data?.testMode ?? false} />
+}
+
+/**
+ * What an empty list says. Before there's a Stripe key nothing can come, so
+ * it says that instead, and where to change it.
+ */
+export function NothingYet({ children }: { children: ReactNode }) {
+  const { data } = useSuspenseQuery(useModeQuery())
+  if (data.canPay) return <EmptyState>{children}</EmptyState>
+  return (
+    <EmptyState>
+      Nobody can pay yet, because the app isn’t connected to Stripe.
+      <ModuleLink to="/stripe" className={`block w-fit ${linkStyle}`}>
+        Connect Stripe
+      </ModuleLink>
+    </EmptyState>
+  )
+}
+
+/** What went wrong with a table row's action, as a row of its own under it. */
+export function FailureRow({
+  message,
+  columns,
+}: {
+  message: string | undefined
+  columns: number
+}) {
+  if (!message) return null
+  return (
+    <TableRow className="hover:bg-transparent">
+      <TableCell colSpan={columns} className="pt-0 whitespace-normal">
+        <Failure message={message} />
+      </TableCell>
+    </TableRow>
+  )
 }
 
 /** What went wrong with an action, next to its button. */

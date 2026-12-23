@@ -2,20 +2,12 @@ import { defineService } from "@def9/core/server"
 
 import billing from "../../index.ts"
 import { monthlyAmount } from "./revenue.ts"
-import { subscriptionFields } from "../customers/rows.ts"
+import { openStatuses, subscriptionFields } from "../customers/rows.ts"
 import { eventsModel, subscriptionsModel } from "../models.ts"
 import { planPaidFor } from "../plans/catalog.ts"
 import { plansService } from "../plans/service.ts"
 import { stripeService } from "../stripe/service.ts"
 
-const open = [
-  "trialing",
-  "active",
-  "past_due",
-  "unpaid",
-  "paused",
-  "incomplete",
-] as const
 const rowsAtOnce = 500
 const mostFailedEvents = 100
 
@@ -36,7 +28,7 @@ export const overviewService = defineService(billing, {
           select: subscriptionFields,
           where: [
             ["live", stripe.live],
-            ["status", [...open]],
+            ["status", openStatuses],
           ],
           orderBy: [["id", "asc"]],
           limit: rowsAtOnce,

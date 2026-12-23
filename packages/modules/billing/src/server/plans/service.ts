@@ -32,6 +32,7 @@ export const plansService = defineService(billing, {
     )
     let reading: Promise<Catalog> | undefined
     let failedAt = -Infinity
+    let latest: { catalog: Catalog; at: number } | undefined
 
     async function readFromStripe(): Promise<Catalog> {
       const keys = references.filter((reference) => !isPriceId(reference))
@@ -82,6 +83,7 @@ export const plansService = defineService(billing, {
           })
         }
         failedAt = -Infinity
+        latest = { catalog, at: performance.now() }
         return catalog
       } catch (error) {
         failedAt = performance.now()
@@ -102,12 +104,15 @@ export const plansService = defineService(billing, {
      * never read, and does without while Stripe doesn't answer.
      */
     async function read() {
+      const startedAt = performance.now()
       const stored = (await state.read(name, catalogSchema)) ?? emptyCatalog
       const complete = references.every((reference) =>
         Object.hasOwn(stored.prices, reference)
       )
       const waiting = performance.now() - failedAt < retryAfterMs
       if (complete || !stripe.ready || waiting) return stored
+      // Someone else's answer was stored after this read had begun.
+      if (latest && latest.at >= startedAt) return latest.catalog
       try {
         return await refreshOnce()
       } catch (error) {

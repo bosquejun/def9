@@ -85,6 +85,7 @@ export const checkoutService = defineService(billing, {
             live: stripe.live,
             subscriptionId: null,
             status: null,
+            productId: null,
             version: 0,
             syncedAt: null,
           })

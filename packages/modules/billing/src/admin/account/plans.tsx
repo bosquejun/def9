@@ -136,6 +136,11 @@ function hint(subscription: Current["subscription"]) {
   return "Stripe shows what a switch costs before you confirm it."
 }
 
+/** What a plan's row says while the subscription to it doesn't give it. */
+const waiting: Partial<
+  Record<NonNullable<Current["subscription"]>["status"], string>
+> = { incomplete: "Not started", paused: "Paused" }
+
 const canSwitch = ({ status, endsAt }: NonNullable<Current["subscription"]>) =>
   (status === "active" || status === "trialing") && !endsAt
 
@@ -191,13 +196,19 @@ function PlanAction({
   if (plan.free) {
     if (!subscription) return note("Current plan")
     if (current?.id === plan.id) return note("Applies for now")
-    return subscription.endsAt
-      ? note(`From ${formatDate(subscription.endsAt)}`)
-      : null
+    return note(
+      subscription.endsAt
+        ? `From ${formatDate(subscription.endsAt)}`
+        : "Applies if you cancel"
+    )
   }
   const held = subscription?.plan?.id === plan.id
   if (held && (!price || price.interval === subscription.interval)) {
-    return note(current?.id === plan.id ? "Current plan" : "On hold")
+    return note(
+      current?.id === plan.id
+        ? "Current plan"
+        : (waiting[subscription.status] ?? "On hold")
+    )
   }
   if (!canPay || !price || (subscription && !canSwitch(subscription))) {
     return null

@@ -3,10 +3,10 @@ title: Def9 or Wasp?
 description: How much of the app each one covers, what you can install, and when Wasp is the better choice.
 seo:
   title: "Def9 or Wasp? Two TypeScript frameworks compared"
-  description: "Looking for a Laravel for JavaScript? Wasp covers React pages to database. Def9 is a server with auth, teams and an admin as modules."
+  description: "Looking for a Laravel for JavaScript? Wasp covers React pages to database. Def9 is a server with auth, teams, billing and an admin as modules."
 ---
 
-Choose Wasp if you want one framework for the whole app, from React pages to the database, with sign-in screens, email and one-command deploys. Choose Def9 if you want a server with auth, teams and an admin as modules you install, and a frontend built with whatever you like.
+Choose Wasp if you want one framework for the whole app, from React pages to the database, with sign-in screens, email and one-command deploys. Choose Def9 if you want a server with auth, teams, billing and an admin as modules you install, and a frontend built with whatever you like.
 
 Wasp generates a React, Node and Prisma app from your code and a spec that describes it. Def9 (pronounced "define") is a TypeScript framework for SaaS apps. Each part you install is a [module](/docs/modules), which can bring its own tables, API, permissions and admin screens. You write your own features the same way.
 
@@ -28,7 +28,7 @@ Neither has reached version 1.0. Def9 is in preview, and Wasp is in beta: in Oct
 | Features as packages       | [Yes, called modules][modules]           | [Planned for 1.0][wasp-1]                                            |
 | Background jobs            | [Yes][jobs]                              | [Yes][wasp-jobs]                                                     |
 | Sending email              | [Not yet][roadmap]                       | [Resend, SendGrid, Mailgun, SMTP][wasp-email]                        |
-| Billing                    | [Not yet][roadmap]                       | In its template, [Open SaaS][os-readme]                              |
+| Billing                    | [Stripe][billing]                        | In its template, [Open SaaS][os-readme]                              |
 | Deploying                  | [To a server you set up][deploy]         | [One command for Fly.io or Railway][wasp-deploy], or your own server |
 | Price                      | Free, MIT license                        | [Free, MIT license][wasp-license]                                    |
 
@@ -59,11 +59,11 @@ Def9 starts on SQLite in both, so there's no database server to run. You can swi
 - You want **pages and server in one framework**, and you like React.
 - You need **sign-in with Google or GitHub, or email** now. Def9 has [neither yet][roadmap].
 - You want **to deploy with one command**.
-- You want **to start from a whole SaaS app**, with billing. [Open SaaS][os-readme] is free and built with Wasp.
+- You want **to start from a whole SaaS app**, with pages for your customers. [Open SaaS][os-readme] is free and built with Wasp.
 
 ## When Def9 is the better choice
 
-- You want **teams, roles and an admin** without writing them yourself.
+- You want **teams, roles, billing and an admin** as packages, without writing them yourself.
 - You want **a frontend that isn't React**, or you already have one that needs a server.
 - You want **features you can add and remove as packages**, today.
 - **One server** is enough for now, and you'd rather not run a separate database.
@@ -90,6 +90,7 @@ Def9 starts on SQLite in both, so there's no database server to run. You can swi
 
 [admin]: /docs/admin
 [auth]: /docs/auth#ways-to-sign-in
+[billing]: /docs/billing
 [client]: /docs/client
 [contracts]: /docs/contracts
 [deploy]: /docs/deploy#whats-supported

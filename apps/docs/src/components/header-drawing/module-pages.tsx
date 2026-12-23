@@ -1,5 +1,6 @@
 import { Block, PuzzlePlaceholder } from "@def9/ui/components/block"
 import { Icon } from "@def9/ui/components/icon"
+import { cn } from "@def9/ui/lib/utils"
 import { UserIcon } from "@hugeicons/core-free-icons"
 
 import { moduleIcons, moduleShapes, type ModuleId } from "@/lib/modules"
@@ -192,6 +193,130 @@ export function Adopt() {
           <ModuleBlock id="organizations" />
         </g>
       </Place>
+    </Figure>
+  )
+}
+
+/** The payment card: its edge, then the stripe across it. */
+export function Billing() {
+  return (
+    <Figure bottom={62}>
+      <g className={styles.card}>
+        <ModuleBlock id="billing" />
+      </g>
+    </Figure>
+  )
+}
+
+/** Three plans, each with more in it than the one before. */
+export function Plans() {
+  // From the back to the front, so each one covers only what is behind it.
+  const plans = [
+    { index: 2, at: [40, -20], depth: 50 },
+    { index: 1, at: [0, 0], depth: 30 },
+    { index: 0, at: [-40, 20], depth: 10 },
+  ] as const
+  return (
+    <Figure top={40} bottom={52}>
+      {plans.map(({ index, at, depth }) => (
+        <Slide key={depth} from={[0, 14]} after={100 + index * 280}>
+          <Slab
+            at={at}
+            width={36}
+            height={36}
+            depth={depth}
+            tone={index === 1 ? "accent" : "neutral"}
+          >
+            {Array.from({ length: index + 1 }, (_, row) => (
+              <rect
+                key={row}
+                x={-11}
+                y={-10 + row * 8}
+                width={22}
+                height={4}
+                className={cn(
+                  index === 1
+                    ? "fill-blueprint-foreground"
+                    : "fill-input-outline",
+                  motion.write
+                )}
+                style={{ animationDelay: `${520 + index * 280 + row * 90}ms` }}
+              />
+            ))}
+          </Slab>
+        </Slide>
+      ))}
+    </Figure>
+  )
+}
+
+/** Payments happen on a card of Stripe's, and the module hears about them. */
+export function ConnectStripe() {
+  return (
+    <Figure top={50} bottom={50}>
+      <path
+        d="M-22 -14L26 22"
+        fill="none"
+        pathLength={1}
+        className={cn("stroke-blueprint-hover", motion.trace)}
+        style={{ animationDelay: "620ms" }}
+        {...line}
+      />
+      <Place at={[-28, -22]} scale={0.6}>
+        <ModuleBlock id="billing" />
+      </Place>
+      <Slide from={[22, 11]} after={150}>
+        <Slab at={[34, 22]} width={52} height={34} depth={5}>
+          <rect
+            x={-26}
+            y={-10}
+            width={52}
+            height={7}
+            className="fill-input-outline"
+          />
+          <Row x={-20} y={5} width={14} accent after={900} />
+          <Row x={-2} y={5} width={20} after={1020} />
+        </Slab>
+      </Slide>
+    </Figure>
+  )
+}
+
+/** The reader's dashed piece gets a page with three plans, one of them chosen. */
+export function BillingPage() {
+  return (
+    <Figure top={54} bottom={52}>
+      <Place at={[0, 12]} scale={0.8}>
+        <PuzzlePlaceholder tone="highlight" />
+      </Place>
+      <Slide from={[0, 18]} after={200}>
+        <Slab at={[0, -18]} width={66} height={40} depth={5}>
+          {[-27, -8, 11].map((x, index) => (
+            <g key={x}>
+              <rect
+                x={x}
+                y={-14}
+                width={16}
+                height={28}
+                fill="none"
+                className="stroke-input-outline"
+                {...line}
+              />
+              <Row x={x + 3} y={-10} width={10} after={560 + index * 150} />
+              <rect
+                x={x + 3}
+                y={5}
+                width={10}
+                height={5}
+                rx={1}
+                className={
+                  index === 1 ? "fill-blueprint-solid" : "fill-input-outline"
+                }
+              />
+            </g>
+          ))}
+        </Slab>
+      </Slide>
     </Figure>
   )
 }

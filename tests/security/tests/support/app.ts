@@ -13,6 +13,7 @@ import { breakDatabase, storedText, testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 import { noteHandlers, notes } from "./notes.ts"
+import { startPayments } from "./payments.ts"
 import { readReference } from "./reference.ts"
 
 export const password = "a long enough password"
@@ -21,6 +22,7 @@ const setupToken = "setup-token-for-the-security-tests-only"
 const sessionSchema = z.object({ user: z.object({ id: z.string() }) })
 const keySchema = z.object({ id: z.string(), key: z.string() })
 const recordSchema = z.object({ id: z.string() })
+const pageSchema = z.object({ url: z.string() })
 
 type CallOptions = {
   headers?: Record<string, string>
@@ -46,8 +48,11 @@ export async function startServer(
 ) {
   const directory = mkdtempSync(join(tmpdir(), "def9-security-"))
   const logs: string[] = []
+  const payments = await startPayments(t)
   const app = createApp(
     defineConfig({
+      // Stripe's events are handled when a test says so.
+      jobs: { worker: false },
       framework: fastify({ port: 0, scalar: true }),
       database: testDatabase({ directory }),
       logger: defineLogger({
@@ -64,6 +69,7 @@ export async function startServer(
         auth({ strategies: [session(), bearer(), basic()], setupToken }),
         notes(),
         ...(tenants ? [organizations()] : []),
+        payments.module,
       ],
     }),
     noteHandlers
@@ -180,10 +186,41 @@ export async function startServer(
     )
   }
 
+  const { stripe } = payments
+  let delivered = stripe.store.events.length
+  /** Has Stripe send what it hasn't sent yet, and the app handle it. */
+  async function deliver() {
+    const events = stripe.store.events.slice(delivered)
+    delivered = stripe.store.events.length
+    for (const event of events) {
+      const { body, signature } = stripe.deliver(event)
+      await must("POST", "/api/v1/billing/webhooks/stripe", {
+        raw: body,
+        headers: { "stripe-signature": signature },
+      })
+    }
+    await app.jobs.run()
+    return events
+  }
+
   return {
     call,
     must,
     admin,
+    stripe,
+    deliver,
+
+    /** Subscribes the caller to the paid plan, as if they paid on Stripe's page. */
+    async subscribe(headers: Record<string, string>) {
+      const page = await must("POST", "/api/v1/billing/checkout", {
+        headers,
+        body: { plan: "pro", interval: "month" },
+      })
+      const paid = stripe.store.pay(pageSchema.parse(page.data).url)
+      await deliver()
+      return paid.subscription
+    },
+
     signUp,
     createRole,
     /** Creates an API key, which only has the permissions of its roles. */

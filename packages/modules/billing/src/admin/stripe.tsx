@@ -26,7 +26,7 @@ import {
 } from "./attention.ts"
 import { Events, eventStatuses } from "./events.tsx"
 import { countOf, formatDateTime } from "./format.ts"
-import { Copyable, StatusFilter, TestMode } from "./parts.tsx"
+import { Copyable, linkStyle, StatusFilter, TestMode } from "./parts.tsx"
 
 /** Whether the app and Stripe can hear each other, and what Stripe sent. */
 export default function StripeConnection() {
@@ -113,8 +113,6 @@ function Check({
     </li>
   )
 }
-
-const linkStyle = "text-blueprint-hover underline-offset-4 hover:underline"
 
 /** A page of Stripe's dashboard, for the kind of key the app has. */
 function DashboardLink({
@@ -240,13 +238,17 @@ function EventsCheck({ setup }: { setup: Setup }) {
     <>
       Without them, the app asks Stripe for changes once an hour.{" "}
       {local
-        ? "Stripe can’t reach this computer, so let the Stripe CLI pass its events on. It prints a signing secret: set it as "
-        : "Add an endpoint with this address in Stripe, and set its signing secret as "}
+        ? "Stripe can’t reach this computer, so let the Stripe CLI, 1.51 or newer, pass its events on. It prints a signing secret: set it as "
+        : "Add an endpoint in Stripe with the settings below, and set its signing secret as "}
       <Variable name="DEF9_BILLING_STRIPE_WEBHOOK_SECRET" /> and restart the
       app.
     </>
   ) : lost ? (
-    `The last event never arrived, and the hourly check found it on ${formatDateTime(lastMissedAt ?? "")}. Check in Stripe that the endpoint has this address and isn’t disabled.`
+    `The last event never arrived, and the hourly check found it on ${formatDateTime(lastMissedAt ?? "")}. ${
+      local
+        ? "Keep this command running while the app does."
+        : "Check in Stripe that the endpoint has these settings and isn’t disabled."
+    }`
   ) : lastReceivedAt ? (
     `The last one arrived on ${formatDateTime(lastReceivedAt)}.`
   ) : (
@@ -272,7 +274,8 @@ function EventsCheck({ setup }: { setup: Setup }) {
             <dd>
               <Copyable
                 label="the command"
-                text={`stripe listen --forward-to ${address.replace(/^https?:\/\//, "")}`}
+                // Newer versions of the CLI refuse to forward without --all-snapshot.
+                text={`stripe listen --all-snapshot --forward-to ${address.replace(/^https?:\/\//, "")}`}
               />
             </dd>
           </div>
@@ -283,6 +286,10 @@ function EventsCheck({ setup }: { setup: Setup }) {
               <dd>
                 <Copyable label="the endpoint address" text={address} />
               </dd>
+            </div>
+            <div className="grid gap-space-xsmall">
+              <dt className="text-muted-foreground">Payload format</dt>
+              <dd>Snapshot</dd>
             </div>
             <div className="grid gap-space-xsmall">
               <dt className="text-muted-foreground">Events to send</dt>

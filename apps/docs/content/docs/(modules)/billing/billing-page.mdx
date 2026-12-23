@@ -1,0 +1,154 @@
+---
+title: Build a billing page
+description: Let people choose a plan and pay from your own frontend.
+seo:
+  title: "Build a billing page in React with Stripe"
+  description: "Build your own billing page for a Def9 app with the typed client: show plans and prices, open Stripe's payment page, and welcome people back."
+---
+
+The admin has a billing page for organizations. If your app has its own frontend, or no organizations, build the page yourself. This one uses React, and the same calls work [anywhere else](/docs/client).
+
+You need the typed client with [TanStack Query](/docs/client/tanstack-query), and [plans](/docs/billing/plans) in your config.
+
+## Connect the client
+
+```ts title="src/web/api.ts"
+import { contract as auth } from "@def9/auth/contract"
+import { contract as billing } from "@def9/billing/contract"
+import { createClient } from "@def9/client"
+
+export const api = createClient({ modules: { auth, billing } })
+```
+
+```ts title="src/web/query.ts"
+import { createQueryOptions } from "@def9/client/query"
+
+import { api } from "./api.ts"
+
+export const q = createQueryOptions(api)
+```
+
+In an app with organizations, also [say which one is open](/docs/client/organizations#supply-the-tenant).
+
+## Show the plans
+
+`startCheckout` is for someone's first plan, and `changePlan` for switching to another. Both answer with the address of a Stripe page, so send the person there:
+
+```tsx title="src/web/plans.tsx"
+import { formatMoney } from "@def9/billing/client"
+import { useMutation, useQuery } from "@tanstack/react-query"
+
+import { q } from "./query.ts"
+import { useReturnFromStripe } from "./use-return-from-stripe.ts"
+
+const goTo = ({ url }: { url: string }) => window.location.assign(url)
+
+export function Plans() {
+  const checking = useReturnFromStripe()
+  const account = useQuery(q.billing.getAccount.queryOptions())
+  const plans = useQuery(q.billing.listPlans.queryOptions())
+  const start = useMutation({
+    ...q.billing.startCheckout.mutationOptions(),
+    onSuccess: goTo,
+  })
+  const change = useMutation({
+    ...q.billing.changePlan.mutationOptions(),
+    onSuccess: goTo,
+  })
+
+  const error = account.error ?? plans.error
+  if (error) return <p role="alert">{error.message}</p>
+  if (checking || !account.data || !plans.data) return <p>Loading…</p>
+
+  const { plan: current, subscription } = account.data
+  const {
+    mutate: choose,
+    isPending,
+    error: refused,
+  } = subscription ? change : start
+  return (
+    <>
+      {refused && <p role="alert">{refused.message}</p>}
+      <ul>
+        {plans.data.map(({ id, name, prices }) => (
+          <li key={id}>
+            <h2>{name}</h2>
+            {id === current?.id && <p>Your plan</p>}
+            {prices.map((price) => (
+              <button
+                key={price.interval}
+                disabled={
+                  isPending ||
+                  (id === current?.id &&
+                    price.interval === subscription?.interval)
+                }
+                onClick={() =>
+                  choose({
+                    plan: id,
+                    interval: price.interval,
+                    returnTo: window.location.href,
+                  })
+                }
+              >
+                {name} for {formatMoney(price)} a {price.interval}
+              </button>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+```
+
+The browser sends only which plan someone wants. What it costs comes from Stripe, so nobody can choose their own price.
+
+`returnTo` is where people come back to: a page of your app, or [another address you allow](/docs/billing/stripe#bring-people-back).
+
+## Welcome people back
+
+People can be back before Stripe's event arrives. The page would then still show their old plan. Def9 adds `?billing=` to the address they come back to, so look for that and read the subscription right away:
+
+```ts title="src/web/use-return-from-stripe.ts"
+import { useMutation } from "@tanstack/react-query"
+import { useEffect } from "react"
+
+import { q } from "./query.ts"
+
+/** True while the page would still show what someone had before. */
+export function useReturnFromStripe() {
+  const { mutate: refresh, isPending } = useMutation(
+    q.billing.refreshAccount.mutationOptions()
+  )
+  useEffect(() => {
+    const address = new URL(window.location.href)
+    if (!address.searchParams.has("billing")) return
+    // Reloading the page shouldn't ask again.
+    address.searchParams.delete("billing")
+    window.history.replaceState(null, "", address)
+    refresh({})
+  }, [refresh])
+  return isPending
+}
+```
+
+The value says what happened: `subscribed`, `changed`, `updated` or `canceled`. Use it for a message, never to decide what someone gets. Anyone can type it.
+
+## Finish the page
+
+| To show                    | Use                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| A payment that failed      | `account.payment` says what's due. `getInvoice({ id: payment.invoiceId })` has a `url` to pay it.                         |
+| A way to cancel            | `cancelSubscription({})`. The plan stays until `subscription.endsAt`, and `resumeSubscription({})` keeps it after all.    |
+| A way to change the card   | `openPortal({ page: "payment_method" })`. `openPortal({})` also has the name and address on invoices.                     |
+| Invoices                   | `listInvoices()`. Ask `getInvoice()` for the links to view or download one when someone clicks, because they expire.      |
+| A free trial               | `plan.trialDays`, but only while `account.trialAvailable` is `true`. Each customer gets one.                              |
+| Only what someone may do   | `account.canManage` is `false` for people who can't change the plan, and `account.canPay` while the app has no Stripe key. |
+
+When a payment failed, people have to pay it before they can switch plans, so show that first.
+
+The [reference](/docs/billing#subscriptions) has every operation, and the [errors](/docs/billing#errors) each can answer with.
+
+## Show prices to visitors
+
+`listPlans` works without signing in, so your public pricing page can show the same plans and prices.

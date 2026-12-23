@@ -10,7 +10,7 @@ import { contract } from "../contract.ts"
 import { attention, type Overview } from "./attention.ts"
 import { CustomerTable } from "./customer-table.tsx"
 import { formatCount } from "./format.ts"
-import { Facts, TestMode } from "./parts.tsx"
+import { Facts, linkStyle, TestMode } from "./parts.tsx"
 import { subscriptionStatuses } from "./status.tsx"
 
 /** What needs work, who joined lately, and how billing is going. */
@@ -72,7 +72,7 @@ export default function BillingOverview() {
                 <ModuleLink
                   {...target}
                   aria-label={`${link}: ${text}`}
-                  className="text-blueprint-hover underline-offset-4 hover:underline"
+                  className={linkStyle}
                 >
                   {link}
                 </ModuleLink>
@@ -93,7 +93,7 @@ export default function BillingOverview() {
           {customers.data.length ? (
             <ModuleLink
               to="/customers"
-              className="text-[0.8125rem] text-blueprint-hover underline-offset-4 hover:underline"
+              className={`text-[0.8125rem] ${linkStyle}`}
             >
               See all
             </ModuleLink>
