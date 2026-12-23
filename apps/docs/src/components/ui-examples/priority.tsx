@@ -18,9 +18,11 @@ export default function PriorityField() {
   const id = useId()
   return (
     <div className="grid gap-space-small">
-      <label htmlFor={id}>Priority</label>
+      <label className="text-sm font-medium" htmlFor={id}>
+        Priority
+      </label>
       <Select name="priority" items={priorities} defaultValue="normal">
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger aria-label="Priority" id={id} className="w-full">
           <SelectValue placeholder="Choose a priority" />
         </SelectTrigger>
         <SelectContent>

@@ -12,7 +12,7 @@ export default function Example() {
           key={value}
           className="flex items-center gap-space-small capitalize"
         >
-          <RadioGroupItem value={value} />
+          <RadioGroupItem aria-label={value} value={value} />
           {value}
         </label>
       ))}

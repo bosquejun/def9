@@ -10,12 +10,17 @@ seo:
 
 ```tsx title="src/examples/block.tsx"
 "use client"
-import { BlockDrawing, Block } from "@def9/ui/components/block"
+import { BlockDrawing, Block, Footprint } from "@def9/ui/components/block"
 export default function Example() {
   return (
-    <BlockDrawing className="w-28">
-      <Block tone="accent" />
-    </BlockDrawing>
+    <div className="flex items-center justify-center gap-space-large">
+      <BlockDrawing className="w-24 max-w-[40%]" depth={0}>
+        <Footprint />
+      </BlockDrawing>
+      <BlockDrawing className="w-24 max-w-[40%]">
+        <Block tone="accent" />
+      </BlockDrawing>
+    </div>
   )
 }
 ```

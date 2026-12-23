@@ -25,7 +25,20 @@ export default async function Preview({ params }: Props) {
         className={
           (templateNames as readonly string[]).includes(name)
             ? "min-w-0"
-            : "mx-auto grid w-full max-w-lg justify-items-center [&>label]:w-full [&>div]:w-full [&>div.flex]:justify-center"
+            : ["choices", "radio-group", "switch"].includes(name)
+              ? "mx-auto w-fit max-w-full text-sm"
+              : [
+                    "inputs",
+                    "field",
+                    "labelled-input",
+                    "label",
+                    "textarea",
+                    "priority",
+                    "skeleton",
+                    "separator",
+                  ].includes(name)
+                ? "mx-auto w-full max-w-sm"
+                : "mx-auto grid w-full max-w-lg justify-items-center [&>div]:w-full"
         }
       >
         <PreviewExample name={name as PreviewName} />

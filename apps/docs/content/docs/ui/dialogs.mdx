@@ -10,7 +10,7 @@ seo:
 
 ```tsx title="src/examples/dialogs.tsx"
 "use client"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -21,15 +21,41 @@ import {
   AlertDialogAction,
   AlertDialogFooter,
 } from "@def9/ui/components/alert-dialog"
+
+const saved = "The team can now sort tasks by priority."
+
 export default function Example() {
+  const editor = useRef<HTMLTextAreaElement>(null)
   const [open, setOpen] = useState(false)
-  const [discarded, setDiscarded] = useState(false)
+  const [draft, setDraft] = useState(
+    saved + " We also added keyboard shortcuts."
+  )
+  const changed = draft !== saved
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger className="rounded-md border px-space-medium py-space-small">
-        Discard draft
-      </AlertDialogTrigger>
-      <AlertDialogContent>
+      <div className="grid gap-space-medium">
+        <label className="grid gap-space-small text-sm font-medium">
+          Release notes
+          <textarea
+            ref={editor}
+            className="h-32 resize-none rounded-sm border border-border bg-card p-space-medium text-sm font-normal focus-visible:outline-2"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </label>
+        <div className="flex flex-wrap items-center justify-between gap-space-small">
+          <span role="status" className="text-xs text-muted-foreground">
+            {changed ? "Unsaved changes" : "Saved version"}
+          </span>
+          <AlertDialogTrigger
+            disabled={!changed}
+            className="rounded-sm border border-input bg-card px-space-medium py-space-small text-sm font-medium shadow-xs hover:bg-accent focus-visible:outline-2 disabled:opacity-50"
+          >
+            Discard draft
+          </AlertDialogTrigger>
+        </div>
+      </div>
+      <AlertDialogContent finalFocus={editor}>
         <AlertDialogTitle>Discard changes?</AlertDialogTitle>
         <AlertDialogDescription>
           Your saved version will stay intact.
@@ -39,7 +65,7 @@ export default function Example() {
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
-              setDiscarded(true)
+              setDraft(saved)
               setOpen(false)
             }}
           >
@@ -47,7 +73,6 @@ export default function Example() {
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
-      <span role="status">{discarded ? " Draft discarded" : ""}</span>
     </AlertDialog>
   )
 }

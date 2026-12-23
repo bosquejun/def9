@@ -4,17 +4,19 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@def9/ui/lib/utils"
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-space-xsmall rounded-full border border-transparent px-space-small text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
+  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-space-xsmall rounded-full border border-transparent px-space-small text-xs font-medium whitespace-nowrap transition-colors duration-100 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {
-        default: "bg-muted text-muted-foreground [a]:hover:bg-accent",
-        info: "bg-blueprint-muted text-blueprint-hover",
-        success: "bg-success/10 text-success",
-        warning: "bg-warning/10 text-warning",
+        default:
+          "border-border bg-muted text-secondary-foreground [a]:hover:bg-accent",
+        info: "border-blueprint/20 bg-blueprint-muted text-blueprint-hover",
+        success: "border-success/20 bg-success/10 text-success",
+        warning: "border-warning/20 bg-warning/10 text-warning",
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive: "bg-error/10 text-error [a]:hover:bg-error/20",
+        destructive:
+          "border-error/20 bg-error/5 text-error [a]:hover:bg-error/10",
         outline:
           "border-border bg-input/20 text-foreground dark:bg-input/30 [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:
