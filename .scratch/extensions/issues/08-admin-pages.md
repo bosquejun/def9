@@ -11,7 +11,7 @@ What can an extension add to a page it doesn't own, and how does it look there? 
 Cover:
 
 - which places a page has: a panel in the main column or beside it, a tab, a button by the title, a table column, a form field, a sidebar item or a whole page
-- what the component receives, such as the record or its ID, and how that is typed
+- what the component receives, such as the record or its ID, and how that is typed, when the admin file can import only the types of `index.ts`, where [additions are named](04-declaration.md)
 - a page with five extensions installed, and how they're ordered or folded away
 - loading, failing, missing permissions and the open organization
 - pages a module wrote itself, next to ones generated from a resource

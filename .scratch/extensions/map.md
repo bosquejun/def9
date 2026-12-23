@@ -36,12 +36,12 @@ A written spec, `docs/specs/extensions.md`, that's ready to build from. It lets 
 - [How other frameworks let one package add to another on the server](issues/01-server-patterns.md): no single mechanism covers the three test cases, and three narrow places look better than one that can change anything. A limit holds only if the module counts inside its own transaction.
 - [How other admin panels let a package add to someone else's pages](issues/02-admin-patterns.md): most open named places, and several repeat the same few on every record's page. Following the install order and letting one failure take down the page are what went wrong elsewhere.
 - [How other ecosystems publish, check and list packages](issues/03-publishing-patterns.md): a job that searches npm by keyword is the least work for one person, and reviewing by hand breaks first. One slow author could keep an app from moving to a new Def9 version.
+- [How an extension is written and installed](issues/04-declaration.md): an extension is a module that also lists, by name, what it adds to other modules and where. An app installs it like any module, can turn each addition off, and doesn't start when the module or the place is missing.
 
 ## Not yet specified
 
-- Whether links, `bind()` and the app's own listeners stay as they are, become part of extensions, or go away.
 - Whether an admin theme or layout can be published as an extension. Today a layout comes from an installed module, and colors from the admin's own options.
-- What an extension leaves behind when it's removed: its tables, fields, permissions and jobs.
+- What an extension leaves behind when it's removed. The [rule for modules](issues/04-declaration.md) covers its tables, operations and permissions, but not fields it added to another module's records.
 - How an extension works with organizations: turned on for some and not for others, with their data kept apart.
 - What the docs teach authors, and what a coding agent gets when it writes or installs an extension.
 - How Def9 tests that an extension can't get around permissions, organizations or rate limits by accident.
