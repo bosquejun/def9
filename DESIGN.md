@@ -504,7 +504,7 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
 .workspace-inset { background: var(--gradient-inset); box-shadow: var(--shadow-inset); }
 ```
 
-`input-outline` is stronger than `border`. It draws the scrollbar, and an unchecked checkbox whose label has keyboard focus. The `primary` fill uses `blueprint-solid`, which gives white labels a contrast ratio of 5.17:1. Use `primary-hover` and `primary-pressed` for button states. The lighter dark-mode `blueprint-hover` is for text and icons.
+`input-outline` is stronger than `border`. Use it for scrollbars and stronger hover outlines on buttons. The `primary` fill uses `blueprint-solid`, which gives white labels a contrast ratio of 5.17:1. Use `primary-hover` and `primary-pressed` for button states. The lighter dark-mode `blueprint-hover` is for text and icons.
 
 Keep generic `accent` neutral. Use `primary` for the main action and `blueprint` tokens for other brand interactions. Initialize the theme provider with dark as its default, not merely a dark CSS declaration. The stylesheet loads the fonts from `@fontsource-variable`, and a browser downloads one only when a page uses it.
 
@@ -605,19 +605,22 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 | Button | 32px tall, like every control, and 44px on a touch screen; `lg` (36px) only for a lone action, 6px radius; blue primary, white inverse on blue, neutral secondary, ghost tertiary. Destructive is red text on a faint red tint, never solid red |
 | Input / Select | 32px tall, 44px on a touch screen, clear label, visible focus and error state |
 | Checkbox / Radio / Switch | Neutral outline when off. Checked, mixed, and on states use `blueprint-solid` with a `blueprint-foreground` checkmark, dash, dot, or thumb. |
+| Switch | A 20×14px pill on a 36×20px track, or 14×10px on a 28×16px track for the small size. Leave 2px inside the border. |
+| Avatar | Initials and group counts share the same muted blue fill, text color and circular edge. |
 | Sidebar | Native grouped navigation, compact rows, muted icons, restrained selected state |
 | Card | Use only for genuinely distinct content; subtle border and 8px radius |
 | Table | Horizontal dividers, compact rows, aligned numeric columns, accessible sorting |
-| Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): the same box as a text field (1px `border`, 6px radius, field fill), with a muted blue fill and semibold blue text on the open segment; 32px tall like a field, with an icon button beside them as an outline button of the same size |
-| Confirm dialog | 12px radius, solid elevated background, accessible focus management |
+| Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): a compact box (1px `border`, 6px radius, field fill), with a muted blue fill and semibold blue text on the open segment; 32px tall like a field, with an icon button beside them as an outline button of the same size |
+| Confirm dialog | 12px radius, solid elevated background, 6px blur over a dimmed backdrop, accessible focus management |
 | Dropdown / Popover | 8px radius, soft shadow, compact keyboard-friendly rows |
 | Tooltip | Brief contextual help; never the sole source of essential information |
 | Badge | Small, muted, meaningful semantic label |
 | Progress | Thin tracks, clear labels and accessible values |
 | Icons | Hugeicons free set through `Icon` from `@def9/ui/components/icon`, generally 16px, stroke 2 |
 | Command | Command palette with visible keyboard shortcut and searchable actions |
-| Skeleton | Match the real content geometry; no dramatic shimmer |
-| Toast | Brief feedback, action when useful; errors remain discoverable in context |
+| Skeleton | Match the real content geometry. Mix 9% Blueprint Blue into the accent surface. Move one translucent edge at the same angle as a block. |
+| Alert | A persistent message. Use info, success, warning or error with a screen reader label and 3px colored line inset on the left. Omit the leading icon by default. An optional SVG matches the line color. Keep the surface, border and text neutral. |
+| Toast | Brief feedback with the same inset line as alerts. Omit the leading icon and name the outcome in text. Keep errors discoverable in context. |
 | Separator | Prefer over unnecessary enclosing cards |
 
 Card, Progress, Command and Popover aren't in `@def9/ui` yet, and neither is a dialog for anything but confirming. Follow the table when adding one.
@@ -682,7 +685,7 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 | `Block`, `Footprint` | `@def9/ui/components/block` | An installed module and an empty place for one, inside an `<svg>` |
 | `BlockWalls`, `BlockTop`, `BlockEdge` | `@def9/ui/components/block` | The parts of a block, for a drawing where blocks meet. Draw every block's walls before any top |
 | `BlockDrawing` | `@def9/ui/components/block` | One block or footprint by itself |
-| `EmptyState` | `@def9/ui/components/empty-state` | A page with nothing to list yet: a footprint beside one sentence on how the first item arrives |
+| `EmptyState` | `@def9/ui/components/empty-state` | A page with nothing to list yet: a projected outline above a dashed footprint. Use a folder for an empty collection or a search icon for filtered results. |
 | `blueprint-sheet` | `globals.css` | The drafting grid behind a page's opening or a screen that stands alone |
 | `blueprint-sheet-clear` | `globals.css` | The same grid, clear in the middle where a form sits |
 
@@ -701,7 +704,7 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 | Documentation | The grid behind the title. Beside it, a drawing of what the page is about: a module's block, or an object such as a terminal. They're in `apps/docs/src/components/header-drawing`. A new page gets one only if it's about something you can draw |
 | Admin sign-in and first-admin setup | The module illustration and its grid in the left panel, as in section 11 |
 | Other account, access and error screens | The grid, clear around the form or message |
-| Empty lists | One footprint beside the sentence |
+| Empty lists | One drawing beside the sentence. For an empty workspace, stack the drawing above a heading and a next step. |
 | Loading | The Def9 loader, which draws its own guides |
 | Tables, forms, records, settings, long text | None |
 
@@ -738,11 +741,14 @@ The reference an app serves at `/api/docs` is Scalar with Def9's tokens, fonts a
 |---|---|
 | Hover and press | 100ms. A pressed button moves down 1px |
 | Select | 100ms |
+| Switch thumb | Slide in 150ms with a short stretch on press. Skip both effects for reduced motion. |
 | Dropdown | 150ms |
 | Confirm dialog | 100ms |
 | Sheet | 200ms, with its backdrop at 150ms |
 | Unsaved changes bar | 300ms, `cubic-bezier(0.16, 1, 0.3, 1)` |
 | Sidebar collapse | 200ms |
+| Empty state | Project the missing piece from its footprint and trace the edge once in 1.56s. Leave the finished drawing visible. |
+| Skeleton | A soft sweep every 2s while loading. Keep the tinted shapes static for reduced motion and print. |
 | Documentation header drawing | Each page shows one action related to its subject, such as a command being typed or two modules locking together. Play once on arrival, finish within 3 seconds and replay on hover or tap after it settles. Show the finished drawing in print and with reduced motion. |
 | A block sliding onto its footprint | 800ms, `cubic-bezier(0.16, 1, 0.3, 1)`, and 260ms to slide off again. Landing page only |
 | The hero's blocks closing into one app | 700ms, 1.2s after the last block starts in, then a line drawn around them in 1.2s |
@@ -754,7 +760,7 @@ Use the Def9 loader in `packages/ui/assets/source/def9-loader.svg` for startup a
 
 ## 15. Accessibility and responsive behavior
 
-Target WCAG 2.2 AA. Verify text contrast of at least 4.5:1 for normal text and 3:1 for large text; ensure meaningful non-text controls and focus indicators have sufficient contrast. The subtle decorative border token is not automatically sufficient for identifying interactive controls: strengthen control boundaries where needed. Every control (text fields, selects, checkboxes, radios, switches, outline buttons, tabs) draws the same 1px `border` as the workspace inset, so the page has one line weight; controls stay identifiable through their fill, label and a strong focus ring and checked state. Test actual rendered gradients, states and foreground/background combinations.
+Target WCAG 2.2 AA. Verify text contrast of at least 4.5:1 for normal text and 3:1 for large text; ensure meaningful non-text controls and focus indicators have sufficient contrast. The subtle decorative border token is not automatically sufficient for identifying interactive controls: strengthen control boundaries where needed. Keep control borders 1px wide. Text inputs, text areas, selects and unchecked choices use the subtle `border` token at rest and a Blueprint Blue ring on keyboard focus. Pair a strong focus ring with a visible check, dot or thumb for selections. Test actual rendered gradients, states and foreground/background combinations.
 
 Use visible keyboard focus, semantic landmarks, proper labels, accessible names for icon-only controls, logical tab order and native keyboard interactions. Give buttons that repeat in a list a name that says which row they act on, starting with their visible text, such as "Revoke Backups". Do not rely on color alone. Provide text or icons for status, chart summaries and accessible error messages. Maintain at least 24px target sizes or appropriate spacing under WCAG exceptions; prefer larger touch targets on mobile.
 

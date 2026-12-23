@@ -1,0 +1,36 @@
+---
+title: "Input"
+description: "Collect a single line of text with a visible label and the right keyboard for email."
+seo:
+  title: "Input · Def9 UI"
+  description: "Use Input in Def9 UI. Collect a single line of text with a visible label and the right keyboard for email."
+---
+
+<Playground name="inputs">
+
+```tsx title="src/examples/inputs.tsx"
+"use client"
+import { Input } from "@def9/ui/components/input"
+export default function Example() {
+  return (
+    <label className="grid gap-space-xsmall text-sm font-medium">
+      Email address
+      <Input
+        type="email"
+        className="font-normal"
+        name="email"
+        autoComplete="email"
+        placeholder="jo@example.com"
+      />
+    </label>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Choose a native input type. Set `name` for form submission and `autoComplete` for familiar values.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

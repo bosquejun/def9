@@ -1,6 +1,6 @@
 {
   "name": "@def9/organizations",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Organizations, members and invitations for Def9 apps, with data kept apart for each one",
   "keywords": [
     "typescript",
@@ -69,7 +69,7 @@
     "@def9/auth": "workspace:*",
     "@def9/core": "workspace:*",
     "@def9/http": "workspace:*",
-    "@def9/sqlite": "workspace:*",
+    "@def9/test-support": "workspace:*",
     "@def9/ui": "workspace:*",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",

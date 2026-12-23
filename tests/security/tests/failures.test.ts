@@ -18,23 +18,30 @@ test("a broken database fails every request safely, and the app recovers", async
   ] as const
   assert.equal((await server.call("GET", "/api/health")).status, 200)
 
-  const repair = server.breakDatabase()
+  const repair = await server.breakDatabase()
   const health = await server.call("GET", "/api/health")
   assert.deepEqual([health.status, health.code], [503, "UNAVAILABLE"])
   for (const [method, path, options] of calls) {
     const { status, code, text } = await server.call(method, path, options)
     // Never 401: a client would sign its user out over a server problem.
     assert.deepEqual([status, code], [500, "INTERNAL"], `${method} ${path}`)
-    assert.ok(!/sqlite|malformed|not a database|select/i.test(text), text)
+    assert.ok(
+      !/sqlite|postgres|malformed|not a database|role|log in|select/i.test(
+        text
+      ),
+      text
+    )
   }
   // Public routes that don't need the database keep working.
   assert.equal((await server.call("GET", "/api/v1/notes/about")).status, 200)
   assert.ok(
-    server.logs.some((line) => /not a database|malformed/.test(line)),
+    server.logs.some((line) =>
+      /not a database|malformed|not permitted to log in/.test(line)
+    ),
     "the cause is in the logs"
   )
 
-  repair()
+  await repair()
   assert.equal((await server.call("GET", "/api/health")).status, 200)
   for (const [method, path, options] of calls) {
     await server.must(method, path, options)

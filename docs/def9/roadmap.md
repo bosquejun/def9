@@ -14,15 +14,17 @@ The [developer preview specification](../specs/v0.1/README.md) defines acceptanc
 
 1. Preserve isolation across single-tenant upgrades, organization switches and account changes.
 2. Prove a clean installation from packaged artifacts on Node 24+, both in an existing project and a new one.
-3. Support Fastify, SQLite, the typed client and optional React admin. Verify [permission-aware screens and opt-in resource CRUD](admin.md#generate-pages-for-a-resource) in a separate app.
+3. Support Fastify, SQLite, [Postgres](data-layer.md#postgres), the typed client and optional React admin. Verify [permission-aware screens and opt-in resource CRUD](admin.md#generate-pages-for-a-resource) in a separate app.
 4. Demonstrate auth, organizations and the feedback module, which belongs to the sample and is never published. Verify the authoring guide with independent developers.
 5. Keep the current Node test runner and Bun compatibility checks. Verify GitHub CI and document deployment limits.
 
-The [decision map](../../.scratch/preview/map.md) has every scope decision for the preview. It [supports one server](../../.scratch/preview/issues/02-deployment.md) with SQLite, HTTPS and daily backups for real data, and the [demo stays local](../../.scratch/preview/issues/03-demo.md). It [ships without email](../../.scratch/preview/issues/01-modules.md), so an admin starts password resets. Email, PostgreSQL, shared counters, additional hosts, MCP, eject and diff are deferred.
+The [decision map](../../.scratch/preview/map.md) has every scope decision for the preview. It [supports one server](../../.scratch/preview/issues/02-deployment.md) with SQLite, HTTPS and daily backups for real data, and the [demo stays local](../../.scratch/preview/issues/03-demo.md). It [ships without email](../../.scratch/preview/issues/01-modules.md), so an admin starts password resets. [Postgres](../specs/postgres.md) came after it, also for one server. Email, shared counters, additional hosts, MCP, eject and diff are deferred.
 
 ## Later
 
 - [Deferred tenant columns](../specs/deferred-tenancy.md). Add storage for tenant-owned rows when the app enables a tenant provider. Verify upgrades for both app and package migrations before changing the preview default.
+
+- [Idempotent mutations](../specs/idempotency.md), as the first step of billing. A caller that loses a response can send the same request again without running it twice.
 
 - **With email, once a provider is chosen:** auth's `sendEmail` extension point, an email module (Resend), email verification and self-service password reset.
 
@@ -46,7 +48,7 @@ Email waits until we choose a provider. Until then, the work below avoids it: in
 | `auth`, next stage | Listing and revoking your own sessions has shipped, with an admin screen. Next: TOTP two-factor with recovery codes, OAuth sign-in (Google, GitHub), passkeys | Nothing new. The `identities` table already allows delegated strategies. |
 | `organizations` | Organizations, members holding an auth role in each, single-use invite links, and tenants in the core (`tenant` on operations and models, the `Def9-Tenant` header) have shipped. See [organizations.md](organizations.md). Admin screens and switching are implemented. Later work includes tenant jobs and personal organizations | Done: `ctx.tenant` and grants scoped to an org. |
 | `billing` | Stripe checkout and customer portal, subscriptions, plans, webhooks that are safe to receive twice | Links and `resolveCustomer`. The customer is usually an org. |
-| `jobs` | Shipped in the core as `defineJob`, with memory and SQLite stores. See [jobs.md](jobs.md). A module may later add admin screens for failed jobs. | Nothing |
+| `jobs` | Shipped in the core as `defineJob`, with memory, SQLite and Postgres stores. See [jobs.md](jobs.md). A module may later add admin screens for failed jobs. | Nothing |
 
 **What makes an app production-ready**
 

@@ -14,15 +14,20 @@ import { contract } from "../contract.ts"
 import { createAccess } from "./access/access.ts"
 import { createAdminRouter } from "./router.tsx"
 import { ShellContext } from "./shell/context.ts"
+import type { AdminOptions } from "../index.ts"
 import { rememberTenant, tenantAddress } from "./tenants.ts"
 
 /** Builds the whole admin from the installed modules' screens. */
 export function createAdmin({
   path,
+  branding,
+  shellModule,
   title,
   modules,
 }: {
   path: string
+  branding?: AdminOptions["branding"]
+  shellModule?: string
   title: string
   modules: Record<string, ModuleAdmin>
 }) {
@@ -32,6 +37,10 @@ export function createAdmin({
       `The admin entry of module ${id} must default-export a defineAdmin() result from @def9/admin-kit`
     )
   }
+  if (shellModule && !modules[shellModule]?.shell)
+    throw new Error(
+      `admin({ shellModule: "${shellModule}" }) needs an installed module of that ID whose defineAdmin() has a shell`
+    )
   const contracts = Object.fromEntries(
     Object.entries(modules).map(([id, module]) => [id, module.contract])
   )
@@ -69,6 +78,8 @@ export function createAdmin({
       <ShellContext
         value={{
           title,
+          branding,
+          shellModule,
           modules,
           access,
           account: account && { id: account[0], ...account[1].account! },

@@ -1,0 +1,25 @@
+---
+title: "Loader"
+description: "Indicate that a request is still running and give it a descriptive name."
+seo:
+  title: "Loader · Def9 UI"
+  description: "Use Loader in Def9 UI. Indicate that a request is still running and give it a descriptive name. Preview the React example and copy the source."
+---
+
+<Playground name="loading">
+
+```tsx title="src/examples/loading.tsx"
+"use client"
+import { Loader } from "@def9/ui/components/loader"
+export default function Example() {
+  return <Loader label="Loading tasks" />
+}
+```
+
+</Playground>
+
+## Usage
+
+Set `label` to describe the work in progress. Replace the loader as soon as the result arrives.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

@@ -2,4 +2,5 @@
 /.source/
 /content/generated/
 /out/
+/public/r/
 next-env.d.ts

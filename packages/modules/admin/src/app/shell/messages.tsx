@@ -1,3 +1,4 @@
+import { Brand } from "./brand.tsx"
 import { Def9Error } from "@def9/client"
 import { Logo } from "@def9/ui/components/logo"
 import type { ReactNode } from "react"
@@ -61,7 +62,9 @@ export function Centered({ children }: { children: ReactNode }) {
         <ThemeMenu />
       </header>
       <main className="mx-auto grid w-full max-w-sm flex-1 content-center gap-space-large px-space-large py-space-xxlarge">
-        <Logo className="h-14 justify-self-start" />
+        <Brand className="h-14 justify-self-start">
+          <Logo className="h-14 justify-self-start" />
+        </Brand>
         {children}
       </main>
       {/* As tall as the header, so the content sits in the true middle. */}

@@ -1,0 +1,46 @@
+---
+title: "Breadcrumb"
+description: "Show the path from a parent section to the current page."
+seo:
+  title: "Breadcrumb · Def9 UI"
+  description: "Use Breadcrumb in Def9 UI. Show the path from a parent section to the current page. Preview the React example and copy the source."
+---
+
+<Playground name="navigation">
+
+```tsx title="src/examples/navigation.tsx"
+"use client"
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbSeparator,
+  BreadcrumbPage,
+} from "@def9/ui/components/breadcrumb"
+export default function Example() {
+  return (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="/docs/ui" target="_top">
+            UI
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>Breadcrumb</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Link the parent and use `BreadcrumbPage` for the current location.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

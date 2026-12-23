@@ -1,0 +1,43 @@
+---
+title: "Skeleton"
+description: "Reserve space for content while the first response is on its way."
+seo:
+  title: "Skeleton · Def9 UI"
+  description: "Use Skeleton in Def9 UI. Reserve space for content while the first response is on its way. Preview the React example and copy the source."
+---
+
+<Playground name="skeleton">
+
+```tsx title="src/examples/skeleton.tsx"
+"use client"
+
+import { Skeleton } from "@def9/ui/components/skeleton"
+
+export default function Example() {
+  return (
+    <div role="status" className="grid gap-space-large">
+      <span className="sr-only">Loading team members</span>
+      {["w-28", "w-36", "w-24"].map((width) => (
+        <div key={width} className="flex items-center gap-space-medium">
+          <Skeleton className="size-9 shrink-0 rounded-full" />
+          <div className="grid min-w-0 flex-1 gap-space-small">
+            <Skeleton className={`h-3 max-w-full ${width}`} />
+            <Skeleton className="h-2.5 w-4/5" />
+          </div>
+          <Skeleton className="h-5 w-14 rounded-full" />
+        </div>
+      ))}
+    </div>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Match each placeholder to the final row, including the avatar and status. Give the group a single loading message with `role="status"`. Each shape is hidden from screen readers by default.
+
+The blue sweep stops when the user prefers reduced motion. For a page without a predictable layout, use [Loader](/docs/ui/loading) instead.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

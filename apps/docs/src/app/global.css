@@ -4,6 +4,8 @@
 /* The preset covers every layout but this one. */
 @import "fumadocs-ui/css/generated/spacious.css";
 
+@source "../../../../packages/registry/src";
+
 html {
   scrollbar-gutter: stable;
 }

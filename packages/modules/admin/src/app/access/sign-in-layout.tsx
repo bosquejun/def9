@@ -1,3 +1,4 @@
+import { Brand } from "../shell/brand.tsx"
 import { LogoWordmark } from "@def9/ui/components/logo"
 import { useEffect, useState, type ReactNode } from "react"
 
@@ -51,7 +52,9 @@ export function SignInLayout({ children }: { children: ReactNode }) {
           <ThemeMenu className="size-11" />
         </div>
         <div className="def9-sign-in-form m-auto grid w-full max-w-[22.5rem] gap-space-xxlarge">
-          <LogoWordmark className="w-28" alt="Def9" />
+          <Brand className="w-28">
+            <LogoWordmark className="w-28" alt="Def9" />
+          </Brand>
           {children}
         </div>
         <div aria-hidden="true" className="h-16 shrink-0" />

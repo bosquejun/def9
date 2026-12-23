@@ -83,6 +83,32 @@ test("a failing job is retried until its tries run out, then logged as failed", 
   await app.close()
 })
 
+test("a job gets the ID it was queued with on every try", async () => {
+  const seen: { id: string; attempt: number }[] = []
+  const charge = defineJob(mail, {
+    attempts: 2,
+    backoffMs: 0,
+    run: async ({ id, attempt }) => {
+      seen.push({ id, attempt })
+      if (attempt < 2) throw new Error("no answer")
+    },
+  })
+  const app = await startMail({ jobs: { charge } })
+  const api = app.api(mail).asSystem("test")
+  const { data: first } = await api.queueJob({ name: "charge", input: {} })
+  assert.equal(await app.jobs.run(), 2)
+  assert.deepEqual(seen, [
+    { id: first.id, attempt: 1 },
+    { id: first.id, attempt: 2 },
+  ])
+
+  const { data: second } = await api.queueJob({ name: "charge", input: {} })
+  assert.notEqual(second.id, first.id)
+  await app.jobs.run()
+  assert.equal(seen.at(-1)?.id, second.id)
+  await app.close()
+})
+
 test("retries wait longer each time", async () => {
   const slow = defineJob(mail, {
     attempts: 3,

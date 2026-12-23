@@ -265,7 +265,7 @@ test("defineHandlers() refuses a model with a column that create can't fill", ()
   )
 })
 
-test("a resource without create, and a tenant model, need no default", () => {
+test("a resource without create needs no default for a server-only column", () => {
   const readable = defineModule({
     id: "readable",
     contract: defineContract({
@@ -279,12 +279,30 @@ test("a resource without create, and a tenant model, need no default", () => {
       items: { model: defineModel(readable, hidden) },
     })
   )
-  assert.doesNotThrow(() =>
-    defineHandlers(shelf, {
-      items: { model: defineModel(shelf, { tenant: true }) },
+})
+
+test("defineHandlers() refuses a tenant model unless its resource requires a tenant", () => {
+  const register = (tenant?: "required" | "optional") => {
+    const scoped = defineModule({
+      id: "scoped",
+      contract: defineContract({
+        tenant,
+        entity: Item,
+        operations: { items: resource(Item) },
+      }),
     })
-  )
-  // Def9 fills tenantId only on a model it knows belongs to a tenant.
+    const model = defineModel(scoped, { tenant: true })
+    return defineHandlers(scoped, { items: { model } })
+  }
+  for (const tenant of [undefined, "optional"] as const) {
+    assert.throws(() => register(tenant), {
+      message:
+        'The model for scoped.items belongs to a tenant, so every call needs one. Set tenant: "required" in the resource\'s defineContract(), or remove tenant: true from the model.',
+    })
+  }
+  // Def9 fills tenantId, so it needs no default on a tenant model.
+  assert.doesNotThrow(() => register("required"))
+  // On any other model it is a column like the rest.
   const own = defineModel(shelf, { columns: { tenantId: z.string() } })
   assert.throws(
     () => defineHandlers(shelf, { items: { model: own } }),

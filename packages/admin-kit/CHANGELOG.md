@@ -1,5 +1,16 @@
 # @def9/admin-kit
 
+## 0.1.4
+
+### Patch Changes
+
+- 50df68e: Generated admin forms support `z.enum()` fields, including nullable ones and ones with a default. Before, a single enum that callers could set removed the **New record** and **Edit** buttons. Yes and no fields now use the same select as the rest of the admin.
+- Updated dependencies [3883bb3]
+- Updated dependencies [afe4a83]
+  - @def9/core@0.1.4
+  - @def9/client@0.1.4
+  - @def9/ui@0.1.4
+
 ## 0.1.3
 
 ### Patch Changes

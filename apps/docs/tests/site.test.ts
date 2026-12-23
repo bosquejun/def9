@@ -9,7 +9,9 @@ const read = (path: string) => readFileSync(join(out, path), "utf8")
 /** Built pages by URL, such as `/docs/install`. */
 const pages = new Map(
   readdirSync(out, { recursive: true, encoding: "utf8" })
-    .filter((file) => file.endsWith(".html") && !/^(404|_)/.test(file))
+    .filter(
+      (file) => file.endsWith(".html") && !/^(404|_|preview\/)/.test(file)
+    )
     .map((file) => [
       `/${file.replace(/\.html$/, "").replace(/^index$/, "")}`,
       read(file),
@@ -20,7 +22,7 @@ const landingNav = pages
   .get("/")!
   .match(/<header\b[^>]*id="nd-nav".*?<\/header>/s)![0]
 
-test("the five landing menus link to every docs page in named groups", () => {
+test("the six landing menus link to every docs page in named groups", () => {
   // Each closed panel follows its trigger in the static export.
   const [, ...panels] = landingNav.split(
     /<button\b[^>]*data-base-ui-navigation-menu-trigger[^>]*>/
@@ -33,7 +35,7 @@ test("the five landing menus link to every docs page in named groups", () => {
       const groups = [
         ...panel.matchAll(/<ul aria-label="([^"]+)">(.*?)<\/ul>/gs),
       ]
-      assert.equal(groups.length, 3, name)
+      assert.equal(groups.length, name === "UI" ? 4 : 3, name)
       for (const [, title, list] of groups) {
         assert.match(list, /<a\b[^>]*href="\/docs/, `${name} / ${title}`)
       }
@@ -59,6 +61,7 @@ test("the five landing menus link to every docs page in named groups", () => {
       "/docs/multi-tenant-api",
     ],
     "Client SDK": ["/docs/client", "/docs/client/react", "/docs/client/vue"],
+    UI: ["/docs/ui", "/docs/ui/actions", "/docs/ui/task-editor"],
     CLI: [
       "/docs/cli",
       "/docs/cli/add",
@@ -158,6 +161,7 @@ test("sidebar expands the group containing the active page", () => {
     ["/docs/architecture", "Fundamentals"],
     ["/docs/auth", "Identity"],
     ["/docs/client/react", "Integrations"],
+    ["/docs/ui/actions", "Actions"],
     ["/docs/cli/build", "Production"],
     ["/docs/roadmap", "Resources"],
   ]) {

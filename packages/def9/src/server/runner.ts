@@ -58,7 +58,7 @@ import { parseHandlers, type Handler, type HandlerGroup } from "./handlers.ts"
 import type { ResolvedTenant, TenantProvider } from "../app/tenant.ts"
 import { operationGrants } from "./grants.ts"
 import { createTenancy } from "./tenancy.ts"
-import { createResourceHandlers, PolicyDenied } from "./resources.ts"
+import { createResourceHandlers, PolicyDenied } from "./resources/index.ts"
 
 const invocationOptionsSchema = z.strictObject({
   requestId: z.string().min(1).optional(),
@@ -398,7 +398,7 @@ function buildModuleRunner(
       jobs.push({
         name,
         definition,
-        run(input, { attempt, signal }) {
+        run(input, { id, attempt, signal }) {
           const context = systemContext(`job:${name}`)
           const jobLogger = logger.child({
             job: name,
@@ -408,6 +408,7 @@ function buildModuleRunner(
           const api: UseApi = (target) =>
             createModuleApi(target, getRunners?.() ?? [runner], context)
           return definition.run({
+            id,
             input,
             attempt,
             signal,

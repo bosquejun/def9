@@ -19,14 +19,14 @@ function escapeHtml(text: string) {
 }
 
 /** The page that loads the app and shows the logo until it starts. */
-function indexHtml(title: string) {
+function indexHtml(title: string, icon?: string) {
   return `<!doctype html>
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" ${icon ? "" : 'type="image/svg+xml" '}href="${icon ?? "/favicon.svg"}" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="./styles.css" />
     <title>${escapeHtml(title)}</title>
@@ -66,17 +66,31 @@ export async function writeSource({ options, entries, workDir }: Context) {
     ...entries.map(({ file }) => dirname(file)),
   ].map((directory) => `@source ${from(directory)};`)
 
+  const colors = options.branding?.colors
+  const tokens = colors
+    ? `:root, :root.dark {
+  --primary: ${colors.primary};
+  --primary-foreground: ${colors.foreground};
+  --primary-hover: color-mix(in srgb, var(--primary), var(--foreground) 8%);
+  --primary-pressed: color-mix(in srgb, var(--primary), var(--foreground) 14%);
+}`
+    : ""
   const publicDir = join(workDir, "public")
   await mkdir(publicDir, { recursive: true })
   await Promise.all([
-    writeFile(join(workDir, "index.html"), indexHtml(options.title)),
+    writeFile(
+      join(workDir, "index.html"),
+      indexHtml(options.title, options.branding?.favicon)
+    ),
     writeFile(join(publicDir, "favicon.svg"), faviconSvg),
     writeFile(
       join(publicDir, "manifest.webmanifest"),
       JSON.stringify({
         name: options.title,
         start_url: "./",
-        icons: [{ src: "./favicon.svg", sizes: "any", type: "image/svg+xml" }],
+        icons: options.branding?.favicon
+          ? [{ src: options.branding.favicon, sizes: "any" }]
+          : [{ src: "./favicon.svg", sizes: "any", type: "image/svg+xml" }],
       })
     ),
     writeFile(
@@ -88,6 +102,8 @@ ${imports.join("\n")}
 startAdmin({
   path: ${JSON.stringify(options.path)},
   title: ${JSON.stringify(options.title)},
+  branding: ${JSON.stringify(options.branding)},
+  shellModule: ${JSON.stringify(options.shellModule)},
   modules: {
 ${modules.join("\n")}
   },
@@ -96,7 +112,7 @@ ${modules.join("\n")}
     ),
     writeFile(
       join(workDir, "styles.css"),
-      `@import ${from(join(appDir, "styles.css"))};\n${sources.join("\n")}\n`
+      `@import ${from(join(appDir, "styles.css"))};\n${sources.join("\n")}\n${tokens}\n`
     ),
   ])
 }

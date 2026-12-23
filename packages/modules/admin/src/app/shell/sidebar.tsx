@@ -31,6 +31,8 @@ import { useEffect, useId, useState, type ReactNode } from "react"
 
 import { Skeleton } from "@def9/ui/components/skeleton"
 
+import { TopBarWidgets } from "../modules/widgets.tsx"
+import { Brand } from "./brand.tsx"
 import { AccountMenu } from "../access/gate.tsx"
 import { loadedComponent, ModuleView } from "../modules/module-view.tsx"
 import { groupNavItems } from "../navigation/groups.ts"
@@ -104,6 +106,7 @@ export function AdminSidebar() {
       >
         {inSettings ? <SettingsHeader back={back} /> : <SidebarBrand />}
         {inSettings ? null : <TenantSwitcher />}
+        {!collapsed && <TopBarWidgets slot="sidebar.header" />}
         <SidebarContent>
           <nav
             aria-label={inSettings ? "Settings" : "Admin"}
@@ -132,6 +135,7 @@ export function AdminSidebar() {
         </SidebarContent>
       </div>
       <SidebarFooter>
+        {!collapsed && <TopBarWidgets slot="sidebar.footer" />}
         {inSettings ? null : (
           <SidebarMenu className={motionClass[motion]}>
             <NavLink
@@ -228,7 +232,9 @@ function SidebarBrand() {
   if (state === "collapsed" && !isMobile) {
     return (
       <OpenSidebar>
-        <LogoMark className="col-start-1 row-start-1 h-6 group-hover/brand:invisible group-focus-visible/brand:invisible" />
+        <Brand className="col-start-1 row-start-1 h-6 group-hover/brand:invisible group-focus-visible/brand:invisible">
+          <LogoMark className="col-start-1 row-start-1 h-6 group-hover/brand:invisible group-focus-visible/brand:invisible" />
+        </Brand>
       </OpenSidebar>
     )
   }
@@ -242,7 +248,9 @@ function SidebarBrand() {
         className="rounded-sm ring-sidebar-ring outline-hidden focus-visible:ring-2"
       >
         {/* The link's label names the app, so the image adds nothing to read. */}
-        <LogoWordmark className="h-8" />
+        <Brand className="h-8">
+          <LogoWordmark className="h-8" />
+        </Brand>
       </Link>
       <CloseSidebar />
     </SidebarHeader>

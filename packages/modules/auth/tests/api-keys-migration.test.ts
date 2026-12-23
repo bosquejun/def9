@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 
 import auth, { bearer, session } from "@def9/auth"
-import { sqlite, sqliteDb } from "@def9/sqlite"
+import { testDatabase, testDb } from "@def9/test-support"
 
 import { startApp } from "./support/app.ts"
 import { rewindSessionDetails } from "./support/rewind.ts"
@@ -22,13 +22,11 @@ test("keys that acted as a user stop working when keys get their own roles", asy
     await before.close()
 
     // Puts the tables back as they were before the 0006_app_api_keys migration.
-    const connection = await sqlite({
-      filename: join(directory, "app.sqlite"),
-    }).open()
+    const connection = await testDatabase({ directory }).open()
     try {
       // Later migrations are undone too, so 0006 runs again before them.
       await rewindSessionDetails(connection)
-      const db = sqliteDb<{ def9_module_auth_migrations: { name: string } }>(
+      const db = testDb<{ def9_module_auth_migrations: { name: string } }>(
         connection
       )
       await db.schema.dropTable("auth__api_key_roles").execute()

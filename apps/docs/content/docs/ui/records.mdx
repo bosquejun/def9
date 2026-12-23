@@ -1,0 +1,75 @@
+---
+title: "Data table"
+description: "Sort requests by title while keeping row identity stable across changes in order."
+seo:
+  title: "Data table · Def9 UI"
+  description: "Use Data table in Def9 UI. Sort requests by title while keeping row identity stable across changes in order."
+---
+
+<Playground name="records">
+
+```tsx title="src/examples/records.tsx"
+"use client"
+
+import {
+  DataTable,
+  DataTablePagination,
+  createColumnHelper,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  rowPaginationFeature,
+  rowSortingFeature,
+  sortFns,
+  tableFeatures,
+  useTable,
+} from "@def9/ui/components/data-table"
+
+type Request = { id: string; title: string; open: boolean }
+
+const features = tableFeatures({
+  rowSortingFeature,
+  rowPaginationFeature,
+  sortFns,
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+})
+const column = createColumnHelper<typeof features, Request>()
+const columns = column.columns([
+  column.accessor("title", { header: "Request" }),
+  column.accessor("open", {
+    header: "Status",
+    cell: ({ getValue }) => (getValue() ? "Open" : "Closed"),
+  }),
+])
+
+export function Requests({ rows }: { rows: Request[] }) {
+  const table = useTable({
+    features,
+    columns,
+    data: rows,
+    getRowId: (row) => row.id,
+  })
+  return (
+    <>
+      <DataTable table={table} caption="Requests" empty="No requests yet." />
+      <DataTablePagination table={table} />
+    </>
+  )
+}
+
+const tasks = [
+  { id: "1", title: "Review copy", open: true },
+  { id: "2", title: "Check links", open: false },
+]
+export default function Example() {
+  return <Requests rows={tasks} />
+}
+```
+
+</Playground>
+
+## Usage
+
+Pass a TanStack table instance and a descriptive caption. Use [cursor pagination](/docs/client/pagination) for server lists.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

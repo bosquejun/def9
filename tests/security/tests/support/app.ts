@@ -1,10 +1,4 @@
-import {
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs"
+import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { TestContext } from "node:test"
@@ -15,7 +9,7 @@ import { createApp } from "@def9/core/server"
 import { fastify } from "@def9/fastify"
 import { responseEnvelopeSchema } from "@def9/http"
 import organizations from "@def9/organizations"
-import { sqlite } from "@def9/sqlite"
+import { breakDatabase, storedText, testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 import { noteHandlers, notes } from "./notes.ts"
@@ -37,7 +31,7 @@ type CallOptions = {
 }
 
 /**
- * Starts a real app on its own port and SQLite file, and creates its admin.
+ * Starts a real app on its own port and database, and creates its admin.
  * Turn limits off to send more requests than the rate limits allow, or setup
  * off to create the admin in the test. Turn tenants on to make the app
  * multi-tenant.
@@ -55,7 +49,7 @@ export async function startServer(
   const app = createApp(
     defineConfig({
       framework: fastify({ port: 0, scalar: true }),
-      database: sqlite({ filename: join(directory, "app.sqlite") }),
+      database: testDatabase({ directory }),
       logger: defineLogger({
         write({ level, message, fields }) {
           logs.push(
@@ -220,20 +214,11 @@ export async function startServer(
     /** The app's API reference, read from the running app. */
     reference,
 
-    /** Overwrites the database file while the app runs, and returns a function that puts it back. */
-    breakDatabase() {
-      const file = join(directory, "app.sqlite")
-      const original = readFileSync(file)
-      // Written in place, because the app keeps the file open.
-      writeFileSync(file, Buffer.alloc(original.length, "x"))
-      return () => writeFileSync(file, original)
-    },
+    /** Breaks the database while the app runs, and returns a function that repairs it. */
+    breakDatabase: () => breakDatabase(directory),
 
-    /** The raw bytes of the database, including writes not yet merged into it. */
-    databaseBytes: () =>
-      readdirSync(directory)
-        .map((name) => readFileSync(join(directory, name), "latin1"))
-        .join("\n"),
+    /** Everything the database stores. */
+    storedText: () => storedText(directory),
   }
 }
 

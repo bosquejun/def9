@@ -124,7 +124,7 @@ See [Background jobs and events](../../apps/docs/content/docs/%28guide%29/jobs-a
 - **Inside `transaction()`**, delivery waits for the commit. A rollback drops the event, so no listener hears about a change that was never stored.
 - **Each listener runs as a background [job](jobs.md)**, one per event, as the system actor with `listener:<name>` as the reason. It gets the payload and a context with `event` (`id`, `name`, `emittedAt`), `attempt`, `signal`, `api` and `logger`.
 - **A failing listener never fails the operation.** It is retried with backoff, 5 tries by default, then marked failed in the job store and logged. Set `attempts`, `backoffMs` and `timeoutMs` in `on()`.
-- **Listeners are durable when the job store is.** With the default `memoryJobs()`, events waiting for a listener are lost when the app stops. Use `sqliteJobs()` in production.
+- **Listeners are durable when the job store is.** With the default `memoryJobs()`, events waiting for a listener are lost when the app stops. Use `sqliteJobs()` or `postgresJobs()` in production.
 - **A listener can run more than once** for one event, after a crash or a lost lease. `event.id` is the same each time, so use it to skip work already done.
 - **Name each listener**, in camelCase and unique in the app. Its name is stored with each queued delivery, so keep it stable.
 - **An event nobody listens to costs nothing**: emitting checks the payload and stores nothing. Outside an app, as in `createModuleRunner()`, there are no listeners.

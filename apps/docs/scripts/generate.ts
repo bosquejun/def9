@@ -11,6 +11,7 @@ import { listOperations } from "@def9/core/adapters"
 import { fastifyEnv } from "@def9/fastify"
 import { createRouteTable } from "@def9/http/routes"
 import organizations from "@def9/organizations"
+import { postgresEnv } from "@def9/postgres"
 import { sqliteEnv } from "@def9/sqlite"
 
 import ts from "typescript"
@@ -22,6 +23,7 @@ import { appConfigSchema } from "../../../packages/def9/dist/app/config.js"
 import { databaseEnv } from "../../../packages/def9/dist/app/env.js"
 import { packages } from "../../../scripts/packages.mjs"
 import { githubUrl } from "../src/lib/shared.ts"
+import { buildRegistry } from "../../../packages/registry/build.ts"
 import { pageDates } from "./dates.ts"
 
 const output = join(import.meta.dirname, "../content/generated")
@@ -153,6 +155,7 @@ for (const [name, definition] of Object.entries({
   auth: authEnv,
   server: fastifyEnv,
   sqlite: sqliteEnv,
+  postgres: postgresEnv,
   database: databaseEnv,
 }))
   await write(`environment/${name}`, envTable(definition as EnvDefinition))
@@ -244,4 +247,13 @@ const fields = Object.entries(appConfigSchema.shape).map(([name, schema]) => {
 await write(
   "navigation/configuration",
   table(["Field", "Required", "Description"], fields)
+)
+
+const uiPackage = packages.find(({ manifest }) => manifest.name === "@def9/ui")!
+await write(
+  "ui/registry",
+  await buildRegistry(
+    uiPackage.manifest.version,
+    join(import.meta.dirname, "../public/r")
+  )
 )

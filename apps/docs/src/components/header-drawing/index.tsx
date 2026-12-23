@@ -1,3 +1,4 @@
+import { UiFigure } from "./ui.tsx"
 import { SectionFigure } from "./section-figure.tsx"
 import type { ComponentType } from "react"
 
@@ -72,6 +73,7 @@ const drawings: Record<string, ComponentType> = {
 
 /** Nested pages keep their module's block and illustrate their own topic. */
 export function HeaderDrawing({ slugs }: { slugs: string[] }) {
+  if(slugs[0]==="ui")return <UiFigure page={slugs[1]}/>
   const path = slugs.join("/")
   const Drawing = drawings[path]
   return Drawing ? (

@@ -10,7 +10,7 @@ const read = (path: string) => readFileSync(join(out, path), "utf8")
 
 /** Built pages by URL, such as `/docs/install`. */
 const pages = readdirSync(out, { recursive: true, encoding: "utf8" })
-  .filter((file) => file.endsWith(".html") && !/^(404|_)/.test(file))
+  .filter((file) => file.endsWith(".html") && !/^(404|_|preview\/)/.test(file))
   .map((file) => ({
     url: `/${file.replace(/\.html$/, "").replace(/^index$/, "")}`,
     html: read(file),
@@ -153,6 +153,7 @@ test("llms.txt introduces Def9 and links only to files that exist", () => {
     "Framework",
     "Modules",
     "Client SDK",
+    "UI",
     "CLI",
     "Reference",
   ])

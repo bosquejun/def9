@@ -14,19 +14,19 @@ Def9 (pronounced "define") is a TypeScript framework for SaaS apps. Each part yo
 
 MakerKit is a paid boilerplate, and Open SaaS is a free one.
 
-|                         | Def9                                | MakerKit                                         | Open SaaS                                 |
-| ----------------------- | ----------------------------------- | ------------------------------------------------ | ----------------------------------------- |
-| What you start with     | A small app and the modules you add | [A copy of the kit][mk-pricing]                  | [A copy of the template][os-readme]       |
-| Getting updates         | [`npx def9 upgrade`][upgrade]       | [Merge its repository into yours][mk-update]     | [Its docs advise against it][os-update]   |
-| Changing built-in parts | Through options                     | Any line                                         | Any line                                  |
-| Sign-in                 | [Email and password][auth]          | [Password, magic link, Google, GitHub][mk-intro] | [Email, Google, GitHub, Discord][os-auth] |
-| Teams                   | [Yes][organizations]                | [Yes][mk-intro]                                  | Not in [its feature list][os-readme]      |
-| Admin                   | [Yes][admin]                        | [Yes][mk-intro]                                  | [Yes][os-admin]                           |
-| Billing                 | [Not yet][roadmap]                  | [Stripe, Lemon Squeezy][mk-intro]                | [Stripe, Polar, Lemon Squeezy][os-readme] |
-| Sending email           | [Not yet][roadmap]                  | [Resend, Nodemailer][mk-home]                    | [SendGrid, Mailgun, SMTP][os-readme]      |
-| Landing page            | You build it                        | [Yes][mk-pricing]                                | [Yes][os-tour]                            |
-| Database                | [SQLite][deploy]                    | [PostgreSQL][mk-intro]                           | [PostgreSQL][os-deploy]                   |
-| Price                   | Free, MIT license                   | [Paid once, updates included][mk-pricing]        | [Free, MIT license][os-license]           |
+|                         | Def9                                     | MakerKit                                         | Open SaaS                                 |
+| ----------------------- | ---------------------------------------- | ------------------------------------------------ | ----------------------------------------- |
+| What you start with     | A small app and the modules you add      | [A copy of the kit][mk-pricing]                  | [A copy of the template][os-readme]       |
+| Getting updates         | [`npx def9 upgrade`][upgrade]            | [Merge its repository into yours][mk-update]     | [Its docs advise against it][os-update]   |
+| Changing built-in parts | Through options                          | Any line                                         | Any line                                  |
+| Sign-in                 | [Email and password][auth]               | [Password, magic link, Google, GitHub][mk-intro] | [Email, Google, GitHub, Discord][os-auth] |
+| Teams                   | [Yes][organizations]                     | [Yes][mk-intro]                                  | Not in [its feature list][os-readme]      |
+| Admin                   | [Yes][admin]                             | [Yes][mk-intro]                                  | [Yes][os-admin]                           |
+| Billing                 | [Not yet][roadmap]                       | [Stripe, Lemon Squeezy][mk-intro]                | [Stripe, Polar, Lemon Squeezy][os-readme] |
+| Sending email           | [Not yet][roadmap]                       | [Resend, Nodemailer][mk-home]                    | [SendGrid, Mailgun, SMTP][os-readme]      |
+| Landing page            | You build it                             | [Yes][mk-pricing]                                | [Yes][os-tour]                            |
+| Database                | [SQLite][deploy] or [Postgres][postgres] | [PostgreSQL][mk-intro]                           | [PostgreSQL][os-deploy]                   |
+| Price                   | Free, MIT license                        | [Paid once, updates included][mk-pricing]        | [Free, MIT license][os-license]           |
 
 Checked on 22 December 2026 in each project's own pages, which the table links to. The MakerKit column is its Next.js and Supabase kit. It sells kits for other stacks too. Open SaaS is built with Wasp, a framework that [has its own comparison](/docs/compare-wasp).
 
@@ -48,7 +48,7 @@ Def9's modules stay in their own packages, apart from your code. [`npx def9 upgr
 
 - You need **billing, email or sign-in with Google or GitHub** now. Def9 has [none of them yet][roadmap].
 - You want to **start from finished pages** and change them.
-- You want **PostgreSQL, Next.js or several servers**. A Def9 app starts its own Fastify server, keeps its data in SQLite, and runs on [one machine][deploy].
+- You want **Next.js or several servers**. A Def9 app starts its own Fastify server, keeps its data in SQLite or [Postgres][postgres], and runs on [one machine][deploy].
 - You expect to **rewrite how auth, teams or the admin work**, and you're happy to maintain the result.
 
 ## When Def9 is the better choice
@@ -81,6 +81,7 @@ Def9's modules stay in their own packages, apart from your code. [`npx def9 upgr
 [admin]: /docs/admin
 [auth]: /docs/auth
 [deploy]: /docs/deploy#whats-supported
+[postgres]: /docs/postgres
 [organizations]: /docs/organizations
 [roadmap]: /docs/roadmap
 [upgrade]: /docs/cli/upgrade

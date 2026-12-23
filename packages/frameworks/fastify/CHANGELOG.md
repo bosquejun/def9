@@ -1,5 +1,15 @@
 # @def9/fastify
 
+## 0.1.4
+
+### Patch Changes
+
+- 22bbb46: `http://localhost:39490/admin` opens the admin while `npm run dev` runs. It ended on a 404 unless you typed a slash at the end, and so did `http://localhost:39491/admin`. Both now work at any `path` you give the admin, and keep the query string. An admin you built with `npm run build` was not affected.
+- Updated dependencies [3883bb3]
+- Updated dependencies [afe4a83]
+  - @def9/core@0.1.4
+  - @def9/http@0.1.4
+
 ## 0.1.3
 
 ### Patch Changes

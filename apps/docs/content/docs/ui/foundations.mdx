@@ -1,0 +1,68 @@
+---
+title: "Installation and foundations"
+description: "Install the components, load the shared theme and choose spacing, typography and icons for a React screen."
+seo:
+  title: "Def9 UI · Installation and foundations"
+  description: "Use Def9 UI in React. Install the components, load the shared theme and choose spacing, typography and icons for a React screen."
+---
+
+## Inside the admin
+
+Follow [Admin screens](/docs/admin/screens) for React and TypeScript setup. The admin loads the shared styles and toast host. Import individual components in your browser code.
+
+## Standalone React
+
+In a React app with Tailwind CSS v4, install the component package and icon dependencies.
+
+```bash
+npm install @def9/ui @hugeicons/core-free-icons @hugeicons/react
+```
+
+Load this stylesheet once at the application root. Add the `dark` class to the document root for dark mode and remove it for light mode.
+
+```css title="src/styles.css"
+@import "@def9/ui/globals.css";
+```
+
+## Choose tokens
+
+| Decision | Classes |
+| --- | --- |
+| Canvas and text | `bg-background text-foreground` |
+| Raised surface | `bg-card text-card-foreground border-border` |
+| Secondary information | `text-sm text-muted-foreground` |
+| Titles and identifiers | `font-display` for headings, `font-mono` for IDs |
+| Spacing | Use `gap-space-small` within a field and `gap-space-large` between groups. The scale runs from `xsmall` through `xxlarge`. |
+
+For a local theme, override paired CSS variables such as `--primary` and `--primary-foreground` on the same container. Test contrast in both themes.
+
+## Loading, empty results and errors
+
+Use [Skeleton](/docs/ui/skeleton) while a list is loading. Once the request succeeds, show the records or an [Empty state](/docs/ui/empty-state) that explains how to get started. If the request fails, keep any available data visible and show an [Alert](/docs/ui/status) with the next step.
+
+## Icons
+
+Pass a Hugeicons drawing to [Icon](/docs/ui/icon). The SVG is decorative, so label the button that contains it. Use the [logo components](/docs/ui/brand) for the Def9 identity.
+
+## Preview your brand colors
+
+Enter both colors, check text contrast in each theme and download the CSS for a standalone app. Import it after the shared stylesheet. For the admin, use the same two values in `branding.colors` as `primary` and `foreground`.
+
+<ThemeBuilder />
+
+## Brand the admin
+
+Pass `branding` to [admin](/docs/admin). Serve the images yourself at root-relative URLs. The sidebar and sign-in page use `logo` in both modes unless you supply `logoDark`.
+
+```ts
+admin({
+  title: "Studio",
+  branding: {
+    logo: "/brand/studio.svg",
+    logoDark: "/brand/studio-dark.svg",
+    favicon: "/brand/mark.svg",
+  },
+})
+```
+
+For a custom signed-in layout, register a React component as `shell` in the module’s `defineAdmin` call and pass its module ID as `shellModule` to `admin()`. Render `children` for the current route. Supply navigation, a skip link and account controls yourself. In the layout, `ModuleLink` opens the pages of the module it came from, and `usePermission` and `useTenant` work as they do on a page. The default sidebar also accepts widgets at `sidebar.header` and `sidebar.footer` when expanded.

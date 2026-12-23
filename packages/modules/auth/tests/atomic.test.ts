@@ -1,11 +1,11 @@
 import assert from "node:assert/strict"
 import { mkdtempSync, rmSync } from "node:fs"
-import { DatabaseSync } from "node:sqlite"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 
 import auth, { bearer, session } from "@def9/auth"
+import { openTestDatabase, refuseWrites } from "@def9/test-support"
 
 import { admin, startApp } from "./support/app.ts"
 
@@ -17,24 +17,22 @@ async function start(t: TestContext, options?: { setup: boolean }) {
     directory,
     options
   )
-  const database = new DatabaseSync(join(directory, "app.sqlite"))
+  const database = await openTestDatabase<Record<string, unknown>>(directory)
   t.after(async () => {
-    database.close()
+    await database.close()
     await server.close()
     rmSync(directory, { recursive: true, force: true })
   })
-  const count = (table: string) =>
-    database.prepare(`select count(*) as n from ${table}`).get()?.n
+  const count = async (table: string) =>
+    (await database.db.selectFrom(table).selectAll().execute()).length
   /** Runs the request while the write fails, and expects a 500. */
   async function failing(
     write: string,
     request: () => ReturnType<typeof server.call>
   ) {
-    database.exec(
-      `create trigger refuse before ${write} begin select raise(abort, 'refused'); end`
-    )
+    const allow = await refuseWrites(database.db, write)
     assert.equal((await request()).status, 500)
-    database.exec("drop trigger refuse")
+    await allow()
   }
   const post = (path: string, body: object, cookie?: string) =>
     server.call(path, {
@@ -53,7 +51,7 @@ test("a failed setup keeps its token and leaves no account", async (t) => {
   const { server, count, failing, post } = await start(t, { setup: false })
   const setUp = () => post("/setup", { ...admin, token: server.setupToken })
   await failing("insert on auth__user_roles", setUp)
-  assert.equal(count("auth__users"), 0)
+  assert.equal(await count("auth__users"), 0)
   assert.equal((await setUp()).status, 200)
 })
 
@@ -99,7 +97,7 @@ test("a failed API key isn't stored", async (t) => {
   const create = () =>
     post("/api-keys", { name: "ci", roleIds: [role.body.data.id] }, cookie)
   await failing("insert on auth__api_key_roles", create)
-  assert.equal(count("auth__api_keys"), 0)
+  assert.equal(await count("auth__api_keys"), 0)
   assert.equal((await create()).status, 200)
 })
 

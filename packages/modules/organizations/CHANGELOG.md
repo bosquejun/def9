@@ -1,5 +1,17 @@
 # @def9/organizations
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [3883bb3]
+- Updated dependencies [50df68e]
+- Updated dependencies [afe4a83]
+  - @def9/core@0.1.4
+  - @def9/admin-kit@0.1.4
+  - @def9/auth@0.1.4
+  - @def9/ui@0.1.4
+
 ## 0.1.3
 
 ### Patch Changes

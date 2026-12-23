@@ -7,12 +7,15 @@
   "fixed": [["@def9/*"]],
   "ignore": [
     "@def9/docs-site",
+    "@def9/registry",
     "@def9/feedback",
     "@def9/sample",
     "@def9/web",
     "@def9/client-tests",
+    "@def9/database-tests",
     "@def9/load-tests",
-    "@def9/security-tests"
+    "@def9/security-tests",
+    "@def9/test-support"
   ],
   "privatePackages": { "version": true, "tag": false }
 }

@@ -11,7 +11,9 @@
     "lint": "node scripts/check-file-size.mjs && node scripts/check-spacing.mjs && turbo lint",
     "check:deploy": "node scripts/check-deploy.mjs",
     "check:keyboard": "turbo build --filter=@def9/sample && node scripts/check-keyboard.mjs",
+    "check:postgres": "turbo build && node scripts/check-postgres.mjs",
     "check:recovery": "turbo build --filter=@def9/sample && node --test scripts/snapshot-sqlite.test.mjs && node scripts/check-recovery.mjs",
+    "check:ui": "turbo build --filter=@def9/docs-site && node scripts/check-ui.mjs",
     "check:packages": "turbo build && node scripts/check-preview-packages.mjs",
     "check:install": "turbo build --filter='./packages/**' --filter=@def9/cli --filter=@def9/docs-site && node scripts/check-npm-install.mjs",
     "registry": "turbo build && node scripts/local-registry.mjs",
@@ -21,6 +23,7 @@
     "version-packages": "changeset version && bun install",
     "typecheck": "turbo typecheck typecheck:tests",
     "test": "turbo build && bun run --filter '*' test",
+    "test:postgres": "turbo build && node scripts/test-postgres.mjs",
     "test:bun": "turbo build && node scripts/test-bun.mjs",
     "test:load": "bun run --filter @def9/load-tests load"
   },
@@ -49,6 +52,7 @@
     "fastify": "^5.12.8",
     "kysely": "^0.29.0",
     "nanoid": "^5.1.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

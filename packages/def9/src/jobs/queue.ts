@@ -20,7 +20,7 @@ export type RegisteredJob = Readonly<{
   definition: JobDefinition
   run(
     input: unknown,
-    meta: { attempt: number; signal: AbortSignal }
+    meta: { id: string; attempt: number; signal: AbortSignal }
   ): Promise<void>
 }>
 
@@ -167,6 +167,7 @@ export function createJobQueue(options: {
     try {
       await Promise.race([
         job.run(parsed.data, {
+          id: stored.id,
           attempt: stored.attempts,
           signal: controller.signal,
         }),

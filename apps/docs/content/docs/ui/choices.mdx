@@ -1,0 +1,30 @@
+---
+title: "Checkbox"
+description: "Let people include completed tasks independently of their other filter choices."
+seo:
+  title: "Checkbox · Def9 UI"
+  description: "Use Checkbox in Def9 UI. Let people include completed tasks independently of their other filter choices."
+---
+
+<Playground name="choices">
+
+```tsx title="src/examples/choices.tsx"
+"use client"
+import { Checkbox } from "@def9/ui/components/checkbox"
+export default function Example() {
+  return (
+    <label className="flex items-center gap-space-small">
+      <Checkbox aria-label="Include completed tasks" defaultChecked />
+      Include completed tasks
+    </label>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Click the label or press Space to toggle the checkbox. Use `defaultChecked` for an initial selection.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

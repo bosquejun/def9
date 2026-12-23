@@ -1,0 +1,38 @@
+---
+title: "Empty state"
+description: "Explain why a successful search returned no records and suggest a next step."
+seo:
+  title: "Empty state · Def9 UI"
+  description: "Use Empty state in Def9 UI. Explain why a successful search returned no records and suggest a next step."
+---
+
+<Playground name="empty-state">
+
+```tsx title="src/examples/empty-state.tsx"
+"use client"
+
+import { Search01Icon } from "@hugeicons/core-free-icons"
+import { EmptyState } from "@def9/ui/components/empty-state"
+
+export default function Example() {
+  return (
+    <EmptyState
+      layout="stacked"
+      icon={Search01Icon}
+      heading="No matching tasks"
+    >
+      Try a shorter search or clear your filters.
+    </EmptyState>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Use the default inline layout for an empty list. For an empty workspace, pass `layout="stacked"` and an optional `heading`. Explain what would appear here and how to get started.
+
+A folder marks an empty collection. Pass a Hugeicons drawing with `icon` to show a different cause, such as a search that returned no matches. The drawing plays once and stays still when the reader prefers reduced motion.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

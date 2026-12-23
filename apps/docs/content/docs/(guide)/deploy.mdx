@@ -13,7 +13,7 @@ A Def9 app is one Node process and one database file. It runs anywhere that keep
 Def9 is in preview, and supports real data in one setup:
 
 - **One server** running one copy of the app, with Node 24 or newer
-- **SQLite** on a disk that survives restarts and releases
+- **SQLite** on a disk that survives restarts and releases, or [Postgres](/docs/postgres)
 - **HTTPS** from a web server in front of the app
 - **A backup every day** and before each release, kept on another machine
 
@@ -33,7 +33,7 @@ DEF9_AUTH_PEPPER=REPLACE_WITH_A_LONG_RANDOM_SECRET
 ```
 
 - **`NODE_ENV=production`** makes the app refuse to start with pending migrations, instead of applying them.
-- **`DEF9_SQLITE_PATH`** keeps the database outside the folder you replace on each release.
+- **`DEF9_SQLITE_PATH`** keeps the database outside the folder you replace on each release. With Postgres, set `DEF9_POSTGRES_URL` instead.
 - **`DEF9_TRUST_PROXY`** is explained in [HTTPS](#https).
 - **`DEF9_AUTH_PEPPER`** is optional. It keeps password hashes safe if someone steals only the database. Create one with `openssl rand -base64 32`. **If you lose it, nobody can sign in with their password**, so store it as carefully as your backups. See [Pepper](/docs/auth#pepper).
 
@@ -127,7 +127,7 @@ If strangers shouldn't register, turn off sign-up with `DEF9_AUTH_ALLOW_SIGN_UP=
 
 ## Back up
 
-[Take a consistent SQLite backup](/docs/backup#back-up) before each deployment and store it off the server.
+[Take a consistent SQLite backup](/docs/backup#back-up) before each deployment and store it off the server. [Postgres has its own tools](/docs/postgres#back-up).
 
 ## Restore
 

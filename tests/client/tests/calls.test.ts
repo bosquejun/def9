@@ -35,6 +35,30 @@ test("calls every resource operation and returns what the server returns", async
   assert.equal(api.library.missing, undefined)
 })
 
+test("a resource's owner is only in the results that declare it", async (t) => {
+  const { api, setUpAdmin } = await startLibrary(t)
+  const { user } = (await setUpAdmin()).data
+  const { reviews, signedReviews } = api.library
+  const { data: review } = await reviews.create({ text: "Good" })
+  // @ts-expect-error The entity leaves the author out.
+  assert.equal(review.authorId, undefined)
+  assert.equal("authorId" in review, false)
+  const { id } = review
+  const { data: signed } = await signedReviews.get({ id })
+  const authorId: string = signed.authorId
+  assert.equal(authorId, user.id)
+  assert.deepEqual({ ...review, authorId }, signed)
+
+  for (const forged of [
+    // @ts-expect-error The author comes from the caller, never the input.
+    reviews.create({ text: "Forged", authorId: "usr_1" }),
+    // @ts-expect-error The same goes for an author that results show.
+    signedReviews.update({ id, authorId: "usr_1" }),
+  ]) {
+    assert.equal((await failure(forged)).code, "VALIDATION_FAILED")
+  }
+})
+
 test("follows pages with the cursor", async (t) => {
   const { api } = await startLibrary(t)
   for (const title of ["a", "b", "c"]) await api.library.books.create({ title })

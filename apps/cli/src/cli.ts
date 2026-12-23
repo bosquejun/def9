@@ -138,6 +138,54 @@ export function createProgram(argv: string[], version: string) {
       const { create } = await import("./commands/create.ts")
       await create(directory, version)
     })
+  const uiCommand = program
+    .command("ui")
+    .description("Copy and review editable React screens")
+  for (const [action, description] of [
+    ["add", "Copy a UI block or template into your app"],
+    ["diff", "Compare local files with the bundled UI source"],
+    ["update", "Update unedited UI files from this release"],
+  ] as const) {
+    uiCommand
+      .command(action)
+      .description(description)
+      .argument("<item>", "block or template name")
+      .option("--ui-alias <prefix>", "override the component import prefix")
+      .action(async (name: string, options: { uiAlias?: string }) => {
+        const { ui } = await import("./commands/ui.ts")
+        await ui(action, name, version, options.uiAlias)
+      })
+  }
+  for (const action of ["generate", "eject"] as const) {
+    uiCommand
+      .command(action)
+      .description(
+        action === "generate"
+          ? "Write editable CRUD source without changing routes"
+          : "Replace generated routes with editable source"
+      )
+      .argument("<module>", "local module directory name")
+      .option("--resource <name>", "resource name in the contract")
+      .option("--page <page>", "list, create or detail")
+      .action(
+        async (
+          module: string,
+          options: { resource?: string; page?: string }
+        ) => {
+          const { writeScreens } = await import("./commands/screens.ts")
+          await writeScreens(module, options, action === "eject")
+        }
+      )
+  }
+  uiCommand
+    .command("check")
+    .description(
+      "Check snapshots of editable screens against the current contracts"
+    )
+    .action(async () => {
+      const { checkScreens } = await import("./commands/screens.ts")
+      await checkScreens()
+    })
   const migrate = program.commands.find(
     (command) => command.name() === "migrate"
   )
@@ -183,7 +231,10 @@ export function createProgram(argv: string[], version: string) {
 }
 
 export async function run(argv: string[], version: string) {
-  const { program, interactive, openMenu, showBanner } = createProgram(argv, version)
+  const { program, interactive, openMenu, showBanner } = createProgram(
+    argv,
+    version
+  )
   try {
     if (argv.length === 0) {
       if (interactive) await openMenu()

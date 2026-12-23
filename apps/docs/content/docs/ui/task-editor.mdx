@@ -1,0 +1,105 @@
+---
+title: "Build a task editor"
+description: "Replace one generated detail page with a form that preserves edits, explains validation errors and refreshes the task list."
+seo:
+  title: "Def9 UI · Build a task editor"
+  description: "Use Def9 UI in React. Replace one generated detail page with a form that preserves edits, explains validation errors and refreshes the task list."
+---
+
+Build the [Tasks contract](/docs/contracts) and its [handlers](/docs/handlers), then follow [Admin screens](/docs/admin/screens) to register the resource, Done page and open-tasks widget. Run the app and create a task before changing the page.
+
+## Override one route
+
+In `src/modules/tasks/admin/index.ts`, keep the existing resource and add a loader to the page map.
+
+```ts
+pages: {
+  "/done": () => import("./done.tsx"),
+  "/$id": () => import("./detail.tsx"),
+},
+```
+
+This replaces the entire detail view, including its delete action. The list and creation page still come from the resource.
+
+## Save the title
+
+```tsx title="src/modules/tasks/admin/detail.tsx"
+import {
+  AdminPage, UnsavedChanges, submitErrors, useModule, useModuleParams,
+} from "@def9/admin-kit"
+import { LabelledInput } from "@def9/ui/components/labelled-input"
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
+import { useState } from "react"
+
+import { contract } from "../contract.ts"
+
+export default function Detail() {
+  const { id } = useModuleParams<"id">()
+  return <Editor key={id} id={id} />
+}
+
+function Editor({ id }: { id: string }) {
+  const { q } = useModule(contract)
+  const { data: task } = useSuspenseQuery(q.items.get.queryOptions({ id }))
+  const update = useMutation(q.items.update.mutationOptions())
+  const [draft, setDraft] = useState<string>()
+  const [errors, setErrors] = useState<Awaited<ReturnType<typeof submitErrors>>>()
+  const title = draft ?? task.title
+
+  function reset() {
+    setDraft(undefined)
+    setErrors(undefined)
+  }
+
+  async function save() {
+    const failure = await submitErrors(() => update.mutateAsync({ id, title }))
+    if (failure) setErrors(failure)
+    else reset()
+  }
+
+  return (
+    <AdminPage title="Edit task" width="narrow" back={{ to: "/", label: "Tasks" }}>
+      <LabelledInput
+        label="Title"
+        value={title}
+        disabled={update.isPending}
+        error={errors?.fields.title}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setErrors(undefined)
+        }}
+      />
+      {title !== task.title && (
+        <UnsavedChanges
+          count={1}
+          error={errors?.form}
+          saving={update.isPending}
+          onDiscard={reset}
+          onSave={save}
+        />
+      )}
+    </AdminPage>
+  )
+}
+```
+
+## Check the result
+
+1. Open the task and clear its title. Save to see the contract’s validation message. Discard to restore the previous title.
+2. Rename the task and save. The default [mutation options](/docs/client/tanstack-query) invalidate the module’s queries. Check the list and the home widget for the new title.
+3. Keep `ownerId` and `status` out of the form. The server enforces ownership. Use the [permission hook](/docs/ui/admin-kit) for actions that require a separate grant.
+4. Try both themes. Use [spacing and text tokens](/docs/ui/foundations) when you add more fields.
+
+## Start from the generated list
+
+You can also take ownership of the list without changing the editor. From the project root run the following commands in order.
+
+```text
+def9 ui generate tasks --page list
+def9 ui eject tasks --page list
+def9 ui check
+```
+
+Generate writes `src/modules/tasks/admin/items-list.tsx` and a snapshot under `.def9/screens`. Eject registers the unmodified file in the admin page map. You can skip generate and run eject directly. Customize the file after registration. Check compares the current contract fields and operation access with the saved snapshot. Review any reported differences before changing the snapshot.
+
+The commands expect a local module with a named `contract` export, a `build:source` script and a literal resources array in `admin/index.ts`. Choose `--resource items` when there are multiple resources. Select `list`, `create` or `detail` with `--page`. Existing custom routes and settings screens need manual edits.

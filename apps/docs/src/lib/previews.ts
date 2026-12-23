@@ -1,0 +1,41 @@
+/** Whole screens from the registry. */
+export const templateNames = ["resources", "users", "settings"] as const
+
+/** Every example with a preview, each at /preview/<name>. */
+export const previewNames = [
+  ...templateNames,
+  "actions",
+  "dropdown-menu",
+  "inputs",
+  "labelled-input",
+  "textarea",
+  "label",
+  "field",
+  "choices",
+  "radio-group",
+  "switch",
+  "priority",
+  "identity",
+  "badge",
+  "table",
+  "records",
+  "status",
+  "form-message",
+  "toast",
+  "loading",
+  "skeleton",
+  "empty-state",
+  "tooltip",
+  "dialogs",
+  "sheet",
+  "navigation",
+  "tabs",
+  "sidebar",
+  "separator",
+  "icon",
+  "brand",
+  "logo-mark",
+  "wordmark",
+  "block",
+] as const
+export type PreviewName = (typeof previewNames)[number]

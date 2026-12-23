@@ -1,7 +1,7 @@
 import type { IconSvgElement } from "@hugeicons/react"
 import { permissionSchema, declaresPermission, type Contract } from "@def9/core"
 import { resourceOf, resourcePath } from "./resource.ts"
-import type { ComponentType } from "react"
+import type { ComponentType, ReactNode } from "react"
 import { z } from "zod"
 
 /** Loads a component when it is first shown, as () => import("./list.tsx"). */
@@ -24,7 +24,13 @@ function load<Props = {}>() {
 }
 
 /** Where a module's widgets can appear. */
-export const widgetSlots = ["home", "topbar.start", "topbar.end"] as const
+export const widgetSlots = [
+  "home",
+  "topbar.start",
+  "topbar.end",
+  "sidebar.header",
+  "sidebar.footer",
+] as const
 export type WidgetSlot = (typeof widgetSlots)[number]
 
 /** An icon's drawing, such as `Message01Icon` from @hugeicons/core-free-icons. */
@@ -122,6 +128,11 @@ export const adminSchema = z
         "Pages by path under the module's own, such as / for /admin/feedback. Read a part like $id with useModuleParams()."
       ),
     nav: navItems.describe("Where the module appears in the sidebar."),
+    shell: component<{ children: ReactNode }>()
+      .optional()
+      .describe(
+        "A layout for the signed-in admin, used when admin({ shellModule }) names this module. Render children for the open page."
+      ),
     resources: z.array(resourcePage).default([]),
     settings: settingsSchema.describe(
       "Pages in the admin's settings, which has a sidebar of its own."

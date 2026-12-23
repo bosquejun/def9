@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 import type { ModelTable, Table } from "./tables.ts"
 
 type Index = NonNullable<Table["indexes"]>[number]
@@ -43,13 +45,30 @@ export function compareIndexes(
   }
 }
 
+/** Postgres allows 63 bytes in a name. The rest is room for a number. */
+const longestName = 60
+
+/** Shortens a long name, and keeps it different from others that start the same. */
+function fitName(name: string) {
+  if (Buffer.byteLength(name) <= longestName) return name
+  const digest = createHash("sha256").update(name).digest("hex").slice(0, 8)
+  const start = Buffer.from(name)
+    .subarray(0, longestName - digest.length - 1)
+    .toString()
+    // A character that was cut in half.
+    .replace(/\uFFFD+$/, "")
+  return `${start}_${digest}`
+}
+
 /** Picks a readable index name that nothing in the database uses. */
 export function indexName(
   table: string,
   { columns, unique }: WantedIndex,
   taken: Set<string>
 ) {
-  const base = `${table}_${columns.join("_")}_${unique ? "unique" : "index"}`
+  const base = fitName(
+    `${table}_${columns.join("_")}_${unique ? "unique" : "index"}`
+  )
   let name = base
   for (let count = 2; taken.has(name.toLowerCase()); count++) {
     name = `${base}_${count}`

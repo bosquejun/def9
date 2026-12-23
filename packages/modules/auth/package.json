@@ -1,6 +1,6 @@
 {
   "name": "@def9/auth",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Accounts, sessions, roles, permissions and API keys for Def9 apps",
   "keywords": [
     "typescript",
@@ -73,7 +73,7 @@
     "@def9/admin-kit": "workspace:*",
     "@def9/core": "workspace:*",
     "@def9/http": "workspace:*",
-    "@def9/sqlite": "workspace:*",
+    "@def9/test-support": "workspace:*",
     "@def9/ui": "workspace:*",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",

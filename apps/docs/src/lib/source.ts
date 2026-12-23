@@ -3,6 +3,7 @@ import {
   Book02Icon,
   CommandLineIcon,
   LibraryIcon,
+  Layout01Icon,
   PuzzleIcon,
   SourceCodeIcon,
 } from "@hugeicons/core-free-icons"
@@ -39,6 +40,7 @@ const icons = {
   guide: Book02Icon,
   modules: PuzzleIcon,
   client: SourceCodeIcon,
+  ui: Layout01Icon,
   cli: CommandLineIcon,
   reference: LibraryIcon,
   ...moduleIcons,

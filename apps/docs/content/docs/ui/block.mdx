@@ -1,0 +1,34 @@
+---
+title: "Block"
+description: "Draw a decorative building block in the Def9 blueprint style."
+seo:
+  title: "Block · Def9 UI"
+  description: "Use Block in Def9 UI. Draw a decorative building block in the Def9 blueprint style. Preview the React example and copy the source."
+---
+
+<Playground name="block">
+
+```tsx title="src/examples/block.tsx"
+"use client"
+import { BlockDrawing, Block, Footprint } from "@def9/ui/components/block"
+export default function Example() {
+  return (
+    <div className="flex items-center justify-center gap-space-large">
+      <BlockDrawing className="w-24 max-w-[40%]" depth={0}>
+        <Footprint />
+      </BlockDrawing>
+      <BlockDrawing className="w-24 max-w-[40%]">
+        <Block tone="accent" />
+      </BlockDrawing>
+    </div>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Wrap the block in its SVG drawing surface and keep meaningful text outside the illustration.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

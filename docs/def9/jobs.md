@@ -11,6 +11,7 @@ See [Background jobs and events](../../apps/docs/content/docs/%28guide%29/jobs-a
 - **The name** is stored with every queued run as `feedback.sendDigest`. A run queued under a name the app no longer registers stays in the store and is never run.
 - **Input** is checked when it's queued and again when it runs. Values must survive JSON, so queue ISO strings, not dates.
 - **Jobs, like handlers,** call services and never extension points.
+- **`run` gets the job's `id`**, the one `jobs.enqueue()` returned. It stays the same on every try, so it works as an idempotency key for outside services.
 - **A job runs as the system actor**, with `job:<module>.<name>` as the reason, so logs say which job acted.
 
 ## Queue a job
@@ -39,12 +40,12 @@ export default defineConfig({
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `store` | `memoryJobs()` | Where queued jobs live. The memory store loses them when the app stops and doesn't share them between instances, so use `sqliteJobs()` in production. |
+| `store` | `memoryJobs()` | Where queued jobs live. The memory store loses them when the app stops and doesn't share them between instances, so use `sqliteJobs()` or `postgresJobs()` in production. |
 | `worker` | `true` | Whether this instance runs jobs and fires schedules. Set `false` for instances that only queue them. |
 | `concurrency` | 5 | How many jobs this instance runs at once. |
 | `pollMs` | 1000 | How often the worker checks for due jobs. A job queued in the same instance starts at once. |
 
-`sqliteJobs()` keeps jobs in the app's database, in tables of its own with their own migrations in the `def9_jobs_migrations` ledger. They apply before module migrations, at startup or with `def9 migrate`, and drift checks know them.
+`sqliteJobs()` and `postgresJobs()` keep jobs in the app's database, in tables of their own with their own migrations in the `def9_jobs_migrations` ledger. They apply before module migrations, at startup or with `def9 migrate`, and drift checks know them.
 
 A worker **claims** a due job with a lease that lasts the job's `timeoutMs` plus 30 seconds. If the instance stops in the middle, another one takes the job once the lease ends, as a new try. A job that fails for good stays in the store with its error, and the log records it at `error` level.
 

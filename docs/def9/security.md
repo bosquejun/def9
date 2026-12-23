@@ -152,9 +152,9 @@ if (item.ownerId !== ctx.authUser.id) throw ctx.error("FORBIDDEN")
 
 ### Resource operations
 
-Resource operations are generated and have no service of their own, so they take a policy from `defineResourcePolicy()`, and the resource names its owner column with `ownedBy`. See [Permissions](../../apps/docs/content/docs/%28guide%29/permissions.mdx).
+Resource operations are generated and have no service of their own, so they take a policy from `defineResourcePolicy()`, and the resource names its owner column with `ownedBy`. That column can be an entity field or [private to the model](contract.md#the-owner). See [Permissions](../../apps/docs/content/docs/%28guide%29/permissions.mdx).
 
-`scope` returns `true` for every row, `false` for none, or the entity field values a row must have. An array allows any of its values, as in `{ teamId: teamIds }`. Rules receive `authUser`, `actor`, `can` and `use`, which resolves the module's services. An empty object or an undefined value fails the operation instead of allowing every row.
+`scope` returns `true` for every row, `false` for none, or the values a row must have, by entity field or private owner column. An array allows any of its values, as in `{ teamId: teamIds }`. Rules receive `authUser`, `actor`, `can` and `use`, which resolves the module's services. An empty object or an undefined value fails the operation instead of allowing every row.
 
 ### How it runs
 
@@ -173,7 +173,7 @@ Resource operations are generated and have no service of their own, so they take
 
 ## Security tests
 
-`bun run --filter @def9/security-tests test` starts a real app on its own port and SQLite file and attacks it over HTTP. The app installs auth with every strategy and a [notes module](../../tests/security/tests/support/notes.ts) with public, signed-in, permission and owned routes. The suites follow the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/):
+`bun run --filter @def9/security-tests test` starts a real app on its own port and database and attacks it over HTTP. The app installs auth with every strategy and a [notes module](../../tests/security/tests/support/notes.ts) with public, signed-in, permission and owned routes. The suites follow the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/):
 
 | Suite                                                         | Risks      | Checks                                                                                                                                                                                |
 | ------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -194,5 +194,6 @@ The other risks are covered elsewhere or still open: [rate limits](#rate-limits)
 The [workflow](../../.github/workflows/ci.yml) runs on every pull request, on `main`, and weekly:
 
 - Lint, type checks and every suite on Node 24 and 26, and every suite on Bun. Run them with `bun run test` and `bun run test:bun`.
+- Every suite that touches a database, on Postgres. Run them with `bun run test:postgres`, which needs Docker.
 - `bun audit` for known vulnerabilities, [Gitleaks](https://github.com/gitleaks/gitleaks) for secrets anywhere in the Git history, and [Semgrep](https://semgrep.dev) for unsafe code.
 - `bun run test:load`, which sends reads and transactional writes to an app and reports requests per second and response times. It never blocks a change, because shared runners vary too much.
