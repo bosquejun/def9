@@ -143,6 +143,7 @@
       "version": "0.1.4",
       "dependencies": {
         "@def9/client": "workspace:^",
+        "@def9/http": "workspace:^",
         "@def9/ui": "workspace:^",
         "@hugeicons/core-free-icons": "catalog:",
         "zod": "catalog:",
