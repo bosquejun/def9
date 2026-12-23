@@ -6,18 +6,17 @@ const yours = {
   enters: [-96, -48],
   at: [-100, 0],
   joined: [-76, 0],
-  from: [-116, 0],
-  to: -69,
-  label: [-116, -69],
-  anchor: "md:-translate-y-full",
+  from: [-116, -20],
+  to: -84,
 } as const
 
 /**
  * Where each block and its label sit, in the drawing's units. Back to front, so
  * a block in front covers the ones behind it. A leader runs from a point on the
- * block, straight up or down as on an axonometric drawing, to its label. Both
- * move with the block when the modules close into one app. A block enters from
- * its own side, along the sheet's construction lines.
+ * block's top, clear of its icon, straight up or down to the middle of its label.
+ * Both move with the block. Once the modules close into one app, the labels line
+ * up in a row above and a row below, each the other turned half around. A block
+ * enters from its own side, along the sheet's construction lines.
  */
 export const places = [
   {
@@ -25,10 +24,8 @@ export const places = [
     enters: [96, -48],
     at: [0, -50],
     joined: [0, -38],
-    from: [40, -38],
-    to: -77,
-    label: [40, -77],
-    anchor: "md:-translate-y-full",
+    from: [56, -50],
+    to: -96,
   },
   yours,
   {
@@ -36,20 +33,16 @@ export const places = [
     enters: [96, 48],
     at: [100, 0],
     joined: [76, 0],
-    from: [112, 38],
-    to: 85,
-    label: [72, 85],
-    anchor: "",
+    from: [116, 20],
+    to: 108,
   },
   {
     id: "auth",
     enters: [-96, 48],
     at: [0, 50],
     joined: [0, 38],
-    from: [-50, 69],
-    to: 109,
-    label: [-46, 109],
-    anchor: "md:-translate-x-full",
+    from: [-56, 50],
+    to: 120,
   },
 ] as const satisfies readonly {
   id: ModuleId | "yours"

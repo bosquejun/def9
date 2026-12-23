@@ -1,154 +1,46 @@
+import { Icon } from "@def9/ui/components/icon"
+import { Wrench01Icon } from "@hugeicons/core-free-icons"
 import { getLayoutTabs } from "fumadocs-ui/layouts/shared"
+import { createElement, type ReactNode } from "react"
 
 import { isModuleId } from "@/lib/modules"
 import { docsRoute } from "@/lib/shared"
 import { source } from "@/lib/source"
 
-// Plain guides alongside the executable commands in the CLI menu.
-const cliGuides = [
-  "cli/installation",
-  "cli/tui",
-  "cli/environment",
-  "cli/appearance",
-]
-
-// Choose shortcuts by task. The sidebar owns section order, titles and icons.
+// Three short menus and a link. The sidebar and search hold every other page,
+// and the sidebar owns each section's order, name and icon.
 const shortcuts: Record<string, Record<string, string[]>> = {
   "": {
     "Get started": [
       "install",
       "existing-project",
-      "project-structure",
       "waitlist",
       "compare-saas-boilerplates",
-      "compare-better-auth",
-      "compare-wasp",
     ],
-    Fundamentals: ["architecture", "contracts", "models", "handlers", "events"],
-    "Run your app": [
+    "Build your app": [
+      "contracts",
       "authentication",
-      "permissions",
-      "rate-limiting",
       "jobs-and-events",
       "deploy",
     ],
   },
   catalog: {
     "Available modules": ["auth", "organizations", "admin"],
-    "Teams and data": [
-      "organizations/members",
-      "organizations/tenants",
-      "organizations/adopt",
-      "multi-tenant-api",
-    ],
-    "Extend your app": [
-      "cli/add",
-      "modules",
-      "admin/screens",
-      "admin-panel",
-      "waitlist",
-    ],
+    "Extend your app": ["cli/add", "modules", "admin/screens"],
   },
   client: {
-    "Get started": [
-      "client/installation",
-      "client/configuration",
-      "client/sessions",
-      "client/api-keys",
-      "client/organizations",
-    ],
-    "Working with data": [
-      "client/queries",
-      "client/mutations",
-      "client/pagination",
-      "client/error-handling",
-      "client/cancellation",
-    ],
-    Integrations: [
-      "client/tanstack-query",
-      "client/react",
-      "client/vue",
-      "client/server-side",
-      "client/custom-fetch",
-    ],
+    "Client SDK": ["client/installation", "client/queries", "client/react"],
   },
-  ui: {
-    "Start here": [
-      "ui/foundations",
-      "ui/admin-kit",
-      "ui/task-editor",
-      "ui/registry",
-      "ui/icon",
-      "ui/brand",
-      "ui/logo-mark",
-      "ui/wordmark",
-      "ui/block",
-    ],
-    "Build a form": [
-      "ui/actions",
-      "ui/dropdown-menu",
-      "ui/inputs",
-      "ui/labelled-input",
-      "ui/textarea",
-      "ui/label",
-      "ui/field",
-      "ui/choices",
-      "ui/radio-group",
-      "ui/switch",
-      "ui/priority",
-    ],
-    "Feedback and overlays": [
-      "ui/status",
-      "ui/form-message",
-      "ui/toast",
-      "ui/loading",
-      "ui/skeleton",
-      "ui/empty-state",
-      "ui/tooltip",
-      "ui/dialogs",
-      "ui/sheet",
-    ],
-    "Data and navigation": [
-      "ui/identity",
-      "ui/badge",
-      "ui/table",
-      "ui/records",
-      "ui/navigation",
-      "ui/tabs",
-      "ui/sidebar",
-      "ui/separator",
-    ],
-  },
-  cli: {
-    "Get started": [...cliGuides, "cli/upgrade"],
-    Project: ["cli/create", "cli/init", "cli/add", "cli/develop", "cli/build"],
-    "Checks and migrations": [
-      "cli/check",
-      "cli/describe",
-      "cli/migrate",
-      "cli/migrate-new",
-      "cli/migrate-status",
-    ],
-  },
-  reference: {
-    "Packages and APIs": [
-      "packages",
-      "core-api",
-      "server-api",
-      "migration-api",
-      "adapters",
-    ],
-    Resources: [
-      "configuration",
-      "environment",
-      "sqlite",
-      "postgres",
-      "backup",
-      "roadmap",
-    ],
-    HTTP: ["fastify", "rest", "http", "errors", "openapi"],
-  },
+  ui: { "Admin UI": ["ui/foundations", "ui/task-editor", "ui/admin-kit"] },
+  cli: { CLI: ["cli/installation", "cli/develop", "cli/migrate"] },
+  reference: {},
 }
+
+/** Sections that share the Tools menu. */
+const tools = ["client", "ui", "cli"]
+
+// The one page in the CLI's list that isn't a command.
+const cliGuide = "cli/installation"
 
 // Disambiguate similar titles and commands away from their own sidebar.
 const labels: Record<string, string> = {
@@ -157,21 +49,16 @@ const labels: Record<string, string> = {
   cli: "CLI overview",
   reference: "API reference",
   "compare-saas-boilerplates": "Def9 vs. a SaaS boilerplate",
-  "compare-better-auth": "Def9 vs. Better Auth",
-  "compare-wasp": "Def9 vs. Wasp",
   modules: "Define a module",
   "cli/add": "Install a module",
-  "cli/environment": "CLI environment variables",
   configuration: "App configuration",
-  http: "Requests and responses",
-  errors: "Error handling",
   deploy: "Deployment",
 }
 
 function pageLink(path: string, commands = false) {
   const page = source.getPage(path ? path.split("/") : [])
   if (!page) throw new Error(`Missing landing page shortcut: ${path}`)
-  const command = commands && !cliGuides.includes(path)
+  const command = commands && path !== cliGuide
   return {
     url: page.url,
     title: command
@@ -182,7 +69,7 @@ function pageLink(path: string, commands = false) {
   }
 }
 
-export function homeSections() {
+function homeSections() {
   return getLayoutTabs(source.getPageTree(), {
     transform: (tab) => tab,
   }).map(({ title, icon, url, description }) => {
@@ -193,6 +80,7 @@ export function homeSections() {
       title,
       icon,
       description,
+      path,
       overview: pageLink(path),
       slugs: path ? path.split("/") : [],
       groups: Object.entries(groups).map(([name, paths]) => ({
@@ -204,3 +92,34 @@ export function homeSections() {
 }
 
 export type HomeSection = ReturnType<typeof homeSections>[number]
+
+export type HomeMenu = {
+  title: string
+  icon: ReactNode
+  /** One section fills its menu. Several each get a column. */
+  sections: HomeSection[]
+}
+
+/** The header's menus. The reference is a plain link, for people looking up. */
+export function homeNavigation() {
+  const menus: HomeMenu[] = []
+  let shared: HomeMenu | undefined
+  let reference: HomeSection | undefined
+  for (const section of homeSections()) {
+    const { path, title, icon } = section
+    if (path === "reference") reference = section
+    else if (!tools.includes(path))
+      menus.push({ title: String(title), icon, sections: [section] })
+    else if (shared) shared.sections.push(section)
+    else {
+      shared = {
+        title: "Tools",
+        icon: createElement(Icon, { icon: Wrench01Icon }),
+        sections: [section],
+      }
+      menus.push(shared)
+    }
+  }
+  if (!reference) throw new Error("Missing the reference section")
+  return { menus, reference }
+}
