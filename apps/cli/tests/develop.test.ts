@@ -114,6 +114,11 @@ test(
     assert.ok(output.indexOf("closed first") < output.indexOf("ready second"))
     assert.match(output, /closed first/)
     await askToStop(processUnderTest)
+    // npm passes a signal on again, sometimes late. Windows has no signals.
+    const again = setInterval(() => {
+      if (process.platform !== "win32") processUnderTest.kill("SIGTERM")
+    }, 1)
+    t.after(() => clearInterval(again))
     assert.deepEqual(await closed, [0, null])
     assert.match(output, /closed second/)
   }
