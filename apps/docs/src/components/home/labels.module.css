@@ -1,0 +1,96 @@
+/* Over the drawing at every width, and only the labels take the pointer. */
+.labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* At the end of its leader, and moving with its block in the drawing's scale. */
+.place {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  display: flex;
+  pointer-events: auto;
+  transform: translate(calc(var(--move-x) * 1cqw), calc(var(--move-y) * 1cqw));
+}
+
+/* The leader meets the middle of the label, on the side facing the drawing. */
+.place[data-side="above"] {
+  translate: -50% -100%;
+}
+
+.place[data-side="below"] {
+  translate: -50% 0;
+}
+
+.label {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: 2rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.label:is(a, button):hover {
+  background: var(--muted);
+}
+
+.label:is(a, button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .label {
+    height: 2.75rem;
+  }
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  border-inline-end: 1px solid var(--input);
+  color: var(--muted-foreground);
+}
+
+.label[data-installed] .mark {
+  background: var(--blueprint-muted);
+  color: var(--blueprint-hover);
+}
+
+/* Dashed because it isn't there yet, and blue to invite the visitor. */
+.place[data-place="yours"] :is(.label, .mark) {
+  border-style: dashed;
+  border-color: var(--blueprint-hover);
+}
+
+.place[data-place="yours"] .mark {
+  color: var(--blueprint-hover);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--spacing-space-small);
+}
+
+/* On the narrowest phones, so two labels still fit side by side. */
+@container (width < 20.5rem) {
+  .mark {
+    width: 1.5rem;
+  }
+
+  .name {
+    padding-inline: var(--spacing-space-xsmall);
+  }
+}
