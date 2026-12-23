@@ -98,12 +98,13 @@ export const customersService = defineService(billing, {
       }
     }
 
-    /** What to look for: a whole email address, or an ID here or in Stripe. */
-    function matching(search: string) {
-      if (search.includes("@")) return ["email", search.toLowerCase()] as const
-      return search.startsWith("cus_")
-        ? (["stripeCustomerId", search] as const)
-        : (["ownerId", search] as const)
+    /** An ID, here or in Stripe, is matched whole. Anything else is text. */
+    function idCondition(search: string) {
+      if (search.startsWith("cus_"))
+        return ["stripeCustomerId", search] as const
+      return /^(?:usr|org)_/.test(search)
+        ? (["ownerId", search] as const)
+        : undefined
     }
 
     /** The products people are subscribed to that no plan in the config has. */
@@ -148,14 +149,16 @@ export const customersService = defineService(billing, {
               ["productId", ["", ...(await unknownProducts())]],
             ] as const)
           : []
+        const id = filter.search ? idCondition(filter.search) : undefined
         const { data, pagination: next } = await customers.findMany({
           select: customerFields,
           where: [
             ["live", stripe.live],
             ...(filter.status ? ([["status", filter.status]] as const) : []),
             ...unpriced,
-            ...(filter.search ? [matching(filter.search)] : []),
+            ...(id ? [id] : []),
           ],
+          ...(filter.search && !id ? { search: filter.search } : {}),
           orderBy: [["createdAt", "desc"]],
           pagination,
         })

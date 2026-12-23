@@ -16,6 +16,7 @@ import {
   Page,
   paginationInputSchema,
 } from "./pagination.ts"
+import { foldText, searchColumn, searchTextOf } from "./search.ts"
 import { rowOperationsFor } from "./transaction.ts"
 import type { DatabaseConnection, RowOperations } from "../app/providers.ts"
 import type { Module } from "../contract/module.ts"
@@ -55,7 +56,13 @@ const readOptionsSchema = z
   })
   .describe("Projection, ordering, and limit for a model read.")
 
-export type ModelReadOptions = z.infer<typeof readOptionsSchema>
+/** What an adapter receives: Def9 adds these two from a model's `search`. */
+export type ModelReadOptions = z.infer<typeof readOptionsSchema> & {
+  /** A column that must hold the value somewhere inside it, matched exactly. */
+  contains?: readonly [column: string, value: string]
+  /** A column that must be NULL. */
+  missing?: string
+}
 
 type Column<Schema extends ZodObject> = Extract<keyof Schema["shape"], string>
 type ModelReference<
@@ -69,6 +76,7 @@ type ModelReference<
   primaryKey: { column: Key }
   createId?: () => string
   tenant?: boolean
+  search?: readonly string[]
 }
 type Generated = "createdAt" | "updatedAt"
 /** A new row: generated IDs and timestamps may be left out. */
@@ -94,6 +102,8 @@ type FindOptions<Schema extends ZodObject, Selection> = Omit<
   "select" | "orderBy" | "where"
 > & {
   select: Selection
+  /** Keeps rows whose searchable fields hold this text, ignoring case and accents. */
+  search?: string
   orderBy?: readonly (readonly [Column<Schema>, "asc" | "desc"])[]
   where?: Where<Schema>
   pagination?: never
@@ -110,7 +120,7 @@ type Selected<
 
 type PageOptions<Schema extends ZodObject, Fields> = Pick<
   FindOptions<Schema, Fields>,
-  "select" | "where"
+  "select" | "where" | "search"
 > & {
   orderBy: readonly [readonly [SortColumn<Schema>, "asc" | "desc"]]
   pagination: z.input<typeof paginationInputSchema>
@@ -168,6 +178,11 @@ const modelReferenceSchema = z
       .boolean()
       .optional()
       .describe("Whether each row belongs to a tenant."),
+    search: z
+      .array(z.string())
+      .readonly()
+      .optional()
+      .describe("Columns that findMany({ search }) looks in."),
   })
   .describe("Model metadata used to validate and execute reads.")
 
@@ -195,6 +210,7 @@ export function createModelAccess(
       primaryKey,
       createId,
       tenant: tenantOwned,
+      search: searchFields,
     } = modelReferenceSchema.parse(definition)
 
     /** Keeps a tenant model's conditions to the current tenant. */
@@ -218,6 +234,7 @@ export function createModelAccess(
       select: z.array(column).nonempty().readonly(),
       orderBy: z.array(sort).readonly().optional(),
       where: conditions.optional(),
+      search: z.string().optional(),
     })
     const findOptionsSchema = z.union([
       optionsSchema.refine(
@@ -234,7 +251,20 @@ export function createModelAccess(
     const rowCodec = () =>
       createRowCodec(table, schema, getDatabase?.()?.codecs)
 
-    async function read(options: ModelReadOptions) {
+    /** A search that folds away to nothing matches no row. */
+    async function read({
+      search,
+      ...options
+    }: ModelReadOptions & { search?: string }) {
+      let contains: ModelReadOptions["contains"]
+      if (search !== undefined) {
+        if (!searchFields) {
+          throw new Error(`Model ${table} declares no search columns`)
+        }
+        const term = foldText(search)
+        if (!term) return []
+        contains = [searchColumn, term]
+      }
       const database = rowOperationsFor(module, getDatabase?.())
       if (!database?.findMany) {
         throw new Error(
@@ -252,6 +282,7 @@ export function createModelAccess(
       const rows = await database.findMany(table, {
         ...options,
         ...(where && { where: encodeConditions(where) }),
+        ...(contains && { contains }),
         ...(after &&
           orderBy && {
             after: after.map(
@@ -282,6 +313,7 @@ export function createModelAccess(
         select,
         orderBy: [sort],
         where,
+        search,
         pagination,
       } = parsed
       const [sortColumn] = sort
@@ -294,6 +326,7 @@ export function createModelAccess(
         select: columns,
         orderBy: [sort, [key, "asc"]],
         where,
+        search,
         after: pagination.cursor,
         limit: pagination.limit + 1,
       })
@@ -350,8 +383,13 @@ export function createModelAccess(
         ...values,
         // A row always lands in the current tenant, whatever the caller passed.
         ...(tenantOwned ? { [tenantColumn]: scoped([])?.[0]?.[1] } : {}),
+        ...(searchFields ? { [searchColumn]: null } : {}),
       })
-      await writableDatabase().insert(table, rowCodec().encodeRow(row))
+      const stored = searchFields
+        ? { ...row, [searchColumn]: searchTextOf(searchFields, row) }
+        : row
+      await writableDatabase().insert(table, rowCodec().encodeRow(stored))
+      if (searchFields) delete (row as Record<string, unknown>)[searchColumn]
       return row as z.output<Schema>
     }
 
@@ -406,6 +444,19 @@ export function createModelAccess(
       const database = writableDatabase()
       const where = keyConditions(id, options?.where)
       if (!where) return false
+      // The copy covers every field, so the unchanged ones are read back.
+      if (searchFields?.some((name) => Object.hasOwn(changes, name))) {
+        const [current] = await read({
+          select: searchFields as [string, ...string[]],
+          where,
+          limit: 1,
+        })
+        if (!current) return false
+        changes[searchColumn] = searchTextOf(searchFields, {
+          ...current,
+          ...changes,
+        })
+      }
       const count = await database.update(
         table,
         encodeConditions(where),

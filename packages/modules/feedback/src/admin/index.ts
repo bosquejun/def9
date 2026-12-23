@@ -10,6 +10,21 @@ const feedbackAdmin = defineAdmin(contract, {
     "/": () => import("./list.tsx"),
     "/$id": () => import("./detail.tsx"),
   },
+  search: {
+    records: [
+      {
+        label: "Feedback",
+        operation: "listTopFeedbacks",
+        icon: Message01Icon,
+        row: (item: { id: string; title: string; votes: number }) => ({
+          title: item.title,
+          detail: `${item.votes} ${item.votes === 1 ? "vote" : "votes"}`,
+          to: "/$id",
+          params: { id: item.id },
+        }),
+      },
+    ],
+  },
   widgets: [{ slot: "home", component: TopFeedback }],
 })
 

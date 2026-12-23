@@ -39,6 +39,7 @@ export const customersModel = defineModel(billing, {
   }),
   unique: [["ownerId", "live"], "stripeCustomerId"],
   indexes: ["status", "productId", "email", "createdAt"],
+  search: ["name", "email"],
 })
 
 /** Copies of Stripe's subscriptions. The ID is Stripe's. */

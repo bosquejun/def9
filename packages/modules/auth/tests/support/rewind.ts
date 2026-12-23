@@ -23,6 +23,12 @@ type Tables = {
  */
 export async function rewindSessionDetails(connection: unknown) {
   const db = testDb<Tables>(connection)
+  // Migrations run in order, so every later one has to be undone as well.
+  await db.schema.alterTable("auth__users").dropColumn("searchText").execute()
+  await db
+    .deleteFrom("def9_module_auth_migrations")
+    .where("name", "=", "0008_search")
+    .execute()
   await db.schema
     .createTable("auth__sessions_before")
     .addColumn("id", "text", (column) => column.primaryKey())

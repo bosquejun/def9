@@ -45,6 +45,7 @@ type RowAccess = {
   findMany(
     options: Filter & {
       select: readonly string[]
+      search?: string
       orderBy: readonly [readonly [string, "asc" | "desc"]]
       pagination: z.output<typeof paginationInputSchema>
     }
@@ -183,14 +184,16 @@ export function createResourceHandlers(
     (context: HandlerContext) => Promise<unknown>
   > = {
     async list(context) {
-      const { pagination } = context.input as {
+      const { pagination, search } = context.input as {
         pagination: z.output<typeof paginationInputSchema>
+        search?: string
       }
       const where = await reachable(context)
       if (!where) return new Page([], { nextCursor: null, hasMore: false })
       return context.use(rows).findMany({
         select: fields,
         where,
+        ...(search && { search }),
         orderBy: [["createdAt", "desc"]],
         pagination,
       })

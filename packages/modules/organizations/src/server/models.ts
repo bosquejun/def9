@@ -15,6 +15,7 @@ export const organizationsModel = defineModel(organizations, {
     createdAt: timestamp,
     updatedAt: timestamp,
   }),
+  search: ["name"],
 })
 
 export const membersModel = defineModel(organizations, {

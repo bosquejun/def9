@@ -87,3 +87,4 @@ export {
 export { memoryRateLimit } from "./rate-limit/store.ts"
 export { memoryJobs } from "./jobs/store.ts"
 export { createId, id } from "./data/id.ts"
+export { searchInput } from "./data/search.ts"

@@ -63,3 +63,21 @@ _Avoid_: admin role, creator role
 **Invite**:
 An offer to join an **Organization** as a **Member** with a named **Tenant role**.
 _Avoid_: invitation link, join code
+
+## Admin
+
+**Search**:
+The admin's one place to find and open anything by typing.
+_Avoid_: command palette, command menu, quick open
+
+**Search entry**:
+One thing **Search** can find: a page, a **Search action** or a **Record**.
+_Avoid_: command, result (for what a **Module** declares)
+
+**Search action**:
+A **Search entry** that opens a page to do something or does it on the spot, in one step, and never deletes, removes or revokes.
+_Avoid_: command, shortcut
+
+**Record**:
+One item of a **Module**'s data with its own address in the admin, such as a customer.
+_Avoid_: item, row, object
