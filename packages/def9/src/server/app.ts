@@ -30,6 +30,9 @@ import type { Module } from "../contract/module.ts"
 import { installedPermissions } from "../contract/permissions.ts"
 import { createRateLimiter } from "../rate-limit/limiter.ts"
 import { memoryRateLimit } from "../rate-limit/store.ts"
+import { windowMs } from "../rate-limit/rules.ts"
+import { cleanupJobs } from "../idempotency/cleanup.ts"
+import { defaultKeepFor } from "../idempotency/rules.ts"
 import { createJobQueue } from "../jobs/queue.ts"
 import { listenerJobs, type EventBus } from "./events.ts"
 import { memoryJobs } from "../jobs/store.ts"
@@ -144,6 +147,7 @@ export function createApp<const Config extends AppConfig>(
   const getJobs = () => jobs
   const events: EventBus = { listeners: config.listeners ?? [], queue: jobs }
   const getEvents = () => events
+  const keepAnswersMs = windowMs(config.idempotency?.keepFor ?? defaultKeepFor)
   let modules =
     setup || setupModules.length || handlerSources.size
       ? undefined
@@ -158,7 +162,8 @@ export function createApp<const Config extends AppConfig>(
           config.bindings,
           getJobs,
           getEvents,
-          tenant
+          tenant,
+          keepAnswersMs
         )
   let framework: FrameworkRuntime | undefined
   let startup: Promise<string | undefined> | undefined
@@ -251,7 +256,8 @@ export function createApp<const Config extends AppConfig>(
       config.bindings,
       getJobs,
       getEvents,
-      tenant
+      tenant,
+      keepAnswersMs
     )
   }
 
@@ -289,6 +295,7 @@ export function createApp<const Config extends AppConfig>(
         () => runners,
         logger
       ),
+      ...cleanupJobs(configuredModules, getDatabase),
     ])
     await jobs.start()
     return runners

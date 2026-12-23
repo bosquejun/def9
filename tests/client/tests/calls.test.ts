@@ -33,6 +33,8 @@ test("calls every resource operation and returns what the server returns", async
   assert.equal((await failure(books.create({}))).code, "VALIDATION_FAILED")
   // @ts-expect-error The contract doesn't declare this operation.
   assert.equal(api.library.missing, undefined)
+  // @ts-expect-error A webhook is for the service that sends it.
+  assert.equal(api.library.returned, undefined)
 })
 
 test("a resource's owner is only in the results that declare it", async (t) => {

@@ -4,6 +4,7 @@ import { z } from "zod"
 
 import type { DatabaseConnection, RowOperations } from "../app/providers.ts"
 import type { Module } from "../contract/module.ts"
+import { markSaved } from "../idempotency/marker.ts"
 
 const rowOperations = ["findMany", "insert", "update", "delete"] as const
 
@@ -95,12 +96,14 @@ export function rowOperationsFor(
 /** Keeps count of the calls under way, so none can run after the commit. */
 function trackCalls(database: RowOperations) {
   const pending = new Set<Promise<unknown>>()
+  let wrote = false
   const tracked = Object.fromEntries(
     rowOperations.flatMap((name) => {
       const operation = database[name] as
         ((...args: unknown[]) => unknown) | undefined
       if (!operation) return []
       const call = (...args: unknown[]) => {
+        if (name !== "findMany") wrote = true
         const result = Promise.resolve(operation(...args))
         pending.add(result)
         const done = () => pending.delete(result)
@@ -110,7 +113,11 @@ function trackCalls(database: RowOperations) {
       return [[name, call]]
     })
   ) as RowOperations
-  return { tracked, settle: () => Promise.allSettled(pending) }
+  return {
+    tracked,
+    settle: () => Promise.allSettled(pending),
+    wrote: () => wrote,
+  }
 }
 
 const callbackSchema = z.custom<() => Promise<unknown>>(
@@ -191,7 +198,7 @@ export function createRunTransaction(
     let result!: Result
     let committed: Transaction | undefined
     await connection.transaction(async (database) => {
-      const { tracked, settle } = trackCalls(database)
+      const { tracked, settle, wrote } = trackCalls(database)
       const transaction: Transaction = {
         connection,
         module,
@@ -215,6 +222,7 @@ export function createRunTransaction(
           transaction.failure
         )
       }
+      if (wrote()) await markSaved(connection, database)
     })
     if (committed) await runAfterCommit(module, committed)
     return result

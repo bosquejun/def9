@@ -45,6 +45,7 @@ Use `api.baseSegment` in `defineContract()` to override the REST base for all op
 ## Rules
 
 - `rateLimit: { max, window, by }` limits how often one caller can call an operation. See [Rate limits](security.md#rate-limits).
+- `idempotent: true` on a mutation lets a caller send the same request again and get the first answer. See [Repeated requests](http.md#repeated-requests).
 - **Operations are nested under `operations`**, so contract-level keys like `errors` or `config` never collide with operation names.
 - **Paths** use the REST base and the operation path. The sample declares `path: "/"` on `listTopFeedbacks` and `path: "/{id}"` on `getFeedback` in the module contract. See the [REST API standards](../api-standards.md) for resource routes and naming.
 - **Pagination** uses `paginate: true` on an array query. Def9 accepts `limit` and `cursor` as flat query parameters and groups their parsed values under `input.pagination` for the handler. An optional Zod object can declare other inputs such as filters. See [cursor pagination](http.md#pagination).
@@ -188,6 +189,10 @@ export const itemHandlers = defineHandlers(feedback, {
 
 Handlers are thin: they call services and return data. They never see HTTP objects or build responses; services can call the typed `appError(code, message, details)` helper from service setup. Handlers can raise or translate errors with `throw ctx.error(code, details)`. The REST adapter maps the declared kind to a status and wraps the result. See [http.md](http.md).
 
+## Webhooks
+
+`webhook({ path, headers, errors })` declares a `POST` that another service sends. It is an ordinary public operation whose input is `{ body, headers }`, so it appears in the API reference, the access test and in-process calls like any other. The contract marks it, and the transport then passes the exact text of the body and only the headers it names. A signature fits nothing else: parsing the body and writing it again changes it. [Contracts](../../apps/docs/content/docs/%28guide%29/contracts.mdx) shows how to write one.
+
 ## Raw routes
 
-For streaming, webhooks and uploads, use `defineRawRoute(module, { method, path, handle: (request: Request) => Response })`. Raw routes are mounted under the module's `/api/v1/<id>` prefix and still pass through the core's auth step.
+Planned, not built. For streaming and uploads, use `defineRawRoute(module, { method, path, handle: (request: Request) => Response })`. Raw routes are mounted under the module's `/api/v1/<id>` prefix and still pass through the core's auth step.

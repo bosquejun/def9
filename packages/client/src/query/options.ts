@@ -1,10 +1,14 @@
 import { Def9Error } from "@def9/core"
 
-import type { CallOptions, CallResult, ClientOperation } from "../types.ts"
+import type {
+  CallResult,
+  ClientOperation,
+  IdempotentCallOptions,
+} from "../types.ts"
 import type {
   ClientQueryOptions,
+  IdempotentMutationSettings,
   MutationOptions,
-  MutationSettings,
   QueryKey,
 } from "./types.ts"
 
@@ -17,12 +21,14 @@ type Settings = {
   retries?: number
 }
 
+type Send = (
+  input: unknown,
+  options?: IdempotentCallOptions
+) => Promise<CallResult<never>>
+
 type Call = {
-  (input: unknown, options?: CallOptions): Promise<CallResult<never>>
-  snapshot(): {
-    tenant?: string
-    call: (input: unknown, options?: CallOptions) => Promise<CallResult<never>>
-  }
+  (...input: Parameters<Send>): ReturnType<Send>
+  snapshot(): { tenant?: string; call: Send }
   operation: string
   definition: ClientOperation["definition"]
 }
@@ -46,13 +52,22 @@ function createOperationOptions(call: Call, retries: number) {
       mutationKey: () => scoped().key,
       mutationOptions: ({
         invalidate = true,
-      }: MutationSettings = {}): MutationOptions<unknown, unknown> => {
+        idempotencyKey,
+      }: IdempotentMutationSettings = {}): MutationOptions<
+        unknown,
+        unknown
+      > => {
         const { key: mutationKey, execute } = scoped()
         return {
           mutationKey,
           // Invalidates here rather than in onSuccess, which the caller may replace.
           async mutationFn(variables, { client }) {
-            const { data } = await execute(variables)
+            const { data } = await execute(variables, {
+              idempotencyKey:
+                typeof idempotencyKey === "function"
+                  ? idempotencyKey(variables)
+                  : idempotencyKey,
+            })
             if (invalidate) {
               void client.invalidateQueries({ queryKey: [path[0]] })
             }

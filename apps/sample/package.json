@@ -18,6 +18,7 @@
   "dependencies": {
     "@def9/admin": "workspace:*",
     "@def9/auth": "workspace:*",
+    "@def9/billing": "workspace:*",
     "@def9/core": "workspace:*",
     "@def9/fastify": "workspace:*",
     "@def9/feedback": "workspace:*",

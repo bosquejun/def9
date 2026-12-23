@@ -9,6 +9,7 @@
     "start:api": "bun run --filter @def9/sample start",
     "seed:sample": "bun run --filter @def9/sample seed",
     "lint": "node scripts/check-file-size.mjs && node scripts/check-spacing.mjs && turbo lint",
+    "check:billing": "turbo build --filter=@def9/sample && node scripts/check-billing.mjs",
     "check:deploy": "node scripts/check-deploy.mjs",
     "check:keyboard": "turbo build --filter=@def9/sample && node scripts/check-keyboard.mjs",
     "check:postgres": "turbo build && node scripts/check-postgres.mjs",

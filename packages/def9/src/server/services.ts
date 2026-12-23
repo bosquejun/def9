@@ -343,7 +343,12 @@ export function createServiceResolver(
           ...context,
           logger,
           api,
-          tenant: tenant && Object.freeze({ id: tenant.id }),
+          tenant:
+            tenant &&
+            Object.freeze({
+              id: tenant.id,
+              ...(tenant.implicit && { implicit: tenant.implicit }),
+            }),
           model: createModelAccess(module, getDatabase, tenant?.id),
         },
         extensions,

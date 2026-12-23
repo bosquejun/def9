@@ -66,6 +66,30 @@ Lists that come in pages take `limit`, from 1 to 100 and 20 by default, and `cur
 
 Send `nextCursor` back as `cursor` with the same other inputs. On the last page it's `null`. Don't build or change a cursor yourself.
 
+## Repeated requests
+
+Some operations let you send a request again without running it twice, such as after a lost connection. [The API reference](#browse-your-api) shows an `Idempotency-Key` header on each of them. Put a new name in it for every request, such as a UUID, and send the same name when you repeat one:
+
+```http
+POST /api/v1/orders
+Idempotency-Key: 5f2b8c1e-3f0a-4c55-9d53-1b7a0f0d8a11
+Content-Type: application/json
+
+{ "item": "book" }
+```
+
+A repeat gets the first answer, with the header `Idempotent-Replayed: true`. That's also so when the first answer was an error the operation declares, so use a new key to try again after one. An answer is kept for a day, unless the app changes that. A key belongs to one signed-in caller, organization and operation.
+
+| Code                        | Status | What happened                                                                                |
+| --------------------------- | ------ | -------------------------------------------------------------------------------------------- |
+| `REQUEST_IN_PROGRESS`       | `409`  | The first request is still running. Send yours again after `Retry-After` seconds.            |
+| `OUTCOME_UNKNOWN`           | `500`  | The first request failed halfway, so look at the result before you try again with a new key. |
+| `IDEMPOTENCY_KEY_REUSED`    | `422`  | You used this key for a request with other input                                             |
+| `IDEMPOTENCY_KEY_INVALID`   | `400`  | A key has 1 to 255 visible ASCII characters, without spaces                                  |
+| `IDEMPOTENCY_NOT_SUPPORTED` | `400`  | This operation takes no key, so a repeat would run it again                                  |
+
+With `OUTCOME_UNKNOWN`, `details.saved` says whether the request stored a [transaction](/docs/handlers#services) before it failed.
+
 ## Error kinds
 
 A module gives each of its errors a kind, which sets the status:

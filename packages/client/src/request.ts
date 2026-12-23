@@ -1,4 +1,9 @@
-import { Def9Error, type PageMeta } from "@def9/core"
+import {
+  createId,
+  Def9Error,
+  idempotencyHeader,
+  type PageMeta,
+} from "@def9/core"
 import {
   QueryInputError,
   writeQuery,
@@ -6,7 +11,8 @@ import {
 } from "@def9/http/routes"
 import { z } from "zod"
 
-import type { CallOptions } from "./types.ts"
+import { untilAnswered } from "./retry.ts"
+import type { IdempotentCallOptions } from "./types.ts"
 
 /** Sends requests to one app. */
 export type Transport = {
@@ -177,16 +183,20 @@ function readResponse(
   })
 }
 
+export type Target = {
+  operation: string
+  route: OperationRoute
+  paginated: boolean
+  /** Whether the app answers the same request twice without running it twice. */
+  idempotent: boolean
+}
+
 /** Sends one operation and returns its data and metadata. */
 export async function send(
   { baseUrl, headers: shared, fetch }: Transport,
-  {
-    operation,
-    route,
-    paginated,
-  }: { operation: string; route: OperationRoute; paginated: boolean },
+  { operation, route, paginated, idempotent }: Target,
   input: unknown,
-  { signal, headers: own }: CallOptions = {}
+  { signal, headers: own, idempotencyKey }: IdempotentCallOptions = {}
 ) {
   const { path, body } = writeRequest(operation, route, input)
   if (!baseUrl.includes("://") && !fetch && !("location" in globalThis)) {
@@ -201,26 +211,37 @@ export async function send(
   headers.set("accept", "application/json")
   if (body !== undefined) headers.set("content-type", "application/json")
 
-  let response: Response
-  let text: string
-  try {
-    // Looked up per call, so a test or a tracer can replace the global.
-    response = await (fetch ?? globalThis.fetch)(baseUrl + path, {
-      method: route.method,
-      headers,
-      body,
-      signal,
-    })
-    text = await response.text()
-  } catch (cause) {
-    if (signal?.aborted) throw signal.reason
-    throw new Def9Error({
-      code: "NETWORK_ERROR",
-      kind: "unavailable",
-      message: unreachable,
-      operation,
-      cause,
-    })
+  async function attempt() {
+    let response: Response
+    let text: string
+    try {
+      // Looked up per call, so a test or a tracer can replace the global.
+      response = await (fetch ?? globalThis.fetch)(baseUrl + path, {
+        method: route.method,
+        headers,
+        body,
+        signal,
+      })
+      text = await response.text()
+    } catch (cause) {
+      if (signal?.aborted) throw signal.reason
+      throw new Def9Error({
+        code: "NETWORK_ERROR",
+        kind: "unavailable",
+        message: unreachable,
+        operation,
+        cause,
+      })
+    }
+    return readResponse(operation, paginated, response, text)
   }
-  return readResponse(operation, paginated, response, text)
+
+  if (idempotencyKey !== undefined) {
+    headers.set(idempotencyHeader, idempotencyKey)
+  }
+  if (!idempotent) return attempt()
+  if (!headers.has(idempotencyHeader)) {
+    headers.set(idempotencyHeader, createId())
+  }
+  return untilAnswered(attempt, signal)
 }

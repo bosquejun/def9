@@ -25,6 +25,11 @@ const reservedErrorCodes = [
   "HEADERS_TOO_LARGE",
   "UNAVAILABLE",
   "EXTENSION_FAILED",
+  "IDEMPOTENCY_NOT_SUPPORTED",
+  "IDEMPOTENCY_KEY_INVALID",
+  "IDEMPOTENCY_KEY_REUSED",
+  "REQUEST_IN_PROGRESS",
+  "OUTCOME_UNKNOWN",
   "INTERNAL",
   // Raised by clients, when no usable answer arrived.
   "NETWORK_ERROR",

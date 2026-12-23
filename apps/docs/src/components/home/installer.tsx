@@ -1,25 +1,12 @@
 "use client"
 
-import { Button, buttonVariants } from "@def9/ui/components/button"
-import { Icon } from "@def9/ui/components/icon"
-import { cn } from "@def9/ui/lib/utils"
-import {
-  MinusSignIcon,
-  PlusSignIcon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons"
-import Link from "next/link"
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { Button } from "@def9/ui/components/button"
+import { useEffect, useRef, useState } from "react"
 
 import { ConfigChange } from "@/components/home/config-change"
+import { Labels } from "@/components/home/labels"
 import { Plate } from "@/components/home/plate"
-import {
-  available,
-  places,
-  shift,
-  view,
-  type Place,
-} from "@/components/home/places"
+import { available, places, type Place } from "@/components/home/places"
 import type { ModuleFacts } from "@/lib/module-facts"
 import { count, type ModuleId } from "@/lib/modules"
 
@@ -115,7 +102,7 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
     <>
       <div
         ref={plate}
-        className="installer-plate relative min-w-0"
+        className="installer-plate relative min-w-0 max-md:my-space-xxlarge"
         data-joined={joined}
       >
         <Plate
@@ -127,92 +114,17 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
           aim={aim}
           toggle={toggle}
         />
-        <ul
+        <Labels
           ref={labels}
-          onPointerEnter={() => hold(true)}
-          onPointerLeave={() => hold(false)}
-          onFocus={() => hold(true)}
-          onBlur={() => hold(false)}
-          className="grid gap-space-small pt-space-large min-[22.5rem]:grid-cols-[1fr_10.75rem] md:contents"
-        >
-          {places
-            .toReversed()
-            .map(({ id, at, joined: together, label: [x, y], anchor }) => {
-              const [dx, dy] = joined ? shift(at, together) : [0, 0]
-              return (
-                <li
-                  key={id}
-                  className={cn(
-                    "plate-label flex min-w-0 md:absolute md:top-(--y) md:left-(--x)",
-                    anchor
-                  )}
-                  data-shown={labelled(id)}
-                  style={
-                    {
-                      "--move-x": (dx / view.width) * 100,
-                      "--move-y": (dy / view.width) * 100,
-                      "--x": `${((x - view.x) / view.width) * 100}%`,
-                      "--y": `${((y - view.y) / view.height) * 100}%`,
-                    } as CSSProperties
-                  }
-                  onPointerEnter={() => aim(id)}
-                  onPointerLeave={() => aim(undefined)}
-                >
-                  {id === "auth" ? (
-                    <span className="flex h-8 items-center gap-space-small px-space-medium text-[0.8125rem] pointer-coarse:h-11">
-                      <Icon
-                        icon={Tick02Icon}
-                        className="size-4 text-blueprint-hover"
-                      />
-                      <Installed id={id} operations={facts[id].operations} />
-                    </span>
-                  ) : id === "yours" ? (
-                    <Link
-                      href="/docs/waitlist"
-                      onFocus={() => aim(id)}
-                      onBlur={() => aim(undefined)}
-                      className={cn(
-                        buttonVariants({ variant: "outline" }),
-                        "border-dashed border-blueprint-hover bg-background max-md:w-full max-md:justify-start dark:border-blueprint-hover dark:bg-background dark:hover:bg-muted"
-                      )}
-                    >
-                      Build your own
-                    </Link>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      onClick={() => toggle(id)}
-                      onFocus={() => aim(id)}
-                      onBlur={() => aim(undefined)}
-                      className="bg-background max-md:w-full max-md:justify-start dark:bg-background dark:hover:bg-muted"
-                    >
-                      {installed.has(id) ? (
-                        <>
-                          <Icon
-                            icon={aimed === id ? MinusSignIcon : Tick02Icon}
-                            data-icon="inline-start"
-                            className="text-blueprint-hover"
-                          />
-                          <span className="sr-only">Remove</span>
-                          <Installed
-                            id={id}
-                            operations={facts[id].operations}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <Icon icon={PlusSignIcon} data-icon="inline-start" />
-                          <span>
-                            Add <span className="font-mono">{id}</span>
-                          </span>
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </li>
-              )
-            })}
-        </ul>
+          facts={facts}
+          joined={joined}
+          installed={installed}
+          labelled={labelled}
+          aimed={aimed}
+          aim={aim}
+          hold={hold}
+          toggle={toggle}
+        />
       </div>
       <ConfigChange added={added}>
         <p
@@ -233,18 +145,6 @@ export function Installer({ facts }: { facts: ModuleFacts }) {
           </Button>
         ) : null}
       </ConfigChange>
-    </>
-  )
-}
-
-/** An installed module's label, with what it brings where there's room. */
-function Installed({ id, operations }: { id: ModuleId; operations: number }) {
-  return (
-    <>
-      <span className="font-mono">{id}</span>
-      <span className="font-normal whitespace-nowrap text-muted-foreground max-xl:sr-only">
-        {count(operations, "operation")}
-      </span>
     </>
   )
 }

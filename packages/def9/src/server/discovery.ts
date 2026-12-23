@@ -63,6 +63,12 @@ export async function loadModuleHandlers(module: Module, load: HandlerSource) {
         .custom<Record<string, JobDefinition>>()
         .optional()
         .describe("The module's jobs, also validated during registration."),
+      extensions: z
+        .unknown()
+        .optional()
+        .describe(
+          "The module's defaults for its extension points, also validated during registration."
+        ),
     })
     .describe("Default export of a module's server handler code.")
   try {

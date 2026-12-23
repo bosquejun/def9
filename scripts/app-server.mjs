@@ -41,10 +41,19 @@ export async function startServer({ cwd, token, env }) {
 /** Calls the app's API as one visitor, keeping the session it gets. */
 export function apiClient(base) {
   let cookie = ""
-  return async (path, body, method = body ? "POST" : "GET") => {
+  return async (
+    path,
+    body,
+    method = body ? "POST" : "GET",
+    { tenant } = {}
+  ) => {
     const response = await fetch(`${base}/api/v1/${path}`, {
       method,
-      headers: { cookie, ...(body && { "content-type": "application/json" }) },
+      headers: {
+        cookie,
+        ...(body && { "content-type": "application/json" }),
+        ...(tenant && { "def9-tenant": tenant }),
+      },
       body: JSON.stringify(body),
     })
     const { data, error } = await response.json()

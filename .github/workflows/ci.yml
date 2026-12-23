@@ -54,6 +54,8 @@ jobs:
           node scripts/check-recovery.mjs
       - name: Use the admin with only a keyboard
         run: node scripts/check-keyboard.mjs
+      - name: Buy, change and pay for a plan in the admin
+        run: node scripts/check-billing.mjs
       - name: Use the UI previews on the docs site
         run: node scripts/check-ui.mjs
       - name: Verify packed modules and the authoring tutorial

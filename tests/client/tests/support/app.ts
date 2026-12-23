@@ -14,11 +14,17 @@ import {
   mutation,
   query,
   resource,
+  webhook,
 } from "@def9/core"
 import { addEntityColumns, type Migration } from "@def9/core/migrations"
-import { createApp, defineHandlers, defineModel } from "@def9/core/server"
+import {
+  createApp,
+  defineHandlers,
+  defineModel,
+  defineService,
+} from "@def9/core/server"
 import { fastify } from "@def9/fastify"
-import { sqlite } from "@def9/sqlite"
+import { testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 const Book = defineEntity({
@@ -76,6 +82,13 @@ export const contract = defineContract({
       input: z.object({}),
       output: z.object({}),
     }),
+    order: mutation({
+      idempotent: true,
+      input: z.object({ title: z.string() }),
+      output: Book,
+      errors: ["ON_LOAN"],
+    }),
+    returned: webhook({ headers: ["post-signature"] }),
     limited: mutation({
       auth: "public",
       rateLimit: { max: 1, window: "1m", by: "ip" },
@@ -115,6 +128,9 @@ const reviews = defineModel(library, {
   primaryKey: { column: "id", prefix: "rev" },
   schema: SignedReview,
 })
+const shelf = defineService(library, {
+  setup: ({ model: access }) => access(model),
+})
 const loanEnd = new Date("2030-01-02T03:04:05.000Z")
 
 const handlers = defineHandlers(library, {
@@ -129,18 +145,29 @@ const handlers = defineHandlers(library, {
   fail() {
     throw new Error("internal detail")
   },
+  order({ use, input, error }) {
+    if (input.title === "taken") throw error("ON_LOAN", { until: loanEnd })
+    return use(shelf).create({ title: input.title })
+  },
+  returned: () => ({ success: true }),
   limited: () => ({}),
 })
 
 const password = "a long enough password"
 const setupToken = "setup-token-for-the-client-tests-only"
 
-/** Serves a real app on its own port, with a client for it. */
-export async function startLibrary(t: TestContext) {
+/**
+ * Serves a real app on its own port, with a client for it. `through` gives the
+ * client another address, such as that of a proxy in between.
+ */
+export async function startLibrary(
+  t: TestContext,
+  through: (address: string) => Promise<string> = async (address) => address
+) {
   const app = createApp(
     defineConfig({
       framework: fastify({ port: 0 }),
-      database: sqlite({ filename: ":memory:" }),
+      database: testDatabase(),
       logger: defineLogger({ write() {} }),
       modules: [
         auth({ strategies: [session(), bearer()], setupToken }),
@@ -150,8 +177,9 @@ export async function startLibrary(t: TestContext) {
     handlers
   )
   t.after(() => app.close())
-  const address = await app.start()
-  if (!address) throw new Error("Expected the app to listen")
+  const listening = await app.start()
+  if (!listening) throw new Error("Expected the app to listen")
+  const address = await through(listening)
 
   const requests: string[] = []
   let cookie = ""

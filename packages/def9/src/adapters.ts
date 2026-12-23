@@ -18,6 +18,11 @@ export {
   type TenantProvider,
 } from "./app/tenant.ts"
 export {
+  idempotencyErrors,
+  idempotencyHeader,
+  outcomeDetailsSchema,
+} from "./idempotency/rules.ts"
+export {
   readSessionToken,
   sessionCookieHeader,
   sessionCookieName,

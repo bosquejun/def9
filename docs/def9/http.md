@@ -55,6 +55,14 @@ A body must be JSON nested at most 100 levels, or the request gets `400 INVALID_
 
 Unexpected exceptions and invalid error details produce an `INTERNAL` response.
 
+## Repeated requests
+
+`idempotent: true` on a mutation lets a caller send it again with the same `Idempotency-Key`. [The reference](../../apps/docs/content/docs/%28reference%29/http.mdx) covers the header and its codes, and [the decision](../specs/idempotency.md) covers how it works and how it was tested.
+
+- The core keeps the answers in `def9_idempotency_keys`, in the database of the module, with a migration ledger of its own. It uses the adapter operations that models use, so an adapter needs nothing extra.
+- A request claims its key by inserting a row whose ID is a hash of the caller, tenant, operation and key. The unique ID decides between requests at the same moment, also between two copies of the app.
+- Only transports pass a key. Calls between modules ignore it, so nothing nested can answer from a stored result.
+
 ## Query inputs
 
 A `GET` carries its input in the URL, where everything is text. Def9 reads each parameter as the type its input schema asks for, as [the reference](../../apps/docs/content/docs/%28reference%29/http.mdx) shows.
@@ -105,5 +113,5 @@ Every call returns `{ data, meta }` and throws a typed `Def9Error` on failure, b
 
 ## Exceptions
 
-- **Raw routes** skip the envelope. Streams, webhooks, uploads and file downloads return whatever `Response` they need.
+- **Raw routes** (planned) skip the envelope. Streams, uploads and file downloads return whatever `Response` they need. A [webhook](contract.md#webhooks) is an operation and answers with the envelope.
 - **MCP tools** return `data` and `meta` as structured content. Errors become tool errors carrying the same `code`, `message` and `details`.

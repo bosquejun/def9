@@ -57,6 +57,16 @@ export type MutationSettings = {
   invalidate?: boolean
 }
 
+/** Settings for a mutation that is safe to send again. */
+export type IdempotentMutationSettings<Variables = unknown> =
+  MutationSettings & {
+    /**
+     * Names each request, so trying again with the same key gets the first
+     * answer. The client makes a new key for each call of mutate() without it.
+     */
+    idempotencyKey?: string | ((variables: Variables) => string)
+  }
+
 export type MutationOptions<Data, Variables> = {
   mutationKey: QueryKey
   mutationFn: (
@@ -87,7 +97,9 @@ type MutationMethods<Definition extends Operation> = {
   mutationKey(): QueryKey
   /** Options for `useMutation`. */
   mutationOptions(
-    settings?: MutationSettings
+    settings?: Definition extends { idempotent: true }
+      ? IdempotentMutationSettings<Input<Definition>>
+      : MutationSettings
   ): MutationOptions<
     CallResult<Definition>["data"],
     {} extends Input<Definition> ? Input<Definition> | void : Input<Definition>

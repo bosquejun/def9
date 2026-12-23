@@ -148,6 +148,54 @@ join: mutation({
 
 An app can [change a module's limits](/docs/deploy#limit-requests) without touching its contract.
 
+### Safe to send again
+
+When a connection drops, the caller can't tell whether its order went through. Sending it again might place a second one. With `idempotent: true`, it can't:
+
+```ts
+placeOrder: mutation({
+  path: "/orders",
+  idempotent: true,
+  // ...
+})
+```
+
+The caller names each request in an `Idempotency-Key` header. If the same name arrives twice, Def9 runs your handler once and gives the second request the first answer. [The typed client](/docs/client/mutations#send-a-request-safely-again) does this on its own.
+
+- **The caller has to be signed in**, and the app needs a database, where Def9 keeps the answers for a day. Change that with `idempotency: { keepFor: "2h" }` in the config.
+- **Don't use it when the answer holds a secret** that's shown once, such as a new API key, because Def9 stores the answer. For the same reason, such an operation can't sign people in or out.
+- **Save related changes in one [`transaction()`](/docs/handlers#services).** If the app stops halfway, Def9 can then tell the caller whether they were saved.
+
+See [Repeated requests](/docs/http#repeated-requests) for what callers get back.
+
+### Requests from another service
+
+A payment provider or a mail service tells you what happened by calling your app. Declare that request with `webhook()`:
+
+```ts
+shopEvents: webhook({
+  path: "/webhooks/shop",
+  description: "Receives events from the shop.",
+  headers: ["shop-signature"],
+  errors: ["NOT_FROM_SHOP"],
+})
+```
+
+Anyone can call this address, so the handler has to check who did. Services sign the exact text they send, so that's what you get, together with the headers you name:
+
+```ts
+shopEvents({ input: { body, headers }, use }) {
+  // Raises NOT_FROM_SHOP when the signature doesn't fit the body.
+  return use(shopService).receive(body, headers["shop-signature"])
+}
+```
+
+- **Check the signature first**, with the service's own library, and only then read the body.
+- **Expect the same event twice**, because services send again when they aren't sure you got it. Remember the IDs of events you've handled.
+- **Answer quickly.** Store the event, do the work in a [job](/docs/jobs-and-events) and return `{ success: true }`.
+
+App-wide rate limits skip webhooks, unless you give one a `rateLimit`. They aren't part of [the typed client](/docs/client).
+
 ## Resources
 
 Most entities need the same few operations. `resource()` declares them all:
