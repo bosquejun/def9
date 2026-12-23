@@ -1,5 +1,25 @@
 # @def9/cli
 
+## 0.1.5
+
+### Patch Changes
+
+- 893c8da: Keep an app's data in Postgres with the new `@def9/postgres` package. Set `database: postgres()` in the config and the address in `DEF9_POSTGRES_URL`. Modules, models and generated migrations work as they do on SQLite, and `postgresJobs()` stores background jobs. An app still runs on one server at a time, and Def9 doesn't move data between databases.
+
+  On Postgres, the function you pass to `transaction()` may run more than once, so change nothing but the database in it.
+
+  Generated index names now have at most 63 characters, the most Postgres allows. Existing indexes keep their names.
+
+- 28391af: On Windows, `def9` commands no longer print Node's `DEP0190` warning when they run npm, and `def9 develop` lets your app close properly before it restarts or stops.
+
+  `def9 develop` now always ends normally after Ctrl+C. When npm passed the Ctrl+C on late, it could end as if something had killed it, although your app had closed properly.
+
+- b414905: Use `def9 ui add` to copy React blocks and templates into your project. Review changes with `def9 ui diff` and apply updates to unedited files with `def9 ui update`, which also adds the blocks a newer template needs. The CLI bundles the registry for its own release.
+
+  Generate editable resource screens from a local module’s admin configuration, eject individual routes and check for changed contract fields with `def9 ui check`.
+
+  Configure admin branding, choose an installed module to render the signed-in layout and add sidebar widgets.
+
 ## 0.1.4
 
 ### Patch Changes
