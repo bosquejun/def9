@@ -18,15 +18,12 @@ import { moduleIcons, moduleShapes, type ModuleId } from "@/lib/modules"
 import { description, title } from "@/lib/shared"
 import { homeData } from "@/lib/structured-data"
 
-export const metadata: Metadata = {
-  ...pageMetadata({
-    title,
-    description,
-    path: "/",
-    text: { "text/plain": "/llms.txt" },
-  }),
-  title: { absolute: title },
-}
+export const metadata: Metadata = pageMetadata({
+  title,
+  description,
+  path: "/",
+  text: { "text/plain": "/llms.txt" },
+})
 
 const modules: { id: ModuleId; name: string; brings: string[] }[] = [
   {

@@ -3,6 +3,16 @@ import type { Metadata } from "next"
 import { appName } from "./shared.ts"
 
 /**
+ * A page's title in search results, which has to say it's about Def9. One that
+ * does already keeps the room a second mention would take.
+ */
+export const searchTitle = (title: string) =>
+  title.includes(appName) ? title : `${title} | ${appName}`
+
+/** How many characters of a title search results show, roughly. */
+export const searchTitleLimit = 60
+
+/**
  * A page's own title, description and address, for search engines and link
  * previews. Next.js replaces these fields whole, so each page sets them all.
  */
@@ -23,7 +33,7 @@ export function pageMetadata(page: {
     },
   ]
   return {
-    title,
+    title: { absolute: searchTitle(title) },
     description,
     alternates: { canonical: path, types: text },
     openGraph: {

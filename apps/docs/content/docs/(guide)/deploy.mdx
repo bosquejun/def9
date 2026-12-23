@@ -2,8 +2,8 @@
 title: Deploy, back up and restore
 description: Run your app in production, and get your data back if something goes wrong.
 seo:
-  title: "Deploy a Def9 app, back it up and restore it"
-  description: "Run a Def9 app in production: environment settings, build, migrations, HTTPS, rate limits, and backing up and restoring the SQLite database."
+  title: "Deploy a Def9 app: Node.js, SQLite and HTTPS"
+  description: "Run a Def9 app in production on one server: environment settings, build, migrations, HTTPS with Caddy, health checks, rate limits and the first admin."
 ---
 
 A Def9 app is one Node process and one database file. It runs anywhere that keeps a process going and a disk that survives a restart: a virtual server, or a container with a volume. Hosts that start a fresh copy for each request won't work, and neither will several servers sharing one app, because SQLite is a file on one machine.

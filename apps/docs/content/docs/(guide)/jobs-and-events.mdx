@@ -2,8 +2,8 @@
 title: Background jobs
 description: Do work later, on a schedule, or when something happens in another module.
 seo:
-  title: "Background jobs, schedules and events"
-  description: "Run background jobs in a Def9 app on a schedule or from a queue, retry them safely, and react to events from other modules."
+  title: "Background jobs in Node.js without Redis"
+  description: "Run background jobs in a Def9 app on a cron schedule or from a queue, with retries. Keep them in your SQLite or Postgres database, so there's no Redis to run."
 ---
 
 Some work shouldn't make a person wait: cleaning up old records, or telling another system about a change. A **job** does work in the background. An **event** lets the app react to what a module did.
