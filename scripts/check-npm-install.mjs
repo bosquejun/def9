@@ -300,10 +300,13 @@ async function verifyServer(develop) {
     )
     await pressCtrlC(server)
     const timeout = delay(20000, ["still running"], { ref: false })
-    const [code] = await Promise.race([closed, timeout])
+    const [code, signal] = await Promise.race([closed, timeout])
     // PowerShell and npm have codes of their own for a command that's stopped.
     if (develop && windows) assert.notEqual(code, "still running", log)
-    else assert.equal(code, 0, log)
+    // Ubuntu's sh ends with Ctrl+C's signal once the app has closed. npm copies it.
+    else if (develop && process.platform === "linux" && signal)
+      assert.equal(signal, "SIGINT", log)
+    else assert.equal(code ?? signal, 0, log)
     await assert.rejects(fetch(url), "Something still answers after Ctrl+C")
     console.log("Ctrl+C stopped everything it started")
     return id
