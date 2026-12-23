@@ -1,7 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import billing from "@def9/billing"
+import { bind } from "@def9/core"
+
 import { plans, startBilling } from "./support/app.ts"
+
+const { resolveCustomer } = billing.contract.extensionPoints
 
 const month = (plan: string) => ({ plan, interval: "month" })
 
@@ -69,6 +74,40 @@ test("two clicks at once open one page, for one customer", async (t) => {
   )
   const urls = new Set(pages.map(({ body }) => body.data.url))
   assert.equal(urls.size, 1)
+  assert.equal(app.stripe.store.customers.size, 1)
+  assert.equal(app.stripe.store.sessions.size, 1)
+})
+
+/** Something to wait for until a test opens it. */
+function gate() {
+  let open = () => {}
+  const opened = new Promise<void>((resolve) => (open = resolve))
+  return { open, opened }
+}
+
+test("a click that finds the customer just made uses the same one", async (t) => {
+  const second = gate()
+  const paged = gate()
+  let asked = 0
+  const app = await startBilling(t, {
+    bindings: [
+      // Holds the second click here until the first one has its page.
+      bind(resolveCustomer, async () => {
+        if (++asked === 1) await second.opened
+        else {
+          second.open()
+          await paged.opened
+        }
+        return { name: "Ada", email: "ada@example.test" }
+      }),
+    ],
+  })
+  const ada = await app.signUp("Ada")
+  const clicks = [1, 2].map(() => app.checkout({ as: ada }))
+  await Promise.race(clicks)
+  paged.open()
+  const [one, other] = await Promise.all(clicks)
+  assert.equal(one?.body.data.url, other?.body.data.url)
   assert.equal(app.stripe.store.customers.size, 1)
   assert.equal(app.stripe.store.sessions.size, 1)
 })

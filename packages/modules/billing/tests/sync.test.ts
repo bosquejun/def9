@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { setTimeout } from "node:timers/promises"
 
 import { startStripe } from "@def9/test-support"
 
@@ -49,6 +50,11 @@ test("many syncs of one customer at once agree in the end", async (t) => {
   const { id } = await app.subscribe({ as: ada })
   store.renew(id)
   const asked = app.stripe.requests.length
+  // Holds the first answer long enough for the others to have asked too.
+  app.stripe.faults.before = async () => {
+    app.stripe.faults.before = undefined
+    await setTimeout(1000)
+  }
   const answers = await Promise.all(
     Array.from({ length: 5 }, () =>
       app.post("/billing/account/refresh", {}, { as: ada })

@@ -58,6 +58,8 @@ export const checkoutService = defineService(billing, {
         metadata: { def9_customer: payer.id, def9_type: payer.type },
       }
       const before = await store.find(payer.id)
+      // Another request may have made one while the name was looked up.
+      if (before?.stripeCustomerId) return before
       // Two requests at once ask for the same customer, so Stripe makes one.
       const idempotencyKey = fingerprint([
         "customer",
