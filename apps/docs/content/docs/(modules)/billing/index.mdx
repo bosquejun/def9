@@ -95,19 +95,10 @@ export default defineConfig({
 
 Stripe is the only provider for now. You only need to name it to change one of these:
 
-```ts title="src/def9.config.ts"
-import auth from "@def9/auth"
-import billing from "@def9/billing"
+```ts
 import { stripe } from "@def9/billing/stripe"
-import { defineConfig } from "@def9/core"
-import { fastify } from "@def9/fastify"
-import { sqlite } from "@def9/sqlite"
 
-export default defineConfig({
-  framework: fastify(),
-  database: sqlite(),
-  modules: [auth(), billing({ provider: stripe({ taxIds: true }) })],
-})
+billing({ provider: stripe({ taxIds: true }) })
 ```
 
 | Option          | Default                              | What it sets                                                                        |

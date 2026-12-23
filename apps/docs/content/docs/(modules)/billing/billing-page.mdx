@@ -32,7 +32,7 @@ In an app with organizations, also [say which one is open](/docs/client/organiza
 
 ## Show the plans
 
-`startCheckout` is for someone's first plan, and `changePlan` for switching to another. Both answer with the address of a Stripe page, so send the person there. `changePlan` can also answer with `url: null`, once a provider switches plans without a page:
+`startCheckout` is for someone's first plan, and `changePlan` for switching to another. Both answer with the address of a Stripe page, so send the person there. The type of `changePlan` also allows `url: null`, for a switch that needs no page. Stripe always has one:
 
 ```tsx title="src/web/plans.tsx"
 import { formatMoney } from "@def9/billing/client"
@@ -41,7 +41,11 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { q } from "./query.ts"
 import { useReturnFromStripe } from "./use-return-from-stripe.ts"
 
-const goTo = ({ url }: { url: string }) => window.location.assign(url)
+function goTo({ url }: { url: string | null }) {
+  if (url) window.location.assign(url)
+  // There's nothing to confirm, so show the new plan.
+  else window.location.reload()
+}
 
 export function Plans() {
   const checking = useReturnFromStripe()
