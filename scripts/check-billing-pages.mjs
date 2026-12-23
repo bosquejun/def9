@@ -8,6 +8,12 @@ import { pageFiles } from "./docs-pages.mjs"
 
 const config = "src/def9.config.ts"
 
+/** The CLI puts a new import first, and the pages sort them. */
+const sortImports = (source) =>
+  source.replace(/^(?:import .*\n)+/, (lines) =>
+    lines.split("\n").filter(Boolean).sort().join("\n")
+  )
+
 /**
  * Follows the pages from a new app, in a folder of its own. `command` runs the
  * CLI there.
@@ -37,7 +43,11 @@ export function followBilling(root, manifest, command) {
       /modules: \[\s+auth\(\),\s+billing\(\),\s+\]/,
       () => "modules: [auth(), billing()]"
     )
-  assert.equal(withoutPlans, added, "The plans page shows another config")
+  assert.equal(
+    sortImports(withoutPlans),
+    sortImports(added),
+    "The plans page shows another config"
+  )
   write(config, plans.get(config))
   assert.deepEqual(modules(), ["auth", "billing"])
 

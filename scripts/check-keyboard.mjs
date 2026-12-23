@@ -152,15 +152,15 @@ async function checkReducedMotion(base) {
   try {
     await openAdmin(page)
     const running = await page.run(() => {
-      const skeleton = document.createElement("div")
-      skeleton.className = "animate-pulse"
-      document.body.append(skeleton)
+      const loop = document.createElement("div")
+      loop.style.animation = "def9-scan 2s infinite"
+      document.body.append(loop)
       return document.getAnimations().map(({ animationName, effect }) => ({
         name: animationName,
         ...effect.getComputedTiming(),
       }))
     })
-    assert.ok(running.some(({ name }) => name === "pulse"))
+    assert.ok(running.some(({ name }) => name === "def9-scan"))
     for (const { name, duration, iterations } of running)
       assert.ok(duration <= 1 && iterations === 1, `${name} still moves`)
   } finally {
