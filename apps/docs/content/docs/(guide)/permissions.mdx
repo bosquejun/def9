@@ -2,11 +2,13 @@
 title: Permissions
 description: Decide who may do what, and keep people to their own records.
 seo:
-  title: "Permissions and record-level access"
+  title: "Role-based access control in a TypeScript API"
   description: "Declare permissions in a Def9 contract, require them on operations, give them to roles, and use policies to keep people to their own records."
 ---
 
 Def9 asks two questions before anything happens. **Permissions** answer "may this person do this kind of thing?" **Policies** answer "may they do it to this record?"
+
+People get permissions through roles, which is called role-based access control, or RBAC. Policies add the rules a role can't express, such as "only your own".
 
 ## Declare permissions
 

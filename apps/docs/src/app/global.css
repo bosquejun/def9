@@ -6,6 +6,32 @@
 
 @source "../../../../packages/registry/src";
 
+/* Stand in for the web fonts while they load, at the same width, so that no
+   line wraps differently and moves the page once they arrive. */
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial"), local("Roboto");
+  size-adjust: 104.76%;
+  ascent-override: 95.94%;
+  descent-override: 28.16%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "League Spartan Fallback";
+  src: local("Arial Bold");
+  size-adjust: 92.3%;
+  ascent-override: 75.84%;
+  descent-override: 23.84%;
+  line-gap-override: 0%;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", "Geist Fallback", sans-serif;
+  --font-display:
+    "League Spartan Variable", "League Spartan Fallback", var(--font-sans);
+}
+
 html {
   scrollbar-gutter: stable;
 }

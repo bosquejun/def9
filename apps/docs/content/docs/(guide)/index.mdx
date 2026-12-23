@@ -23,12 +23,12 @@ You write what the operation does. You don't write routes, request parsing or cl
 
 ## What works today
 
-| Module        | What it adds                                                      |
-| ------------- | ----------------------------------------------------------------- |
-| Auth          | Accounts, sessions, passwords, roles, permissions and API keys    |
-| Organizations | Teams with members, roles and invites, each with its own data     |
-| Billing       | Plans, subscriptions and invoices, paid through Stripe            |
-| Admin         | A React admin at `/admin`, made of the screens your modules bring |
+| Module                               | What it adds                                                      |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| [Auth](/docs/auth)                   | Accounts, sessions, passwords, roles, permissions and API keys    |
+| [Organizations](/docs/organizations) | Teams with members, roles and invites, each with its own data     |
+| [Billing](/docs/billing)             | Plans, subscriptions and invoices, paid through Stripe            |
+| [Admin](/docs/admin)                 | A React admin at `/admin`, made of the screens your modules bring |
 
 Apps run on Node with [Fastify](https://fastify.dev) and store data in [SQLite](/docs/sqlite) or [Postgres](/docs/postgres). The typed client works with any frontend framework, or none.
 
@@ -39,6 +39,8 @@ Def9 is in preview. Its APIs can still change before the first stable release.
 Def9 suits you if you're building a TypeScript app that needs accounts, permissions and its own features, and you want those parts to share one structure without starting from a boilerplate you later have to take apart.
 
 Look elsewhere for now if you need a database other than SQLite or Postgres, or a server framework other than Fastify. Email and sign-in with Google or GitHub don't exist yet either. [The roadmap](/docs/roadmap) lists what's planned.
+
+Still deciding? See how Def9 compares with [a SaaS boilerplate](/docs/compare-saas-boilerplates), [Better Auth](/docs/compare-better-auth) and [Wasp](/docs/compare-wasp).
 
 ## Common questions
 
@@ -79,6 +81,16 @@ Yes. It's open source under the MIT license, and the code is [on GitHub](https:/
     title="Build a waitlist module"
     href="/docs/waitlist"
     description="Write your own module, from contract to database."
+  />
+  <Card
+    title="Build a multi-tenant API"
+    href="/docs/multi-tenant-api"
+    description="Give each team its own records, members and invites."
+  />
+  <Card
+    title="Build an admin panel"
+    href="/docs/admin-panel"
+    description="Get screens for your own table, and choose who can change it."
   />
 </Cards>
 

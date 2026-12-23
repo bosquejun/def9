@@ -1,10 +1,12 @@
 ---
 title: Authentication
-description: Choose which Def9 operations require sign-in, connect the Auth provider and decide between a browser session and a service API key.
+description: Choose which operations need sign-in, and how people and programs prove who they are.
 seo:
-  title: "Authentication in Def9"
-  description: "Choose which Def9 operations require sign-in, connect the Auth provider and decide between a browser session and a service API key."
+  title: "API authentication: session cookies or API keys"
+  description: "Def9 signs people in with a session cookie, and programs with an API key. See which one to use, how to turn it on and what a refused caller gets."
 ---
+
+People sign in to a Def9 app with an email and password, and their browser keeps a session cookie. Programs send an API key. [The auth module](/docs/auth) handles both, and every new app has it.
 
 ## Protect an operation
 
@@ -12,13 +14,35 @@ Def9 requires a signed-in caller when you leave `auth` out of an operation. A pu
 
 For actions restricted to certain roles, [require a permission](/docs/permissions). Use a policy to restrict which records those roles can see.
 
-## Install the provider
+## Session cookie or API key
 
-The [Auth module](/docs/auth) supplies the authentication provider when you register `auth()` in your app's `modules` list. The provider resolves the caller's credentials before a protected operation runs.
+|                         | Session cookie                      | API key                                                    |
+| ----------------------- | ----------------------------------- | ---------------------------------------------------------- |
+| Who it's for            | People in a browser                 | Scripts, background programs and other servers             |
+| Where it comes from     | [Signing in](/docs/client/sessions) | [Someone creates it](/docs/auth#api-keys) in the admin     |
+| How it's sent           | The browser adds it by itself       | You add [an `Authorization` header](/docs/client/api-keys) |
+| How long it lasts       | 30 days                             | 90 days at most                                            |
+| What it's allowed to do | The same as the person              | Only what its own roles allow                              |
 
-| Caller | Credential |
-| --- | --- |
-| Browser on the same origin | [Session cookie](/docs/client/sessions) |
-| Script or backend | [Bearer API key](/docs/client/api-keys) |
+You can change both times. The cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, so scripts on your pages can't read it. Def9 also refuses changes sent by pages on other sites.
 
-A missing identity produces `401`. A signed-in caller without permission gets `403`. When the feature belongs to an organization, also [supply the active tenant](/docs/client/organizations).
+Never put an API key in a web page or a mobile app, where anyone can take it out. Let the person sign in instead.
+
+## Turn on API keys
+
+`auth()` accepts sessions only. To accept keys too, list both strategies in the config:
+
+```ts
+import auth, { bearer, session } from "@def9/auth"
+
+// in modules
+auth({ strategies: [session(), bearer()] })
+```
+
+If people already sign in with another service, `bearer({ verify })` can check that service's tokens, such as JWTs. See [Ways to sign in](/docs/auth#ways-to-sign-in).
+
+## When a caller is refused
+
+- **`401 UNAUTHENTICATED`**: nobody is signed in, or the session or key has ended.
+- **`403 FORBIDDEN`**: they're signed in, but no role of theirs allows this.
+- **`400 TENANT_REQUIRED`**: the operation belongs to an organization, and the request doesn't [say which one](/docs/client/organizations).

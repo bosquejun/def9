@@ -1,20 +1,91 @@
 ---
 title: "Fastify"
-description: "Connect a Def9 application to its Fastify server adapter and understand how a request reaches a module operation."
+description: "What Fastify does in a Def9 app, which server options you can set, and what every request goes through."
 seo:
-  title: "Fastify server adapter"
-  description: "Connect a Def9 application to its Fastify server adapter and understand how a request reaches a module operation."
+  title: "Fastify in Def9: routes, server options and limits"
+  description: "Def9 runs your TypeScript API on Fastify. See how contracts become routes, which server options you can set, and the limits every request has."
 ---
 
-## Where Fastify fits
+Def9 runs your API on [Fastify](https://fastify.dev), a web server for Node. You don't write routes for it. Each operation in a [contract](/docs/contracts) gets one, with sign-in, permission and input checks in front of your code.
 
-Def9 defines the operations your app supports. Fastify receives HTTP requests and serves the routes provided by the server adapter. Keep inputs in the [contract](/docs/contracts) and business logic in the module's handler.
+Def9 starts the server itself, so it runs beside a Fastify app you already have, not inside it.
 
-## Trace a request
+## Set the server's options
 
-1. Run [`def9 describe`](/docs/cli/describe) to confirm the module and operation are registered.
-2. Check the method and path in the [OpenAPI description](/docs/openapi).
-3. Start the [development server](/docs/cli/develop) and make a request with the expected credentials.
-4. Compare the response to the [HTTP conventions](/docs/http).
+They go in `src/def9.config.ts`:
 
-If the operation is missing from the description, review the [app configuration](/docs/configuration) first. To change startup behavior, see the [server entry point](/docs/cli/build).
+```ts
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+
+export default defineConfig({
+  framework: fastify({ port: 3000 }),
+  // ...
+})
+```
+
+| Option                   | Default           | What it sets                                                                                               |
+| ------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| `host`                   | `127.0.0.1`       | The address it listens on                                                                                  |
+| `port`                   | `39490`           | The port it listens on                                                                                     |
+| `trustProxy`             | `false`           | The address of [the web server in front of it](/docs/deploy#https)                                         |
+| `shutdownTimeoutSeconds` | `8`               | How long requests get to finish [when the app stops](/docs/deploy#keep-it-running)                         |
+| `secureCookies`          | `true`            | Whether the session cookie needs HTTPS. Turn it off only [to develop in Safari](/docs/auth#sessions).      |
+| `scalar`                 | `false`           | Whether it serves [an API reference](/docs/openapi)                                                        |
+| `onError`                | writes to the log | What happens with an error you didn't expect. Pass a function to send it to an error tracker, for example. |
+
+All but the last two also have [an environment variable](/docs/environment#server), so one build can run in several places.
+
+To run code of your own when the server starts, add [an entry file](/docs/cli/build#server-entry-point).
+
+## What a request goes through
+
+Fastify receives it. Def9 then takes these steps, and stops at the first one that fails:
+
+1. Find the operation for this method and address.
+2. Refuse a change sent by a page on another site.
+3. Count the request against [the rate limit](/docs/rate-limiting).
+4. Check who's calling, and whether [they're allowed to](/docs/permissions).
+5. Check the input against the contract.
+6. Run your [handler](/docs/handlers), and check what it returns.
+
+Access comes before input, so someone who isn't allowed in learns nothing about what you expect.
+
+## Limits that are always on
+
+- **Size.** A body can be up to 1 MB, and the headers up to 16 KB.
+- **Time.** A request has 30 seconds to arrive, so slow senders can't use up the server. Your own code can take longer.
+- **Browser protection.** Every response has headers that stop other sites from showing it in a frame or loading it as a script.
+- **Errors.** They all have [the same JSON format](/docs/http#responses), and never say what broke inside.
+
+## Check that it's running
+
+```bash
+curl http://127.0.0.1:39490/api/health
+```
+
+```json
+{ "data": { "status": "ok" }, "error": null, "meta": null }
+```
+
+You get a `503` when the app can't reach its database.
+
+## Add your own routes
+
+Declare an operation instead of a Fastify route, and it gets the same checks, a place in the API reference and a typed client:
+
+| To do this                                         | Declare                                                    |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| Read something                                     | [`query`](/docs/contracts#operations)                      |
+| Change something                                   | [`mutation`](/docs/contracts#operations)                   |
+| Create, read, update and remove one kind of record | [`resource`](/docs/contracts#resources)                    |
+| Hear from another service, such as Stripe          | [`webhook`](/docs/contracts#requests-from-another-service) |
+
+There's no option for Fastify plugins, and operations take and return JSON. For file uploads or web pages, run another server beside this one.
+
+## Find out why a request fails
+
+1. Look up the `code` in the response in [the list of errors](/docs/http#error-codes).
+2. Search the app's log for its `requestId`. The log has the details that the response leaves out.
+3. If you get `NOT_FOUND`, compare the method and address with [the API reference](/docs/openapi).
+4. If the operation isn't there, run [`def9 describe`](/docs/cli/describe) to see what the app has installed, and check [its configuration](/docs/configuration).

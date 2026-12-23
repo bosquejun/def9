@@ -23,6 +23,10 @@
           "value": "<https://def9.dev/docs/:path+>; rel=\"canonical\""
         }
       ]
+    },
+    {
+      "source": "/:index(llms|llms-full).txt",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ]
 }
