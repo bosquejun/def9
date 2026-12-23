@@ -249,30 +249,30 @@ Use white artwork on dark surfaces and black artwork on light surfaces. Keep the
 
 ## 4. Color palette
 
-| Token | Dark value | Purpose |
-|---|---|---|
-| Shell | `#0C0D0F` | Outer application background |
-| Sidebar | `#111216` | Integrated navigation |
-| Background | `#15171B` | Main content base |
-| Inset | `#181A1F` | Workspace surface |
-| Card | `#1C1E23` | Elevated content |
-| Elevated | `#202228` | Secondary surfaces |
-| Interactive | `#292C33` | Neutral hover |
-| Border | `#2C2F36` | Subtle separation |
-| Input | `#343740` | Control fill, at 30% |
-| Muted text | `#9498A1` | Secondary information |
-| Foreground | `#F4F4F5` | Primary text |
-| White | `#FFFFFF` | Brand artwork |
-| Blueprint | `#3B82F6` | Focus, charts, selection |
-| Blueprint hover | `#60A5FA` | Links and highlighted text |
-| Blueprint pressed | `#2563EB` | Shading in technical drawings |
-| Primary | `#2563EB` | Main action in both themes, with white text |
-| Primary hover | `#1D4ED8` | Opaque hover fill |
-| Primary pressed | `#1E40AF` | Opaque pressed fill |
-| Blueprint muted | `#1C2B40` | Selected navigation |
-| Success | `#4ADE80` | Successful operation |
-| Warning | `#FBBF24` | Warning |
-| Error | `#F87171` | Failure |
+| Token             | Dark value | Purpose                                     |
+| ----------------- | ---------- | ------------------------------------------- |
+| Shell             | `#0C0D0F`  | Outer application background                |
+| Sidebar           | `#111216`  | Integrated navigation                       |
+| Background        | `#15171B`  | Main content base                           |
+| Inset             | `#181A1F`  | Workspace surface                           |
+| Card              | `#1C1E23`  | Elevated content                            |
+| Elevated          | `#202228`  | Secondary surfaces                          |
+| Interactive       | `#292C33`  | Neutral hover                               |
+| Border            | `#2C2F36`  | Subtle separation                           |
+| Input             | `#343740`  | Control fill, at 30%                        |
+| Muted text        | `#9498A1`  | Secondary information                       |
+| Foreground        | `#F4F4F5`  | Primary text                                |
+| White             | `#FFFFFF`  | Brand artwork                               |
+| Blueprint         | `#3B82F6`  | Focus, charts, selection                    |
+| Blueprint hover   | `#60A5FA`  | Links and highlighted text                  |
+| Blueprint pressed | `#2563EB`  | Shading in technical drawings               |
+| Primary           | `#2563EB`  | Main action in both themes, with white text |
+| Primary hover     | `#1D4ED8`  | Opaque hover fill                           |
+| Primary pressed   | `#1E40AF`  | Opaque pressed fill                         |
+| Blueprint muted   | `#1C2B40`  | Selected navigation                         |
+| Success           | `#4ADE80`  | Successful operation                        |
+| Warning           | `#FBBF24`  | Warning                                     |
+| Error             | `#F87171`  | Failure                                     |
 
 Give each page or open dialog at most one dominant action. Use the default blue button for that action and secondary, outline or ghost buttons for supporting actions. Use the white `inverse` variant on the blue unsaved changes bar and the landing page’s closing sheet. Keep destructive actions red.
 
@@ -282,15 +282,15 @@ On read-only pages, show blue through the active navigation item, links or a mea
 
 Create depth through material-like shading, fine borders and controlled luminance differences. The sidebar blends into the outer shell. The main workspace is a single visibly rounded inset surface, brighter than the shell. Contextual panels may be separated by a divider rather than nested cards.
 
-| Layer | Gradient or treatment |
-|---|---|
-| Shell | 145deg, `#141519` to `#0C0D0F` |
-| Workspace | 145deg, `#1C1E23` to `#15171B` |
-| Elevated | 180deg, `#25272E` to `#1C1E23` |
-| Hover | Neutral, slightly brighter surface |
-| Selected | Muted blue tint |
-| Dialog/popover | Solid elevated surface, soft shadow |
-| Tooltip | One step above popovers and hover (`#2E3139` dark), a firmer border and a small shadow; never the inverted foreground |
+| Layer          | Gradient or treatment                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Shell          | 145deg, `#141519` to `#0C0D0F`                                                                                        |
+| Workspace      | 145deg, `#1C1E23` to `#15171B`                                                                                        |
+| Elevated       | 180deg, `#25272E` to `#1C1E23`                                                                                        |
+| Hover          | Neutral, slightly brighter surface                                                                                    |
+| Selected       | Muted blue tint                                                                                                       |
+| Dialog/popover | Solid elevated surface, soft shadow                                                                                   |
+| Tooltip        | One step above popovers and hover (`#2E3139` dark), a firmer border and a small shadow; never the inverted foreground |
 
 Sidebar items rest in the muted sidebar foreground and turn to the foreground on hover. The current item has a muted blue background (`bg-sidebar-accent`), a semibold foreground label and a blue icon (`text-blueprint-hover`).
 
@@ -500,8 +500,13 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
   --shadow-tooltip: var(--tooltip-shadow);
 }
 
-.app-shell { background: var(--gradient-shell); }
-.workspace-inset { background: var(--gradient-inset); box-shadow: var(--shadow-inset); }
+.app-shell {
+  background: var(--gradient-shell);
+}
+.workspace-inset {
+  background: var(--gradient-inset);
+  box-shadow: var(--shadow-inset);
+}
 ```
 
 `input-outline` is stronger than `border`. Use it for scrollbars and stronger hover outlines on buttons. The `primary` fill uses `blueprint-solid`, which gives white labels a contrast ratio of 5.17:1. Use `primary-hover` and `primary-pressed` for button states. The lighter dark-mode `blueprint-hover` is for text and icons.
@@ -527,34 +532,39 @@ The rounded inset is a defining feature, not optional decoration. It holds the p
 └───────────────────────────────────────────────────────────┘
 ```
 
-| Property | Default |
-|---|---|
-| Sidebar width | 224px |
-| Collapsed sidebar | 48px |
-| Top bar | 44px, on the shell from its top edge; breadcrumbs start 24px in, level with the page; the sidebar keeps its 8px top padding |
-| Top bar widgets | Modules add small ghost icon buttons after the breadcrumbs or before the search button, 4px apart |
-| Inset margin | Directly below the top bar; 8px right and bottom |
-| Workspace radius | 12px |
-| Workspace border | 1px |
-| Content padding | 24px (`p-space-xlarge`) |
-| Inspector width | 320–360px; a two-column page's aside is 320px and moves below the main column under 48rem |
-| Page | 64rem, centered in the workspace. Full width only for content that doesn't fit otherwise |
-| Narrow page | 48rem, centered in the workspace, for forms, settings and reading |
-| Vertical tabs | 192px list with a 1px track on its right and a blue indicator on the open tab; across the top under 640px |
-| Unsaved changes bar | A solid blue pill (`bg-blueprint-solid`, white text), 24px above the bottom of the workspace inset, centered on it and staying put while the page scrolls, while a form has unsaved choices: the count, a ghost Discard and a white Save. It rises in with a short fade and scale |
-| Confirm dialog | Every delete or remove, and signing out a session: the trigger uses the destructive button, and `ConfirmDialog` from `@def9/admin-kit` asks "Remove <thing>?", says what is lost, and runs the action from its own destructive button beside Cancel. Where the action is itself a cancellation, the safe button says what stays, such as "Keep Pro" |
-| Navigation row | 32px |
-| Table row | 36–40px |
+| Property            | Default                                                                                                                                                                                                                                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sidebar width       | 224px                                                                                                                                                                                                                                                                                                                                               |
+| Collapsed sidebar   | 48px                                                                                                                                                                                                                                                                                                                                                |
+| Top bar             | 44px, on the shell from its top edge; breadcrumbs start 24px in, level with the page; the sidebar keeps its 8px top padding                                                                                                                                                                                                                         |
+| Top bar widgets     | Modules add small ghost icon buttons after the breadcrumbs or before the search button, 4px apart                                                                                                                                                                                                                                                   |
+| Inset margin        | Directly below the top bar; 8px right and bottom                                                                                                                                                                                                                                                                                                    |
+| Workspace radius    | 12px                                                                                                                                                                                                                                                                                                                                                |
+| Workspace border    | 1px                                                                                                                                                                                                                                                                                                                                                 |
+| Content padding     | 24px (`p-space-xlarge`)                                                                                                                                                                                                                                                                                                                             |
+| Inspector width     | 320–360px; a two-column page's aside is 320px and moves below the main column under 48rem                                                                                                                                                                                                                                                           |
+| Page                | 64rem, centered in the workspace. Full width only for content that doesn't fit otherwise                                                                                                                                                                                                                                                            |
+| Narrow page         | 48rem, centered in the workspace, for forms, settings and reading                                                                                                                                                                                                                                                                                   |
+| Vertical tabs       | 192px list with a 1px track on its right and a blue indicator on the open tab; across the top under 640px                                                                                                                                                                                                                                           |
+| Unsaved changes bar | A solid blue pill (`bg-blueprint-solid`, white text), 24px above the bottom of the workspace inset, centered on it and staying put while the page scrolls, while a form has unsaved choices: the count, a ghost Discard and a white Save. It rises in with a short fade and scale                                                                   |
+| Confirm dialog      | Every delete or remove, and signing out a session: the trigger uses the destructive button, and `ConfirmDialog` from `@def9/admin-kit` asks "Remove <thing>?", says what is lost, and runs the action from its own destructive button beside Cancel. Where the action is itself a cancellation, the safe button says what stays, such as "Keep Pro" |
+| Navigation row      | 32px                                                                                                                                                                                                                                                                                                                                                |
+| Table row           | 36–40px                                                                                                                                                                                                                                                                                                                                             |
 
 Use native shadcn SidebarProvider, Sidebar with inset variant, SidebarInset and SidebarTrigger. The inset should occupy the available viewport height. Avoid nested page-level scrolling; let content and inspector scroll independently when necessary.
 
 ```tsx
-<SidebarProvider className="app-shell h-svh min-h-0 overflow-hidden" style={{ "--sidebar-width": "14rem", "--sidebar-width-icon": "3rem" }}>
+<SidebarProvider
+  className="app-shell h-svh min-h-0 overflow-hidden"
+  style={{ "--sidebar-width": "14rem", "--sidebar-width-icon": "3rem" }}
+>
   <AdminSidebar />
   <SidebarInset className="min-h-0 min-w-0 bg-transparent md:peer-data-[variant=inset]:mt-0 md:peer-data-[variant=inset]:rounded-none md:peer-data-[variant=inset]:shadow-none">
     <SiteHeader />
     <div className="workspace-inset relative flex min-h-0 flex-1 flex-col overflow-hidden border-t md:rounded-xl md:border">
-      <div className="@container/main min-h-0 flex-1 overflow-auto p-space-xlarge">{page}</div>
+      <div className="@container/main min-h-0 flex-1 overflow-auto p-space-xlarge">
+        {page}
+      </div>
     </div>
   </SidebarInset>
 </SidebarProvider>
@@ -568,19 +578,19 @@ Geist Sans is the primary interface font. Geist Mono is used for code, identifie
 
 League Spartan, bold, is the display font, written `font-display`. Its round, geometric letters echo the wordmark. Use it only for headings of about 32px and larger on the landing page, documentation page titles and onboarding, with slightly tight tracking. Application screens, including page titles, stay in Geist, and the wordmark stays approved artwork rather than set text.
 
-| Element | Size | Weight |
-|---|---|---|
-| Landing headline | 44–96px, 10% of the width on a phone | 700, League Spartan |
-| Documentation page title | 36px | 700, League Spartan |
-| Page title | 24px | 600 |
-| Section heading | 16px | 600 |
-| Component heading | 14px | 500–600 |
-| Body | 13–14px | 400 |
-| Navigation | 13px | 500 |
-| Table | 13px | 400 |
-| Metadata | 12px | 400 |
-| Technical annotation | 11–12px | 500 |
-| Code | 12–13px | 400 |
+| Element                  | Size                                 | Weight              |
+| ------------------------ | ------------------------------------ | ------------------- |
+| Landing headline         | 44–96px, 10% of the width on a phone | 700, League Spartan |
+| Documentation page title | 36px                                 | 700, League Spartan |
+| Page title               | 24px                                 | 600                 |
+| Section heading          | 16px                                 | 600                 |
+| Component heading        | 14px                                 | 500–600             |
+| Body                     | 13–14px                              | 400                 |
+| Navigation               | 13px                                 | 500                 |
+| Table                    | 13px                                 | 400                 |
+| Metadata                 | 12px                                 | 400                 |
+| Technical annotation     | 11–12px                              | 500                 |
+| Code                     | 12–13px                              | 400                 |
 
 Use natural line heights around 1.4–1.6 for prose. Headings may use slightly tighter tracking. Avoid oversized welcome headings, all-caps body text and excessive tiny labels. Landing-page headings may be larger than application headings.
 
@@ -588,42 +598,42 @@ Use natural line heights around 1.4–1.6 for prose. Headings may use slightly t
 
 Use compact spacing on a 4px grid, always through these tokens:
 
-| Token | Size | Use |
-|---|---|---|
-| `space-xsmall` | 4px | Label to input, title to description |
-| `space-small` | 8px | Items in a row, list rows |
-| `space-medium` | 12px | Form fields, parts of one section |
-| `space-large` | 20px | Page title to content |
-| `space-xlarge` | 24px | Page padding, between sections |
+| Token           | Size | Use                                         |
+| --------------- | ---- | ------------------------------------------- |
+| `space-xsmall`  | 4px  | Label to input, title to description        |
+| `space-small`   | 8px  | Items in a row, list rows                   |
+| `space-medium`  | 12px | Form fields, parts of one section           |
+| `space-large`   | 20px | Page title to content                       |
+| `space-xlarge`  | 24px | Page padding, between sections              |
 | `space-xxlarge` | 32px | Around a standalone screen, such as sign-in |
 
 Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space-small`. Avoid numbers such as `p-4`. Pick the step by its use, and don't change it at breakpoints without a reason. shadcn's components keep their own inner padding. Compact controls use 8–12px internal padding. Align text baselines and icon centers. Prefer 6px control radii, 8px panel radii and 12px workspace/dialog radii. Pills are reserved for compact semantic tags, not general buttons.
 
 ## 10. Component standards
 
-| Component | Guidance |
-|---|---|
-| Button | 32px tall, like every control, and 44px on a touch screen; `lg` (36px) only for a lone action, 6px radius; blue primary, white inverse on blue, neutral secondary, ghost tertiary. Destructive is red text on a faint red tint, never solid red |
-| Input / Select | 32px tall, 44px on a touch screen, clear label, visible focus and error state |
-| Checkbox / Radio / Switch | Neutral outline when off. Checked, mixed, and on states use `blueprint-solid` with a `blueprint-foreground` checkmark, dash, dot, or thumb. |
-| Switch | A 20×14px pill on a 36×20px track, or 14×10px on a 28×16px track for the small size. Leave 2px inside the border. |
-| Avatar | Initials and group counts share the same muted blue fill, text color and circular edge. |
-| Sidebar | Native grouped navigation, compact rows, muted icons, restrained selected state |
-| Card | Use only for genuinely distinct content; subtle border and 8px radius |
-| Table | Horizontal dividers, compact rows, aligned numeric columns, accessible sorting |
-| Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): a compact box (1px `border`, 6px radius, field fill), with a muted blue fill and semibold blue text on the open segment; 32px tall like a field, with an icon button beside them as an outline button of the same size |
-| Step guide | A setup in order: numbered steps across the top, two to a row when narrow, with the open one below. Say each status in words. The count, then Back and Next, stay in a footer. Open the first step that needs someone |
-| Confirm dialog | 12px radius, solid elevated background, 6px blur over a dimmed backdrop, accessible focus management |
-| Dropdown / Popover | 8px radius, soft shadow, compact keyboard-friendly rows |
-| Tooltip | Brief contextual help; never the sole source of essential information |
-| Badge | Small, muted, meaningful semantic label |
-| Progress | Thin tracks, clear labels and accessible values |
-| Icons | Hugeicons free set through `Icon` from `@def9/ui/components/icon`, generally 16px, stroke 2 |
-| Command | Command palette with visible keyboard shortcut and searchable actions |
-| Skeleton | Match the real content geometry. Mix 9% Blueprint Blue into the accent surface. Move one translucent edge at the same angle as a block. |
-| Alert | A persistent message. Use info, success, warning or error with a screen reader label and 3px colored line inset on the left. Omit the leading icon by default. An optional SVG matches the line color. Keep the surface, border and text neutral. Always set a severity in the admin. The action sits at the right of the text on a wide admin page, and under it elsewhere. |
-| Toast | Brief feedback with the same inset line as alerts. Omit the leading icon and name the outcome in text. Keep errors discoverable in context. |
-| Separator | Prefer over unnecessary enclosing cards |
+| Component                 | Guidance                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button                    | 32px tall, like every control, and 44px on a touch screen; `lg` (36px) only for a lone action, 6px radius; blue primary, white inverse on blue, neutral secondary, ghost tertiary. Destructive is red text on a faint red tint, never solid red                                                                                                                              |
+| Input / Select            | 32px tall, 44px on a touch screen, clear label, visible focus and error state                                                                                                                                                                                                                                                                                                |
+| Checkbox / Radio / Switch | Neutral outline when off. Checked, mixed, and on states use `blueprint-solid` with a `blueprint-foreground` checkmark, dash, dot, or thumb.                                                                                                                                                                                                                                  |
+| Switch                    | A 20×14px pill on a 36×20px track, or 14×10px on a 28×16px track for the small size. Leave 2px inside the border.                                                                                                                                                                                                                                                            |
+| Avatar                    | Initials and group counts share the same muted blue fill, text color and circular edge.                                                                                                                                                                                                                                                                                      |
+| Sidebar                   | Native grouped navigation, compact rows, muted icons, restrained selected state                                                                                                                                                                                                                                                                                              |
+| Card                      | Use only for genuinely distinct content; subtle border and 8px radius                                                                                                                                                                                                                                                                                                        |
+| Table                     | Horizontal dividers, compact rows, aligned numeric columns, accessible sorting                                                                                                                                                                                                                                                                                               |
+| Tabs                      | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): a compact box (1px `border`, 6px radius, field fill), with a muted blue fill and semibold blue text on the open segment; 32px tall like a field, with an icon button beside them as an outline button of the same size                                                                           |
+| Step guide                | A setup in order: numbered steps across the top, two to a row when narrow, with the open one below. Say each status in words. The count, then Back and Next, stay in a footer. Open the first step that needs someone                                                                                                                                                        |
+| Confirm dialog            | 12px radius, solid elevated background, 6px blur over a dimmed backdrop, accessible focus management                                                                                                                                                                                                                                                                         |
+| Dropdown / Popover        | 8px radius, soft shadow, compact keyboard-friendly rows                                                                                                                                                                                                                                                                                                                      |
+| Tooltip                   | Brief contextual help; never the sole source of essential information                                                                                                                                                                                                                                                                                                        |
+| Badge                     | Small, muted, meaningful semantic label                                                                                                                                                                                                                                                                                                                                      |
+| Progress                  | Thin tracks, clear labels and accessible values                                                                                                                                                                                                                                                                                                                              |
+| Icons                     | Hugeicons free set through `Icon` from `@def9/ui/components/icon`, generally 16px, stroke 2                                                                                                                                                                                                                                                                                  |
+| Command                   | Command palette with visible keyboard shortcut and searchable actions                                                                                                                                                                                                                                                                                                        |
+| Skeleton                  | Match the real content geometry. Mix 9% Blueprint Blue into the accent surface. Move one translucent edge at the same angle as a block.                                                                                                                                                                                                                                      |
+| Alert                     | A persistent message. Use info, success, warning or error with a screen reader label and 3px colored line inset on the left. Omit the leading icon by default. An optional SVG matches the line color. Keep the surface, border and text neutral. Always set a severity in the admin. The action sits at the right of the text on a wide admin page, and under it elsewhere. |
+| Toast                     | Brief feedback with the same inset line as alerts. Omit the leading icon and name the outcome in text. Keep errors discoverable in context.                                                                                                                                                                                                                                  |
+| Separator                 | Prefer over unnecessary enclosing cards                                                                                                                                                                                                                                                                                                                                      |
 
 The admin's search dialog uses `Command` from `@def9/ui`. Card, Progress and Popover aren't in `@def9/ui` yet, and neither is a dialog for anything but confirming. Follow the table when adding one.
 
@@ -667,29 +677,29 @@ Def9 is an app you assemble, so its drawings show assembly: blocks on a sheet, s
 
 ### What the lines mean
 
-| Drawn as | Means |
-|---|---|
-| Solid graphite block | A module that's installed. It's a puzzle piece, with tabs and sockets that lock into its neighbors |
-| Dashed outline | Something that isn't there yet: a module to add, an empty list, a missing page |
-| Blue block | The one block the drawing is about. One per drawing, never two. White on the blue sheet that ends the landing page. On the menu's blue sheet, soft blue in dark mode and deep blue in light mode |
-| Object with straight or round edges | Something that isn't a module: a terminal, a database, a server, a list of settings. What the page is about is blue |
-| Leader with a dot | A label for the block the dot sits on. It runs straight up or down from the block's top, clear of its icon, to the middle of the label |
-| Dashed piece with sides | Room for a module of the reader's own. Its outline is blue in the hero, which invites them to build one |
-| Dashed line across the sheet | A construction line, on the edges of the footprints it lines up |
-| Faint square grid | The sheet itself |
+| Drawn as                            | Means                                                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Solid graphite block                | A module that's installed. It's a puzzle piece, with tabs and sockets that lock into its neighbors                                                                                               |
+| Dashed outline                      | Something that isn't there yet: a module to add, an empty list, a missing page                                                                                                                   |
+| Blue block                          | The one block the drawing is about. One per drawing, never two. White on the blue sheet that ends the landing page. On the menu's blue sheet, soft blue in dark mode and deep blue in light mode |
+| Object with straight or round edges | Something that isn't a module: a terminal, a database, a server, a list of settings. What the page is about is blue                                                                              |
+| Leader with a dot                   | A label for the block the dot sits on. It runs straight up or down from the block's top, clear of its icon, to the middle of the label                                                           |
+| Dashed piece with sides             | Room for a module of the reader's own. Its outline is blue in the hero, which invites them to build one                                                                                          |
+| Dashed line across the sheet        | A construction line, on the edges of the footprints it lines up                                                                                                                                  |
+| Faint square grid                   | The sheet itself                                                                                                                                                                                 |
 
 Use the same meaning everywhere. A dashed outline is never decoration.
 
 ### Parts
 
-| Part | Where | Use |
-|---|---|---|
-| `Block`, `Footprint` | `@def9/ui/components/block` | An installed module and an empty place for one, inside an `<svg>` |
-| `BlockWalls`, `BlockTop`, `BlockEdge` | `@def9/ui/components/block` | The parts of a block, for a drawing where blocks meet. Draw every block's walls before any top |
-| `BlockDrawing` | `@def9/ui/components/block` | One block or footprint by itself |
-| `EmptyState` | `@def9/ui/components/empty-state` | A page with nothing to list yet: a projected outline above a dashed footprint. Use a folder for an empty collection or a search icon for filtered results. |
-| `blueprint-sheet` | `globals.css` | The drafting grid behind a page's opening or a screen that stands alone |
-| `blueprint-sheet-clear` | `globals.css` | The same grid, clear in the middle where a form sits |
+| Part                                  | Where                             | Use                                                                                                                                                        |
+| ------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Block`, `Footprint`                  | `@def9/ui/components/block`       | An installed module and an empty place for one, inside an `<svg>`                                                                                          |
+| `BlockWalls`, `BlockTop`, `BlockEdge` | `@def9/ui/components/block`       | The parts of a block, for a drawing where blocks meet. Draw every block's walls before any top                                                             |
+| `BlockDrawing`                        | `@def9/ui/components/block`       | One block or footprint by itself                                                                                                                           |
+| `EmptyState`                          | `@def9/ui/components/empty-state` | A page with nothing to list yet: a projected outline above a dashed footprint. Use a folder for an empty collection or a search icon for filtered results. |
+| `blueprint-sheet`                     | `globals.css`                     | The drafting grid behind a page's opening or a screen that stands alone                                                                                    |
+| `blueprint-sheet-clear`               | `globals.css`                     | The same grid, clear in the middle where a form sits                                                                                                       |
 
 - A block's top is 152 by 76 units and its side is 24. Lines stay 1px at every size, so a small block and a large one look like the same drawing.
 - Every block, footprint and layer is a puzzle piece, and nothing else is. A module keeps one shape everywhere, set in `apps/docs/src/lib/modules.ts` and drawn into the sign-in artwork in `packages/ui/assets/source/modules`, and a drawing without a module uses the default shape in `@def9/ui/lib/piece`.
@@ -700,16 +710,16 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 
 ### How much, on which page
 
-| Page | Blueprint |
-|---|---|
-| Landing page | The full drawing: blocks, construction lines, grid |
-| Documentation | The grid behind the title. Beside it, a drawing of what the page is about: a module's block, or an object such as a terminal. They're in `apps/docs/src/components/header-drawing`. A new page gets one only if it's about something you can draw |
-| Admin sign-in and first-admin setup | The module illustration and its grid in the left panel, as in section 11 |
-| Other account, access and error screens | The grid, clear around the form or message |
-| Empty lists | In a section that shares its page, `EmptyState` with `layout="stacked"`: the drawing on the grid, above a heading and one sentence. The compact row, one drawing beside the sentence, is for small places such as a dialog or a narrow column |
-| An admin page with nothing else on it | `EmptyState` with `layout="page"`: a large drawing on the grid, in the middle of the page, above a heading, one sentence and the buttons. The piece carries the icon the page has in the sidebar. The main button comes first, and at most one outline button follows it |
-| Loading | The Def9 loader, which draws its own guides |
-| Tables, forms, records, settings, long text | None |
+| Page                                        | Blueprint                                                                                                                                                                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Landing page                                | The full drawing: blocks, construction lines, grid                                                                                                                                                                                                                       |
+| Documentation                               | The grid behind the title. Beside it, a drawing of what the page is about: a module's block, or an object such as a terminal. They're in `apps/docs/src/components/header-drawing`. A new page gets one only if it's about something you can draw                        |
+| Admin sign-in and first-admin setup         | The module illustration and its grid in the left panel, as in section 11                                                                                                                                                                                                 |
+| Other account, access and error screens     | The grid, clear around the form or message                                                                                                                                                                                                                               |
+| Empty lists                                 | In a section that shares its page, `EmptyState` with `layout="stacked"`: the drawing on the grid, above a heading and one sentence. The compact row, one drawing beside the sentence, is for small places such as a dialog or a narrow column                            |
+| An admin page with nothing else on it       | `EmptyState` with `layout="page"`: a large drawing on the grid, in the middle of the page, above a heading, one sentence and the buttons. The piece carries the icon the page has in the sidebar. The main button comes first, and at most one outline button follows it |
+| Loading                                     | The Def9 loader, which draws its own guides                                                                                                                                                                                                                              |
+| Tables, forms, records, settings, long text | None                                                                                                                                                                                                                                                                     |
 
 Do not tile blueprint patterns across operational tables, forms or every application surface. Do not use the logo as a repetitive decorative building block. Avoid the props of a blueprint, such as title blocks, drawing numbers, revision stamps, compass roses, paper texture and handwriting. They dress a page up without saying anything about it.
 
@@ -740,22 +750,22 @@ The reference an app serves at `/api/docs` is Scalar with Def9's tokens, fonts a
 
 ## 14. Motion
 
-| Interaction | Duration |
-|---|---|
-| Hover and press | 100ms. A pressed button moves down 1px |
-| Select | 100ms |
-| Switch thumb | Slide in 150ms with a short stretch on press. Skip both effects for reduced motion. |
-| Dropdown | 150ms |
-| Confirm dialog | 100ms |
-| Sheet | 200ms, with its backdrop at 150ms |
-| Unsaved changes bar | 300ms, `cubic-bezier(0.16, 1, 0.3, 1)` |
-| Sidebar collapse | 200ms |
-| Empty state | Project the missing piece from its footprint and trace the edge once in 1.56s. Leave the finished drawing visible. |
-| Skeleton | A soft sweep every 2s while loading. Keep the tinted shapes static for reduced motion and print. |
-| Documentation header drawing | Each page shows one action related to its subject, such as a command being typed or two modules locking together. Play once on arrival, finish within 3 seconds and replay on hover or tap after it settles. Show the finished drawing in print and with reduced motion. |
-| A block sliding onto its footprint | 800ms, `cubic-bezier(0.16, 1, 0.3, 1)`, and 260ms to slide off again. Landing page only |
-| The hero's blocks closing into one app | 700ms, 1.2s after the last block starts in, then a line drawn around them in 1.2s |
-| Switching to or from the settings sidebar | 200ms, 12px slide with a fade, `cubic-bezier(0.16, 1, 0.3, 1)` |
+| Interaction                               | Duration                                                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hover and press                           | 100ms. A pressed button moves down 1px                                                                                                                                                                                                                                   |
+| Select                                    | 100ms                                                                                                                                                                                                                                                                    |
+| Switch thumb                              | Slide in 150ms with a short stretch on press. Skip both effects for reduced motion.                                                                                                                                                                                      |
+| Dropdown                                  | 150ms                                                                                                                                                                                                                                                                    |
+| Confirm dialog                            | 100ms                                                                                                                                                                                                                                                                    |
+| Sheet                                     | 200ms, with its backdrop at 150ms                                                                                                                                                                                                                                        |
+| Unsaved changes bar                       | 300ms, `cubic-bezier(0.16, 1, 0.3, 1)`                                                                                                                                                                                                                                   |
+| Sidebar collapse                          | 200ms                                                                                                                                                                                                                                                                    |
+| Empty state                               | Project the missing piece from its footprint and trace the edge once in 1.56s. Leave the finished drawing visible.                                                                                                                                                       |
+| Skeleton                                  | A soft sweep every 2s while loading. Keep the tinted shapes static for reduced motion and print.                                                                                                                                                                         |
+| Documentation header drawing              | Each page shows one action related to its subject, such as a command being typed or two modules locking together. Play once on arrival, finish within 3 seconds and replay on hover or tap after it settles. Show the finished drawing in print and with reduced motion. |
+| A block sliding onto its footprint        | 800ms, `cubic-bezier(0.16, 1, 0.3, 1)`, and 260ms to slide off again. Landing page only                                                                                                                                                                                  |
+| The hero's blocks closing into one app    | 700ms, 1.2s after the last block starts in, then a line drawn around them in 1.2s                                                                                                                                                                                        |
+| Switching to or from the settings sidebar | 200ms, 12px slide with a fade, `cubic-bezier(0.16, 1, 0.3, 1)`                                                                                                                                                                                                           |
 
 Use restrained opacity, color and transform transitions with ease-out for entrances. Avoid bouncing, floating decoration, animated gradients and unnecessary layout motion. Respect prefers-reduced-motion and remove nonessential animation when requested.
 
