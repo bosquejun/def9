@@ -195,5 +195,5 @@ The [workflow](../../.github/workflows/ci.yml) runs on every pull request, on `m
 
 - Lint, type checks and every suite on Node 24 and 26, and every suite on Bun. Run them with `bun run test` and `bun run test:bun`.
 - Every suite that touches a database, on Postgres. Run them with `bun run test:postgres`, which needs Docker.
-- `bun audit` for known vulnerabilities, [Gitleaks](https://github.com/gitleaks/gitleaks) for secrets anywhere in the Git history, and [Semgrep](https://semgrep.dev) for unsafe code.
+- `bun audit` for known vulnerabilities, [Gitleaks](https://github.com/gitleaks/gitleaks) for secrets anywhere in the Git history (false alarms go in `.gitleaksignore`, one by one), and [Semgrep](https://semgrep.dev) for unsafe code.
 - `bun run test:load`, which sends reads and transactional writes to an app and reports requests per second and response times. It never blocks a change, because shared runners vary too much.

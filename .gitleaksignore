@@ -1,0 +1,4 @@
+# Findings that aren't secrets, one exact fingerprint each. Say why.
+
+# The docs' example of an Idempotency-Key, a made-up UUID.
+f76f91da757f19e85020154782e49120f3ee8903:apps/docs/content/docs/(reference)/http.mdx:generic-api-key:75
