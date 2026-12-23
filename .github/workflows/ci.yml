@@ -5,7 +5,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Finds advisories published after the last change. Mondays at 06:00 UTC.
+    # Finds advisories published after the last change, and tests a new app on
+    # macOS. Mondays at 06:00 UTC.
     - cron: "0 6 * * 1"
 
 permissions:
@@ -58,19 +59,16 @@ jobs:
       - name: Verify packed modules and the authoring tutorial
         run: node scripts/check-preview-packages.mjs
 
-  # What a new developer does, from an empty folder to a running app.
+  # What a new developer does, from an empty folder to a running app. GitHub often
+  # has no Mac free, so macOS waits for Monday's run, which no release waits for.
   install:
-    name: New app on ${{ matrix.system }}
+    name: New app on ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - system: Windows
-            runner: windows-latest
-          - system: macOS
-            runner: macos-latest
+        runner: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,8 +86,9 @@ jobs:
           # The usual folder is on C:, where installing takes many times longer.
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
+      # The Node jobs already run these on Linux.
       - name: Test the def9 commands
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.runner != 'ubuntu-latest' }}
         run: bun run --filter @def9/cli test
 
   postgres:
