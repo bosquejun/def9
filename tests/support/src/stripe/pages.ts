@@ -53,8 +53,18 @@ export function pages(store: FakeStore, method: string, path: string): Page {
       )
     }
   }
-  if (kind === "invoice" && store.invoices.has(id)) {
-    return page("Stand-in invoice", `<p>${id}</p>`)
+  const invoice = kind === "invoice" ? store.invoices.get(id) : undefined
+  if (invoice) {
+    if (method === "POST" && action === "now") {
+      store.retryPayment(id, true)
+      return redirect(`/invoice/${id}`)
+    }
+    return page(
+      "Stand-in invoice",
+      invoice.status === "open"
+        ? button("Pay", `/invoice/${id}/now`)
+        : `<p>This invoice is ${invoice.status}.</p>`
+    )
   }
   return { ...page("Not found", ""), status: 404 }
 }
