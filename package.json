@@ -15,7 +15,7 @@
     "check:recovery": "turbo build --filter=@def9/sample && node --test scripts/snapshot-sqlite.test.mjs && node scripts/check-recovery.mjs",
     "check:ui": "turbo build --filter=@def9/docs-site && node scripts/check-ui.mjs",
     "check:packages": "turbo build && node scripts/check-preview-packages.mjs",
-    "check:install": "turbo build && node scripts/check-npm-install.mjs",
+    "check:install": "turbo build --filter='./packages/**' --filter=@def9/cli --filter=@def9/docs-site && node scripts/check-npm-install.mjs",
     "registry": "turbo build && node scripts/local-registry.mjs",
     "check:file-size": "node scripts/check-file-size.mjs",
     "format": "turbo format",

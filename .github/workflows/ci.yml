@@ -5,7 +5,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Finds advisories published after the last change. Mondays at 06:00 UTC.
+    # Finds advisories published after the last change, and tests a new app on
+    # macOS. Mondays at 06:00 UTC.
     - cron: "0 6 * * 1"
 
 permissions:
@@ -57,6 +58,38 @@ jobs:
         run: node scripts/check-ui.mjs
       - name: Verify packed modules and the authoring tutorial
         run: node scripts/check-preview-packages.mjs
+
+  # What a new developer does, from an empty folder to a running app. GitHub often
+  # has no Mac free, so macOS waits for Monday's run, which no release waits for.
+  install:
+    name: New app on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Create, build, start and stop an app as the site shows
+        run: bun run check:install
+        env:
+          # The usual folder is on C:, where installing takes many times longer.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+      # The Node jobs already run these on Linux.
+      - name: Test the def9 commands
+        if: ${{ !cancelled() && matrix.runner != 'ubuntu-latest' }}
+        run: bun run --filter @def9/cli test
 
   postgres:
     name: Test on Postgres

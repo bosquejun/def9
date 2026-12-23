@@ -8,11 +8,13 @@ import { test } from "node:test"
 import { setTimeout as delay } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 
+import { askToStop, ownTerminal } from "./support/terminal.ts"
+
 const cli = fileURLToPath(new URL("../bin/def9.mjs", import.meta.url))
 
 test(
   "develop generates the default entry, refreshes successful builds, and stops the server",
-  { timeout: 20_000 },
+  { timeout: 60_000 },
   async (t) => {
     const cwd = await mkdtemp(join(tmpdir(), "def9 develop "))
     t.after(() => rm(cwd, { recursive: true, force: true }))
@@ -73,7 +75,7 @@ test(
 
     const processUnderTest = spawn(process.execPath, [cli, "develop"], {
       cwd,
-      stdio: ["ignore", "pipe", "pipe"],
+      ...ownTerminal,
     })
     const closed = once(processUnderTest, "close")
     let output = ""
@@ -88,13 +90,13 @@ test(
         processUnderTest.exitCode === null &&
         processUnderTest.signalCode === null
       ) {
-        processUnderTest.kill("SIGTERM")
+        await askToStop(processUnderTest)
         await closed
       }
     })
 
     async function waitFor(message: string) {
-      const deadline = Date.now() + 5_000
+      const deadline = Date.now() + 15_000
       while (!output.includes(message)) {
         if (Date.now() >= deadline || processUnderTest.exitCode !== null) {
           assert.fail(`Missing "${message}" in CLI output:\n${output}`)
@@ -111,7 +113,12 @@ test(
     await waitFor("ready second")
     assert.ok(output.indexOf("closed first") < output.indexOf("ready second"))
     assert.match(output, /closed first/)
-    processUnderTest.kill("SIGTERM")
+    await askToStop(processUnderTest)
+    // npm passes a signal on again, sometimes late. Windows has no signals.
+    const again = setInterval(() => {
+      if (process.platform !== "win32") processUnderTest.kill("SIGTERM")
+    }, 1)
+    t.after(() => clearInterval(again))
     assert.deepEqual(await closed, [0, null])
     assert.match(output, /closed second/)
   }

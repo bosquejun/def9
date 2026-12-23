@@ -190,16 +190,14 @@ export async function develop(version: string) {
   } finally {
     stopping = true
     clearTimeout(debounce)
-    try {
-      await Promise.allSettled([
-        activeBuild?.stop(),
-        server?.stop(),
-        admin.stop(),
-        rebuilding,
-      ])
-    } finally {
-      process.off("SIGINT", stop)
-      process.off("SIGTERM", stop)
-    }
+    await Promise.allSettled([
+      activeBuild?.stop(),
+      server?.stop(),
+      admin.stop(),
+      rebuilding,
+    ])
   }
+  // npm passes Ctrl+C on a second time, and it can come late. Node stops
+  // listening for it while it winds down, which would look like a crash.
+  process.exit()
 }

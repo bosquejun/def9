@@ -32,18 +32,28 @@ The API listens on `http://127.0.0.1:39490`. The command compiles your app, appl
 
 Check that it's up from a second terminal:
 
-```bash
+```bash tab="macOS or Linux"
 curl http://127.0.0.1:39490/api/health
+```
+
+```powershell tab="Windows"
+Invoke-RestMethod http://127.0.0.1:39490/api/health
 ```
 
 ## Create your admin account
 
 Sign-up and sign-in stay off until you create the first account, so nobody can register before you do. The first start logs a **setup token** for this. Copy it from the terminal running the app, then send it with your email and a password of at least 10 characters:
 
-```bash
+```bash tab="macOS or Linux"
 curl http://127.0.0.1:39490/api/v1/auth/setup \
   -H 'content-type: application/json' \
   -d '{"token":"YOUR_SETUP_TOKEN","email":"you@example.com","password":"YOUR_PASSWORD"}'
+```
+
+```powershell tab="Windows"
+Invoke-RestMethod http://127.0.0.1:39490/api/v1/auth/setup `
+  -Method Post -ContentType 'application/json' `
+  -Body '{"token":"YOUR_SETUP_TOKEN","email":"you@example.com","password":"YOUR_PASSWORD"}'
 ```
 
 The response contains your new user. The account gets the `system_admin` role, which starts with every permission.

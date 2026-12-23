@@ -76,7 +76,7 @@ test("migrate runs the app's own def9 against its compiled config", async (t) =>
       join(root, "package.json"),
       JSON.stringify({
         type: "module",
-        scripts: { "build:source": `node -e 'process.exit(${code})'` },
+        scripts: { "build:source": `node -e "process.exit(${code})"` },
       })
     )
   await build(0)

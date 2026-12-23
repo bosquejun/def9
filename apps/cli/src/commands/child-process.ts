@@ -1,5 +1,34 @@
 import { spawn } from "node:child_process"
 
+/**
+ * What to spawn for a command. A shell gets one line, because Node warns about
+ * separate arguments, so an argument can't contain what a shell would read.
+ */
+export function commandLine(
+  command: string,
+  args: string[],
+  shell: boolean
+): [command: string, args: string[]] {
+  if (!shell) return [command, args]
+  const unsafe = args.find((arg) => !/^[\w@./:+~-]+$/.test(arg))
+  if (unsafe !== undefined)
+    throw new Error(`Def9 can't pass ${JSON.stringify(unsafe)} to ${command}.`)
+  return [[command, ...args].join(" "), []]
+}
+
+const stopMessage = "def9:stop"
+/**
+ * Loaded into a Node process on Windows, where one process can't ask another to
+ * stop, only end it at once. This turns a message into the SIGTERM that other
+ * systems send, so the app closes the same way everywhere.
+ */
+const stopOnMessage = `data:text/javascript,${encodeURIComponent(`
+process.on("message", (message) => {
+  if (message === ${JSON.stringify(stopMessage)} && !process.emit("SIGTERM")) process.exit()
+})
+process.channel?.unref()
+`)}`
+
 type ChildOptions = {
   processGroup?: boolean
   shell?: boolean
@@ -21,7 +50,10 @@ export function startChild(
   }: ChildOptions = {}
 ) {
   const grouped = processGroup && process.platform !== "win32"
-  const child = spawn(command, args, {
+  // Only Node processes send messages, so only they can load this and get one.
+  const messaged = process.platform === "win32" && !!onMessage
+  if (messaged) args = ["--import", stopOnMessage, ...args]
+  const child = spawn(...commandLine(command, args, shell), {
     detached: grouped,
     shell,
     env,
@@ -48,7 +80,9 @@ export function startChild(
   function send(signal: NodeJS.Signals) {
     if (!child.pid) return
     try {
-      if (grouped) process.kill(-child.pid, signal)
+      if (messaged && signal === "SIGTERM" && child.connected)
+        child.send(stopMessage, () => {})
+      else if (grouped) process.kill(-child.pid, signal)
       else child.kill(signal)
     } catch (error) {
       if (!(

@@ -1,5 +1,6 @@
 // Reads code from the documentation site, so checks run what readers copy.
 import { readFileSync, readdirSync } from "node:fs"
+import { sep } from "node:path"
 
 const root = new URL("../apps/docs/content/docs/", import.meta.url)
 
@@ -7,6 +8,7 @@ const root = new URL("../apps/docs/content/docs/", import.meta.url)
 const pages = new Map(
   readdirSync(root, { recursive: true })
     .filter((file) => file.endsWith(".mdx"))
+    .map((file) => file.replaceAll(sep, "/"))
     // A folder in parentheses is a section of the sidebar, not of the address.
     .map((file) => [
       file.replace(/(\/index)?\.mdx$/, "").replaceAll(/\([^/]+\)\//g, ""),
@@ -16,13 +18,18 @@ const pages = new Map(
 
 export const pageCount = pages.size
 
-/** A page's fenced code blocks, with the file each one names in its title. */
+/**
+ * A page's fenced code blocks, with the file each one names in its title. The
+ * same step for different shells has a tab for each.
+ */
 export function codeBlocks(page) {
   const file = pages.get(page)
   if (!file) throw new Error(`The docs have no page at ${page}`)
   const text = readFileSync(file, "utf8")
   return Array.from(
-    text.matchAll(/^```(\w+)(?: title="([^"]+)")?\n([^]*?)^```$/gm),
+    text.matchAll(
+      /^```(\w+)(?: title="([^"]+)")?(?: tab="[^"]+")?\n([^]*?)^```$/gm
+    ),
     ([, lang, file, code]) => ({ lang, file, code })
   )
 }
@@ -36,14 +43,17 @@ export function pageFiles(page) {
   )
 }
 
-/** The curl commands a page shows, in order, with the reader's own values. */
-export function pageRequests(page, values) {
+const clients = { bash: "curl ", powershell: "Invoke-RestMethod " }
+
+/** The requests a page shows for a shell, in order, with the reader's own values. */
+export function pageRequests(page, values, lang = "bash") {
   return codeBlocks(page)
-    .filter(({ lang, code }) => lang === "bash" && code.startsWith("curl "))
+    .filter((block) => block.lang === lang)
+    .filter(({ code }) => code.startsWith(clients[lang]))
     .map(({ code }) =>
       Object.entries(values).reduce(
         (text, [name, value]) => text.replaceAll(name, value),
-        code
+        code.trimEnd()
       )
     )
 }
