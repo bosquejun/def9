@@ -73,7 +73,7 @@ export const databaseConnectionSchema = z
     >()
       .optional()
       .describe(
-        "Run the callback in one transaction, with row operations that belong to it. Commit when it resolves and roll back when it rejects. Transactions must behave as if they ran one at a time."
+        "Run the callback in one transaction, with row operations that belong to it. Commit when it resolves and roll back when it rejects. Transactions must behave as if they ran one at a time. An adapter may run the callback again to make that so, and only the last run may be stored."
       ),
     migrate: callback<
       (provider: MigrationProvider, ledger?: MigrationLedger) => Awaitable<void>

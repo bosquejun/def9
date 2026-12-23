@@ -158,7 +158,8 @@ With `pagination`, you sort by exactly one column, and it can't be nullable.
 `complete` changes a task, records when it was finished and emits an event. Inside `transaction()`, either all of it is stored or none is, even if the app stops halfway.
 
 - **Read what you decide on inside it.** Nobody can finish the task between your check and your write.
-- **Do slow work outside it**, such as hashing a password or calling another service. Other queries wait until it ends, and it's undone after five seconds.
+- **Do slow work outside it**, such as hashing a password or calling another service. On SQLite other queries wait until it ends, and it's undone after five seconds.
+- **Change nothing but the database in it.** On [Postgres](/docs/postgres#write-code-for-both-databases) your function may run again when another change gets in the way.
 - **`await` every call**, and don't call another module inside it.
 
 ## Raise errors

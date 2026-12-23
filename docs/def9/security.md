@@ -173,7 +173,7 @@ Resource operations are generated and have no service of their own, so they take
 
 ## Security tests
 
-`bun run --filter @def9/security-tests test` starts a real app on its own port and SQLite file and attacks it over HTTP. The app installs auth with every strategy and a [notes module](../../tests/security/tests/support/notes.ts) with public, signed-in, permission and owned routes. The suites follow the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/):
+`bun run --filter @def9/security-tests test` starts a real app on its own port and database and attacks it over HTTP. The app installs auth with every strategy and a [notes module](../../tests/security/tests/support/notes.ts) with public, signed-in, permission and owned routes. The suites follow the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/):
 
 | Suite                                                         | Risks      | Checks                                                                                                                                                                                |
 | ------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -194,5 +194,6 @@ The other risks are covered elsewhere or still open: [rate limits](#rate-limits)
 The [workflow](../../.github/workflows/ci.yml) runs on every pull request, on `main`, and weekly:
 
 - Lint, type checks and every suite on Node 24 and 26, and every suite on Bun. Run them with `bun run test` and `bun run test:bun`.
+- Every suite that touches a database, on Postgres. Run them with `bun run test:postgres`, which needs Docker.
 - `bun audit` for known vulnerabilities, [Gitleaks](https://github.com/gitleaks/gitleaks) for secrets anywhere in the Git history, and [Semgrep](https://semgrep.dev) for unsafe code.
 - `bun run test:load`, which sends reads and transactional writes to an app and reports requests per second and response times. It never blocks a change, because shared runners vary too much.

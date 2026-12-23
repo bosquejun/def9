@@ -84,7 +84,7 @@ test("callers can't set fields that aren't theirs to set", async (t) => {
     assert.notEqual(row.id, extra.id)
     assert.notEqual(row.createdAt, extra.createdAt)
   }
-  assert.ok(!server.databaseBytes().includes(extra.hidden))
+  assert.ok(!(await server.storedText()).includes(extra.hidden))
 })
 
 test("a user manager can't change sign-in details or grant roles through a user", async (t) => {

@@ -18,7 +18,7 @@ import {
   defineResourcePolicy,
   defineService,
 } from "@def9/core/server"
-import { sqliteDatabase, sqliteDb } from "@def9/sqlite"
+import { testDatabase, testDb } from "@def9/test-support"
 import { z } from "zod"
 
 const Post = defineEntity({
@@ -66,15 +66,14 @@ type Stored = { posts: Record<string, unknown> & { id: string } }
 /** Runs a check inside an operation, with the table the model needs. */
 async function withRows(
   t: TestContext,
-  check: (rows: Rows, db: ReturnType<typeof sqliteDb<Stored>>) => Promise<void>
+  check: (rows: Rows, db: ReturnType<typeof testDb<Stored>>) => Promise<void>
 ) {
   let failure: unknown
-  let db!: ReturnType<typeof sqliteDb<Stored>>
+  let db!: ReturnType<typeof testDb<Stored>>
   const app = createApp(
     defineConfig({
       modules: [posts],
-      database: sqliteDatabase({
-        filename: ":memory:",
+      database: testDatabase({
         migrations: {
           getMigrations: async () => ({
             "0001_init": {
@@ -95,7 +94,7 @@ async function withRows(
         },
       }),
       setup: ({ database }) => {
-        db = sqliteDb<Stored>(database)
+        db = testDb<Stored>(database)
         return [
           defineHandlers(posts, {
             items: {

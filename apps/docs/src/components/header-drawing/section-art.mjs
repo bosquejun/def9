@@ -167,7 +167,7 @@ const fw={
   index:'layers',installation:'download','existing-project':'link','project-structure':'org',architecture:'box',
   modules:'grid',contracts:'api',models:'list','handlers-and-services':'gear',authentication:'user',permissions:'auth',
   'rate-limiting':'clock','jobs-and-events':'stack',events:'wave',fastify:'fast',sqlite:'disk',rest:'swap',openapi:'page',
-  waitlist:'mail',deploy:'play',backup:'reload'
+  waitlist:'mail',deploy:'play',backup:'reload',postgres:'disk'
 }
 function layers(name){
   const i=Object.keys(fw).indexOf(name),offset=(i%3-1)*11
@@ -176,6 +176,14 @@ function layers(name){
       path('M-63 0v17a63 24 0 0 0 126 0V0Z',rule,n===1?wash:side)+
       path('M-63 0a63 24 0 1 0 126 0a63 24 0 1 0 -126 0',n===1?key:rule,face)+
       hit(n*230+460,dot(41,26,2,key)))))+flat(125,58,g('scale(1.55)',icon(fw[name],900)))
+  }
+  if(name==='postgres'){
+    // The app on one side, and its database server on the other.
+    return guides()+point(66,82,46,'box',0,false,-14)+draw('M74 101L128 128L166 109',420,key,2)+
+      repeated(3,n=>move(620+n*190,14,-20,at(180,112-n*21,
+        path('M-41 0v13a41 16 0 0 0 82 0V0Z',n===2?key:rule,n===2?key:side)+
+        path('M-41 0a41 16 0 1 0 82 0a41 16 0 1 0 -82 0',n===2?key:rule,face)+
+        hit(n*190+990,dot(27,17,2,n===2?face:key)))))+hit(560,dot(128,128,4))
   }
   if(['events','rest','handlers-and-services','existing-project','deploy','fastify','waitlist'].includes(name)){
     const tracks={

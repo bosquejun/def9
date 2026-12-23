@@ -1,0 +1,89 @@
+---
+title: "Postgres"
+description: "Keep a Def9 app's data in Postgres instead of SQLite, with the same modules, models and migrations."
+seo:
+  title: "Postgres database adapter"
+  description: "Move a Def9 app from SQLite to Postgres: install the adapter, set the address, apply migrations, and back up the database."
+---
+
+New apps start on [SQLite](/docs/sqlite). Choose Postgres when your host has no disk that survives a restart, or when you already run Postgres and want its backups and tools. Modules, models and generated migrations work the same on both.
+
+Two things to know first:
+
+- **The app still runs on one server at a time.** [Rate limits](/docs/rate-limiting) are counted in memory, so a second copy of the app would count on its own.
+- **Def9 doesn't move your data.** The new database starts empty, so switch before the app has data you need.
+
+## Start a database
+
+Use any Postgres server you have. For development, this starts one in [Docker](https://www.docker.com):
+
+```bash
+docker run --name my-app-db -e POSTGRES_PASSWORD=local-only -p 127.0.0.1:5432:5432 -d postgres:17
+```
+
+## Switch the app
+
+Install the adapter:
+
+```bash
+npm install @def9/postgres
+```
+
+Use it in the config, and keep your own modules in the list. `postgresJobs()` keeps waiting [jobs](/docs/jobs-and-events) in the same database:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { postgres, postgresJobs } from "@def9/postgres"
+
+export default defineConfig({
+  framework: fastify(),
+  database: postgres(),
+  jobs: { store: postgresJobs() },
+  modules: [auth()],
+})
+```
+
+Put the address in `.env`. It holds a password, so keep the file out of Git:
+
+```bash title=".env"
+DEF9_POSTGRES_URL=postgres://postgres:local-only@localhost:5432/postgres
+```
+
+Start the app with `npm run dev`. It creates the tables, and logs a new setup token for the first admin.
+
+For production, [build and migrate](/docs/deploy) as usual. The `.env` there needs the address too.
+
+## Connect to a server elsewhere
+
+- **Encrypt the connection.** Add `?sslmode=verify-full` to the address, so the app also checks that it reached the right server.
+- **Encode special characters** in the password. `@` becomes `%40` and `/` becomes `%2F`.
+- **Give the app its own user**, which owns the database or a schema in it. It has to create tables.
+- **Use the direct address, not a connection pooler's.** Def9 pools connections itself, and compares migrations in temporary tables that a pooler can lose. The app opens ten connections at most. `postgres({ maxConnections: 5 })` changes that.
+
+To share one database between apps, give each a schema and add `?options=-csearch_path%3Dmy_schema` to its address.
+
+## Write code for both databases
+
+- **A `transaction()` may run your function more than once.** Two transactions can get in each other's way. Postgres then refuses one, and Def9 starts it again. Only the last run is stored, and jobs and events go out once. Change nothing else inside it: a request to another service would be sent twice.
+- **Your own SQL may differ.** A [migration you write by hand](/docs/models) with Kysely's builder and `text`, `integer` and `real` columns runs on both. Raw SQL has to fit the database you use.
+- **Text can't hold a NUL character.** Def9 stores `U+FFFD`, the replacement character, in its place.
+
+For queries of your own, `postgresDb(connection)` returns the app's connection as a [Kysely](https://kysely.dev) instance.
+
+## Back up
+
+Many hosts back up Postgres for you. Otherwise use Postgres's own tools, which work while the app runs:
+
+```bash
+pg_dump --format=custom --file=my-app.dump "$DEF9_POSTGRES_URL"
+```
+
+Restore into a new, empty database, and set `DEF9_POSTGRES_URL` to it once you've checked it:
+
+```bash
+pg_restore --no-owner --exit-on-error --dbname="$NEW_POSTGRES_URL" my-app.dump
+```
+
+Keep copies on another machine, and practice a restore before you need one. [What a restore brings back](/docs/backup#restore) is the same as on SQLite.

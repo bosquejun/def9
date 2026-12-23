@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url"
 
 import { defineConfig } from "@def9/core"
 import { createApp } from "@def9/core/server"
-import { openSqlite, sqliteDatabase } from "@def9/sqlite"
+import { openTestDatabase, testDatabase } from "@def9/test-support"
 
 test("startup applies root migrations before discovered handlers read typed models", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "def9 migrations "))
@@ -89,10 +89,9 @@ test("startup applies root migrations before discovered handlers read typed mode
   `
   )
   const { default: module } = await import(pathToFileURL(moduleEntry).href)
-  const filename = join(root, "def9.sqlite")
   const config = defineConfig({
-    database: sqliteDatabase({
-      filename,
+    database: testDatabase({
+      directory: root,
       migrations: {
         async getMigrations() {
           return {
@@ -122,7 +121,7 @@ test("startup applies root migrations before discovered handlers read typed mode
     } finally {
       await app.close()
     }
-    const store = openSqlite<FixtureDatabase>(filename)
+    const store = await openTestDatabase<FixtureDatabase>(root)
     try {
       const history = await store.db
         .selectFrom("kysely_migration")

@@ -1,0 +1,17 @@
+{
+  "name": "@def9/database-tests",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck:tests": "tsc -p tsconfig.json",
+    "test": "turbo build --filter=@def9/database-tests^... && tsc -p tsconfig.json && node --test \"tests/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@def9/core": "workspace:*",
+    "@def9/test-support": "workspace:*",
+    "@types/node": "^24",
+    "kysely": "catalog:",
+    "zod": "catalog:"
+  }
+}

@@ -3,10 +3,10 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import { createRestAdapter } from "@def9/http"
-import { sqlite } from "@def9/sqlite"
 import type auth from "@def9/auth"
 import { defineConfig, defineLogger, type Module } from "@def9/core"
 import { createApp } from "@def9/core/server"
+import { testDatabase } from "@def9/test-support"
 
 /** The first system admin, which startApp creates unless told not to. */
 export const admin = {
@@ -15,7 +15,7 @@ export const admin = {
 }
 
 /**
- * Starts an app with the auth module on SQLite. Pass a directory to reuse its
+ * Starts an app with the auth module. Pass a directory to reuse its
  * database across restarts; the caller then removes it.
  */
 export async function startApp(
@@ -35,7 +35,7 @@ export async function startApp(
           setupToken ??= /Setup token: (\S+)$/.exec(message)?.[1]
         },
       }),
-      database: sqlite({ filename: join(directory, "app.sqlite") }),
+      database: testDatabase({ directory }),
       modules: [authModule, ...modules],
     })
   )

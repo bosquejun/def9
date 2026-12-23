@@ -14,23 +14,23 @@ Neither has reached version 1.0. Def9 is in preview, and Wasp is in beta: in Oct
 
 ## Side by side
 
-|                            | Def9                                    | Wasp                                                                 |
-| -------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
-| What it covers             | The server, its API and an admin        | [Frontend, server and database][wasp-docs]                           |
-| Where the app is described | [A contract for each module][contracts] | [One spec, `main.wasp.ts`][wasp-spec]                                |
-| Frontend                   | [Any, through a typed client][client]   | [React][wasp-docs]                                                   |
-| Database in production     | [SQLite][deploy]                        | [PostgreSQL][wasp-db]                                                |
-| Sign-in                    | [Email and password][auth]              | [Email, Google, GitHub and more][wasp-auth]                          |
-| Ready-made sign-in pages   | Only for the admin                      | [Yes][wasp-auth-ui]                                                  |
-| Teams                      | [Yes][organizations]                    | Not in [its docs][wasp-docs]                                         |
-| Roles                      | [Yes][permissions]                      | [Not yet][wasp-roles]                                                |
-| Admin                      | [Yes][admin]                            | In its template, [Open SaaS][os-admin]                               |
-| Features as packages       | [Yes, called modules][modules]          | [Planned for 1.0][wasp-1]                                            |
-| Background jobs            | [Yes][jobs]                             | [Yes][wasp-jobs]                                                     |
-| Sending email              | [Not yet][roadmap]                      | [Resend, SendGrid, Mailgun, SMTP][wasp-email]                        |
-| Billing                    | [Not yet][roadmap]                      | In its template, [Open SaaS][os-readme]                              |
-| Deploying                  | [To a server you set up][deploy]        | [One command for Fly.io or Railway][wasp-deploy], or your own server |
-| Price                      | Free, MIT license                       | [Free, MIT license][wasp-license]                                    |
+|                            | Def9                                     | Wasp                                                                 |
+| -------------------------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| What it covers             | The server, its API and an admin         | [Frontend, server and database][wasp-docs]                           |
+| Where the app is described | [A contract for each module][contracts]  | [One spec, `main.wasp.ts`][wasp-spec]                                |
+| Frontend                   | [Any, through a typed client][client]    | [React][wasp-docs]                                                   |
+| Database in production     | [SQLite][deploy] or [Postgres][postgres] | [PostgreSQL][wasp-db]                                                |
+| Sign-in                    | [Email and password][auth]               | [Email, Google, GitHub and more][wasp-auth]                          |
+| Ready-made sign-in pages   | Only for the admin                       | [Yes][wasp-auth-ui]                                                  |
+| Teams                      | [Yes][organizations]                     | Not in [its docs][wasp-docs]                                         |
+| Roles                      | [Yes][permissions]                       | [Not yet][wasp-roles]                                                |
+| Admin                      | [Yes][admin]                             | In its template, [Open SaaS][os-admin]                               |
+| Features as packages       | [Yes, called modules][modules]           | [Planned for 1.0][wasp-1]                                            |
+| Background jobs            | [Yes][jobs]                              | [Yes][wasp-jobs]                                                     |
+| Sending email              | [Not yet][roadmap]                       | [Resend, SendGrid, Mailgun, SMTP][wasp-email]                        |
+| Billing                    | [Not yet][roadmap]                       | In its template, [Open SaaS][os-readme]                              |
+| Deploying                  | [To a server you set up][deploy]         | [One command for Fly.io or Railway][wasp-deploy], or your own server |
+| Price                      | Free, MIT license                        | [Free, MIT license][wasp-license]                                    |
 
 Checked on 22 December 2026 in each project's own pages, which the table links to. Wasp was at version 0.26.
 
@@ -52,13 +52,12 @@ Wasp's own features, such as sign-in, [are kept up to date by Wasp][wasp-docs], 
 
 Wasp [uses SQLite only in development][wasp-db]. You can use PostgreSQL from the start, or switch to it and make new migrations before you go live.
 
-Def9 uses SQLite in both. There's no database server to run, and you develop on the same kind of database you deploy. The cost is that your app runs on [one machine][deploy].
+Def9 starts on SQLite in both, so there's no database server to run. You can switch to [Postgres][postgres], and the same migrations run on either. Whichever you choose, your app runs on [one machine][deploy].
 
 ## When Wasp is the better choice
 
 - You want **pages and server in one framework**, and you like React.
 - You need **sign-in with Google or GitHub, or email** now. Def9 has [neither yet][roadmap].
-- You want **PostgreSQL**.
 - You want **to deploy with one command**.
 - You want **to start from a whole SaaS app**, with billing. [Open SaaS][os-readme] is free and built with Wasp.
 
@@ -94,6 +93,7 @@ Def9 uses SQLite in both. There's no database server to run, and you develop on 
 [client]: /docs/client
 [contracts]: /docs/contracts
 [deploy]: /docs/deploy#whats-supported
+[postgres]: /docs/postgres
 [jobs]: /docs/jobs-and-events
 [modules]: /docs/modules
 [organizations]: /docs/organizations

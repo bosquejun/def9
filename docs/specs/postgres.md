@@ -1,6 +1,6 @@
 # Support Postgres
 
-Design decision accepted on 23 December 2026. Nothing is built yet. Work starts after the current UI work, release 0.1.3 and the first tester invitations, or sooner if testers ask for it. [Idempotent mutations](idempotency.md) come after it.
+Design decision accepted on 23 December 2026, and built the same day. [The data layer notes](../def9/data-layer.md#postgres) describe how it works, and [Results](#results) has the evidence. [Idempotent mutations](idempotency.md) come next.
 
 An app switches to Postgres by changing its config. Modules, migrations and seeders run unchanged, and the work stays inside a new adapter. Question any change to the core or a module that the adapter seems to need.
 
@@ -44,3 +44,16 @@ Run the adapter, auth, organizations and security suites on a real Postgres serv
 6. A new app follows the docs page from SQLite to Postgres and starts.
 
 In the same change, update the data layer notes, the roadmap, the preview scope and the comparison pages in `apps/docs`.
+
+## Results
+
+Checked on 23 December 2026 with Postgres 17.
+
+1. `bun run test:postgres` runs the adapter, database, auth, organizations, security and sample suites on Postgres. Apart from the adapter's own, the same suites run on SQLite. All nine published migrations ran on each. The [seeder](../../apps/sample/tests/seed.test.ts) adds its rows once on both.
+2. [Two last admins](../../packages/modules/auth/tests/last-admin.test.ts) giving up their role at once leave one admin on both.
+3. [Conflicts](../../packages/databases/postgres/tests/conflicts.test.ts) rerun a losing transaction, and its events arrive once.
+4. The job store passes the shared suite, through [`tests/databases`](../../tests/databases/tests/jobs.test.ts).
+5. Generated migrations, pending checks and drift checks pass in `tests/databases`, with no drift after a fresh migration.
+6. `bun run check:postgres` makes an app with npm, follows [the page](../../apps/docs/content/docs/%28guide%29/postgres.mdx) from SQLite to Postgres, and starts it. It also restores a backup and signs in to the result.
+
+The core and modules needed one change: `indexName()` now shortens long names. Not checked: Postgres versions other than 17, hosted providers, and connections over TLS.

@@ -29,6 +29,7 @@
   "devDependencies": {
     "@def9/cli": "workspace:*",
     "@def9/http": "workspace:*",
+    "@def9/test-support": "workspace:*",
     "@types/node": "^24",
     "@types/react": "^19"
   }

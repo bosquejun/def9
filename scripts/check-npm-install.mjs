@@ -336,6 +336,8 @@ async function checkNewApp() {
     "@hugeicons/react"
   )
   await run(app, "npm", "install", ...screens.split(" "))
+  // `check:postgres` follows the rest of the Postgres page.
+  await run(app, "npm", "install", "@def9/postgres")
   for (const action of ["add", "diff", "update"])
     await cli("ui", action, "resource-table")
   assert.ok(

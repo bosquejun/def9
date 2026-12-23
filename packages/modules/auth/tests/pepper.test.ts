@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 
 import auth from "@def9/auth"
-import { sqlite, sqliteDb } from "@def9/sqlite"
+import { testDatabase, testDb } from "@def9/test-support"
 
 import { admin, startApp } from "./support/app.ts"
 
@@ -15,11 +15,9 @@ const ada = { email: "ada@example.test", password: "correct horse" }
 const bob = { email: "bob@example.test", password: "battery staple" }
 
 async function storedHashes(directory: string) {
-  const connection = await sqlite({
-    filename: join(directory, "app.sqlite"),
-  }).open()
+  const connection = await testDatabase({ directory }).open()
   try {
-    const rows = await sqliteDb<{
+    const rows = await testDb<{
       auth__users: { email: string; passwordHash: string }
     }>(connection)
       .selectFrom("auth__users")

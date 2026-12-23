@@ -25,6 +25,7 @@
     "---Integrations---",
     "fastify",
     "sqlite",
+    "postgres",
     "rest",
     "openapi",
     "---Tutorials---",

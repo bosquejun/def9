@@ -11,6 +11,7 @@ const scenes = new Map<string, [string, string]>([
   ["events", ["(guide)", "events"]],
   ["fastify", ["(guide)", "fastify"]],
   ["sqlite", ["(guide)", "sqlite"]],
+  ["postgres", ["(guide)", "postgres"]],
   ["rest", ["(guide)", "rest"]],
   ["openapi", ["(guide)", "openapi"]],
   ["backup", ["(guide)", "backup"]],

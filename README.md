@@ -141,7 +141,7 @@ Run `def9 migrate` after the build to apply pending migrations, or `def9 migrate
 
 ## Contributing
 
-Run `bun run build`, then `node scripts/check-preview-packages.mjs` to check the archive layout outside this checkout. Run `bun run lint`, `bun run typecheck`, `bun run test` and `bun run test:bun` to reproduce the main checks. HTTP integration tests need permission to listen on localhost.
+Run `bun run build`, then `node scripts/check-preview-packages.mjs` to check the archive layout outside this checkout. Run `bun run lint`, `bun run typecheck`, `bun run test` and `bun run test:bun` to reproduce the main checks. `bun run test:postgres` runs the database suites on Postgres and needs Docker. HTTP integration tests need permission to listen on localhost.
 
 Add shared components from `packages/ui` with `npx shadcn@latest add <name>`. Keep existing files when prompted. Follow [the design system](DESIGN.md) and import components from `@def9/ui/components`.
 

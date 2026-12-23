@@ -6,7 +6,7 @@ seo:
   description: "Every environment variable Def9 reads for the server, database and auth, with its default, and how to declare your own."
 ---
 
-You can run an app without setting any of these. A value in `def9.config.ts` wins over its variable, and an empty variable counts as not set.
+A new app runs without setting any of these. A value in `def9.config.ts` wins over its variable, and an empty variable counts as not set.
 
 `npm run dev`, `npm start` and `def9 migrate` read a `.env` file next to `package.json`.
 
@@ -27,6 +27,10 @@ Read by `fastify()`:
 Read by `sqlite()`:
 
 <include>../../generated/environment/sqlite.mdx</include>
+
+Read by `postgres()`, which needs it unless the config has the address:
+
+<include>../../generated/environment/postgres.mdx</include>
 
 Read by Def9 itself:
 

@@ -20,7 +20,7 @@ import {
   defineModel,
   pendingMigrations,
 } from "@def9/core/server"
-import { openSqlite, sqlite } from "@def9/sqlite"
+import { openTestDatabase, testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 /** An empty app folder where generated migrations can import def9. */
@@ -36,7 +36,6 @@ async function setUp(t: TestContext) {
   await mkdir("node_modules/@def9", { recursive: true })
   const def9 = fileURLToPath(import.meta.resolve("@def9/core"))
   await symlink(dirname(dirname(def9)), "node_modules/@def9/core", "dir")
-  const filename = join(root, "app.sqlite")
   /** A config whose ideas module has these fields. */
   function config(shape: Record<string, z.ZodType>) {
     const ideas = defineModule({
@@ -44,15 +43,18 @@ async function setUp(t: TestContext) {
       contract: defineContract({ operations: {} }),
     })
     defineModel(ideas, { schema: z.object(shape) })
-    return defineConfig({ database: sqlite({ filename }), modules: [ideas] })
+    return defineConfig({
+      database: testDatabase({ directory: root }),
+      modules: [ideas],
+    })
   }
-  return { config, filename }
+  return { config, root }
 }
 
 const title = z.string()
 
 test("generated migrations follow the models and keep the data", async (t) => {
-  const { config, filename } = await setUp(t)
+  const { config, root } = await setUp(t)
   const first = config({ title, votes: z.number().int() })
   assert.deepEqual(await createMigration(first, { name: "init" }), {
     path: "migrations/0001_init.ts",
@@ -77,7 +79,7 @@ export default {
   // Generating never touches the app's own database.
   assert.equal((await readdir(".")).includes("app.sqlite"), false)
   await applyPendingMigrations(first)
-  const store = openSqlite<{ ideas: Record<string, unknown> }>(filename)
+  const store = await openTestDatabase<{ ideas: Record<string, unknown> }>(root)
   await store.insert("ideas", {
     id: "a",
     createdAt: "now",
@@ -210,10 +212,10 @@ test("a hand-written migration counts, and modules with their own migrations are
 })
 
 test("boolean, date and JSON fields get columns, and existing rows their defaults", async (t) => {
-  const { config, filename } = await setUp(t)
+  const { config, root } = await setUp(t)
   await createMigration(config({ title }), { name: "init" })
   await applyPendingMigrations(config({ title }))
-  const store = openSqlite<{ ideas: Record<string, unknown> }>(filename)
+  const store = await openTestDatabase<{ ideas: Record<string, unknown> }>(root)
   t.after(() => store.close())
   const row = { id: "a", createdAt: "now", updatedAt: "now", title: "Kept" }
   await store.insert("ideas", row)

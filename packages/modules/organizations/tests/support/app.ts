@@ -6,7 +6,7 @@ import auth from "@def9/auth"
 import { defineConfig, defineLogger } from "@def9/core"
 import { createApp } from "@def9/core/server"
 import { createRestAdapter } from "@def9/http"
-import { sqlite } from "@def9/sqlite"
+import { testDatabase } from "@def9/test-support"
 
 import organizations from "@def9/organizations"
 
@@ -24,7 +24,7 @@ type RequestOptions = {
   org?: string
 }
 
-/** Starts an app with auth and organizations on SQLite, with a first admin. */
+/** Starts an app with auth and organizations, with a first admin. */
 export async function startApp(
   options: Parameters<typeof organizations>[0] = {}
 ) {
@@ -37,7 +37,7 @@ export async function startApp(
           setupToken ??= /Setup token: (\S+)$/.exec(message)?.[1]
         },
       }),
-      database: sqlite({ filename: join(directory, "app.sqlite") }),
+      database: testDatabase({ directory }),
       modules: [auth(), organizations(options)],
     })
   )

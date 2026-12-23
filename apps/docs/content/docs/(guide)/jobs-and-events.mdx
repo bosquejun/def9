@@ -106,7 +106,7 @@ When a job calls another service, such as a payment provider, pass it the job's 
 
 ## Keep jobs when the app restarts
 
-By default, waiting jobs live in memory and are lost when the app stops. `sqliteJobs()` in the [app configuration](/docs/events) keeps them in your database. Use it in production. Its tables are created like any other migration.
+By default, waiting jobs live in memory and are lost when the app stops. `sqliteJobs()` in the [app configuration](/docs/events), or `postgresJobs()` on [Postgres](/docs/postgres), keeps them in your database. Use it in production. Its tables are created like any other migration.
 
 A job that fails for good stays in the database with its error, and the log records it.
 

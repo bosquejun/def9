@@ -17,7 +17,7 @@ import {
 } from "@def9/core"
 import { createApp, defineHandlers } from "@def9/core/server"
 import { createRestAdapter } from "@def9/http"
-import { sqlite } from "@def9/sqlite"
+import { testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 const sessionCookieName = "__Host-def9_session"
@@ -81,7 +81,7 @@ test("a custom session lookup reads opaque cookie sessions and hasPermission enf
   const directory = mkdtempSync(join(tmpdir(), "def9-auth-"))
   const app = createApp(
     defineConfig({
-      database: sqlite({ filename: join(directory, "app.sqlite") }),
+      database: testDatabase({ directory }),
       modules: [authModule, reports],
     }),
     defineHandlers(reports, {

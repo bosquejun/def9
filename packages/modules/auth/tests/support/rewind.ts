@@ -1,6 +1,4 @@
-import { sqliteDb } from "@def9/sqlite"
-
-type Connection = Parameters<typeof sqliteDb>[0]
+import { testDb } from "@def9/test-support"
 
 type Tables = {
   def9_module_auth_migrations: { name: string }
@@ -23,8 +21,8 @@ type Tables = {
  * Puts the sessions table back as it was before the 0007_session_details
  * migration, keyed by the digest of each token, and keeps its sessions.
  */
-export async function rewindSessionDetails(connection: Connection) {
-  const db = sqliteDb<Tables>(connection)
+export async function rewindSessionDetails(connection: unknown) {
+  const db = testDb<Tables>(connection)
   await db.schema
     .createTable("auth__sessions_before")
     .addColumn("id", "text", (column) => column.primaryKey())

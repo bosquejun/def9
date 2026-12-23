@@ -1,0 +1,50 @@
+{
+  "name": "@def9/postgres",
+  "version": "0.1.4",
+  "description": "Store a Def9 app's data in Postgres, with migrations and durable jobs",
+  "keywords": [
+    "typescript",
+    "nodejs",
+    "postgres"
+  ],
+  "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/databases/postgres"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test": "turbo build --filter=@def9/postgres && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "kysely": "catalog:",
+    "pg": "catalog:",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@def9/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@def9/core": "workspace:*",
+    "@types/node": "^24",
+    "@types/pg": "^8.15.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
