@@ -14,6 +14,7 @@ const suites = [
   "tests/client",
   "packages/modules/auth",
   "packages/modules/organizations",
+  "packages/modules/billing",
   "tests/security",
   "apps/sample",
 ]

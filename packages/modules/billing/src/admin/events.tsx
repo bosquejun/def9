@@ -74,9 +74,7 @@ export function Events({ status }: { status: Status | undefined }) {
               <Fragment key={event.id}>
                 <TableRow className={failure ? "border-b-0" : undefined}>
                   <TableCell className="whitespace-normal">
-                    <span className="font-mono text-xs/5 wrap-anywhere">
-                      {event.type}
-                    </span>
+                    <EventName type={event.type} />
                     <span className="block text-muted-foreground tabular-nums sm:hidden">
                       {formatDateTime(event.createdAt)}
                     </span>
@@ -123,6 +121,21 @@ export function Events({ status }: { status: Status | undefined }) {
       </Table>
       <ShowMore list={list} />
     </div>
+  )
+}
+
+/** An event's name, which breaks after a dot when it doesn't fit. */
+function EventName({ type }: { type: string }) {
+  return (
+    <span className="font-mono text-xs/5 wrap-anywhere">
+      {type.split(".").map((part, index) => (
+        <Fragment key={index}>
+          {index ? "." : null}
+          {index ? <wbr /> : null}
+          {part}
+        </Fragment>
+      ))}
+    </span>
   )
 }
 

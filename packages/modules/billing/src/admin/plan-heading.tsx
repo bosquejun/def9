@@ -27,7 +27,7 @@ export function PlanHeading({
       <div className="grid gap-space-xsmall">
         <h2
           id={id}
-          className="flex flex-wrap items-center gap-space-small text-base font-semibold"
+          className="flex flex-wrap items-center gap-space-small text-base font-semibold wrap-anywhere"
         >
           {name}
           {subscription ? (
