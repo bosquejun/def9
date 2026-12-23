@@ -64,6 +64,27 @@ columns: { hostNotes: z.string().nullable().default(null) },
 
 `.nullable()` alone isn't enough. It allows an empty value, but one still has to be given. Without a default, `def9 check` names the column and the app doesn't start.
 
+### Keep the owner private
+
+Def9 fills the owner's column when it creates a record, so that one needs no default. Say you have a `bookmarks` module whose responses shouldn't show who saved what. Leave `ownerId` out of the entity, and name it in the contract:
+
+```ts
+items: resource(Bookmark, { ownedBy: "ownerId" })
+```
+
+Then add the column to the model:
+
+```ts
+export const bookmarksModel = defineModel(bookmarks, {
+  columns: { ownerId: z.string() },
+  indexes: ["ownerId"],
+})
+```
+
+`create` stores the caller's ID there. Responses leave it out, and [a policy](/docs/permissions#only-their-own-records) can still use it to decide who sees a record. If the model has no such column, `def9 check` tells you.
+
+To hide an owner you already store, move the field from the entity to `columns`. The table stays the same, so you don't need a migration.
+
 ### Column types
 
 | Zod                   | SQLite column | Notes                                                  |

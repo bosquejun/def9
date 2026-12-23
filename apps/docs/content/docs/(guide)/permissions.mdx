@@ -76,6 +76,8 @@ export const itemPolicy = defineResourcePolicy(tasks, "items", {
 - **`scope`** decides which records exist for the caller. Return `true` for all of them, `false` for none, or the values a record must have. Anything outside gets `NOT_FOUND`, so nobody learns that someone else's record exists.
 - **`can.update`** and **`can.remove`** decide about one record inside the scope. When they return `false`, the caller gets `FORBIDDEN`. Here, a moderator can see and remove every task, but can't rewrite someone else's.
 
+The same policy works when [the owner is private](/docs/models#keep-the-owner-private). Responses leave out `ownerId`, but your rules still get it.
+
 Register the policy with the model in [`defineHandlers()`](/docs/handlers#handlers).
 
 <Callout type="warn" title="Without a policy, everyone shares">
