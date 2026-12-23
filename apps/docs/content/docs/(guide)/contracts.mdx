@@ -166,6 +166,8 @@ The caller names each request in an `Idempotency-Key` header. If the same name a
 - **Don't use it when the answer holds a secret** that's shown once, such as a new API key, because Def9 stores the answer. For the same reason, such an operation can't sign people in or out.
 - **Save related changes in one [`transaction()`](/docs/handlers#services).** If the app stops halfway, Def9 can then tell the caller whether they were saved.
 
+Def9 keeps the answers in a table of its own, so your first such operation adds a migration. [`def9 develop`](/docs/cli/develop) applies it for you. In production, [apply it](/docs/deploy#apply-migrations) before you start the new version.
+
 See [Repeated requests](/docs/http#repeated-requests) for what callers get back.
 
 ### Requests from another service

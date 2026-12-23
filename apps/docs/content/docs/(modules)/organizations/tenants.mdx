@@ -71,6 +71,13 @@ A [resource](/docs/contracts#resources) gets its `tenant` from the contract it's
 
 When you need the tenant itself, `tenant.id` is in every service's `setup`.
 
+Some modules treat a person and an organization differently, such as one that charges either. There, check `tenant.implicit`. It's `true` in the `default` tenant of an app without organizations, and left out in an organization:
+
+```ts
+// `tenant` is undefined in an operation that runs outside one.
+const inOrganization = tenant !== undefined && !tenant.implicit
+```
+
 ## Say which one
 
 Callers name the tenant in a header:

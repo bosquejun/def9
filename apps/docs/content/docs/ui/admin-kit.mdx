@@ -13,7 +13,7 @@ Install the admin and [register a screen](/docs/admin/screens). Import the follo
 | Helper | When to use it |
 | --- | --- |
 | `defineAdmin` | Register resources, page loaders, navigation and widgets against the browser contract. |
-| `AdminPage` | Set a title, place buttons in `actions` or use `width="narrow"` for one form. |
+| `AdminPage` | Set a title, place buttons in `actions`, and use `width="narrow"` for one form or `width="full"` for a wide table. |
 | `PageTabs` | Switch between related views of a record. |
 | `ModuleLink`, `useModuleNavigate` | Link or navigate relative to the current module. |
 | `useModuleParams<"id">()` | Read the ID on a detail route. |
@@ -27,6 +27,14 @@ Pass the declared permission to `usePermission`. Hide unavailable actions and ke
 ```tsx
 const canModerate = usePermission(contract, permissions.tasks.moderate)
 ```
+
+On a screen that sets up another service, `useWebhookUrl` gives the full address of a [webhook](/docs/contracts#requests-from-another-service), by its name in the contract:
+
+```tsx
+const url = useWebhookUrl(contract, "shopEvents")
+```
+
+The address starts with the one the admin was opened at, so another service can't reach the one you see on `localhost`.
 
 ## Editing
 
