@@ -74,23 +74,43 @@ export function createModuleRunner<const Definition extends Module>(
   module: Definition,
   ...groups: HandlerGroup<NoInfer<Definition>>[]
 ) {
-  return buildModuleRunner(module, groups, createLogger())
+  return buildModuleRunner(module, groups, { logger: createLogger() })
 }
 
-function buildModuleRunner(
+/** What a runner gets from its app. One that runs on its own needs only a logger. */
+export type RunnerParts = {
+  logger: Logger
+  getDatabase?: () => DatabaseConnection | undefined
+  auth?: AuthProvider
+  tenant?: TenantProvider
+  /** The module's parsed install options. */
+  options?: unknown
+  /** The runners of every installed module, this one included. */
+  getRunners?: () => readonly object[]
+  rateLimiter?: RateLimiter
+  bindings?: readonly Binding[]
+  getJobs?: () => JobQueue | undefined
+  getEvents?: () => EventBus | undefined
+  /** How long the answer to a request with an idempotency key is kept. */
+  keepAnswersMs?: number
+}
+
+export function buildModuleRunner(
   module: Module,
   groups: readonly HandlerRegistration[],
-  appLogger: Logger,
-  getDatabase?: () => DatabaseConnection | undefined,
-  authProvider?: AuthProvider,
-  options: unknown = parseModuleOptions(module),
-  getRunners?: () => readonly object[],
-  rateLimiter: RateLimiter = createRateLimiter({ logger: appLogger }),
-  bindings: readonly Binding[] = [],
-  getJobs?: () => JobQueue | undefined,
-  getEvents?: () => EventBus | undefined,
-  tenantProvider?: TenantProvider,
-  keepAnswersMs = windowMs(defaultKeepFor)
+  {
+    logger: appLogger,
+    getDatabase,
+    auth: authProvider,
+    tenant: tenantProvider,
+    options = parseModuleOptions(module),
+    getRunners,
+    rateLimiter = createRateLimiter({ logger: appLogger }),
+    bindings,
+    getJobs,
+    getEvents,
+    keepAnswersMs = windowMs(defaultKeepFor),
+  }: RunnerParts
 ) {
   const { id, contract } = moduleSchema.parse(module)
   const logger = appLogger.child({ moduleId: id })
@@ -428,66 +448,5 @@ function buildModuleRunner(
   return runner
 }
 
-/** The module-lifetime service scope of a runner that assembleModules built. */
-export function moduleServices(runner: object) {
-  return internalsOf(runner).services
-}
-
-/** The jobs every runner registered. */
-export function registeredJobs(runners: readonly object[]) {
-  return runners.flatMap((runner) => internalsOf(runner).jobs)
-}
-
 export type ModuleRunner = ReturnType<typeof createModuleRunner>
 export type ModuleSetup = AppSetup<DatabaseProvider | undefined>
-
-export function assembleModules(
-  configuredModules: readonly Module[],
-  groups: readonly HandlerRegistration[],
-  getDatabase: (module: Module) => DatabaseConnection | undefined,
-  logger: Logger,
-  auth?: AuthProvider,
-  getOptions: (module: Module) => unknown = parseModuleOptions,
-  rateLimiter: RateLimiter = createRateLimiter({ logger }),
-  bindings: readonly Binding[] = [],
-  getJobs?: () => JobQueue | undefined,
-  getEvents?: () => EventBus | undefined,
-  tenant?: TenantProvider,
-  keepAnswersMs?: number
-) {
-  const registrations = new Map<Module, HandlerRegistration[]>()
-  for (const module of configuredModules) {
-    registrations.set(module, [])
-  }
-
-  for (const group of groups) {
-    const moduleGroups = registrations.get(group.module)
-    if (!moduleGroups) {
-      throw new Error(
-        `Module ${group.module.id} is missing from the app config`
-      )
-    }
-    moduleGroups.push(group)
-  }
-
-  const runners: readonly ModuleRunner[] = Object.freeze(
-    Array.from(registrations, ([module, moduleGroups]) =>
-      buildModuleRunner(
-        module,
-        moduleGroups,
-        logger,
-        () => getDatabase(module),
-        auth,
-        getOptions(module),
-        () => runners,
-        rateLimiter,
-        bindings,
-        getJobs,
-        getEvents,
-        tenant,
-        keepAnswersMs
-      )
-    )
-  )
-  return runners
-}

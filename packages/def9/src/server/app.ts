@@ -51,9 +51,9 @@ import {
   assembleModules,
   moduleServices,
   registeredJobs,
-  type ModuleRunner,
-  type ModuleSetup,
-} from "./runner.ts"
+  type AppParts,
+} from "./assemble.ts"
+import type { ModuleRunner, ModuleSetup } from "./runner.ts"
 
 type ConfiguredHandlerGroup<Entry> = Entry extends {
   module: infer Definition extends Module
@@ -106,7 +106,6 @@ export function createApp<const Config extends AppConfig>(
       return [module, options] as const
     })
   )
-  const getOptions = (module: Module) => moduleOptions.get(module)
   const configuredModules = config.modules.map(unwrapModule)
   const serverModules = config.modules.filter(
     (entry): entry is ServerModule => "module" in entry
@@ -145,27 +144,23 @@ export function createApp<const Config extends AppConfig>(
     concurrency: jobSettings.concurrency ?? 5,
     pollMs: jobSettings.pollMs ?? 1_000,
   })
-  const getJobs = () => jobs
   const events: EventBus = { listeners: config.listeners ?? [], queue: jobs }
-  const getEvents = () => events
-  const keepAnswersMs = windowMs(config.idempotency?.keepFor ?? defaultKeepFor)
+  const parts: AppParts = {
+    logger,
+    getDatabase,
+    getOptions: (module) => moduleOptions.get(module),
+    auth,
+    tenant,
+    rateLimiter,
+    bindings: config.bindings,
+    getJobs: () => jobs,
+    getEvents: () => events,
+    keepAnswersMs: windowMs(config.idempotency?.keepFor ?? defaultKeepFor),
+  }
   let modules =
     setup || setupModules.length || handlerSources.size
       ? undefined
-      : assembleModules(
-          configuredModules,
-          groups,
-          getDatabase,
-          logger,
-          auth,
-          getOptions,
-          rateLimiter,
-          config.bindings,
-          getJobs,
-          getEvents,
-          tenant,
-          keepAnswersMs
-        )
+      : assembleModules(configuredModules, groups, parts)
   let framework: FrameworkRuntime | undefined
   let startup: Promise<string | undefined> | undefined
   let shutdown: Promise<void> | undefined
@@ -246,20 +241,7 @@ export function createApp<const Config extends AppConfig>(
       if (registrations.some((entry) => entry.module === module)) continue
       registrations.push(await loadModuleHandlers(module, load))
     }
-    return assembleModules(
-      configuredModules,
-      registrations,
-      getDatabase,
-      logger,
-      auth,
-      getOptions,
-      rateLimiter,
-      config.bindings,
-      getJobs,
-      getEvents,
-      tenant,
-      keepAnswersMs
-    )
+    return assembleModules(configuredModules, registrations, parts)
   }
 
   /** Drift may be harmless, so it never stops the app from starting. */
