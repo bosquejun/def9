@@ -23,6 +23,7 @@
     "directory": "packages/def9"
   },
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./dist/index.js",
     "./adapters": "./dist/adapters.js",
