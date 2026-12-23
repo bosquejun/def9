@@ -34,12 +34,14 @@ const shortcuts: Record<string, Record<string, string[]>> = {
     ],
   },
   catalog: {
-    "Available modules": ["auth", "organizations", "admin"],
-    "Teams and data": [
+    "Available modules": ["auth", "organizations", "billing", "admin"],
+    "Teams and billing": [
       "organizations/members",
       "organizations/tenants",
       "organizations/adopt",
-      "multi-tenant-api",
+      "billing/plans",
+      "billing/stripe",
+      "billing/billing-page",
     ],
     "Extend your app": [
       "cli/add",
@@ -47,6 +49,7 @@ const shortcuts: Record<string, Record<string, string[]>> = {
       "admin/screens",
       "admin-panel",
       "waitlist",
+      "multi-tenant-api",
     ],
   },
   client: {

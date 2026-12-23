@@ -4,7 +4,7 @@ Modules stand alone. They never import each other, call each other's services or
 
 ## Links
 
-*Ships right after v0.1, together with billing.*
+*Planned. Billing works without links, through a binding for `resolveCustomer`. The examples show how one could replace it.*
 
 A link is an app-level relation between models of two modules. Neither module knows about it.
 
@@ -132,7 +132,7 @@ See [Background jobs and events](../../apps/docs/content/docs/%28guide%29/jobs-a
 
 ### Binding through a link (with links)
 
-When links exist, a link can fill an extension point too. Billing's `resolveCustomer` is the planned first case:
+When links exist, a link can fill an extension point too. Today the app binds billing's `resolveCustomer` with a function. A link could do it instead:
 
 ```ts
 userCustomer.bind(billing.resolveCustomer, async ({ authUser, link }) =>
@@ -148,11 +148,11 @@ userCustomer.bind(billing.resolveCustomer, async ({ authUser, link }) =>
 
 ```ts
 // inside a request, in a handler or a context service: the actor comes from the request
-const { data } = await api(billing).getMySubscription()
+const { data } = await api(billing).getAccount()
 
 // outside a request: the actor is required
-await app.api(billing).as(user).cancelSubscription({ reason })
-await app.api(billing).asSystem('seed').createPlan(plan)
+await app.api(billing).as(user).getAccount()
+await app.api(auth).asSystem('seed').createRole(role)
 ```
 
 Handlers and context services receive `api` in their context. Module services outlive any one request and have no actor, so they don't. These docs write `ctx.api()` for this function. Start the app before using `app.api()`.

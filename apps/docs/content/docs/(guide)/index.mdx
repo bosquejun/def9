@@ -3,10 +3,10 @@ title: What is Def9?
 description: A TypeScript framework for SaaS apps, built from modules you install and modules you write.
 seo:
   title: "What is Def9? A TypeScript framework for SaaS apps"
-  description: "Def9 is a TypeScript framework for SaaS apps. Add auth, organizations and an admin as modules, then write your own the same way."
+  description: "Def9 is a TypeScript framework for SaaS apps. Add auth, organizations, billing and an admin as modules, then write your own the same way."
 ---
 
-Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate.
+Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams, billing and an admin as modules instead of maintaining a boilerplate.
 
 A **module** is one part of an app. It can bring its own database tables, API, permissions and admin screens. You install the modules you need and write the ones that make your app different. Both kinds work the same way.
 
@@ -27,6 +27,7 @@ You write what the operation does. You don't write routes, request parsing or cl
 | ------------- | ----------------------------------------------------------------- |
 | Auth          | Accounts, sessions, passwords, roles, permissions and API keys    |
 | Organizations | Teams with members, roles and invites, each with its own data     |
+| Billing       | Plans, subscriptions and invoices, paid through Stripe            |
 | Admin         | A React admin at `/admin`, made of the screens your modules bring |
 
 Apps run on Node with [Fastify](https://fastify.dev) and store data in [SQLite](/docs/sqlite) or [Postgres](/docs/postgres). The typed client works with any frontend framework, or none.
@@ -37,7 +38,7 @@ Def9 is in preview. Its APIs can still change before the first stable release.
 
 Def9 suits you if you're building a TypeScript app that needs accounts, permissions and its own features, and you want those parts to share one structure without starting from a boilerplate you later have to take apart.
 
-Look elsewhere for now if you need a database other than SQLite or Postgres, or a server framework other than Fastify. Billing, email and sign-in with Google or GitHub don't exist yet either. [The roadmap](/docs/roadmap) lists what's planned.
+Look elsewhere for now if you need a database other than SQLite or Postgres, or a server framework other than Fastify. Email and sign-in with Google or GitHub don't exist yet either. [The roadmap](/docs/roadmap) lists what's planned.
 
 ## Common questions
 

@@ -1,6 +1,6 @@
 # @def9/core
 
-Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate.
+Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams, billing and an admin as modules instead of maintaining a boilerplate.
 
 A module can bring its own database tables, API, permissions and admin screens, all typed from one Zod contract, and you write your own the same way.
 

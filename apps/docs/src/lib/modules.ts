@@ -1,6 +1,7 @@
 import type { PieceShape } from "@def9/ui/lib/piece"
 import {
   Building06Icon,
+  CreditCardIcon,
   Layout01Icon,
   ShieldKeyIcon,
 } from "@hugeicons/core-free-icons"
@@ -9,6 +10,7 @@ import {
 export const moduleIcons = {
   auth: ShieldKeyIcon,
   organizations: Building06Icon,
+  billing: CreditCardIcon,
   admin: Layout01Icon,
 }
 
@@ -26,5 +28,6 @@ export const count = (total: number, noun: string) =>
 export const moduleShapes: Record<ModuleId, PieceShape> = {
   admin: ["tab", "tab", "tab", "socket"],
   organizations: ["socket", "tab", "tab", "socket"],
+  billing: ["tab", "socket", "tab", "socket"],
   auth: ["socket", "socket", "tab", "tab"],
 }

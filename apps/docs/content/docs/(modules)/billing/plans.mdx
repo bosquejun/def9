@@ -1,0 +1,123 @@
+---
+title: Plans and limits
+description: Say what people can buy, and read what their plan includes.
+seo:
+  title: "Subscription plans, free trials and limits"
+  description: "Define subscription plans for a Def9 app, with monthly and yearly prices from Stripe, free trials and limits, and check those limits in your own code."
+---
+
+## Write your plans
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import billing from "@def9/billing"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [
+    auth(),
+    billing({
+      plans: [
+        { id: "free", name: "Free", limits: { projects: 1 } },
+        {
+          id: "pro",
+          name: "Pro",
+          description: "For one busy team",
+          features: ["10 projects", "Priority help"],
+          limits: { projects: 10 },
+          prices: { month: "pro_monthly", year: "pro_yearly" },
+          trialDays: 14,
+        },
+        {
+          id: "business",
+          name: "Business",
+          description: "For several teams",
+          features: ["Unlimited projects", "Priority help"],
+          limits: { projects: null },
+          prices: { month: "business_monthly", year: "business_yearly" },
+        },
+      ],
+    }),
+  ],
+})
+```
+
+People see them in this order.
+
+| Field                             | What it sets                                                                            |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| `id`                              | What your code and the API call the plan. Don't change it once people are on it.         |
+| `name`, `description`, `features` | What people read about it                                                               |
+| `limits`                          | How much it includes, under names you choose. `null` means no limit.                    |
+| `prices`                          | Its [prices in Stripe](#add-the-prices-in-stripe), for a month, a year or both          |
+| `trialDays`                       | How many days are free before the first payment                                         |
+
+One plan can leave out `prices`. That's the free plan, which everyone is on who doesn't pay. If a plan has a limit, every other plan needs that limit too, so nobody gets more than you meant because of a gap.
+
+## Add the prices in Stripe
+
+The config doesn't say what a plan costs. Def9 reads that from Stripe, so the price people see is always the one they pay.
+
+For each paid plan, create one product in Stripe, with a recurring price for each period you sell. Then name the price in your config in one of two ways:
+
+- **By its lookup key**, such as `pro_monthly`. That's a name you give the price in Stripe. Your test price and your real one can have the same key, so your config fits both. Stripe explains [how to set one](https://docs.stripe.com/products-prices/manage-prices).
+- **By its ID**, such as `price_1Nx…`. Test and real prices have different IDs.
+
+A price has to be one fixed amount, paid every month or every year. Def9 tells plans apart by their product, so don't put two plans on one product.
+
+The **Plans** screen in the admin shows each price as Stripe has it. If one can't be sold, it says why.
+
+## Change a price
+
+Stripe doesn't let you change what a price costs. Add a new price to the same product, and move the lookup key to it, or put its ID in your config.
+
+New customers pay the new price. People who already subscribed keep the price they agreed to, and still get everything in the plan.
+
+Def9 reads prices once an hour, and right away when Stripe [says that one changed](/docs/billing/stripe#hear-about-changes).
+
+## Check a limit
+
+`getAccount` says which plan someone is on and what it includes. Ask it in [a service](/docs/handlers#services) before you create something:
+
+```ts
+import billing from "@def9/billing"
+
+const { data: account } = await api(billing).getAccount({})
+const { projects = 0 } = account.limits
+if (projects !== null && projectCount >= projects)
+  throw appError("PLAN_LIMIT", "Your plan has no room for another project.")
+```
+
+`projectCount` and `PLAN_LIMIT` are yours: Def9 keeps the limits, and your module counts and [raises the error](/docs/handlers#raise-errors). In an app with [organizations](/docs/organizations), the answer is about the one the request is for.
+
+For something a plan has or hasn't, use a limit of `0`, or look at `account.plan?.id`.
+
+## When a plan applies
+
+| Status       | What happened                                     | Do they get the plan? |
+| ------------ | ------------------------------------------------- | --------------------- |
+| `trialing`   | The free trial is running                         | Yes                   |
+| `active`     | It's paid                                         | Yes                   |
+| `past_due`   | A payment failed, and Stripe tries again          | Yes                   |
+| `unpaid`     | Stripe tried several times and gave up            | No                    |
+| `paused`     | Stripe paused it, as after a trial without a card | No                    |
+| `incomplete` | The first payment hasn't gone through             | No                    |
+| `canceled`   | It ended                                          | No                    |
+
+Whoever doesn't get their plan is on the free one. If you have no free plan, `account.plan` is `null` and every limit is `0`.
+
+You choose [how long Stripe keeps trying](/docs/billing/stripe#choose-stripes-settings).
+
+## Switching and canceling
+
+- **Switching** happens on a page of Stripe that shows what it costs. People pay the difference right away, or get credit for what's left of a plan that cost more. A trial goes on.
+- **Canceling** keeps the plan until the end of the period that's paid for. Until then, people can change their mind. If the current period isn't paid, the plan ends at once.
+- **A trial** is for a first subscription only. With organizations, each new one gets its own.
+
+## Remove a plan
+
+There's no way to hide a plan yet, so keep it in your config while anyone is on it. If you remove it, those people keep paying, but Def9 no longer knows what for and puts them on the free plan. Under **Customers**, the admin shows **Other price** as their plan.

@@ -51,6 +51,16 @@ const modules: { id: ModuleId; name: string; brings: string[] }[] = [
     ],
   },
   {
+    id: "billing",
+    name: "Billing",
+    brings: [
+      "Plans, limits and free trials",
+      "Payments through Stripe",
+      "Invoices to download",
+      "What you earn each month",
+    ],
+  },
+  {
     id: "admin",
     name: "Admin",
     brings: [
@@ -83,8 +93,8 @@ function Hero({ facts }: { facts: ModuleFacts }) {
               apps.
             </p>
             <p className="max-w-[60ch] text-base text-pretty text-muted-foreground">
-              Install auth, teams and an admin as modules you update, not a
-              boilerplate you maintain.
+              Install auth, teams, billing and an admin as modules you update,
+              not a boilerplate you maintain.
             </p>
           </div>
           <Link href="/docs/install" className={buttonVariants({ size: "lg" })}>
@@ -132,7 +142,7 @@ function Modules() {
             , and spend your time on the feature only your app has.
           </p>
         </div>
-        <ul className="grid gap-x-space-xlarge gap-y-space-xxlarge sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-x-space-xlarge gap-y-space-xxlarge sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {modules.map(({ id, name, brings }) => (
             <li key={id} className={column}>
               <BlockDrawing className="w-32">

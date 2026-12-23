@@ -13,11 +13,12 @@ const yours = {
 } as const
 
 /**
- * Where each block and its label sit, in the drawing's units. Back to front, so
- * a block in front covers the ones behind it. A leader runs from a point on the
- * block, straight up or down as on an axonometric drawing, to its label. Both
- * move with the block when the modules close into one app. A block enters from
- * its own side, along the sheet's construction lines.
+ * Where each block and its label sit, in the drawing's units. Four pieces close
+ * into one app, so the modules here are the ones most apps start with. Back to
+ * front, so a block in front covers the ones behind it. A leader runs from a
+ * point on the block, straight up or down as on an axonometric drawing, to its
+ * label. Both move with the block when the modules close into one app. A block
+ * enters from its own side, along the sheet's construction lines.
  */
 export const places = [
   {
@@ -59,7 +60,8 @@ export const places = [
 /** The visitor's own module is a puzzle piece, not a block to install. */
 export type Place = (typeof places)[number]["id"]
 
-export const available = (id: Place): id is ModuleId => id !== "yours"
+export const available = (id: Place): id is Exclude<Place, "yours"> =>
+  id !== "yours"
 
 export const isBlock = <T extends { id: Place }>(
   place: T

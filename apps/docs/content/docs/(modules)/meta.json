@@ -8,6 +8,8 @@
     "---Identity---",
     "auth",
     "organizations",
+    "---Payments---",
+    "billing",
     "---Administration---",
     "admin",
     "---Resources---",

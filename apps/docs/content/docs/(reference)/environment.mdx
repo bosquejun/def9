@@ -3,7 +3,7 @@ title: Environment variables
 description: Every variable Def9 reads, and what happens without it.
 seo:
   title: "Def9 environment variables"
-  description: "Every environment variable Def9 reads for the server, database and auth, with its default, and how to declare your own."
+  description: "Every environment variable Def9 reads for the server, database, auth and billing, with its default, and how to declare your own."
 ---
 
 A new app runs without setting any of these. A value in `def9.config.ts` wins over its variable, and an empty variable counts as not set.
@@ -41,6 +41,12 @@ Read by Def9 itself:
 <include>../../generated/environment/auth.mdx</include>
 
 See [Auth](/docs/auth#options) for the options they set.
+
+## Billing
+
+<include>../../generated/environment/billing.mdx</include>
+
+[Connect Stripe](/docs/billing/stripe) explains where each one comes from.
 
 ## Your own
 

@@ -1,6 +1,6 @@
 # Def9
 
-Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate.
+Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams, billing and an admin as modules instead of maintaining a boilerplate.
 
 A module can bring its own database tables, API, permissions and admin screens, all typed from one Zod contract, and you write your own the same way. The sample in this repository combines authentication, organizations, feedback and a React admin on Fastify and SQLite.
 
@@ -64,6 +64,17 @@ The feedback module belongs to the sample and isn't one of Def9's built-in modul
 ### Admin
 
 The sample installs [`@def9/admin`](docs/def9/admin.md), so `bun run start:api` also serves an admin at `http://localhost:39490/admin`. On a new database, its sign-in screen lets you create the first admin with the token the API logs. After editing `packages/modules/feedback/src/admin`, rebuild the package and the sample with `bun run build`.
+
+### Billing
+
+The sample sells three plans with [`@def9/billing`](docs/def9/billing.md). Without a Stripe key everyone stays on the free one. To click through paying, switching and canceling without a Stripe account, run
+
+```sh
+bun run build --filter=@def9/sample
+node scripts/try-billing.mjs
+```
+
+It starts a copy of the sample with a stand-in for Stripe and customers in every state, prints the accounts to sign in with, and removes everything when you stop it.
 
 ### Web app
 

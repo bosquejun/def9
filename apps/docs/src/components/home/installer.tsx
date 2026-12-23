@@ -23,7 +23,8 @@ import {
 import type { ModuleFacts } from "@/lib/module-facts"
 import { count, type ModuleId } from "@/lib/modules"
 
-type Added = Exclude<ModuleId, "auth">
+/** The modules the drawing has besides auth, which is in from the start. */
+type Added = Exclude<Place, "auth" | "yours">
 
 /** What goes in by itself, and how long after the drawing or the last one. */
 const sequence = [

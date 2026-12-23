@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { z } from "zod"
 
 const facts = z.object({ operations: z.number(), permissions: z.number() })
-const id = z.enum(["auth", "organizations", "admin"])
+const id = z.enum(["auth", "organizations", "billing", "admin"])
 
 /** What `scripts/generate.ts` counted in each module's contract. */
 export async function readModuleFacts() {
