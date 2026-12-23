@@ -195,7 +195,7 @@ Import `usePermission` and `ModuleLink` from `@def9/admin-kit`. The hook checks 
 
 ### Organizations
 
-With [organizations](organizations.md) installed, the admin also asks inside the open organization, so someone who holds `admin:access` only in their own organization can run it there. People who hold it app-wide are staff. The open organization is in the address, `/admin/o/<id>/…`, and `useTenant()` from the kit reads it and opens another.
+With [organizations](organizations.md) installed, the admin also asks inside the open organization, so someone who holds `admin:access` only in their own organization can run it there. People who hold it app-wide are staff. The open organization is in the address, `/admin/o/<slug>/…`, and `useTenant()` from the kit reads it and opens another.
 
 - A nav item with `staffOnly: true` is hidden from people who aren't staff, such as auth's Roles.
 - A module whose operations all run in a tenant shows its nav items and widgets only while an organization is open. Set `inTenant: true` for organization-only items, `false` for global items or `"optional"` to use the open organization's grants when present. The same option works on widgets.

@@ -116,7 +116,7 @@ See the [password reset tests](../../packages/modules/auth/tests/password-resets
 - **`User`** is the stored sign-in record: an email, a name and a password hash, with roles linked to it.
 - **`authUser`** is the caller making the current request, in handlers and policies: a signed-in user, or a service with `principal: 'service'`, such as an [API key](#api-keys). A custom lookup can return any caller.
 - **A profile** (avatar, bio, preferences) belongs in its own module, with its own table linked by user ID. Give it a base path other than `/users`, which the auth module serves.
-- **Identities** are the planned links from a user to other ways of signing in, such as Google.
+- **Identities** are the planned links from a user to other ways of signing in, such as Google. They have [no table yet](#later).
 
 ### Storage
 
@@ -140,7 +140,7 @@ The tables are module-owned: `defineModule({ migrations })` loads them, and Def9
 - **Session tokens** are 32 random bytes in base64url. Only their SHA-256 digest is stored, so a leaked database doesn't hand out live sessions. An expired session is deleted when it is next presented.
 - **API keys** are `def9_` followed by 32 random bytes in base64url. The prefix lets secret scanners recognize them. Only the digest is stored.
 - **Passwords** are hashed with Node's scrypt using OWASP's N=2^15, r=8, p=3 profile and a random salt. Hashes are stored as `scrypt$N$r$p$salt$key`, or `scrypt@<pepperId>$…` with a pepper, so the pepper and parameters can change later. A correct sign-in rehashes a password whose hash uses an older pepper or cost. Sign-in with an unknown email still runs a hash against a dummy value, so response time doesn't reveal which accounts exist.
-- **Not yet built:** sliding session expiry, and listing your own sessions.
+- **Not yet built:** sliding session expiry.
 
 ### Pepper
 
@@ -161,7 +161,7 @@ Handlers set and clear the cookie through the core's [session effect](#signing-i
 
 An operation that omits `auth`, or sets `auth: 'authenticated'`, accepts any caller a strategy identifies from a secret credential: a session cookie, a bearer token or Basic credentials. A publishable key, which ships in browser code, identifies an app rather than a caller, so it never makes a request authenticated. Operations that only need it stay `auth: 'public'`. See the [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet).
 
-Ending every session at once and listing your own sessions are upcoming. The sections below describe the v0.1 design.
+You can [list your own sessions and end them](#sessions). The sections below describe the v0.1 design.
 
 ## Scope of v0.1
 
@@ -179,7 +179,6 @@ Ending every session at once and listing your own sessions are upcoming. The sec
 users            id, email (unique, lowercased), name?, createdAt, updatedAt
                  + passwordHash (server-only, added in the model)
 sessions         id (ses_), tokenHash (unique), userId → users (cascade), ip?, userAgent?, lastSeenAt, expiresAt, createdAt
-identities       id, userId → users (cascade), provider, providerUserId      unique (provider, providerUserId)
 password_resets  id = userId → users (cascade), tokenHash, issuedBy, expiresAt
 roles            id, name (unique)                                           'system_admin' is built in, with a fixed ID
 permissions      name (unique), firstSeenAt                                  registry of every permission ever seen
@@ -188,7 +187,6 @@ user_roles       userId → users (cascade), roleId → roles (cascade)         
 ```
 
 - `passwordHash` is added with `.extend()` in the model, so it never exists in the contract and can't reach an output schema.
-- `identities` has one `local` row per user in v0.1. It exists now so delegated strategies (OIDC, Clerk) can be added later without a breaking migration.
 - `password_resets` holds at most one pending reset per user. Email verification gets its own storage once email exists.
 
 ## Signing in without touching HTTP
@@ -267,6 +265,6 @@ A permission passes only if one of the user's roles has a grant row for it. This
 
 - **With email, once a provider is chosen:** auth declares a `sendEmail` [extension point](composition.md#extension-points-and-bindings), and the email module fills it. That enables email verification (`requireEmailVerification`, a `verify` token purpose) and self-service password reset (`requestPasswordReset`, which always answers OK so it never reveals whether an account exists). Requiring verification without a bound `sendEmail` stops the app at startup.
 - **Agent tokens:** opaque, hashed, scoped tokens for MCP.
-- **Strategies:** a generic OIDC strategy (Auth0, Okta, Keycloak, Cognito), a Clerk preset, and Auth.js once a Next.js integration exists.
+- **Strategies:** a generic OIDC strategy (Auth0, Okta, Keycloak, Cognito), presets for Clerk and Better Auth, and Auth.js once a Next.js integration exists. `bearer({ verify })` already accepts tokens from another service, but Def9 doesn't link that person to a stored user. They can hold a role in an [organization](organizations.md), but not an app-wide one. These strategies first need an `identities` table for that link: `userId → users (cascade)`, `provider` and `providerUserId`, unique on the last two.
 - **UI:** sign-up and reset pages, and admin screens for users. The admin already has sign-in, a password page, a sessions page, and [role screens](admin.md#settings-pages) that also give roles to people.
 - **More:** magic links and two-factor authentication.

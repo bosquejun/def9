@@ -11,10 +11,12 @@ export const organizationsModel = defineModel(organizations, {
   schema: z.object({
     // The reserved default tenant also has a valid organization ID.
     id: z.string().min(1),
+    slug: z.string(),
     name: z.string(),
     createdAt: timestamp,
     updatedAt: timestamp,
   }),
+  unique: ["slug"],
   search: ["name"],
 })
 

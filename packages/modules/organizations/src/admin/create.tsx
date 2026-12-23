@@ -25,7 +25,7 @@ export function CreateOrganizationForm() {
         submitErrors(() =>
           create
             .mutateAsync(value)
-            .then((organization) => open(organization.id))
+            .then((organization) => open(organization.slug))
         ),
     },
   })

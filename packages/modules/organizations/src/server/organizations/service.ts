@@ -1,12 +1,13 @@
 import type { AuthUser } from "@def9/core"
 import { defaultTenantId } from "@def9/core"
-import { defineService } from "@def9/core/server"
+import { defineService, UniqueConflictError } from "@def9/core/server"
 
 import organizations from "../../index.ts"
 import { membersService } from "../members/service.ts"
 import { membersModel, organizationsModel } from "../models.ts"
+import { freeSlug } from "./slug.ts"
 
-const organizationFields = ["id", "name", "createdAt"] as const
+const organizationFields = ["id", "slug", "name", "createdAt"] as const
 const { organizationRemoved } = organizations.contract.events
 
 /** Organizations, and the caller's place in each. */
@@ -29,6 +30,29 @@ export const organizationsService = defineService(organizations, {
     async function current(id: string, user: AuthUser) {
       const membership = await members.find(id, user.id)
       return describe(id, membership?.roleId ?? null)
+    }
+
+    const slugFor = (name: string) =>
+      freeSlug(name, async (slug) => {
+        const [row] = await orgs.findMany({
+          select: ["id"],
+          where: ["slug", slug],
+          limit: 1,
+        })
+        return row !== undefined
+      })
+
+    /** Runs again when someone else takes the chosen slug first. */
+    async function withSlug<T>(write: () => Promise<T>) {
+      for (let attempt = 1; ; attempt++) {
+        try {
+          return await transaction(write)
+        } catch (error) {
+          if (!(error instanceof UniqueConflictError) || attempt === 3) {
+            throw error
+          }
+        }
+      }
     }
 
     // Existing single-tenant rows stay reserved until an explicit adoption.
@@ -69,15 +93,15 @@ export const organizationsService = defineService(organizations, {
             "This app doesn't let people create organizations."
           )
         }
-        return transaction(async () => {
-          const { id } = await orgs.create({ name })
+        return withSlug(async () => {
+          const { id } = await orgs.create({ name, slug: await slugFor(name) })
           await members.join(id, user, options.ownerRole)
           return describe(id, options.ownerRole)
         })
       },
 
       adoptDefault(name: string, user: AuthUser) {
-        return transaction(async () => {
+        return withSlug(async () => {
           const existing = await unclaimedDefault()
           if (!existing)
             throw appError(
@@ -85,7 +109,7 @@ export const organizationsService = defineService(organizations, {
               "The default organization already has members or no longer exists."
             )
           const { id } = existing
-          await orgs.update(id, { name })
+          await orgs.update(id, { name, slug: await slugFor(name) })
           await members.join(id, user, options.ownerRole)
           return describe(id, options.ownerRole)
         })

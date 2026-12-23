@@ -33,7 +33,7 @@ export function AcceptInviteForm() {
         submitErrors(() =>
           accept
             .mutateAsync(value)
-            .then((organization) => open(organization.id))
+            .then((organization) => open(organization.slug))
         ),
     },
   })

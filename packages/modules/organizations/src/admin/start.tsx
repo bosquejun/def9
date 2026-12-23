@@ -22,10 +22,11 @@ export default function Start() {
   const invite = inviteInAddress()
   const mine = useQuery(q.listOrganizations.queryOptions({}))
   const organizations = mine.data ?? []
+  // An ID is what this device remembered before organizations had slugs.
   const known =
-    organizations.find(({ id }) => id === last) ??
+    organizations.find(({ id, slug }) => slug === last || id === last) ??
     (organizations.length === 1 ? organizations[0] : undefined)
-  const goTo = invite ? undefined : known?.id
+  const goTo = invite ? undefined : known?.slug
 
   useEffect(() => {
     if (goTo) open(goTo)
@@ -52,7 +53,7 @@ export default function Start() {
                 variant="outline"
                 size="lg"
                 className="w-full justify-between"
-                onClick={() => open(organization.id)}
+                onClick={() => open(organization.slug)}
               >
                 <span className="truncate">{organization.name}</span>
                 <Icon icon={ArrowRight01Icon} data-icon="inline-end" />

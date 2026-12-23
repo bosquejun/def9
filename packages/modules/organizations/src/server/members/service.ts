@@ -214,6 +214,15 @@ export const membershipLookup = defineService(organizations, {
     const members = model(membersModel)
     const orgs = model(organizationsModel)
     return {
+      async idOfSlug(slug: string) {
+        const [org] = await orgs.findMany({
+          select: ["id"],
+          where: ["slug", slug],
+          limit: 1,
+        })
+        return org?.id ?? null
+      },
+
       async exists(organizationId: string) {
         const org = await orgs.findById(organizationId, { select: ["id"] })
         return org !== null
