@@ -167,7 +167,10 @@ function DataTablePagination({ table }: { table: PaginatedTable }) {
   const page = table.state.pagination.pageIndex + 1
   return (
     <div className="flex flex-wrap items-center justify-end gap-space-small border-t pt-space-small">
-      <p role="status" className="text-xs text-muted-foreground tabular-nums">
+      <p
+        role="status"
+        className="me-auto text-xs text-muted-foreground tabular-nums"
+      >
         {count > 0 ? `Page ${page} of ${count}` : `Page ${page}`}
       </p>
       <Button

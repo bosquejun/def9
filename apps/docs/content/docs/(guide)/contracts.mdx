@@ -213,7 +213,7 @@ You don't write handlers for these, only [say where the records are](/docs/handl
 
 - **`operations`** picks some of the six, such as `["list", "get"]`.
 - **`readOnly`** names fields callers can't set. Here, `status` only changes through `complete`. Give such a field a default, so new records have a value.
-- **`ownedBy`** names the field that holds the owner. `create` fills it with the caller's ID. It doesn't hide other people's records. [A policy](/docs/permissions#only-their-own-records) does.
+- **`ownedBy`** names where the owner is kept. `create` fills it with the caller's ID, and callers can't set it. Name a field of the entity, as here, and responses show the owner. To leave the owner out of them, [keep it in the model](/docs/models#keep-the-owner-private) instead. Neither hides other people's records. [A policy](/docs/permissions#only-their-own-records) does.
 - **`path`** is where the records live. Without it, this resource would be at `/tasks/items`.
 - **`auth`** and **`rateLimit`** apply to every operation it generates.
 

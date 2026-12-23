@@ -56,7 +56,7 @@ export {
   defineResourcePolicy,
   type PolicyRules,
   type ResourcePolicy,
-} from "./resources.ts"
+} from "./resources/index.ts"
 export {
   createModuleRunner,
   type ModuleRunner,

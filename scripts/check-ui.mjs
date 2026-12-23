@@ -8,6 +8,7 @@ import { once } from "node:events"
 import { extname, join, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { previewNames as names } from "../apps/docs/src/lib/previews.ts"
 import { openChrome } from "./chrome.mjs"
 
 const out = fileURLToPath(new URL("../apps/docs/out/", import.meta.url))
@@ -34,12 +35,6 @@ const server = createServer((request, response) => {
 await once(server, "listening")
 const base = `http://127.0.0.1:${server.address().port}`
 
-const names = [
-  ...readFileSync(
-    new URL("../apps/docs/src/lib/previews.ts", import.meta.url),
-    "utf8"
-  ).matchAll(/^ {2}"([a-z]+)",$|"([a-z]+)"(?=[,\]])/gm),
-].map(([, one, other]) => one ?? other)
 assert.ok(names.length >= 15 && new Set(names).size === names.length)
 
 /** Every control has a name and shows on screen when it has focus. */
@@ -93,7 +88,7 @@ async function useResources(page) {
 
 /** The preview's controls change the example and leave the docs page alone. */
 async function useControls(page) {
-  await page.go("/docs/ui/dialogs", "iframe")
+  await page.go("/docs/ui/sheet", "iframe")
   const frame = () =>
     page.run(() => {
       const { contentDocument: doc, clientWidth } =
@@ -112,10 +107,10 @@ async function useControls(page) {
   await page.run(() => document.querySelector("iframe").scrollIntoView())
   await page.until("the preview to load", async () => (await frame()).ready)
   const { site } = await frame()
-  await page.tabTo('button "Phone"')
+  await page.tabTo('button "Phone · 375px"')
   await page.press("Enter")
   await page.until("a phone's width", async () => (await frame()).width === 375)
-  await page.tabTo('button "Dark"')
+  await page.tabTo(`button "Switch to ${site ? "light" : "dark"} mode"`)
   await page.press("Enter")
   await page.until("the other theme", async () => (await frame()).dark !== site)
   assert.equal((await frame()).site, site)
@@ -125,7 +120,7 @@ async function useControls(page) {
         .querySelector("iframe")
         .contentDocument.querySelectorAll("button"),
     ]
-      .find(({ textContent }) => textContent === "Details")
+      .find(({ textContent }) => textContent === "View details")
       .click()
   )
   await page.until("the sheet to open", async () => (await frame()).dialog)
@@ -175,9 +170,29 @@ async function buildTheme(page) {
   assert.deepEqual(colors[1], colors[0])
 }
 
+/** Loading repeats, the empty drawing settles, and reduced motion skips both. */
+async function checkMotion(page) {
+  for (const [name, target, pseudo, expected] of [
+    ["skeleton", '[data-slot="skeleton"]', "::after", "def9-scan"],
+    ["empty-state", ".def9-empty-plane", null, "def9-project"],
+  ]) {
+    await page.go("/preview/" + name, target)
+    const { name: animation, reduced } = await page.run(
+      (target, pseudo) => ({
+        name: getComputedStyle(document.querySelector(target), pseudo)
+          .animationName,
+        reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      }),
+      target,
+      pseudo
+    )
+    assert.equal(animation, reduced ? "none" : expected)
+  }
+}
+
 /** Runs one list of steps in a browser of its own. */
-async function inChrome(steps) {
-  const page = await openChrome({ base })
+async function inChrome(steps, reducedMotion = false) {
+  const page = await openChrome({ base, reducedMotion })
   try {
     for (const step of steps) await step(page)
     assert.deepEqual(page.errors, [])
@@ -194,7 +209,8 @@ try {
   const results = await Promise.allSettled([
     inChrome(checks.slice(0, half)),
     inChrome(checks.slice(half)),
-    inChrome([useResources, useControls, buildTheme]),
+    inChrome([checkMotion, useResources, useControls, buildTheme]),
+    inChrome([checkMotion], true),
   ])
   const failed = results.flatMap(({ reason }) => reason ?? [])
   if (failed.length) throw new AggregateError(failed)

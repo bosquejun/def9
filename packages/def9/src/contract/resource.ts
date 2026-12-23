@@ -63,7 +63,7 @@ export const resourceOptionsSchema = z.strictObject({
     .string()
     .optional()
     .describe(
-      "Entity field that create fills with the caller's user ID. Callers cannot set it. Pair it with a resource policy to limit who can read or change a row."
+      "Where create stores the caller's user ID. Name an entity field to show the owner in responses, or a column that only the model has to keep it on the server. Callers cannot set either. Pair it with a resource policy to limit who can read or change a row."
     ),
   operations: z
     .array(resourceOperationName)
@@ -132,9 +132,16 @@ interface ResourceOptions<Field extends string> {
   auth?: z.input<typeof resourceAuthSchema>
   rateLimit?: DeclaredRateLimit
   readOnly?: readonly Field[]
-  ownedBy?: Field
+  // Any name, since the model can keep the owner in a column of its own.
+  // Listing the fields too makes editors suggest them.
+  ownedBy?: Field | (string & {})
   operations?: readonly [ResourceOperationName, ...ResourceOperationName[]]
 }
+
+/** The column `ownedBy` names, or `string` when the type doesn't say which. */
+type OwnedBy<Options> = Options extends { ownedBy: infer Name extends string }
+  ? Name
+  : string
 
 type Generated = "id" | keyof typeof entityTimestampFields
 type Locked<Options> =
@@ -142,7 +149,7 @@ type Locked<Options> =
   | (Options extends { readOnly: readonly (infer Field extends string)[] }
       ? Field
       : never)
-  | (Options extends { ownedBy: infer Field extends string } ? Field : never)
+  | (string extends OwnedBy<Options> ? never : OwnedBy<Options>)
 type Auth<Options> = Options extends { auth: infer Access }
   ? Access
   : typeof defaultOperationAuth
@@ -251,7 +258,7 @@ export type ResourceDefinition<Entity extends ZodObject, Options> = {
   entity: Entity
   auth: Auth<Options>
   path?: string
-  ownedBy?: string
+  ownedBy?: OwnedBy<Options>
   operations: Pick<
     ResourceOperations<Entity, Locked<Options>, Auth<Options>>,
     OperationNames<Options>
@@ -289,11 +296,7 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
   const { path, auth, rateLimit, readOnly, ownedBy, operations } =
     resourceOptionsSchema.parse(options)
   const { shape } = entitySchema.parse(entity)
-  const locked = new Set([
-    ...generatedFields,
-    ...readOnly,
-    ...(ownedBy === undefined ? [] : [ownedBy]),
-  ])
+  const locked = new Set([...generatedFields, ...readOnly])
   for (const field of locked) {
     if (!Object.hasOwn(shape, field)) {
       throw new Error(
@@ -310,6 +313,8 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
         `A public resource has no caller to store in ${ownedBy}. Require auth or remove ownedBy.`
       )
     }
+    // Without such a field, defineHandlers() looks for the column in the model.
+    locked.add(ownedBy)
   }
   const names = new Set<string>(operations)
   if (names.has("create")) {

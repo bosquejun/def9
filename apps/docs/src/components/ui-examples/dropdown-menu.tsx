@@ -10,7 +10,7 @@ export default function Example() {
   const [sort, setSort] = useState("Title")
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded-md border px-space-medium py-space-small">
+      <DropdownMenuTrigger className="rounded-sm border border-input bg-card px-space-medium py-space-small text-sm font-medium shadow-xs hover:bg-accent focus-visible:outline-2">
         Sort by {sort}
       </DropdownMenuTrigger>
       <DropdownMenuContent>

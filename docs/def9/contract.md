@@ -50,12 +50,12 @@ Use `api.baseSegment` in `defineContract()` to override the REST base for all op
 - **Paths** use the REST base and the operation path. The sample declares `path: "/"` on `listTopFeedbacks` and `path: "/{id}"` on `getFeedback` in the module contract. See the [REST API standards](../api-standards.md) for resource routes and naming.
 - **Pagination** uses `paginate: true` on an array query. Def9 accepts `limit` and `cursor` as flat query parameters and groups their parsed values under `input.pagination` for the handler. An optional Zod object can declare other inputs such as filters. See [cursor pagination](http.md#pagination).
 - **Resources** generate `list`, `get`, `getMany`, `create`, `update` and `remove` over one entity. See [Resources](#resources).
-- **Resources** can name their owner column with `ownedBy`, which the core fills on `create` and protects with the resource's policy. See [security.md](security.md#ownership-policies).
+- **Resources** can name their owner column with `ownedBy`, which the core fills on `create`. See [The owner](#the-owner).
 - **Naming, enforced by lint:** query names start with `get`, `list`, `search` or `count`. Mutation names are domain verbs such as `submitVote` or `syncRepos`, never HTTP verbs. The core never renames anything.
 - **Expected operation errors** go in the operation’s `errors` list. Use built-in codes such as `NOT_FOUND` or declare module-specific codes under `defineContract({ errors })`. See [HTTP errors](http.md#errors).
 - **Every operation declares `auth`.** Mutations declare `output`. A query can omit `output` when its contract declares an entity. Def9 uses that entity for an ordinary query and `entity.array()` for a paginated query. An explicit `output` always takes precedence. See [security.md](security.md).
 - **Contract files** may import only Zod and the SDK. They ship to the browser, so lint and the Vite plugin enforce this. Server code imports the contract, never the other way round.
-- **Server-only fields** (password hashes, provider secrets) never go in the contract. Models add them with `.extend()`. See [data-layer.md](data-layer.md#server-only-fields).
+- **Server-only fields** (password hashes, provider secrets) never go in the contract. Models add them with `columns` or `.extend()`. See [data-layer.md](data-layer.md#server-only-fields). The one name a contract may mention is a resource's [private owner](#the-owner).
 - **Config is shape only.** Values come from the app's config, and fields marked `secret` are hidden in logs and `describe`. The Vite plugin strips `config` from client builds so secret field names never ship.
 - **Large contracts** can be split into a `contract/` folder whose `index.ts` exports the whole contract. It's still one contract.
 
@@ -76,7 +76,33 @@ Use `api.baseSegment` in `defineContract()` to override the REST base for all op
 
 Each resource needs its model registered in `defineHandlers()`, and takes an optional [ownership policy](security.md#resource-operations). Def9 generates the handlers.
 
-The model must belong to the module, use `id` as its primary key, and have a column for every entity field. Server-only columns are never read by generated operations, and need a default if the resource generates `create`, because no caller can supply them. A model with `tenant: true` needs a contract with `tenant: "required"`, because `"optional"` would let through calls the model can't answer. `defineHandlers()` refuses a model that breaks either rule, so `def9 check`, `def9 build` and startup all report it.
+The model must belong to the module, use `id` as its primary key, and have a column for every entity field. Generated operations never return server-only columns. Those columns need a default if the resource generates `create`, because no caller can supply them. The column `ownedBy` names is the exception, because Def9 fills it. A model with `tenant: true` needs a contract with `tenant: "required"`, because `"optional"` would let through calls the model can't answer. `defineHandlers()` refuses a model that breaks one of these rules, so `def9 check`, `def9 build` and startup all report it.
+
+### The owner
+
+`ownedBy` names the column where `create` stores the caller's ID. The entity decides whether anyone sees it:
+
+| `ownedBy` names | Responses | Declared in |
+| --- | --- | --- |
+| An entity field | Show the owner | The entity |
+| Any other column | Leave the owner out | The model, with `columns: { ownerId: z.string() }` |
+
+```ts
+// contract.ts
+const Bookmark = defineEntity({ schema: { url: z.string(), title: z.string() } })
+items: resource(Bookmark, { ownedBy: "ownerId" })
+
+// server/models.ts
+defineModel(bookmarks, { columns: { ownerId: z.string() } })
+```
+
+- **Callers can't set either kind.** The owner is in neither input, and inputs are strict, so sending one is `400 VALIDATION_FAILED`.
+- **A [policy](security.md#resource-operations) can use either kind**, in `scope` and in the `row` that `can.update` and `can.remove` get. A private owner has the type `string | null` there, because the contract can't tell whether the model's column is nullable.
+- **`defineHandlers()` checks a private owner**, because `resource()` can't see the model. A model without the column doesn't compile, and `def9 check`, `def9 build` and startup say how to add it. So a misspelled `ownedBy` is reported there too, not where the contract is defined.
+- **`ownedBy` can't name `tenantId` on a tenant model**, because Def9 stores the tenant there.
+- **The column's name is not a secret.** The contract ships to the browser with it. The owner's ID doesn't, and the OpenAPI document and `def9 describe` leave out both.
+
+`ownedBy` stays in the contract for both kinds, instead of moving to `defineHandlers()` for private ones. Hiding or showing the owner is then only a matter of moving the column between the entity and the model, and a public resource with an owner is still refused where it's declared.
 
 ## Combining contracts
 

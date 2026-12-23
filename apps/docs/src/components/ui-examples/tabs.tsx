@@ -7,7 +7,7 @@ import {
 } from "@def9/ui/components/tabs"
 export default function Example() {
   return (
-    <Tabs defaultValue="open">
+    <Tabs defaultValue="open" className="items-center gap-space-medium">
       <TabsList aria-label="Task status">
         <TabsTrigger value="open">Open</TabsTrigger>
         <TabsTrigger value="done">Done</TabsTrigger>

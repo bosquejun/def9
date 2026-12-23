@@ -1,45 +1,53 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
+import type { ComponentProps } from "react"
 import { cn } from "@def9/ui/lib/utils"
 
-const alertVariants = cva(
-  "group/alert grid w-full items-start gap-x-space-small gap-y-space-xsmall rounded-lg border bg-surface-elevated px-space-medium py-space-small text-left text-sm has-[>svg]:grid-cols-[auto_minmax(0,1fr)] [&>svg]:row-start-1 [&>svg]:mt-px [&>svg]:size-4",
-  {
-    variants: {
-      variant: {
-        default: "text-foreground",
-        info: "border-blueprint/30 text-blueprint-hover",
-        success: "border-success/30 text-success",
-        warning: "border-warning/30 text-warning",
-        destructive: "border-error/30 text-error",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-)
+const severityLabels = {
+  info: "Information",
+  success: "Success",
+  warning: "Warning",
+  error: "Error",
+}
+type Severity = keyof typeof severityLabels
 
+/** Severity describes the content. Use role="alert" only for urgent live updates. */
 function Alert({
   className,
   variant,
+  severity,
+  children,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
+}: ComponentProps<"div"> & {
+  severity?: Severity
+  /** Existing variant names continue to work. An explicit severity takes priority. */
+  variant?: "default" | "destructive" | Severity | null
+}) {
+  const tone = severity ?? variant ?? "default"
+  const level = tone === "destructive" ? "error" : tone
   return (
     <div
       data-slot="alert"
-      className={cn(alertVariants({ variant }), className)}
+      data-severity={level === "default" ? undefined : level}
+      className={cn(
+        "group/alert relative grid w-full min-w-0 items-start gap-x-space-small gap-y-space-xsmall rounded-md border bg-surface-elevated px-space-medium py-space-medium text-left text-sm wrap-anywhere text-foreground has-[>svg]:grid-cols-[auto_minmax(0,1fr)] [&>svg]:row-start-1 [&>svg]:mt-px [&>svg]:size-4.5",
+        level !== "default" && "pl-space-xlarge",
+        className
+      )}
       {...props}
-    />
+    >
+      {level !== "default" && (
+        <span className="sr-only">{severityLabels[level]}. </span>
+      )}
+      {children}
+    </div>
   )
 }
 
-function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
+function AlertTitle({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-title"
       className={cn(
-        "font-medium group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+        "leading-5 font-semibold group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
         className
       )}
       {...props}
@@ -47,15 +55,12 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function AlertDescription({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+function AlertDescription({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-description"
       className={cn(
-        "text-sm/relaxed text-pretty text-muted-foreground group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-space-small",
+        "text-sm/relaxed text-pretty text-foreground/80 group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-space-small",
         className
       )}
       {...props}
@@ -63,7 +68,7 @@ function AlertDescription({
   )
 }
 
-function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
+function AlertAction({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-action"

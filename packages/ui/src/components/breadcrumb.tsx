@@ -36,7 +36,10 @@ function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
   return (
     <li
       data-slot="breadcrumb-item"
-      className={cn("inline-flex items-center gap-1", className)}
+      className={cn(
+        "inline-flex min-w-0 items-center gap-1 wrap-anywhere",
+        className
+      )}
       {...props}
     />
   )
@@ -51,7 +54,10 @@ function BreadcrumbLink({
     defaultTagName: "a",
     props: mergeProps<"a">(
       {
-        className: cn("transition-colors hover:text-foreground", className),
+        className: cn(
+          "transition-colors duration-100 hover:text-blueprint-hover",
+          className
+        ),
       },
       props
     ),
@@ -69,7 +75,7 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
       role="link"
       aria-disabled="true"
       aria-current="page"
-      className={cn("font-normal text-foreground", className)}
+      className={cn("font-medium text-foreground", className)}
       {...props}
     />
   )
@@ -85,7 +91,7 @@ function BreadcrumbSeparator({
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn("[&>svg]:size-3.5", className)}
+      className={cn("text-input-outline [&>svg]:size-3.5", className)}
       {...props}
     >
       {children ?? <Icon icon={ArrowRight01Icon} />}
@@ -103,7 +109,7 @@ function BreadcrumbEllipsis({
       role="presentation"
       aria-hidden="true"
       className={cn(
-        "flex size-4 items-center justify-center [&>svg]:size-3.5",
+        "flex size-4 items-center justify-center text-input-outline [&>svg]:size-3.5",
         className
       )}
       {...props}

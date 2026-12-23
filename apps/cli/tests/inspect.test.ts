@@ -171,3 +171,67 @@ test("check and build refuse a resource that could never create a record", async
   assert.match((await app.run("check")).stdout, /Configuration valid/)
   await app.run("build")
 })
+
+test("check and build refuse a resource with nowhere to store its owner", async (t) => {
+  const app = await appWith(
+    t,
+    `
+    import {defineContract,defineEntity,defineModule,resource} from "@def9/core"
+    import {defineServerModule} from "@def9/core/server"
+    import {z} from "zod"
+    const Link = defineEntity({schema:{url:z.string()}})
+    const Signed = defineEntity({schema:{url:z.string(),ownerId:z.string()}})
+    export const links = defineModule({
+      id:"links",
+      contract:defineContract({
+        entity:Link,
+        operations:{
+          own:resource(Link,{ownedBy:"ownerId"}),
+          signed:resource(Signed,{ownedBy:"ownerId"}),
+        },
+      }),
+      server:() => import("./handlers.js"),
+    })
+    export default defineServerModule(links,{
+      auth:{resolve:() => null,hasPermission:() => false},
+    })
+  `
+  )
+  const columns = (columns: string) =>
+    app.handlers(`
+      import {defineHandlers,defineModel} from "@def9/core/server"
+      import {z} from "zod"
+      import {links} from "./module.js"
+      const own = defineModel(links,{columns:${columns}})
+      const signed = defineModel(links,{columns:{ownerId:z.string()}})
+      export default defineHandlers(links,{own:{model:own},signed:{model:signed}})
+    `)
+
+  await columns("{}")
+  for (const command of ["check", "build"]) {
+    await assert.rejects(app.run(command), {
+      code: 1,
+      stderr:
+        /The model for links\.own has no ownerId column.*Add the column to the model/,
+    })
+  }
+  // The contract holds both resources, whatever the model has.
+  const [module] = JSON.parse((await app.run("describe")).stdout).modules
+  const described = (name: string) =>
+    module.operations
+      .filter((op: { name: string }) => op.name.startsWith(`${name}.`))
+      .map((op: { name: string }) => op.name.slice(name.length + 1))
+  assert.deepEqual(described("own"), [
+    "list",
+    "get",
+    "getMany",
+    "create",
+    "update",
+    "remove",
+  ])
+  assert.deepEqual(described("signed"), described("own"))
+
+  await columns("{ownerId:z.string()}")
+  assert.match((await app.run("check")).stdout, /Configuration valid/)
+  await app.run("build")
+})

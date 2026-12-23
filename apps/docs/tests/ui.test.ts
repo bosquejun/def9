@@ -23,6 +23,8 @@ for (const file of readdirSync(examples).filter((f) => f.endsWith(".tsx"))) {
         ([, family]) => family
       )
     )
+    // Icons inside a button or menu identify the action, with no separate demo.
+    if (name === "actions" || name === "sidebar") families.delete("icon")
     assert.equal(families.size, 1)
     assert.ok(page.includes('<Playground name="' + name + '">'))
     assert.equal(
@@ -81,4 +83,28 @@ test("the docs export every registry entry at both URLs with the CLI's source", 
       }
     }
   }
+})
+
+test("feedback previews include nonvisual labels and expose one loading status", () => {
+  const preview = (name: string) =>
+    readFileSync(join(root, "out/preview", name + ".html"), "utf8").split(
+      "</main>"
+    )[0]!
+  const alerts = preview("status").replaceAll("<!-- -->", "")
+  for (const [severity, label] of Object.entries({
+    info: "Information",
+    success: "Success",
+    warning: "Warning",
+    error: "Error",
+  })) {
+    assert.ok(alerts.includes(`data-severity="${severity}"`))
+    assert.ok(alerts.includes(`<span class="sr-only">${label}.`))
+  }
+  assert.doesNotMatch(alerts, /role="alert"/)
+  assert.doesNotMatch(alerts, /<svg\b/)
+  const skeleton = preview("skeleton")
+  assert.equal(skeleton.match(/role="status"/g)?.length, 1)
+  const shapes = skeleton.match(/<div [^>]*data-slot="skeleton"[^>]*>/g) ?? []
+  assert.ok(shapes.length > 1)
+  for (const shape of shapes) assert.match(shape, /aria-hidden="true"/)
 })

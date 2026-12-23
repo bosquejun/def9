@@ -57,7 +57,7 @@ import type { ResolvedTenant, TenantProvider } from "../app/tenant.ts"
 import { operationGrants } from "./grants.ts"
 import { createSessionChanges, rateLimited, runHandler } from "./outcome.ts"
 import { createTenancy } from "./tenancy.ts"
-import { createResourceHandlers } from "./resources.ts"
+import { createResourceHandlers } from "./resources/index.ts"
 
 const invocationOptionsSchema = z.strictObject({
   requestId: z.string().min(1).optional(),

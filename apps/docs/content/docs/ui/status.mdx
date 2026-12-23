@@ -10,13 +10,31 @@ seo:
 
 ```tsx title="src/examples/status.tsx"
 "use client"
+
 import { Alert, AlertTitle, AlertDescription } from "@def9/ui/components/alert"
+
 export default function Example() {
   return (
-    <Alert>
-      <AlertTitle>Draft saved locally</AlertTitle>
-      <AlertDescription>Reconnect to publish your changes.</AlertDescription>
-    </Alert>
+    <div className="grid gap-space-small">
+      <Alert severity="info">
+        <AlertTitle>Draft saved locally</AlertTitle>
+        <AlertDescription>Reconnect to sync your changes.</AlertDescription>
+      </Alert>
+      <Alert severity="success">
+        <AlertTitle>Changes published</AlertTitle>
+        <AlertDescription>Your team can see the new version.</AlertDescription>
+      </Alert>
+      <Alert severity="warning">
+        <AlertTitle>Unsaved changes</AlertTitle>
+        <AlertDescription>Save your draft before leaving.</AlertDescription>
+      </Alert>
+      <Alert severity="error">
+        <AlertTitle>Publish failed</AlertTitle>
+        <AlertDescription>
+          Check your connection and try again.
+        </AlertDescription>
+      </Alert>
+    </div>
   )
 }
 ```
@@ -25,6 +43,10 @@ export default function Example() {
 
 ## Usage
 
-Use `role="alert"` for an urgent message inserted after an action.
+Choose `severity="info"` for context, `"success"` for a confirmed result, `"warning"` when the user can prevent a problem, or `"error"` after a failure. Omit the prop for a neutral message.
+
+Each severity adds an inset line and a screen reader label. Describe the outcome in the title. To add an optional icon, place an SVG directly inside `Alert`. Existing `variant="destructive"` alerts map to `severity="error"`.
+
+Use `role="alert"` for urgent messages that appear after an action. Use `role="status"` for updates that can wait. Static notices need neither role.
 
 [Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

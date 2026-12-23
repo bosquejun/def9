@@ -267,6 +267,131 @@
   );
 }
 
+/* A persistent alert and a transient notification use the same ink.
+   Sonner reserves both toast pseudo-elements for swiping and stacking. */
+[data-slot="alert"][data-severity],
+.def9-toaster
+  [data-sonner-toast][data-styled="true"]:is(
+    [data-type="info"],
+    [data-type="success"],
+    [data-type="warning"],
+    [data-type="error"]
+  ) {
+  --def9-signal: var(--blueprint-hover);
+
+  &:is([data-severity="success"], [data-type="success"]) {
+    --def9-signal: var(--success);
+  }
+  &:is([data-severity="warning"], [data-type="warning"]) {
+    --def9-signal: var(--warning);
+  }
+  &:is([data-severity="error"], [data-type="error"]) {
+    --def9-signal: var(--error);
+  }
+
+  &[data-slot="alert"] > svg {
+    color: var(--def9-signal);
+  }
+
+  &[data-sonner-toast] {
+    padding-left: var(--spacing-space-xlarge);
+  }
+
+  &[data-slot="alert"]::before,
+  &[data-sonner-toast] > [data-content]::before {
+    content: "";
+    position: absolute;
+    inset-block: var(--spacing-space-medium);
+    left: var(--spacing-space-small);
+    width: 3px;
+    border-radius: 999px;
+    background: var(--def9-signal);
+    pointer-events: none;
+  }
+}
+
+@layer components {
+  /* One cool plate, with a moving edge at the same angle as a block. */
+  .def9-skeleton {
+    background-color: color-mix(in srgb, var(--blueprint) 9%, var(--accent));
+  }
+}
+
+.def9-empty-plane {
+  transform: translateY(-44px);
+}
+
+.def9-empty-trace {
+  opacity: 0;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .def9-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      116.565deg,
+      transparent 25%,
+      color-mix(in srgb, var(--blueprint-hover) 12%, transparent) 51%,
+      transparent 64%
+    );
+    animation: def9-scan 2s ease-in-out infinite;
+  }
+
+  .def9-empty-guides {
+    animation: def9-guides 450ms ease-out both;
+  }
+
+  .def9-empty-plane {
+    animation: def9-project 850ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .def9-empty-trace {
+    stroke-dasharray: 1;
+    animation: def9-trace 1.2s 360ms ease-out both;
+  }
+}
+
+@keyframes def9-scan {
+  from {
+    transform: translateX(-100%);
+  }
+  85%,
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes def9-guides {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes def9-project {
+  from {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+@keyframes def9-trace {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
 .def9-splash {
   display: grid;
   min-height: 100svh;

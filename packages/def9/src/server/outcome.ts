@@ -12,7 +12,7 @@ import type { Operation } from "../contract/operations.ts"
 import { Page } from "../data/pagination.ts"
 import { RateLimitError } from "../rate-limit/rules.ts"
 import type { InvokeResult, InvokeSuccess } from "./api.ts"
-import { PolicyDenied } from "./resources.ts"
+import { PolicyDenied } from "./resources/index.ts"
 
 export function rateLimited({ retryAfterMs }: RateLimitError) {
   return { kind: "rate_limited", retryAfterMs } as const

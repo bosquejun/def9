@@ -9,6 +9,7 @@ import {
 } from "@def9/ui/components/tooltip"
 import {
   ViewIcon,
+  ReloadIcon,
   CodeIcon,
   SmartPhone01Icon,
   Tablet01Icon,
@@ -185,6 +186,19 @@ export function Playground({
                         )
                       )}
                     </div>
+                    {name === "empty-state" && (
+                      <Tool
+                        label="Replay drawing"
+                        icon={ReloadIcon}
+                        onClick={() => {
+                          for (const animation of frame.current?.contentDocument?.getAnimations() ??
+                            []) {
+                            animation.currentTime = 0
+                            animation.play()
+                          }
+                        }}
+                      />
+                    )}
                     <Tool
                       label={
                         dark ? "Switch to light mode" : "Switch to dark mode"
@@ -219,7 +233,7 @@ export function Playground({
             loading="lazy"
             className={cn(
               "group-fullscreen/preview:h-[90svh] mx-auto block max-w-none bg-background",
-              isTemplate(name) ? "h-128" : "h-80"
+              isTemplate(name) ? "h-128" : name === "status" ? "h-104" : "h-80"
             )}
             style={{ width: widths[width] }}
           />

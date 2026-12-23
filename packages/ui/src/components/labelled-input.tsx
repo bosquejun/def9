@@ -1,5 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from "react"
 
+import { Label } from "@def9/ui/components/label"
 import { Input } from "@def9/ui/components/input"
 
 /** A text input with its label, and a hint that an error replaces. */
@@ -16,10 +17,11 @@ export function LabelledInput({
   const id = useId()
   const note = error ?? hint
   return (
-    <div className="grid gap-space-xsmall">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
+    <div
+      data-slot="labelled-input"
+      className="grid min-w-0 gap-space-xsmall wrap-anywhere"
+    >
+      <Label htmlFor={id}>{label}</Label>
       <Input
         {...props}
         id={id}

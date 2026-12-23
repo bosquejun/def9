@@ -152,9 +152,9 @@ if (item.ownerId !== ctx.authUser.id) throw ctx.error("FORBIDDEN")
 
 ### Resource operations
 
-Resource operations are generated and have no service of their own, so they take a policy from `defineResourcePolicy()`, and the resource names its owner column with `ownedBy`. See [Permissions](../../apps/docs/content/docs/%28guide%29/permissions.mdx).
+Resource operations are generated and have no service of their own, so they take a policy from `defineResourcePolicy()`, and the resource names its owner column with `ownedBy`. That column can be an entity field or [private to the model](contract.md#the-owner). See [Permissions](../../apps/docs/content/docs/%28guide%29/permissions.mdx).
 
-`scope` returns `true` for every row, `false` for none, or the entity field values a row must have. An array allows any of its values, as in `{ teamId: teamIds }`. Rules receive `authUser`, `actor`, `can` and `use`, which resolves the module's services. An empty object or an undefined value fails the operation instead of allowing every row.
+`scope` returns `true` for every row, `false` for none, or the values a row must have, by entity field or private owner column. An array allows any of its values, as in `{ teamId: teamIds }`. Rules receive `authUser`, `actor`, `can` and `use`, which resolves the module's services. An empty object or an undefined value fails the operation instead of allowing every row.
 
 ### How it runs
 

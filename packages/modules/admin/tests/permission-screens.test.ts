@@ -13,6 +13,7 @@ import {
 import { z } from "zod"
 import { visibleTo, pageRule } from "../dist/app/navigation/navigation.js"
 import {
+  fieldsFor,
   resourceInput,
   writable,
 } from "../../../admin-kit/dist/resource-fields.js"
@@ -170,6 +171,30 @@ test("generated writes respect defaults, nullable fields, read-only fields and v
     update.input.safeParse(resourceInput(update.input, form, row)).success,
     false
   )
+})
+
+test("generated forms never ask for an owner, private or not", () => {
+  const schema = { title: z.string() }
+  for (const [entity, shown] of [
+    [defineEntity({ schema }), false],
+    [defineEntity({ schema: { ...schema, ownerId: z.string() } }), true],
+  ] as const) {
+    const items = resource(entity, { ownedBy: "ownerId" })
+    const { create, update } = items.operations
+    // The record's page lists the entity's fields.
+    assert.equal("ownerId" in items.entity.shape, shown)
+    const form = new FormData()
+    form.set("title", "Note")
+    form.set("ownerId", "someone")
+    for (const { input } of [create, update]) {
+      assert.equal(writable(input), true)
+      assert.deepEqual(
+        fieldsFor(input).map(({ name }) => name),
+        ["title"]
+      )
+    }
+    assert.deepEqual(resourceInput(create.input, form), { title: "Note" })
+  }
 })
 
 test("optional tenant resources choose the active scope and skip disabled actions", () => {
