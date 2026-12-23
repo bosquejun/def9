@@ -201,7 +201,7 @@ const operatorTasks = {
     const [subscription] = stripe.store.subscriptions.values()
     stripe.store.emit("customer.subscription.updated", subscription)
     await page.until("the event to fail", async () => {
-      await page.go("/admin/billing/stripe?status=failed")
+      await page.go("/admin/billing/connection?status=failed")
       await delay(500)
       return page.run(() => document.body.innerText.includes("Try again"))
     })
@@ -299,7 +299,7 @@ const results = await Promise.allSettled([
     `/admin/billing/customers/${unknown}`,
     "/admin/billing/invoices",
     "/admin/billing/plans",
-    "/admin/billing/stripe",
+    "/admin/billing/connection",
   ]),
   usedBy(people.member, memberTasks, ({ active }) => [settings(active)]),
 ])

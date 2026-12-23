@@ -22,7 +22,8 @@
   "exports": {
     ".": "./dist/index.js",
     "./client": "./dist/client/index.js",
-    "./contract": "./dist/contract.js"
+    "./contract": "./dist/contract.js",
+    "./stripe": "./dist/stripe/index.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

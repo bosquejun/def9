@@ -3,6 +3,7 @@ import { test } from "node:test"
 
 import billing from "@def9/billing"
 import { formatMoney } from "@def9/billing/client"
+import { stripe } from "@def9/billing/stripe"
 import { defineConfig } from "@def9/core"
 import { databaseDrift } from "@def9/core/server"
 import { ZodError } from "zod"
@@ -11,9 +12,10 @@ import { plans, startBilling } from "./support/app.ts"
 
 type Options = NonNullable<Parameters<typeof billing>[0]>
 
-function refusal(options: Options) {
+function refusal(options: Options | (() => unknown)) {
   try {
-    billing(options)
+    if (typeof options === "function") options()
+    else billing(options)
   } catch (error) {
     assert.ok(error instanceof ZodError || error instanceof Error)
     return error.message
@@ -43,22 +45,21 @@ test("mistakes in the config stop the app before anyone pays", () => {
       },
       /at most 10 plans with prices/,
     ],
-    [{ stripe: { secretKey: "pk_test_abc" } }, /publishable key/],
-    [{ stripe: { secretKey: "secret" } }, /Expected a Stripe secret key/],
-    [{ stripe: { webhookSecret: "sk_test_abc" } }, /starts with whsec_/],
+    [() => stripe({ secretKey: "pk_test_abc" }), /publishable key/],
+    [() => stripe({ secretKey: "secret" }), /Expected a Stripe secret key/],
+    [() => stripe({ webhookSecret: "sk_test_abc" }), /starts with whsec_/],
     [{ appUrl: "http://app.example.test" }, /Use https/],
     [{ appUrl: "app.example.test" }, /Expected an address with https/],
     [{ returnOrigins: ["ftp://example.test"] }, /https/],
     [
-      {
-        stripe: {
+      () =>
+        stripe({
           secretKey: ["sk", "live", "abc"].join("_"),
           apiUrl: "https://stand-in.example.test",
-        },
-      },
+        }),
       /A live key only goes to Stripe/,
     ],
-  ] as [Options, RegExp][]) {
+  ] as [Options | (() => unknown), RegExp][]) {
     assert.match(refusal(options), expected)
   }
 })
@@ -66,18 +67,18 @@ test("mistakes in the config stop the app before anyone pays", () => {
 test("every kind of Stripe key that can take payments is accepted", () => {
   for (const kind of ["sk", "rk", "rkcs"]) {
     for (const mode of ["test", "live"]) {
-      billing({ stripe: { secretKey: [kind, mode, "abc"].join("_") } })
+      const provider = stripe({
+        secretKey: [kind, mode, "abc"].join("_"),
+      })
+      assert.equal(provider.live, mode === "live")
+      billing({ provider })
     }
   }
 })
 
 test("billing() works as it is, with a free plan and no key", async (t) => {
   const app = await startBilling(t, {
-    options: {
-      plans: undefined,
-      appUrl: undefined,
-      stripe: { secretKey: undefined, webhookSecret: undefined },
-    },
+    options: { plans: undefined, appUrl: undefined, provider: undefined },
   })
   const account = await app.account({ as: await app.signUp("Ada") })
   assert.equal(account.plan.id, "free")

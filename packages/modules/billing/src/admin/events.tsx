@@ -11,13 +11,13 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
-import { Search01Icon, StripeIcon } from "@hugeicons/core-free-icons"
+import { Search01Icon, WebhookIcon } from "@hugeicons/core-free-icons"
 import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Fragment } from "react"
 
 import { contract, permissions } from "../contract.ts"
 import { formatDateTime } from "./format.ts"
-import { FailureRow, ShowMore } from "./parts.tsx"
+import { FailureRow, ShowMore, useProviderName } from "./parts.tsx"
 
 /** How far the app got with an event. */
 export const eventStatuses = [
@@ -27,9 +27,10 @@ export const eventStatuses = [
 ] as const
 type Status = (typeof eventStatuses)[number]["value"]
 
-/** What Stripe sent, with a way to handle a failed one again. */
+/** What the provider sent, with a way to handle a failed one again. */
 export function Events({ status }: { status: Status | undefined }) {
   const { q } = useModule(contract)
+  const provider = useProviderName()
   const manage = usePermission(contract, permissions.customers.manage)
   const retry = useMutation(q.retryEvent.mutationOptions())
   const list = useSuspenseInfiniteQuery(
@@ -42,19 +43,19 @@ export function Events({ status }: { status: Status | undefined }) {
     return (
       <EmptyState
         layout="stacked"
-        icon={status ? Search01Icon : StripeIcon}
+        icon={status ? Search01Icon : WebhookIcon}
         heading={<h3>{status ? "No event matches" : "No events yet"}</h3>}
       >
         {status
           ? "No event has this status."
-          : "Stripe sends one each time a subscription, invoice or price changes."}
+          : `${provider} sends one each time a subscription, invoice or price changes.`}
       </EmptyState>
     )
   }
   return (
     <div className="grid gap-space-medium">
       <Table>
-        <TableCaption className="sr-only">Stripe’s events</TableCaption>
+        <TableCaption className="sr-only">{provider}’s events</TableCaption>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead>Event</TableHead>

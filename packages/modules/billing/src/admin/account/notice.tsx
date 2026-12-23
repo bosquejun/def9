@@ -14,7 +14,7 @@ import { contract, permissions } from "../../contract.ts"
 import type { Account } from "../../contract/schemas.ts"
 import { formatDate } from "../format.ts"
 import { AlertFailure } from "../parts.tsx"
-import { thisPage, type StripePages } from "./stripe-page.ts"
+import { thisPage, type ProviderPages } from "./provider-page.ts"
 
 type Current = z.output<typeof Account>
 type Status = NonNullable<Current["subscription"]>["status"]
@@ -26,15 +26,15 @@ type Status = NonNullable<Current["subscription"]>["status"]
 export function Notice({
   account,
   after,
-  stripe,
+  pages,
 }: {
   account: Current
   /** What applies once the subscription ends, as a sentence. */
   after: string
-  stripe: StripePages
+  pages: ProviderPages
 }) {
   const { subscription, payment, canPay } = account
-  if (!canPay) return <NotSetUp />
+  if (!canPay) return <NotSetUp provider={pages.provider} />
   if (!subscription) return null
   const plan = subscription.plan?.name ?? "Your plan"
   if (payment) {
@@ -43,7 +43,7 @@ export function Notice({
         payment={payment}
         status={subscription.status}
         plan={plan}
-        stripe={stripe}
+        pages={pages}
       />
     )
   }
@@ -68,12 +68,12 @@ function PaymentDue({
   payment,
   status,
   plan,
-  stripe: { open, opening, problem },
+  pages: { open, opening, problem, provider },
 }: {
   payment: NonNullable<Current["payment"]>
   status: Status
   plan: string
-  stripe: StripePages
+  pages: ProviderPages
 }) {
   const { api } = useModule(contract)
   const { invoiceId, nextAttemptAt } = payment
@@ -86,7 +86,7 @@ function PaymentDue({
     ? [
         "Your last payment failed",
         nextAttemptAt
-          ? `${amount} is due for ${plan}. Stripe tries again on ${formatDate(nextAttemptAt)}, or you can pay now.`
+          ? `${amount} is due for ${plan}. ${provider} tries again on ${formatDate(nextAttemptAt)}, or you can pay now.`
           : `${amount} is due for ${plan}. Pay it to keep your plan.`,
       ]
     : status === "incomplete"
@@ -112,7 +112,7 @@ function PaymentDue({
             })
           }
         >
-          {opening === "pay" ? "Opening Stripe…" : `Pay ${amount}`}
+          {opening === "pay" ? `Opening ${provider}…` : `Pay ${amount}`}
         </Button>
         <Button
           variant="outline"
@@ -129,7 +129,7 @@ function PaymentDue({
           }
         >
           {opening === "due-method"
-            ? "Opening Stripe…"
+            ? `Opening ${provider}…`
             : "Change payment method"}
         </Button>
       </AlertAction>
@@ -169,24 +169,24 @@ function Ending({
   )
 }
 
-function NotSetUp() {
+function NotSetUp({ provider }: { provider: string }) {
   const canConnect = usePermission(contract, permissions.customers.read)
   return (
     <Alert severity={canConnect ? "warning" : "info"}>
       <AlertTitle>Nobody can pay at the moment</AlertTitle>
       <AlertDescription>
         {canConnect
-          ? "The app has no Stripe key. Connect a Stripe account to sell the plans in your config."
+          ? `The app has no ${provider} key. Connect a ${provider} account to sell the plans in your config.`
           : "This app doesn’t take payments right now, so your plan stays as it is."}
       </AlertDescription>
       {canConnect ? (
         <AlertAction>
           <ModuleLink
-            to="/stripe"
+            to="/connection"
             area="pages"
             className={buttonVariants({ variant: "outline" })}
           >
-            Connect Stripe
+            Connect {provider}
           </ModuleLink>
         </AlertAction>
       ) : null}

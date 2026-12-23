@@ -1,6 +1,7 @@
 import admin from "@def9/admin"
 import auth, { bearer, session } from "@def9/auth"
 import billing from "@def9/billing"
+import { stripe } from "@def9/billing/stripe"
 import { fastify } from "@def9/fastify"
 import organizations from "@def9/organizations"
 import feedback from "@def9/feedback"
@@ -53,7 +54,7 @@ export default defineConfig({
           prices: { month: "team_monthly", year: "team_yearly" },
         },
       ],
-      stripe: { apiUrl: env.values().DEF9_SAMPLE_STRIPE_URL },
+      provider: stripe({ apiUrl: env.values().DEF9_SAMPLE_STRIPE_URL }),
     }),
     admin({ title: "Def9 Admin" }),
   ],

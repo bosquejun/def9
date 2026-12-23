@@ -173,7 +173,7 @@ test("the log names the permission that a restricted key lacks", async (t) => {
   }
   const pro = { plan: "pro", interval: "month" }
   const answer = await app.post("/billing/checkout", pro, { as: ada })
-  assert.equal(answer.body.error.code, "STRIPE_UNAVAILABLE")
+  assert.equal(answer.body.error.code, "PROVIDER_UNAVAILABLE")
   const logs = JSON.stringify(app.logs)
   assert.match(logs, /"permission":"rak_checkout_session_write"/)
   assert.doesNotMatch(logs, /rk_test_|acct_1/)
@@ -188,7 +188,12 @@ test("the setup page says what is missing, without showing secrets", async (t) =
     assert.equal(app.stripe.requests.length, asked)
     return body.data
   }
-  assert.deepEqual(await modeOf(app), { canPay: true, testMode: true })
+  const provider = { id: "stripe", name: "Stripe" }
+  assert.deepEqual(await modeOf(app), {
+    canPay: true,
+    testMode: true,
+    provider,
+  })
   const working = await setupOf(app)
   assert.equal(working.key, "working")
   assert.equal(working.testMode, true)
@@ -202,7 +207,7 @@ test("the setup page says what is missing, without showing secrets", async (t) =
 
   const wrong = await startBilling(t, {
     stripe: app.stripe,
-    options: { stripe: { secretKey: ["sk", "test", "other"].join("_") } },
+    stripeOptions: { secretKey: ["sk", "test", "other"].join("_") },
   })
   assert.equal((await setupOf(wrong)).key, "refused")
   // Stripe's refusal names the key, so it must stay out of the log.
@@ -210,13 +215,17 @@ test("the setup page says what is missing, without showing secrets", async (t) =
 
   const missing = await startBilling(t, {
     stripe: app.stripe,
-    options: { stripe: { secretKey: undefined, webhookSecret: undefined } },
+    stripeOptions: { secretKey: undefined, webhookSecret: undefined },
   })
   const nothing = await setupOf(missing)
   assert.equal(nothing.key, "missing")
   assert.equal(nothing.webhook.secret, false)
   assert.equal(nothing.testMode, false)
-  assert.deepEqual(await modeOf(missing), { canPay: false, testMode: false })
+  assert.deepEqual(await modeOf(missing), {
+    canPay: false,
+    testMode: false,
+    provider,
+  })
   assert.ok(
     nothing.plans.every(({ prices }: { prices: { problem: null }[] }) =>
       prices.every(({ problem }) => problem === null)

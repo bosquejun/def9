@@ -79,8 +79,8 @@ const access: Record<string, string> = {
   "POST /api/v1/billing/setup/refresh-plans": "billing:customers.manage",
   "GET /api/v1/billing/events": "billing:customers.read",
   "POST /api/v1/billing/events/retry/{id}": "billing:customers.manage",
-  // Anyone can call it, and only what Stripe signed gets further.
-  "POST /api/v1/billing/webhooks/stripe": "public",
+  // Anyone can call it, and only what the provider signed gets further.
+  "POST /api/v1/billing/webhooks/payments": "public",
   "GET /api/v1/auth/sessions": "signed-in",
   "DELETE /api/v1/auth/sessions/{id}": "signed-in",
   // Near the end, because it ends every other session of the caller.

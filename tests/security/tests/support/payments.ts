@@ -1,6 +1,7 @@
 import type { TestContext } from "node:test"
 
 import billing from "@def9/billing"
+import { stripe as payWithStripe } from "@def9/billing/stripe"
 import { startStripe, stripeWebhookSecret } from "@def9/test-support"
 
 /** Where the app says it lives, and so where Stripe may send people back to. */
@@ -36,11 +37,11 @@ export async function startPayments(t: TestContext) {
         { id: "team", name: "Team", prices: { month: prices.team.lookup_key } },
       ],
       appUrl,
-      stripe: {
+      provider: payWithStripe({
         secretKey: stripe.key,
         webhookSecret: stripeWebhookSecret,
         apiUrl: stripe.url,
-      },
+      }),
     }),
   }
 }

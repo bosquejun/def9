@@ -8,7 +8,7 @@ type Rules = {
 }
 
 /**
- * Where Stripe sends someone back to. Null for an address the config doesn't
+ * Where someone is sent back to. Null for an address the config doesn't
  * allow, because anyone could otherwise use a link to this app, and a real
  * payment page, to bring people to a site of their own.
  */

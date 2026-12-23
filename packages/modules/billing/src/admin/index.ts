@@ -3,7 +3,7 @@ import {
   CreditCardIcon,
   DashboardSquare01Icon,
   Invoice01Icon,
-  StripeIcon,
+  PlugSocketIcon,
   Tag01Icon,
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons"
@@ -40,7 +40,12 @@ const billingAdmin = defineAdmin(contract, {
       icon: Invoice01Icon,
     },
     { ...forOperators, label: "Plans", to: "/plans", icon: Tag01Icon },
-    { ...forOperators, label: "Stripe", to: "/stripe", icon: StripeIcon },
+    {
+      ...forOperators,
+      label: "Connection",
+      to: "/connection",
+      icon: PlugSocketIcon,
+    },
   ],
   pages: {
     "/": () => import("./overview.tsx"),
@@ -48,7 +53,7 @@ const billingAdmin = defineAdmin(contract, {
     "/customers/$id": () => import("./customer.tsx"),
     "/invoices": () => import("./invoices.tsx"),
     "/plans": () => import("./plans.tsx"),
-    "/stripe": () => import("./stripe.tsx"),
+    "/connection": () => import("./connection-page.tsx"),
   },
   settings: {
     // An app without organizations bills each person, who isn't in the admin.

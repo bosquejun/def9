@@ -34,13 +34,13 @@ If you have [the admin](/docs/admin), each organization gets a **Billing** page 
 
 The people who run your app get these screens:
 
-| Screen    | What it's for                                                                  |
-| --------- | ------------------------------------------------------------------------------ |
-| Overview  | What subscriptions bring in each month, and what needs attention               |
-| Customers | Everyone's plan and payments. You can cancel or resume a subscription for them |
-| Invoices  | Every invoice, and which ones aren't paid                                      |
-| Plans     | Your plans with their prices from Stripe, and what's wrong with any of them    |
-| Stripe    | Whether your key works, whether events arrive, and what Stripe sent            |
+| Screen     | What it's for                                                                  |
+| ---------- | ------------------------------------------------------------------------------ |
+| Overview   | What subscriptions bring in each month, and what needs attention               |
+| Customers  | Everyone's plan and payments. You can cancel or resume a subscription for them |
+| Invoices   | Every invoice, and which ones aren't paid                                      |
+| Plans      | Your plans with their prices from Stripe, and what's wrong with any of them    |
+| Connection | Whether your key works, whether events arrive, and what Stripe sent            |
 
 ## With organizations
 
@@ -83,17 +83,40 @@ export default defineConfig({
 
 ## Options
 
-| Option                    | Default                              | What it sets                                                                               |
-| ------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `plans`                   | one free plan                        | [What people can subscribe to](/docs/billing/plans)                                        |
-| `stripe.secretKey`        | `DEF9_BILLING_STRIPE_SECRET_KEY`     | [Your Stripe key](/docs/billing/stripe#set-the-key). Keep it out of the code.              |
-| `stripe.webhookSecret`    | `DEF9_BILLING_STRIPE_WEBHOOK_SECRET` | [What proves that an event is from Stripe](/docs/billing/stripe#hear-about-changes)        |
-| `stripe.apiUrl`           | Stripe's own                         | The address of a stand-in for Stripe, for your tests                                       |
-| `appUrl`                  | `DEF9_BILLING_APP_URL`               | Where Stripe sends people back to                                                          |
-| `returnOrigins`           | none                                 | Other sites it may send them back to, such as the admin's if that has an address of its own |
-| `checkout.promotionCodes` | `false`                              | Whether people can enter a promotion code you made in Stripe                               |
-| `checkout.automaticTax`   | `false`                              | Whether [Stripe Tax](https://docs.stripe.com/tax/set-up) works out sales tax or VAT        |
-| `checkout.taxIds`         | `false`                              | Whether businesses can enter a tax ID for their invoices                                   |
+| Option                    | Default                | What it sets                                                                             |
+| ------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
+| `plans`                   | one free plan          | [What people can subscribe to](/docs/billing/plans)                                      |
+| `provider`                | `stripe()`             | Who takes the payments, with [settings of its own](#stripes-options)                     |
+| `appUrl`                  | `DEF9_BILLING_APP_URL` | Where people come back to after they pay                                                 |
+| `returnOrigins`           | none                   | Other sites they may come back to, such as the admin's if that has an address of its own |
+| `checkout.promotionCodes` | `false`                | Whether people can enter a promotion code you made in Stripe                             |
+
+### Stripe's options
+
+Stripe is the only provider for now. You only need to name it to change one of these:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import billing from "@def9/billing"
+import { stripe } from "@def9/billing/stripe"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), billing({ provider: stripe({ taxIds: true }) })],
+})
+```
+
+| Option          | Default                              | What it sets                                                                        |
+| --------------- | ------------------------------------ | ----------------------------------------------------------------------------------- |
+| `secretKey`     | `DEF9_BILLING_STRIPE_SECRET_KEY`     | [Your Stripe key](/docs/billing/stripe#set-the-key). Keep it out of the code.       |
+| `webhookSecret` | `DEF9_BILLING_STRIPE_WEBHOOK_SECRET` | [What proves that an event is from Stripe](/docs/billing/stripe#hear-about-changes) |
+| `automaticTax`  | `false`                              | Whether [Stripe Tax](https://docs.stripe.com/tax/set-up) works out sales tax or VAT |
+| `taxIds`        | `false`                              | Whether businesses can enter a tax ID for their invoices                            |
+| `apiUrl`        | Stripe's own                         | The address of a stand-in for Stripe, for your tests                                |
 
 ## Subscriptions
 
@@ -109,7 +132,7 @@ For the people who run the app:
 
 <include>../../../generated/billing/customers.mdx</include>
 
-## Stripe
+## Connection
 
 <include>../../../generated/billing/setup.mdx</include>
 

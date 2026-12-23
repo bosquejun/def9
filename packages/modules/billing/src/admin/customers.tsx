@@ -18,10 +18,11 @@ import {
   OperatorTestMode,
   ShowMore,
   StatusFilter,
+  useProviderName,
 } from "./parts.tsx"
 import { subscriptionStatuses } from "./status.tsx"
 
-/** Stripe's states, and the one that only this app's config knows. */
+/** The provider's states, and the one that only this app's config knows. */
 const states = [
   ...subscriptionStatuses,
   { value: otherPrice, label: "Other price" } as const,
@@ -113,6 +114,7 @@ function Results({
   onClear: () => void
 }) {
   const { q } = useModule(contract)
+  const provider = useProviderName()
   const list = useSuspenseInfiniteQuery(
     q.listCustomers.infiniteQueryOptions({
       limit: 25,
@@ -144,7 +146,7 @@ function Results({
       onReset={onClear}
     >
       {search
-        ? "Search for a whole email address, or for an ID from here or from Stripe."
+        ? `Search for a whole email address, or for an ID from here or from ${provider}.`
         : state === otherPrice
           ? "Every subscription has a price from your config."
           : "No customer has this status."}

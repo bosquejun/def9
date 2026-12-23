@@ -22,14 +22,14 @@ export const otherPrice = "other_price"
 export const brokenPrices = ({ plans }: Setup) =>
   plans.flatMap(({ prices }) => prices.filter(({ problem }) => problem))
 
-/** Whether the last thing Stripe said had to be fetched, so events get lost. */
+/** Whether the last thing the provider said had to be fetched, so events get lost. */
 export function losesEvents({ webhook }: Setup) {
   const { secret, lastReceivedAt, lastMissedAt } = webhook
   if (!secret || !lastMissedAt) return false
   return !lastReceivedAt || lastMissedAt > lastReceivedAt
 }
 
-/** Whether Stripe can't send people back to the app after they pay. */
+/** Whether people can't be sent back to the app after they pay. */
 export const lacksAppUrl = ({ key, testMode, appUrl }: Setup) =>
   key !== "missing" && !testMode && appUrl === null
 
@@ -39,23 +39,24 @@ export function attention(
   setup: Setup
 ): Problem[] {
   const broken = brokenPrices(setup).length
+  const provider = setup.provider.name
   const unknown = plans.find(({ plan }) => plan === null)?.subscriptions ?? 0
   const { past_due, unpaid } = subscriptions
   const problems: (Problem | false)[] = [
     setup.key === "missing" && {
-      text: "Nobody can pay, because the app has no Stripe key.",
-      link: "Connect Stripe",
-      to: "/stripe",
+      text: `Nobody can pay, because the app has no ${provider} key.`,
+      link: `Connect ${provider}`,
+      to: "/connection",
     },
     setup.key === "refused" && {
-      text: "Nobody can pay, because Stripe refuses the app’s key.",
+      text: `Nobody can pay, because ${provider} refuses the app’s key.`,
       link: "Check the key",
-      to: "/stripe",
+      to: "/connection",
     },
     lacksAppUrl(setup) && {
-      text: "Nobody can pay, because Stripe doesn’t know where to send people back to.",
+      text: `Nobody can pay, because ${provider} doesn’t know where to send people back to.`,
       link: "Set the address",
-      to: "/stripe",
+      to: "/connection",
     },
     broken > 0 && {
       text: `${countOf(broken, "price")} in your config can’t be sold.`,
@@ -77,28 +78,28 @@ export function attention(
     unknown > 0 && {
       text:
         unknown === 1
-          ? "1 subscription gives no plan, because its price isn’t in your config. Add the price to a plan, or change it in Stripe."
-          : `${formatCount(unknown)} subscriptions give no plan, because their prices aren’t in your config. Add the prices to a plan, or change them in Stripe.`,
+          ? `1 subscription gives no plan, because its price isn’t in your config. Add the price to a plan, or change it in ${provider}.`
+          : `${formatCount(unknown)} subscriptions give no plan, because their prices aren’t in your config. Add the prices to a plan, or change them in ${provider}.`,
       link: "See who",
       to: "/customers",
       search: { status: otherPrice },
     },
     failedEvents > 0 && {
-      text: `${countOf(failedEvents, "Stripe event")} couldn’t be handled.`,
+      text: `${countOf(failedEvents, `${provider} event`)} couldn’t be handled.`,
       link: "See why",
-      to: "/stripe",
+      to: "/connection",
       search: { status: "failed" },
     },
     setup.key === "working" &&
       !setup.webhook.secret && {
-        text: "Stripe’s events don’t reach the app yet, so changes can take an hour to show.",
+        text: `${provider}’s events don’t reach the app yet, so changes can take an hour to show.`,
         link: "Set it up",
-        to: "/stripe",
+        to: "/connection",
       },
     losesEvents(setup) && {
-      text: "Stripe’s last event never arrived, so changes can take an hour to show.",
+      text: `${provider}’s last event never arrived, so changes can take an hour to show.`,
       link: "Check the endpoint",
-      to: "/stripe",
+      to: "/connection",
     },
   ]
   return problems.filter((problem) => problem !== false)

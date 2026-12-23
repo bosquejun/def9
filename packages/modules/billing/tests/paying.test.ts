@@ -113,7 +113,7 @@ test("without the app's address, only this machine can be returned to", async (t
 
 test("without a key nobody can pay, and everyone is on the free plan", async (t) => {
   const app = await startBilling(t, {
-    options: { stripe: { secretKey: undefined, webhookSecret: undefined } },
+    stripeOptions: { secretKey: undefined, webhookSecret: undefined },
   })
   const ada = await app.signUp("Ada")
   const account = await app.account({ as: ada })
@@ -159,7 +159,7 @@ test("while Stripe is down, people learn only that, and nothing is lost", async 
   app.stripe.faults.failures = 1000
   const page = await app.checkout({ as: grace })
   assert.equal(page.status, 503)
-  assert.equal(page.body.error.code, "STRIPE_UNAVAILABLE")
+  assert.equal(page.body.error.code, "PROVIDER_UNAVAILABLE")
   assert.equal(page.body.error.details, null)
   assert.match(page.body.error.message, /^The payment service didn't answer/)
   // Whoever pays keeps what they pay for.

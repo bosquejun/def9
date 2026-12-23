@@ -13,7 +13,7 @@ type WebhookName<Operations> = {
 
 /**
  * The full address of a module's webhook, for a setup screen to show, such as
- * https://app.example.com/api/v1/billing/webhooks/stripe. It starts with the
+ * https://app.example.com/api/v1/billing/webhooks/payments. It starts with the
  * address the admin was opened at, so on localhost no other service reaches it.
  * @param name The webhook's name in the contract.
  */

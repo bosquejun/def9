@@ -8,13 +8,13 @@ import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { contract } from "../../contract.ts"
 import { InvoiceTable } from "../invoice-table.tsx"
 import { ShowMore } from "../parts.tsx"
-import type { StripePages } from "./stripe-page.ts"
+import type { ProviderPages } from "./provider-page.ts"
 
 /** Everything that was billed, the newest first, to view, pay or download. */
 export function Invoices({
-  stripe: { open, opening, problem },
+  pages: { open, opening, problem },
 }: {
-  stripe: StripePages
+  pages: ProviderPages
 }) {
   const { api, q } = useModule(contract)
   const list = useSuspenseInfiniteQuery(
@@ -26,7 +26,7 @@ export function Invoices({
     async mutationFn({ id }: { id: string }) {
       const { data } = await api.getInvoice({ id })
       if (data.pdf) return data.pdf
-      throw new Error("Stripe has no PDF of this invoice.")
+      throw new Error("There is no PDF of this invoice.")
     },
     onSuccess: (pdf) => window.location.assign(pdf),
   })

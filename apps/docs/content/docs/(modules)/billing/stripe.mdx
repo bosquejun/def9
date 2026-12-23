@@ -8,7 +8,7 @@ seo:
 
 You need a [Stripe account](https://dashboard.stripe.com/register). Start with a test key: everything works as it will later, but no money moves.
 
-If you have the admin, its **Stripe** screen shows how far you are, and what to do next.
+If you have the admin, billing's **Connection** screen shows how far you are, and what to do next.
 
 ## Set the key
 
@@ -26,10 +26,10 @@ The key decides what's real. With `sk_test_` payments are tests, and with `sk_li
 
 Stripe recommends a **restricted key**, which does less harm if someone gets hold of it. When you create one, give it these [permissions](https://docs.stripe.com/keys/permissions-reference) and leave the others on **None**:
 
-| Level | Permissions                                                                              |
-| ----- | ---------------------------------------------------------------------------------------- |
+| Level | Permissions                                                                               |
+| ----- | ----------------------------------------------------------------------------------------- |
 | Write | `customer_write`, `checkout_session_write`, `customer_portal_write`, `subscription_write` |
-| Read  | `invoice_read`, `plan_read`, `event_read`                                                |
+| Read  | `invoice_read`, `plan_read`, `event_read`                                                 |
 
 Its key starts with `rk_` and goes in the same variable. If one is missing, the app's log names it.
 
@@ -43,7 +43,7 @@ Stripe can't reach your computer, so its [command-line tool](https://docs.stripe
 
 ```bash
 stripe login
-stripe listen --all-snapshot --forward-to localhost:39490/api/v1/billing/webhooks/stripe
+stripe listen --all-snapshot --forward-to localhost:39490/api/v1/billing/webhooks/payments
 ```
 
 The second command prints a signing secret, and has to keep running while you work. Add the secret to `.env` and restart the app:
@@ -58,12 +58,12 @@ Open [Webhooks](https://dashboard.stripe.com/webhooks) in Stripe and create an e
 
 1. Choose **Snapshot** as the payload format. Def9 can't read the other one, **Thin**.
 2. Choose the events below.
-3. Choose **Webhook endpoint**, and enter your app's address followed by `/api/v1/billing/webhooks/stripe`.
+3. Choose **Webhook endpoint**, and enter your app's address followed by `/api/v1/billing/webhooks/payments`.
 4. Reveal the signing secret, and set it as `DEF9_BILLING_STRIPE_WEBHOOK_SECRET` where your app runs.
 
 <include>../../../generated/billing/stripe-events.mdx</include>
 
-The admin's **Stripe** screen has the address and the events ready to copy.
+The admin's **Connection** screen has the address and the events ready to copy.
 
 ## Bring people back
 
@@ -96,12 +96,12 @@ Choose a plan in your app and pay with the card number `4242 4242 4242 4242`, an
 3. Set `DEF9_BILLING_APP_URL`.
 4. Check [Stripe's settings](#choose-stripes-settings) again. A sandbox has its own.
 5. [Keep jobs in the database](/docs/jobs-and-events#keep-jobs-when-the-app-restarts), so a restart doesn't lose any.
-6. Restart, and look at the admin's **Stripe** and **Plans** screens. Then buy a plan yourself, and refund it in Stripe.
+6. Restart, and look at the admin's **Connection** and **Plans** screens. Then buy a plan yourself, and refund it in Stripe.
 
 ## If events don't arrive
 
 - **While your app is down**, Stripe tries again for up to three days. Def9 also asks once an hour for what it missed.
-- **If Def9 can't handle one**, it tries again by itself. The admin's **Stripe** screen shows it, with a button to try right away.
+- **If Def9 can't handle one**, it tries again by itself. The admin's **Connection** screen shows it, with a button to try right away.
 - **After 30 days**, Stripe forgets an event. If your app was down for longer, open a customer in the admin and choose **Refresh**.
 
 ## Refunds and disputes

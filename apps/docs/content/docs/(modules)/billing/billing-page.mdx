@@ -32,7 +32,7 @@ In an app with organizations, also [say which one is open](/docs/client/organiza
 
 ## Show the plans
 
-`startCheckout` is for someone's first plan, and `changePlan` for switching to another. Both answer with the address of a Stripe page, so send the person there:
+`startCheckout` is for someone's first plan, and `changePlan` for switching to another. Both answer with the address of a Stripe page, so send the person there. `changePlan` can also answer with `url: null`, once a provider switches plans without a page:
 
 ```tsx title="src/web/plans.tsx"
 import { formatMoney } from "@def9/billing/client"
@@ -136,14 +136,14 @@ The value says what happened: `subscribed`, `changed`, `updated` or `canceled`. 
 
 ## Finish the page
 
-| To show                    | Use                                                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| A payment that failed      | `account.payment` says what's due. `getInvoice({ id: payment.invoiceId })` has a `url` to pay it.                         |
-| A way to cancel            | `cancelSubscription({})`. The plan stays until `subscription.endsAt`, and `resumeSubscription({})` keeps it after all.    |
-| A way to change the card   | `openPortal({ page: "payment_method" })`. `openPortal({})` also has the name and address on invoices.                     |
-| Invoices                   | `listInvoices()`. Ask `getInvoice()` for the links to view or download one when someone clicks, because they expire.      |
-| A free trial               | `plan.trialDays`, but only while `account.trialAvailable` is `true`. Each customer gets one.                              |
-| Only what someone may do   | `account.canManage` is `false` for people who can't change the plan, and `account.canPay` while the app has no Stripe key. |
+| To show                  | Use                                                                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| A payment that failed    | `account.payment` says what's due. `getInvoice({ id: payment.invoiceId })` has a `url` to pay it.                          |
+| A way to cancel          | `cancelSubscription({})`. The plan stays until `subscription.endsAt`, and `resumeSubscription({})` keeps it after all.     |
+| A way to change the card | `openPortal({ page: "payment_method" })`. `openPortal({})` also has the name and address on invoices.                      |
+| Invoices                 | `listInvoices()`. Ask `getInvoice()` for the links to view or download one when someone clicks, because they expire.       |
+| A free trial             | `plan.trialDays`, but only while `account.trialAvailable` is `true`. Each customer gets one.                               |
+| Only what someone may do | `account.canManage` is `false` for people who can't change the plan, and `account.canPay` while the app has no Stripe key. |
 
 When a payment failed, people have to pay it before they can switch plans, so show that first.
 

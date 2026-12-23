@@ -194,7 +194,7 @@ export async function startServer(
     delivered = stripe.store.events.length
     for (const event of events) {
       const { body, signature } = stripe.deliver(event)
-      await must("POST", "/api/v1/billing/webhooks/stripe", {
+      await must("POST", "/api/v1/billing/webhooks/payments", {
         raw: body,
         headers: { "stripe-signature": signature },
       })

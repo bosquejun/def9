@@ -55,8 +55,9 @@ export default function CustomerPage() {
   )
   const manage = usePermission(contract, permissions.customers.manage)
   const refresh = useMutation(q.refreshCustomer.mutationOptions())
-  const { name, email, subscription, subscriptions, stripeCustomerId } =
+  const { name, email, subscription, subscriptions, providerCustomerId } =
     customer
+  const provider = customer.provider.name
   const open = subscription?.status === "canceled" ? null : subscription
   const past = subscriptions.filter(({ status }) => status === "canceled")
 
@@ -67,24 +68,24 @@ export default function CustomerPage() {
       actions={
         <div className="flex flex-wrap items-center gap-space-small">
           <TestMode on={customer.testMode} />
-          {manage && stripeCustomerId ? (
+          {manage && providerCustomerId ? (
             <Button
               variant="outline"
               disabled={refresh.isPending}
               onClick={() => refresh.mutate({ id })}
             >
               <Icon icon={RefreshIcon} data-icon="inline-start" />
-              {refresh.isPending ? "Reading Stripe…" : "Refresh"}
+              {refresh.isPending ? `Reading ${provider}…` : "Refresh"}
             </Button>
           ) : null}
-          {stripeCustomerId ? (
+          {customer.providerUrl ? (
             <a
-              href={`https://dashboard.stripe.com/${customer.testMode ? "test/" : ""}customers/${encodeURIComponent(stripeCustomerId)}`}
+              href={customer.providerUrl}
               target="_blank"
               rel="noreferrer"
               className={buttonVariants({ variant: "outline" })}
             >
-              Open in Stripe
+              Open in {provider}
               <Icon icon={LinkSquare02Icon} data-icon="inline-end" />
               <span className="sr-only">(opens a new tab)</span>
             </a>
@@ -149,7 +150,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Details({ customer }: { customer: Detail }) {
-  const { type, email, stripeCustomerId, syncedAt } = customer
+  const { type, email, providerCustomerId, syncedAt } = customer
   const code = (text: string) => (
     <span className="font-mono text-xs/5">{text}</span>
   )
@@ -167,11 +168,21 @@ function Details({ customer }: { customer: Detail }) {
           },
           { label: "Added", value: formatDate(customer.createdAt) },
           { label: "ID", value: code(customer.id) },
-          ...(stripeCustomerId
-            ? [{ label: "Stripe ID", value: code(stripeCustomerId) }]
+          ...(providerCustomerId
+            ? [
+                {
+                  label: `${customer.provider.name} ID`,
+                  value: code(providerCustomerId),
+                },
+              ]
             : []),
           ...(syncedAt
-            ? [{ label: "Read from Stripe", value: formatDateTime(syncedAt) }]
+            ? [
+                {
+                  label: `Read from ${customer.provider.name}`,
+                  value: formatDateTime(syncedAt),
+                },
+              ]
             : []),
         ]}
       />
@@ -192,15 +203,16 @@ function Details({ customer }: { customer: Detail }) {
 /** What a failed payment means for the customer, as a title and a text. */
 function lateness(
   payment: NonNullable<Detail["payment"]>,
-  { status, plan }: NonNullable<Detail["subscription"]>
+  { status, plan }: NonNullable<Detail["subscription"]>,
+  provider: string
 ) {
   const { amountDue: amount, currency, nextAttemptAt } = payment
   const due = formatMoney({ amount, currency })
   const name = plan?.name ?? "Their plan"
   if (status === "past_due") {
     const next = nextAttemptAt
-      ? `Stripe tries again on ${formatDate(nextAttemptAt)}.`
-      : "Stripe won’t try again by itself, but they can pay on their billing page."
+      ? `${provider} tries again on ${formatDate(nextAttemptAt)}.`
+      : `${provider} won’t try again by itself, but they can pay on their billing page.`
     return [`${due} is late`, `${next} ${name} still applies for now.`]
   }
   return status === "incomplete"
@@ -210,12 +222,17 @@ function lateness(
       ]
     : [
         `${due} was never paid`,
-        `Stripe stopped trying. ${name} applies again once they pay it on their billing page.`,
+        `${provider} stopped trying. ${name} applies again once they pay it on their billing page.`,
       ]
 }
 
 function Current({
-  customer: { id, unknownPrice, payment },
+  customer: {
+    id,
+    unknownPrice,
+    payment,
+    provider: { name: provider },
+  },
   subscription,
   manage,
 }: {
@@ -226,7 +243,9 @@ function Current({
   const { q } = useModule(contract)
   const resume = useMutation(q.resumeCustomer.mutationOptions())
   const { plan, status, endsAt } = subscription
-  const [due, meaning] = payment ? lateness(payment, subscription) : []
+  const [due, meaning] = payment
+    ? lateness(payment, subscription, provider)
+    : []
   return (
     <section aria-label="Subscription" className="grid gap-space-medium">
       <PlanHeading
@@ -244,7 +263,7 @@ function Current({
           <AlertTitle>No plan in your config has this price</AlertTitle>
           <AlertDescription>
             They pay, but only get what people without a subscription get. Add
-            the price to a plan, or move them to another price in Stripe.
+            the price to a plan, or move them to another price in {provider}.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -253,7 +272,7 @@ function Current({
           <AlertTitle>{plan?.name ?? "Their plan"} is paused</AlertTitle>
           <AlertDescription>
             It doesn’t apply for now, and nothing is charged. To start it again,
-            open the customer in Stripe.
+            open the customer in {provider}.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -324,7 +343,7 @@ function PastSubscriptions({
 }
 
 function Cancel({
-  customer: { id, name, email },
+  customer: { id, name, email, provider },
   current: { plan, status, periodEndsAt, endsAt, cancelsAtOnce },
 }: {
   customer: Detail
@@ -342,7 +361,7 @@ function Cancel({
       description={
         cancelsAtOnce
           ? `${whyAtOnce(status)}, so it can only end right away.`
-          : "Canceling gives no refund. To give one, open the customer in Stripe."
+          : `Canceling gives no refund. To give one, open the customer in ${provider.name}.`
       }
     >
       <div className="flex flex-wrap gap-space-small">

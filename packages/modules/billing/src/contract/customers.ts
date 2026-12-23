@@ -14,14 +14,14 @@ import {
   SubscriptionStatus,
 } from "./schemas.ts"
 
-const stripeErrors = ["BILLING_NOT_SET_UP", "STRIPE_UNAVAILABLE"] as const
+const providerErrors = ["BILLING_NOT_SET_UP", "PROVIDER_UNAVAILABLE"] as const
 
 /** Every customer, for the people who run the app. */
 export const customers = defineContract({
   permissions,
   errors: {
     BILLING_NOT_SET_UP: sharedErrors.BILLING_NOT_SET_UP,
-    STRIPE_UNAVAILABLE: sharedErrors.STRIPE_UNAVAILABLE,
+    PROVIDER_UNAVAILABLE: sharedErrors.PROVIDER_UNAVAILABLE,
     CUSTOMER_NOT_FOUND: sharedErrors.CUSTOMER_NOT_FOUND,
     INVOICE_NOT_FOUND: sharedErrors.INVOICE_NOT_FOUND,
     NO_SUBSCRIPTION: sharedErrors.NO_SUBSCRIPTION,
@@ -38,7 +38,7 @@ export const customers = defineContract({
         canPay: z
           .boolean()
           .describe(
-            "Whether the app takes payments, which needs a Stripe key."
+            "Whether the app takes payments, which needs a key for the provider."
           ),
         testMode: z.boolean(),
         revenue: z
@@ -64,7 +64,9 @@ export const customers = defineContract({
           .describe("How many subscriptions each plan has."),
         failedEvents: z
           .int()
-          .describe("Stripe events that could not be handled, up to 100."),
+          .describe(
+            "Events from the provider that could not be handled, up to 100."
+          ),
       }),
     }),
     listCustomers: query({
@@ -89,7 +91,7 @@ export const customers = defineContract({
           .max(255)
           .optional()
           .describe(
-            "Part of a name or email address, or a whole ID of the customer here or in Stripe."
+            "Part of a name or email address, or a whole ID of the customer here or at the provider."
           ),
       }),
       output: z.array(Customer),
@@ -107,10 +109,11 @@ export const customers = defineContract({
       path: "/customers/refresh/{id}",
       auth: permissions.customers.manage,
       label: "Refresh Customer",
-      description: "Reads a customer's subscription and invoices from Stripe.",
+      description:
+        "Reads a customer's subscription and invoices from the provider.",
       input: z.object({ id: customerId }),
       output: CustomerDetail,
-      errors: ["CUSTOMER_NOT_FOUND", ...stripeErrors],
+      errors: ["CUSTOMER_NOT_FOUND", ...providerErrors],
     }),
     cancelCustomer: mutation({
       path: "/customers/cancel/{id}",
@@ -132,7 +135,7 @@ export const customers = defineContract({
           .boolean()
           .describe("False when there was no subscription to cancel."),
       }),
-      errors: [...stripeErrors],
+      errors: [...providerErrors],
     }),
     resumeCustomer: mutation({
       path: "/customers/resume/{id}",
@@ -141,7 +144,7 @@ export const customers = defineContract({
       description: "Keeps a customer's subscription that was set to end.",
       input: z.object({ id: customerId }),
       output: CustomerDetail,
-      errors: ["CUSTOMER_NOT_FOUND", "NO_SUBSCRIPTION", ...stripeErrors],
+      errors: ["CUSTOMER_NOT_FOUND", "NO_SUBSCRIPTION", ...providerErrors],
     }),
     listCustomerInvoices: query({
       path: "/customer-invoices",
@@ -162,7 +165,7 @@ export const customers = defineContract({
       description: "One customer's invoice, with fresh links to view it.",
       input: z.object({ id: z.string().min(1).max(255) }),
       output: InvoiceWithLinks,
-      errors: ["INVOICE_NOT_FOUND", ...stripeErrors],
+      errors: ["INVOICE_NOT_FOUND", ...providerErrors],
     }),
   },
 })

@@ -3,25 +3,22 @@ import { defineService } from "@def9/core/server"
 import billing from "../../index.ts"
 import { eventsModel } from "../models.ts"
 import { plansService } from "../plans/service.ts"
-import { stripeService } from "../stripe/service.ts"
+import { providerService } from "../provider.ts"
 
 type Pagination = { limit: number; cursor?: [string | number, string] }
 
-/** How billing is connected to Stripe, and what Stripe sent. */
+/** How billing is connected to the provider, and what it sent. */
 export const setupService = defineService(billing, {
   lifetime: "module",
   setup: ({ model, use, options }) => {
     const events = model(eventsModel)
-    const stripe = use(stripeService)
+    const provider = use(providerService)
     const plans = use(plansService)
 
     async function lastFrom(source: "webhook" | "catch_up") {
       const rows = await events.findMany({
         select: ["createdAt"],
-        where: [
-          ["live", stripe.live],
-          ["source", source],
-        ],
+        where: [...provider.owned, ["source", source]],
         orderBy: [["createdAt", "desc"]],
         limit: 1,
       })
@@ -29,20 +26,25 @@ export const setupService = defineService(billing, {
     }
 
     return {
-      mode: () => ({ canPay: stripe.ready, testMode: !stripe.live }),
+      mode: () => ({
+        canPay: provider.ready,
+        testMode: !provider.live,
+        provider: provider.about,
+      }),
 
       async get() {
         const [key, lastReceivedAt, lastMissedAt, prices] = await Promise.all([
-          stripe.checkKey(),
+          provider.checkKey(),
           lastFrom("webhook"),
           lastFrom("catch_up"),
           plans.inspect(),
         ])
         return {
+          provider: provider.about,
           key,
-          testMode: stripe.ready && !stripe.live,
+          testMode: provider.ready && !provider.live,
           webhook: {
-            secret: options.stripe.webhookSecret !== undefined,
+            secret: provider.hearsEvents,
             lastReceivedAt,
             lastMissedAt,
           },
@@ -67,7 +69,7 @@ export const setupService = defineService(billing, {
             "createdAt",
           ],
           where: [
-            ["live", stripe.live],
+            ...provider.owned,
             ...(filter.status ? ([["status", filter.status]] as const) : []),
           ],
           orderBy: [["createdAt", "desc"]],

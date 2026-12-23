@@ -37,14 +37,18 @@ function useModeQuery() {
   return { ...q.getMode.queryOptions({}), staleTime: Infinity }
 }
 
-/** The same for an operator's page whose own data doesn't say it. */
+/** Who takes the payments, by the name to show an operator. */
+export const useProviderName = () =>
+  useSuspenseQuery(useModeQuery()).data.provider.name
+
+/** The test mode badge, for an operator's page whose own data doesn't say it. */
 export function OperatorTestMode() {
   const { data } = useQuery(useModeQuery())
   return <TestMode on={data?.testMode ?? false} />
 }
 
 /**
- * What an empty list says. Before there's a Stripe key nothing can come, so
+ * What an empty list says. Before there's a key nothing can come, so
  * it says that instead, and where to change it.
  */
 export function NothingYet({
@@ -70,12 +74,13 @@ export function NothingYet({
       icon={icon}
       heading={<h2>{heading}</h2>}
       actions={
-        <ModuleLink to="/stripe" className={buttonVariants({ size: "lg" })}>
-          Connect Stripe
+        <ModuleLink to="/connection" className={buttonVariants({ size: "lg" })}>
+          Connect {data.provider.name}
         </ModuleLink>
       }
     >
-      Nobody can pay yet, because the app isn’t connected to Stripe.
+      Nobody can pay yet, because the app isn’t connected to{" "}
+      {data.provider.name}.
     </EmptyState>
   )
 }

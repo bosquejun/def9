@@ -17,7 +17,7 @@ import { TestMode } from "../parts.tsx"
 import { Invoices } from "./invoices.tsx"
 import { Notice } from "./notice.tsx"
 import { CurrentPlan, PlanTab } from "./plan.tsx"
-import { useReturnFromStripe, useStripePage } from "./stripe-page.ts"
+import { useReturnToBilling, useProviderPage } from "./provider-page.ts"
 
 /** What applies once the subscription is over, as a sentence. */
 function afterwards(
@@ -38,8 +38,8 @@ function afterwards(
 export default function BillingSettings() {
   const { q } = useModule(contract)
   const [{ tab }, change] = useModuleSearch<"tab">()
-  const stripe = useStripePage()
-  const checking = useReturnFromStripe()
+  const page = useProviderPage()
+  const checking = useReturnToBilling()
   const queries = {
     account: q.getAccount.queryOptions({}),
     plans: q.listPlans.queryOptions({}),
@@ -47,6 +47,7 @@ export default function BillingSettings() {
   usePrefetchQuery(queries.plans)
   const { data: account } = useSuspenseQuery(queries.account)
   const { data: plans } = useSuspenseQuery(queries.plans)
+  const pages = { ...page, provider: account.provider.name }
   const after = afterwards(
     account,
     plans.find((plan) => plan.free)
@@ -60,7 +61,7 @@ export default function BillingSettings() {
       actions={<TestMode on={account.testMode} />}
     >
       {checking ? (
-        <Loader label="Checking with Stripe…" />
+        <Loader label={`Checking with ${account.provider.name}…`} />
       ) : !account.canManage ? (
         <>
           <CurrentPlan account={account} features />
@@ -70,7 +71,7 @@ export default function BillingSettings() {
         </>
       ) : (
         <>
-          <Notice account={account} after={after} stripe={stripe} />
+          <Notice account={account} after={after} pages={pages} />
           <PageTabs
             label="Billing"
             orientation="horizontal"
@@ -88,7 +89,7 @@ export default function BillingSettings() {
                     account={account}
                     plans={plans}
                     after={after}
-                    stripe={stripe}
+                    pages={pages}
                   />
                 ),
               },
@@ -98,7 +99,7 @@ export default function BillingSettings() {
                 icon: Invoice01Icon,
                 content: (
                   <Suspense fallback={<Loader label="Loading invoices…" />}>
-                    <Invoices stripe={stripe} />
+                    <Invoices pages={pages} />
                   </Suspense>
                 ),
               },

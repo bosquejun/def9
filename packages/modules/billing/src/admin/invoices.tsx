@@ -7,7 +7,7 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Suspense, type ReactNode } from "react"
 
 import { contract } from "../contract.ts"
-import { useStripePage } from "./account/stripe-page.ts"
+import { useProviderPage } from "./account/provider-page.ts"
 import { InvoiceTable } from "./invoice-table.tsx"
 import {
   hiddenWhenEmpty,
@@ -77,7 +77,7 @@ export function CustomerInvoices({
   customers?: boolean
 }) {
   const { api, q } = useModule(contract)
-  const { open, opening, problem } = useStripePage()
+  const { open, opening, problem } = useProviderPage()
   const list = useSuspenseInfiniteQuery(
     q.listCustomerInvoices.infiniteQueryOptions({
       limit: customerId ? 10 : 25,

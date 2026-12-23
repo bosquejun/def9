@@ -61,9 +61,9 @@ test("a thin event is refused with the setting to change", async (t) => {
   })
   const answer = await app.send(thin, signStripe(thin))
   assert.equal(answer.status, 400)
-  assert.equal(answer.body.error.code, "SNAPSHOT_REQUIRED")
+  assert.equal(answer.body.error.code, "EVENT_NOT_READABLE")
   assert.match(answer.body.error.message, /Snapshot as its payload format/)
-  assert.ok(app.logs.some(({ message }) => /sent a thin event/.test(message)))
+  assert.ok(app.logs.some(({ message }) => /can't read an event/.test(message)))
   // Someone else only learns that the signature is wrong.
   const forged = await app.send(thin, signStripe(thin, { secret: "guess" }))
   assert.equal(forged.body.error.code, "INVALID_SIGNATURE")

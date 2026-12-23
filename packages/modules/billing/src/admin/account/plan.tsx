@@ -11,7 +11,7 @@ import { Failure, Section } from "../parts.tsx"
 import { PlanHeading } from "../plan-heading.tsx"
 import { whyAtOnce } from "../status.tsx"
 import { PlanChoice } from "./plans.tsx"
-import { thisPage, type StripePages } from "./stripe-page.ts"
+import { thisPage, type ProviderPages } from "./provider-page.ts"
 
 type Current = z.output<typeof Account>
 type Subscribed = NonNullable<Current["subscription"]>
@@ -21,21 +21,21 @@ export function PlanTab({
   account,
   plans,
   after,
-  stripe,
+  pages,
 }: {
   account: Current
   plans: z.output<typeof Plan>[]
   after: string
-  stripe: StripePages
+  pages: ProviderPages
 }) {
   const { subscription, canPay } = account
   return (
     <>
       <CurrentPlan account={account} />
-      <PlanChoice account={account} plans={plans} stripe={stripe} />
+      <PlanChoice account={account} plans={plans} pages={pages} />
       {subscription && canPay ? (
         <>
-          <PaymentDetails stripe={stripe} />
+          <PaymentDetails pages={pages} />
           {subscription.endsAt ? null : (
             <Cancel subscription={subscription} after={after} />
           )}
@@ -99,9 +99,9 @@ export function CurrentPlan({
 }
 
 function PaymentDetails({
-  stripe: { open, opening, problem },
+  pages: { open, opening, problem, provider },
 }: {
-  stripe: StripePages
+  pages: ProviderPages
 }) {
   const { api } = useModule(contract)
   const button = (page: "payment_method" | "home", label: string) => (
@@ -115,13 +115,13 @@ function PaymentDetails({
         })
       }
     >
-      {opening === page ? "Opening Stripe…" : label}
+      {opening === page ? `Opening ${provider}…` : label}
     </Button>
   )
   return (
     <Section
       title="Payment details"
-      description="Stripe keeps your payment method, billing address and receipts."
+      description={`${provider} keeps your payment method, billing address and receipts.`}
     >
       <div className="flex flex-wrap gap-space-small">
         {button("payment_method", "Change payment method")}

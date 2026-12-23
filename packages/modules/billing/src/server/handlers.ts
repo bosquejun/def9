@@ -5,7 +5,7 @@ import { z } from "zod"
 import billing from "../index.ts"
 import { checkoutService } from "./account/checkout.ts"
 import { payerOf } from "./account/payer.ts"
-import { portalService } from "./account/portal.ts"
+import { changesService } from "./account/changes.ts"
 import { accountService } from "./account/service.ts"
 import { customersService } from "./customers/service.ts"
 import { catchUpJob } from "./events/catch-up.ts"
@@ -49,7 +49,7 @@ const handlers: ReturnType<typeof defineHandlers<typeof billing>> =
         const { use, input } = context
         const who = await payer(context)
         const back = use(accountService).goingTo(who, input.returnTo)
-        return use(portalService).change(who, { ...input, back })
+        return use(changesService).change(who, { ...input, back })
       },
       cancelSubscription: async (context) =>
         context.use(accountService).cancel(await payer(context)),
@@ -59,7 +59,7 @@ const handlers: ReturnType<typeof defineHandlers<typeof billing>> =
         const { use, input } = context
         const who = await payer(context)
         const back = use(accountService).goingTo(who, input.returnTo)
-        return use(portalService).open(who, input.page, back)
+        return use(changesService).open(who, input.page, back)
       },
       listInvoices: async (context) =>
         context
@@ -97,11 +97,8 @@ const handlers: ReturnType<typeof defineHandlers<typeof billing>> =
         if (await use(inboxService).retry(input.id)) return success
         throw error("EVENT_NOT_FOUND")
       },
-      receiveStripeEvent: async ({ use, input }) => {
-        await use(inboxService).receive(
-          input.body,
-          input.headers["stripe-signature"]
-        )
+      receiveEvent: async ({ use, input }) => {
+        await use(inboxService).receive(input.body, input.headers)
         return success
       },
     },

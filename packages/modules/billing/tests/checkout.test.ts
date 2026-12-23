@@ -220,9 +220,8 @@ test("the config decides what the payment page offers", async (t) => {
   const plain = await startBilling(t)
   await plain.checkout({ as: await plain.signUp("Ada") })
   const full = await startBilling(t, {
-    options: {
-      checkout: { promotionCodes: true, automaticTax: true, taxIds: true },
-    },
+    options: { checkout: { promotionCodes: true } },
+    stripeOptions: { automaticTax: true, taxIds: true },
   })
   await full.checkout({ as: await full.signUp("Ada") })
   const offers = [plain, full].map(({ stripe }) => {

@@ -12,7 +12,7 @@ import {
   type Catalog,
 } from "../plans/catalog.ts"
 import { plansService } from "../plans/service.ts"
-import { stripeService } from "../stripe/service.ts"
+import { providerService } from "../provider.ts"
 import {
   bySubscription,
   invoiceFields,
@@ -36,7 +36,7 @@ export const customersService = defineService(billing, {
     const subscriptions = model(subscriptionsModel)
     const invoices = model(invoicesModel)
     const store = use(customerStore)
-    const stripe = use(stripeService)
+    const provider = use(providerService)
     const plans = use(plansService)
     const { sync } = use(syncService)
     type Customer = NonNullable<Awaited<ReturnType<typeof store.find>>>
@@ -92,16 +92,20 @@ export const customersService = defineService(billing, {
           startedAt: row.startedAt,
           endedAt: row.endedAt,
         })),
-        stripeCustomerId: customer.stripeCustomerId,
+        provider: provider.about,
+        providerCustomerId: customer.providerCustomerId,
+        providerUrl: customer.providerCustomerId
+          ? provider.customerUrl(customer.providerCustomerId)
+          : null,
         syncedAt: customer.syncedAt,
-        testMode: !stripe.live,
+        testMode: !provider.live,
       }
     }
 
-    /** An ID, here or in Stripe, is matched whole. Anything else is text. */
+    /** An ID, here or at the provider, is matched whole. Anything else is text. */
     function idCondition(search: string) {
-      if (search.startsWith("cus_"))
-        return ["stripeCustomerId", search] as const
+      if (provider.isCustomerId(search))
+        return ["providerCustomerId", search] as const
       return /^(?:usr|org)_/.test(search)
         ? (["ownerId", search] as const)
         : undefined
@@ -120,10 +124,7 @@ export const customersService = defineService(billing, {
       for (;;) {
         const rows = await customers.findMany({
           select: ["productId"],
-          where: [
-            ["live", stripe.live],
-            ["status", openStatuses],
-          ],
+          where: [...provider.owned, ["status", openStatuses]],
           orderBy: [["productId", "asc"]],
           after: [last],
           limit: 1,
@@ -153,7 +154,7 @@ export const customersService = defineService(billing, {
         const { data, pagination: next } = await customers.findMany({
           select: customerFields,
           where: [
-            ["live", stripe.live],
+            ...provider.owned,
             ...(filter.status ? ([["status", filter.status]] as const) : []),
             ...unpriced,
             ...(id ? [id] : []),
@@ -211,7 +212,7 @@ export const customersService = defineService(billing, {
         const { data, pagination: next } = await invoices.findMany({
           select: [...invoiceFields, "customerId"],
           where: [
-            ["live", stripe.live],
+            ...provider.owned,
             ...(filter.status ? ([["status", filter.status]] as const) : []),
             ...(filter.customerId
               ? ([["customerId", customer?.id ?? ""]] as const)
@@ -239,7 +240,7 @@ export const customersService = defineService(billing, {
       async getInvoice(id: string) {
         const row = await invoices.findById(id, {
           select: ["customerId"],
-          where: ["live", stripe.live],
+          where: provider.owned,
         })
         const invoice =
           row && (await store.invoiceOf({ id: row.customerId }, id))

@@ -1,24 +1,7 @@
 import { defineEnv } from "@def9/core"
 import { z } from "zod"
 
-export const secretKeySchema = z
-  .string()
-  .refine(
-    (key) => !key.startsWith("pk_"),
-    "This is a publishable key, which can't create payments. Use the secret key, which starts with sk_ or rk_."
-  )
-  .refine(
-    // The Stripe CLI makes sandboxes whose keys start with rkcs_test_.
-    (key) => /^pk_|^[rs]k[a-z]*_(?:test|live)_\S+$/.test(key),
-    "Expected a Stripe secret key, which starts with sk_test_, sk_live_, rk_test_ or rk_live_."
-  )
-
-export const webhookSecretSchema = z
-  .string()
-  .regex(
-    /^whsec_\S+$/,
-    "Expected the signing secret of a Stripe webhook endpoint, which starts with whsec_."
-  )
+import { secretKeySchema, webhookSecretSchema } from "./stripe/keys.ts"
 
 const loopback = /^(?:localhost|127\.0\.0\.1|\[::1\]|[a-z0-9.-]+\.localhost)$/
 
@@ -37,7 +20,7 @@ export const webAddressSchema = z
 
 /**
  * Environment variables the billing module reads. Values set in
- * `billing({ ... })` win over them.
+ * `billing({ ... })` and `stripe({ ... })` win over them.
  */
 export const billingEnv = defineEnv({
   DEF9_BILLING_STRIPE_SECRET_KEY: secretKeySchema
@@ -55,6 +38,6 @@ export const billingEnv = defineEnv({
   DEF9_BILLING_APP_URL: webAddressSchema
     .optional()
     .describe(
-      "Where Stripe sends people back to, such as https://app.example.com. Live payments need it."
+      "Where people come back to after they pay, such as https://app.example.com. Live payments need it."
     ),
 })
