@@ -8,6 +8,7 @@ import {
   planName,
   planNow,
   planPaidFor,
+  pricesOf,
   type Catalog,
 } from "../plans/catalog.ts"
 import { plansService } from "../plans/service.ts"
@@ -15,6 +16,7 @@ import { stripeService } from "../stripe/service.ts"
 import {
   bySubscription,
   invoiceFields,
+  openStatuses,
   subscriptionFields,
   type InvoiceRow,
   type SubscriptionRow,
@@ -104,18 +106,54 @@ export const customersService = defineService(billing, {
         : (["ownerId", search] as const)
     }
 
+    /** The products people are subscribed to that no plan in the config has. */
+    async function unknownProducts() {
+      const known = new Set(
+        pricesOf(options.plans, await plans.read()).map(
+          ({ price }) => price?.productId
+        )
+      )
+      const unknown: string[] = []
+      let last = ""
+      // Skips from one product to the next, so it doesn't read every customer.
+      for (;;) {
+        const rows = await customers.findMany({
+          select: ["productId"],
+          where: [
+            ["live", stripe.live],
+            ["status", openStatuses],
+          ],
+          orderBy: [["productId", "asc"]],
+          after: [last],
+          limit: 1,
+        })
+        const productId = rows.at(0)?.productId
+        if (!productId) return unknown
+        if (!known.has(productId)) unknown.push(productId)
+        last = productId
+      }
+    }
+
     return {
       get,
 
       async list(
-        filter: { status?: Status; search?: string },
+        filter: { status?: Status; unknownPrice?: true; search?: string },
         pagination: Pagination
       ) {
+        const unpriced = filter.unknownPrice
+          ? ([
+              ["status", openStatuses],
+              // A condition needs a value, and no product has an empty ID.
+              ["productId", ["", ...(await unknownProducts())]],
+            ] as const)
+          : []
         const { data, pagination: next } = await customers.findMany({
           select: customerFields,
           where: [
             ["live", stripe.live],
             ...(filter.status ? ([["status", filter.status]] as const) : []),
+            ...unpriced,
             ...(filter.search ? [matching(filter.search)] : []),
           ],
           orderBy: [["createdAt", "desc"]],

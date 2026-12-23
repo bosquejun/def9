@@ -541,7 +541,7 @@ The rounded inset is a defining feature, not optional decoration. It holds the p
 | Narrow page | 48rem, centered in the workspace, for forms, settings and reading |
 | Vertical tabs | 192px list with a 1px track on its right and a blue indicator on the open tab; across the top under 640px |
 | Unsaved changes bar | A solid blue pill (`bg-blueprint-solid`, white text), 24px above the bottom of the workspace inset, centered on it and staying put while the page scrolls, while a form has unsaved choices: the count, a ghost Discard and a white Save. It rises in with a short fade and scale |
-| Confirm dialog | Every delete or remove, and signing out a session: the trigger uses the destructive button, and `ConfirmDialog` from `@def9/admin-kit` asks "Remove <thing>?", says what is lost, and runs the action from its own destructive button beside Cancel |
+| Confirm dialog | Every delete or remove, and signing out a session: the trigger uses the destructive button, and `ConfirmDialog` from `@def9/admin-kit` asks "Remove <thing>?", says what is lost, and runs the action from its own destructive button beside Cancel. Where the action is itself a cancellation, the safe button says what stays, such as "Keep Pro" |
 | Navigation row | 32px |
 | Table row | 36–40px |
 

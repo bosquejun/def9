@@ -162,6 +162,14 @@ test("a price can be named by its ID", async (t) => {
 
 test("the setup page says what is missing, without showing secrets", async (t) => {
   const app = await startBilling(t)
+  /** What pages with amounts need to know, without a question to Stripe. */
+  async function modeOf(some: BillingApp) {
+    const asked = app.stripe.requests.length
+    const { body } = await some.call("/billing/mode", { as: some.adminCookie })
+    assert.equal(app.stripe.requests.length, asked)
+    return body.data
+  }
+  assert.deepEqual(await modeOf(app), { canPay: true, testMode: true })
   const working = await setupOf(app)
   assert.equal(working.key, "working")
   assert.equal(working.testMode, true)
@@ -189,6 +197,7 @@ test("the setup page says what is missing, without showing secrets", async (t) =
   assert.equal(nothing.key, "missing")
   assert.equal(nothing.webhook.secret, false)
   assert.equal(nothing.testMode, false)
+  assert.deepEqual(await modeOf(missing), { canPay: false, testMode: false })
   assert.ok(
     nothing.plans.every(({ prices }: { prices: { problem: null }[] }) =>
       prices.every(({ problem }) => problem === null)

@@ -76,6 +76,12 @@ export const customers = defineContract({
         "Everyone who opened the payment page, the newest first. Someone who never did isn't a customer yet.",
       input: z.object({
         status: SubscriptionStatus.optional(),
+        unknownPrice: z
+          .literal(true)
+          .optional()
+          .describe(
+            "Only customers whose subscription has a price that no plan in the config has."
+          ),
         search: z
           .string()
           .trim()

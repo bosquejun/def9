@@ -1,7 +1,7 @@
 import type { z } from "zod"
 
 import type { contract } from "../contract.ts"
-import { countOf } from "./format.ts"
+import { countOf, formatCount } from "./format.ts"
 
 type Operations = (typeof contract)["operations"]
 export type Overview = z.output<Operations["getOverview"]["output"]>
@@ -14,6 +14,9 @@ type Problem = {
   to: string
   search?: Record<string, string>
 }
+
+/** What the list of customers calls a price that no plan in the config has. */
+export const otherPrice = "other_price"
 
 /** The prices in the config that nobody can pay at the moment. */
 export const brokenPrices = ({ plans }: Setup) =>
@@ -60,7 +63,7 @@ export function attention(
       to: "/plans",
     },
     past_due > 0 && {
-      text: `${countOf(past_due, "customer has", "customers have")} a late payment. Stripe tries it again.`,
+      text: `${countOf(past_due, "customer has", "customers have")} a late payment. They keep their plan for now.`,
       link: "See who",
       to: "/customers",
       search: { status: "past_due" },
@@ -72,9 +75,13 @@ export function attention(
       search: { status: "unpaid" },
     },
     unknown > 0 && {
-      text: `${countOf(unknown, "subscription has", "subscriptions have")} a price that no plan in your config has, so its plan doesn’t apply.`,
-      link: "See customers",
+      text:
+        unknown === 1
+          ? "1 subscription gives no plan, because its price isn’t in your config. Add the price to a plan, or change it in Stripe."
+          : `${formatCount(unknown)} subscriptions give no plan, because their prices aren’t in your config. Add the prices to a plan, or change them in Stripe.`,
+      link: "See who",
       to: "/customers",
+      search: { status: otherPrice },
     },
     failedEvents > 0 && {
       text: `${countOf(failedEvents, "Stripe event")} couldn’t be handled.`,

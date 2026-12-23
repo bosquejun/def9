@@ -10,6 +10,7 @@ import { invoiceNews, subscriptionNews } from "./news.ts"
 import {
   bySubscription,
   invoiceFields,
+  isOpen,
   isRunning,
   subscriptionFields,
   toInvoiceRow,
@@ -154,7 +155,7 @@ export const syncService = defineService(billing, {
             ...row,
             status: "canceled" as const,
             endsAt: null,
-            endedAt: row.endedAt ?? now,
+            endedAt: isOpen(row) ? now : row.endedAt,
           }))
         const after = [...rows].sort(bySubscription).at(0)
         const details = found
@@ -169,6 +170,7 @@ export const syncService = defineService(billing, {
             ...details,
             subscriptionId: after?.id ?? null,
             status: after?.status ?? null,
+            productId: after?.productId ?? null,
             syncedAt: now,
             version: version + 1,
           },

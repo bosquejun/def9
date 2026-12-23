@@ -26,7 +26,7 @@ import {
 } from "./attention.ts"
 import { Events, eventStatuses } from "./events.tsx"
 import { countOf, formatDateTime } from "./format.ts"
-import { Copyable, StatusFilter, TestMode } from "./parts.tsx"
+import { Copyable, linkStyle, StatusFilter, TestMode } from "./parts.tsx"
 
 /** Whether the app and Stripe can hear each other, and what Stripe sent. */
 export default function StripeConnection() {
@@ -113,8 +113,6 @@ function Check({
     </li>
   )
 }
-
-const linkStyle = "text-blueprint-hover underline-offset-4 hover:underline"
 
 /** A page of Stripe's dashboard, for the kind of key the app has. */
 function DashboardLink({

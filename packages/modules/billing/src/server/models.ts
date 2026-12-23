@@ -31,12 +31,14 @@ export const customersModel = defineModel(billing, {
     // The subscription that decides the plan, or else the latest one that ended.
     subscriptionId: z.string().nullable(),
     status: z.enum(subscriptionStatuses).nullable(),
+    // What that subscription is for, to find the ones no plan covers.
+    productId: z.string().nullable(),
     // Goes up with every sync, so a slower one can't store older facts.
     version: z.int(),
     syncedAt: timestamp.nullable(),
   }),
   unique: [["ownerId", "live"], "stripeCustomerId"],
-  indexes: ["status", "email", "createdAt"],
+  indexes: ["status", "productId", "email", "createdAt"],
 })
 
 /** Copies of Stripe's subscriptions. The ID is Stripe's. */

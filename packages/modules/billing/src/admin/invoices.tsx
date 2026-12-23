@@ -3,12 +3,17 @@ import { Button } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { Loader } from "@def9/ui/components/loader"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
-import { Suspense } from "react"
+import { Suspense, type ReactNode } from "react"
 
 import { contract } from "../contract.ts"
 import { useStripePage } from "./account/stripe-page.ts"
 import { InvoiceTable } from "./invoice-table.tsx"
-import { ShowMore, StatusFilter } from "./parts.tsx"
+import {
+  NothingYet,
+  OperatorTestMode,
+  ShowMore,
+  StatusFilter,
+} from "./parts.tsx"
 import { invoiceStatuses } from "./status.tsx"
 
 type Status = (typeof invoiceStatuses)[number]["value"]
@@ -21,6 +26,7 @@ export default function AllInvoices() {
     <AdminPage
       title="Invoices"
       description="What every customer was billed, the newest first."
+      actions={<OperatorTestMode />}
     >
       <StatusFilter
         statuses={invoiceStatuses}
@@ -31,9 +37,11 @@ export default function AllInvoices() {
         <CustomerInvoices
           status={chosen?.value}
           empty={
-            chosen
-              ? "No invoice has this status."
-              : "No invoices yet. Each payment adds one."
+            chosen ? (
+              <EmptyState>No invoice has this status.</EmptyState>
+            ) : (
+              <NothingYet>No invoices yet. Each payment adds one.</NothingYet>
+            )
           }
           customers
         />
@@ -51,7 +59,8 @@ export function CustomerInvoices({
 }: {
   status?: Status
   customerId?: string
-  empty: string
+  /** What to show when there are none. */
+  empty: ReactNode
   customers?: boolean
 }) {
   const { api, q } = useModule(contract)
@@ -64,7 +73,7 @@ export function CustomerInvoices({
     })
   )
   const invoices = list.data.pages.flatMap((page) => page.data)
-  if (!invoices.length) return <EmptyState>{empty}</EmptyState>
+  if (!invoices.length) return empty
   return (
     <div className="grid gap-space-medium">
       <InvoiceTable

@@ -78,6 +78,7 @@ test("a customer who is deleted in Stripe loses the plan and can start again", a
     const account = await app.account({ as: ada })
     assert.equal(account.plan.id, "free")
     assert.equal(account.subscription, null)
+    assert.equal(account.ended.plan.id, "pro")
 
     await app.subscribe({ as: ada })
     assert.equal((await app.account({ as: ada })).plan.id, "pro")
@@ -199,4 +200,47 @@ test("a price no plan has gives no plan, and operators can see who has it", asyn
     as: app.adminCookie,
   })
   assert.equal(body.data[0].unknownPrice, true)
+})
+
+test("operators can list only those who pay a price no plan has", async (t) => {
+  const app = await startBilling(t)
+  const { store } = app.stripe
+  const team = { plan: "team", interval: "month" }
+  const names = async (query = "") => {
+    const path = `/billing/customers?unknownPrice=true${query}`
+    const { status, body } = await app.call(path, { as: app.adminCookie })
+    assert.equal(status, 200)
+    return body.data.map(({ name }: { name: string }) => name).sort()
+  }
+  await app.subscribe({ as: await app.signUp("Ada") })
+  await app.subscribe({ as: await app.signUp("Grace") }, team)
+  // Someone who only looked at the payment page has no price at all.
+  await app.checkout({ as: await app.signUp("Margaret") })
+  assert.deepEqual(await names(), [])
+
+  /** Moves someone to a price of a product of its own, as in Stripe. */
+  async function move(name: string) {
+    const as = await app.signUp(name)
+    const subscription = await app.subscribe({ as })
+    const [item] = subscription.items.data
+    item.price = store.addPrice({ unit_amount: 900, interval: "month" })
+    store.emit("customer.subscription.updated", subscription)
+    await app.deliver()
+    return subscription
+  }
+  await move("Linus")
+  const late = await move("Barbara")
+  store.failPayment(late.id)
+  const over = await move("Edsger")
+  store.end(over.id)
+  await app.deliver()
+  assert.deepEqual(await names(), ["Barbara", "Linus"])
+  assert.deepEqual(await names("&status=past_due"), ["Barbara"])
+  assert.deepEqual(await names("&search=linus@example.test"), ["Linus"])
+  assert.equal((await names("&limit=1")).length, 1)
+
+  const wrong = await app.call("/billing/customers?unknownPrice=maybe", {
+    as: app.adminCookie,
+  })
+  assert.equal(wrong.status, 400)
 })

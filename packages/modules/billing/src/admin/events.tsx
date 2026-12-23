@@ -12,10 +12,11 @@ import {
   TableRow,
 } from "@def9/ui/components/table"
 import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query"
+import { Fragment } from "react"
 
 import { contract, permissions } from "../contract.ts"
 import { formatDateTime } from "./format.ts"
-import { Failure, ShowMore } from "./parts.tsx"
+import { FailureRow, ShowMore } from "./parts.tsx"
 
 /** How far the app got with an event. */
 export const eventStatuses = [
@@ -64,51 +65,62 @@ export function Events({ status }: { status: Status | undefined }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {events.map((event) => (
-            <TableRow key={event.id}>
-              <TableCell className="whitespace-normal">
-                <span className="font-mono text-xs/5 wrap-anywhere">
-                  {event.type}
-                </span>
-                {event.problem ? (
-                  <span className="block max-w-prose text-pretty text-muted-foreground">
-                    {event.problem}
-                  </span>
-                ) : null}
-                {event.source === "catch_up" ? (
-                  <span className="block text-muted-foreground">
-                    Never arrived. The hourly check found it.
-                  </span>
-                ) : null}
-              </TableCell>
-              <TableCell>
-                <EventBadge status={event.status} />
-              </TableCell>
-              <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
-                {formatDateTime(event.createdAt)}
-              </TableCell>
-              {retries ? (
-                <TableCell className="text-right">
-                  {event.status === "failed" ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={retry.isPending}
-                      aria-label={`Try again: ${event.type}`}
-                      onClick={() => retry.mutate({ id: event.id })}
-                    >
-                      {retry.isPending && retry.variables.id === event.id
-                        ? "Trying…"
-                        : "Try again"}
-                    </Button>
+          {events.map((event) => {
+            const failure =
+              retry.variables?.id === event.id
+                ? retry.error?.message
+                : undefined
+            return (
+              <Fragment key={event.id}>
+                <TableRow className={failure ? "border-b-0" : undefined}>
+                  <TableCell className="whitespace-normal">
+                    <span className="font-mono text-xs/5 wrap-anywhere">
+                      {event.type}
+                    </span>
+                    <span className="block text-muted-foreground tabular-nums sm:hidden">
+                      {formatDateTime(event.createdAt)}
+                    </span>
+                    {event.problem ? (
+                      <span className="block max-w-prose text-pretty text-muted-foreground">
+                        {event.problem}
+                      </span>
+                    ) : null}
+                    {event.source === "catch_up" ? (
+                      <span className="block text-muted-foreground">
+                        Never arrived. The hourly check found it.
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>
+                    <EventBadge status={event.status} />
+                  </TableCell>
+                  <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
+                    {formatDateTime(event.createdAt)}
+                  </TableCell>
+                  {retries ? (
+                    <TableCell className="text-right">
+                      {event.status === "failed" ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={retry.isPending}
+                          aria-label={`Try again: ${event.type}`}
+                          onClick={() => retry.mutate({ id: event.id })}
+                        >
+                          {retry.isPending && retry.variables.id === event.id
+                            ? "Trying…"
+                            : "Try again"}
+                        </Button>
+                      ) : null}
+                    </TableCell>
                   ) : null}
-                </TableCell>
-              ) : null}
-            </TableRow>
-          ))}
+                </TableRow>
+                <FailureRow message={failure} columns={4} />
+              </Fragment>
+            )
+          })}
         </TableBody>
       </Table>
-      <Failure message={retry.error?.message} />
       <ShowMore list={list} />
     </div>
   )

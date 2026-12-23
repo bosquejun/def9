@@ -1,8 +1,19 @@
-import { AdminPage, useModule, usePermission } from "@def9/admin-kit"
+import {
+  AdminPage,
+  ModuleLink,
+  useModule,
+  usePermission,
+} from "@def9/admin-kit"
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@def9/ui/components/alert"
 import { Badge } from "@def9/ui/components/badge"
-import { Button } from "@def9/ui/components/button"
+import { Button, buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
-import { RefreshIcon } from "@hugeicons/core-free-icons"
+import { InformationCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 
 import { contract, permissions } from "../contract.ts"
@@ -40,6 +51,49 @@ const problems: Record<
   },
 }
 
+/** Why the app doesn't know what the prices cost yet, and what helps. */
+const unread = {
+  missing: {
+    title: "The app isn’t connected to Stripe",
+    text: "Nobody can pay yet, and the app can’t read what these prices cost.",
+    link: "Connect Stripe",
+  },
+  refused: {
+    title: "Stripe refuses the app’s key",
+    text: "Nobody can pay, and the app can’t read what these prices cost.",
+    link: "Check the key",
+  },
+  unreachable: {
+    title: "Stripe didn’t answer",
+    text: "The app reads what these prices cost as soon as it does.",
+    link: null,
+  },
+  working: null,
+}
+
+function Unread({ setup: { key, plans, pricesReadAt } }: { setup: Setup }) {
+  const reason = unread[key]
+  const sold = plans.some(({ prices }) => prices.length)
+  if (pricesReadAt !== null || !reason || !sold) return null
+  return (
+    <Alert>
+      <Icon icon={InformationCircleIcon} />
+      <AlertTitle>{reason.title}</AlertTitle>
+      <AlertDescription>{reason.text}</AlertDescription>
+      {reason.link ? (
+        <AlertAction>
+          <ModuleLink
+            to="/stripe"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {reason.link}
+          </ModuleLink>
+        </AlertAction>
+      ) : null}
+    </Alert>
+  )
+}
+
 /** The plans in the config, next to what Stripe says about their prices. */
 export default function Plans() {
   const { q } = useModule(contract)
@@ -69,6 +123,7 @@ export default function Plans() {
       }
     >
       <Failure message={refresh.error?.message} />
+      <Unread setup={setup} />
       {plans.map((plan) => (
         <PlanSection key={plan.id} plan={plan} read={pricesReadAt !== null} />
       ))}

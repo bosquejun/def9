@@ -38,10 +38,12 @@ import type { z } from "zod"
 import { formatMoney } from "../client/index.ts"
 import { contract, permissions } from "../contract.ts"
 import type { CustomerDetail } from "../contract/schemas.ts"
+import { givesPlan } from "../plans.ts"
 import { formatCount, formatDate, formatDateTime, priceText } from "./format.ts"
 import { CustomerInvoices } from "./invoices.tsx"
 import { AlertFailure, Facts, Failure, Section, TestMode } from "./parts.tsx"
-import { nextStep, SubscriptionBadge } from "./status.tsx"
+import { PlanHeading } from "./plan-heading.tsx"
+import { whyAtOnce } from "./status.tsx"
 
 type Detail = z.output<typeof CustomerDetail>
 
@@ -106,7 +108,9 @@ export default function CustomerPage() {
         <Suspense fallback={<Loader label="Loading invoices…" />}>
           <CustomerInvoices
             customerId={id}
-            empty="No invoices yet. Each payment adds one."
+            empty={
+              <EmptyState>No invoices yet. Each payment adds one.</EmptyState>
+            }
           />
         </Suspense>
       </Part>
@@ -207,20 +211,13 @@ function Current({
   const { q } = useModule(contract)
   const resume = useMutation(q.resumeCustomer.mutationOptions())
   const { plan, status, endsAt } = subscription
-  const next = nextStep(subscription)
   const [due, meaning] = payment ? lateness(payment, subscription) : []
   return (
     <section aria-label="Subscription" className="grid gap-space-medium">
-      <div className="flex flex-wrap items-start justify-between gap-space-medium">
-        <h2 className="flex flex-wrap items-center gap-space-small text-base font-semibold">
-          {plan?.name ?? "Other price"}
-          <SubscriptionBadge status={status} />
-        </h2>
-        <div className="grid gap-space-xsmall text-sm tabular-nums sm:text-right">
-          <p className="font-medium">{priceText(subscription)}</p>
-          {next ? <p className="text-muted-foreground">{next}</p> : null}
-        </div>
-      </div>
+      <PlanHeading
+        name={plan?.name ?? "Other price"}
+        subscription={subscription}
+      />
       {due ? (
         <Alert variant={status === "past_due" ? "warning" : "destructive"}>
           <Icon icon={Alert02Icon} />
@@ -304,7 +301,9 @@ function PastSubscriptions({
               {formatDate(subscription.startedAt)}
             </TableCell>
             <TableCell className="text-right text-muted-foreground tabular-nums">
-              {subscription.endedAt ? formatDate(subscription.endedAt) : null}
+              {subscription.endedAt
+                ? formatDate(subscription.endedAt)
+                : "Never started"}
             </TableCell>
           </TableRow>
         ))}
@@ -315,7 +314,7 @@ function PastSubscriptions({
 
 function Cancel({
   customer: { id, name, email },
-  current: { plan, periodEndsAt, endsAt, cancelsAtOnce },
+  current: { plan, status, periodEndsAt, endsAt, cancelsAtOnce },
 }: {
   customer: Detail
   current: NonNullable<Detail["subscription"]>
@@ -331,7 +330,7 @@ function Cancel({
       title="Cancel subscription"
       description={
         cancelsAtOnce
-          ? "It isn’t paid for, so it can only end right away."
+          ? `${whyAtOnce(status)}, so it can only end right away.`
           : "Canceling gives no refund. To give one, open the customer in Stripe."
       }
     >
@@ -352,7 +351,11 @@ function Cancel({
         <ConfirmDialog
           trigger={<Button variant="destructive">Cancel now</Button>}
           title={`Cancel ${who} now?`}
-          description={`They lose ${what} right away, without a refund. This can’t be undone.`}
+          description={
+            givesPlan(status)
+              ? `They lose ${what} right away, without a refund. This can’t be undone.`
+              : "Their subscription ends right away. This can’t be undone."
+          }
           confirmLabel="Cancel now"
           pendingLabel="Canceling…"
           dismissLabel="Keep subscription"

@@ -14,7 +14,7 @@ import type { z } from "zod"
 import { formatMoney } from "../client/index.ts"
 import type { CustomerInvoice, Invoice } from "../contract/schemas.ts"
 import { formatDate } from "./format.ts"
-import { Failure } from "./parts.tsx"
+import { FailureRow } from "./parts.tsx"
 import { InvoiceBadge } from "./status.tsx"
 
 type Row = z.output<typeof Invoice> &
@@ -63,7 +63,7 @@ export function InvoiceTable({
           const failure = problem(invoice)
           return (
             <Fragment key={id}>
-              <TableRow>
+              <TableRow className={failure ? "border-b-0" : undefined}>
                 {/* As narrow as the other columns leave it. */}
                 <TableCell className="w-full max-w-0 whitespace-normal tabular-nums sm:w-auto sm:max-w-none sm:whitespace-nowrap">
                   <span className="font-medium wrap-anywhere">
@@ -103,16 +103,7 @@ export function InvoiceTable({
                   {actions(invoice, name)}
                 </TableCell>
               </TableRow>
-              {failure ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell
-                    colSpan={customers ? 6 : 5}
-                    className="whitespace-normal"
-                  >
-                    <Failure message={failure} />
-                  </TableCell>
-                </TableRow>
-              ) : null}
+              <FailureRow message={failure} columns={customers ? 6 : 5} />
             </Fragment>
           )
         })}

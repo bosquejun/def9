@@ -108,7 +108,6 @@ export const Subscription = z.object({
     ),
 })
 
-/** What the caller's organization, or the caller, is subscribed to. */
 /** A payment that failed and is still due. */
 const PaymentDue = z.object({
   invoiceId: z.string(),
@@ -119,6 +118,7 @@ const PaymentDue = z.object({
     .describe("When Stripe tries again by itself, if it will."),
 })
 
+/** What the caller's organization, or the caller, is subscribed to. */
 export const Account = z.object({
   customer: z.object({ id: customerId, type: CustomerType }),
   plan: Plan.nullable().describe(
@@ -130,6 +130,15 @@ export const Account = z.object({
   subscription: Subscription.nullable().describe(
     "The current subscription. Null on the free plan, and after a subscription ended."
   ),
+  ended: z
+    .object({
+      plan: PlanName.nullable().describe("Null for a price that no plan has."),
+      endedAt: timestamp,
+    })
+    .nullable()
+    .describe(
+      "The last subscription, once it ended. Null while there is one, and for someone who never subscribed."
+    ),
   payment: PaymentDue.nullable().describe(
     "The payment that failed and is still due. Null for someone who can't manage billing."
   ),

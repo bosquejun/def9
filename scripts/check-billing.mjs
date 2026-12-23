@@ -1,6 +1,7 @@
 // Uses billing's screens with only a keyboard, as a customer and as the people
 // who run the app. A stand-in for Stripe serves the payment pages in between.
 import assert from "node:assert/strict"
+import { setTimeout as delay } from "node:timers/promises"
 
 import { signIn } from "./app-server.mjs"
 import { people, startBillingApp } from "./billing-app.mjs"
@@ -170,6 +171,14 @@ const operatorTasks = {
     assert.equal(await page.run(() => location.search), "")
     assert.ok(await page.focused(), "Focus went nowhere after the reset")
   },
+  async "find who pays a price of no plan"(page) {
+    await page.go("/admin/billing")
+    await press(page, 'a "See who: 1 subscription gives no plan')
+    await page.lands('h1 "Customers"')
+    await says(page, "Pinecone Games")
+    await silent(page, "Harbor Coffee")
+    assert.equal(await page.run(() => location.search), "?status=other_price")
+  },
   async "see what a customer owes"(page, { late }) {
     await page.go(`/admin/billing/customers/${late}`)
     await says(page, "$49 is late")
@@ -186,6 +195,20 @@ const operatorTasks = {
     await confirm(page, "Keep subscription", "Cancel now")
     await says(page, "Their subscription has ended")
     assert.ok(await page.focused(), "Focus went nowhere after canceling")
+  },
+  async "have the app handle an event again"(page, { stripe }) {
+    stripe.faults.failures = 1000
+    const [subscription] = stripe.store.subscriptions.values()
+    stripe.store.emit("customer.subscription.updated", subscription)
+    await page.until("the event to fail", async () => {
+      await page.go("/admin/billing/stripe?status=failed")
+      await delay(500)
+      return page.run(() => document.body.innerText.includes("Try again"))
+    })
+    stripe.faults.failures = 0
+    await press(page, 'button "Try again: customer.subscription.updated"')
+    await says(page, "No event has this status.")
+    assert.ok(await page.focused(), "Focus went nowhere after the retry")
   },
   async "read the latest from Stripe"(page, { active, stripe }) {
     await page.go(`/admin/billing/customers/${active}`)

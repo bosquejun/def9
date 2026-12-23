@@ -85,6 +85,7 @@ const handlers: ReturnType<typeof defineHandlers<typeof billing>> =
       getCustomerInvoice: ({ use, input }) =>
         use(customersService).getInvoice(input.id),
 
+      getMode: ({ use }) => use(setupService).mode(),
       getSetup: ({ use }) => use(setupService).get(),
       refreshPlans: async ({ use }) => {
         await use(plansService).refresh()

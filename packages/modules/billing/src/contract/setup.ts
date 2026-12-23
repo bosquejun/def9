@@ -74,6 +74,26 @@ export const setup = defineContract({
     }),
   },
   operations: {
+    getMode: query({
+      path: "/mode",
+      auth: permissions.customers.read,
+      label: "Get Mode",
+      description:
+        "Whether the app takes payments, and whether they are only tests. It doesn't ask Stripe, so it's quick.",
+      input: z.object({}),
+      output: z.object({
+        canPay: z
+          .boolean()
+          .describe(
+            "Whether the app takes payments, which needs a Stripe key."
+          ),
+        testMode: z
+          .boolean()
+          .describe(
+            "Whether payments are only tests, made with a Stripe test key."
+          ),
+      }),
+    }),
     getSetup: query({
       path: "/setup",
       auth: permissions.customers.read,

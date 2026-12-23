@@ -29,6 +29,8 @@ export const setupService = defineService(billing, {
     }
 
     return {
+      mode: () => ({ canPay: stripe.ready, testMode: !stripe.live }),
+
       async get() {
         const [key, lastReceivedAt, lastMissedAt, prices] = await Promise.all([
           stripe.checkKey(),

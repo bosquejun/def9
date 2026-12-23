@@ -24,6 +24,6 @@ STORY: The customer reads their plan, its price and the next date in one line, a
 
 FIRST VIEWPORT: Customer: title, then a notice only if money is due or the plan ends, then tabs Plan and Invoices; Plan opens with the plan's name and status at the left, price and next date at the right, then the plans as rows, each with its price and one action. Operator: title, "Needs attention" rows with a link each at the left, a 320px aside of figures at the right, the newest customers below. Primary action: the first plan that can be bought, or Pay now when money is due; none on the operator's pages, except Connect Stripe before a key is set.
 
-FORM: Settings page and record pages of the existing admin. seed: none (pinned): "Use /impeccable for consistent and yet complete UIUX of how billing looks like".
+FORM: Settings page and record pages of the existing admin. seed: none (pinned). The request names the surface, "Don't forget the admin ui screen", and asks for it to match the one that exists: "Use /impeccable for consistent and yet complete UIUX of how billing looks like".
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

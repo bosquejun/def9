@@ -97,6 +97,7 @@ test("canceling keeps the plan until the period ends, and can be undone", async 
   assert.equal(plan.id, "pro")
   assert.equal(subscription.status, "active")
   assert.equal(subscription.endsAt, subscription.periodEndsAt)
+  assert.equal(canceled.body.data.ended, null)
   assert.equal(store.subscriptions.get(id)?.cancel_at_period_end, true)
   // Doing it again changes nothing.
   assert.deepEqual((await send("cancel")).body.data, canceled.body.data)
@@ -114,11 +115,15 @@ test("canceling keeps the plan until the period ends, and can be undone", async 
   assert.equal((await send("resume")).status, 200)
 
   await send("cancel")
-  store.end(id)
+  const { ended_at: endedAt } = store.end(id)
   await app.deliver()
   const after = await app.account({ as: ada })
   assert.equal(after.plan.id, "free")
   assert.equal(after.subscription, null)
+  assert.deepEqual(after.ended, {
+    plan: { id: "pro", name: "Pro" },
+    endedAt: new Date((endedAt ?? 0) * 1000).toISOString(),
+  })
   for (const path of ["cancel", "resume"]) {
     const { status, body } = await send(path)
     assert.equal(status, 409)
@@ -194,6 +199,38 @@ test("canceling what isn't paid for ends it at once, so nobody is charged later"
   assert.equal(body.data.plan.id, "free")
   assert.equal(body.data.subscription, null)
   assert.equal(store.subscriptions.get(first.id)?.status, "canceled")
+})
+
+test("a first payment that never came leaves nothing that ended", async (t) => {
+  const app = await startBilling(t)
+  const { store } = app.stripe
+  const ada = await app.signUp("Ada")
+  const { id } = await app.subscribe({ as: ada })
+  const stored = store.subscriptions.get(id)
+  assert.ok(stored)
+  stored.status = "incomplete"
+  store.emit("customer.subscription.updated", stored)
+  await app.deliver()
+  const waiting = await app.account({ as: ada })
+  assert.equal(waiting.plan.id, "free")
+  assert.equal(waiting.subscription.status, "incomplete")
+
+  // Stripe gives up on it after a day.
+  Object.assign(stored, {
+    status: "incomplete_expired",
+    ended_at: stored.created + 86_400,
+  })
+  store.emit("customer.subscription.updated", stored)
+  await app.deliver()
+  const account = await app.account({ as: ada })
+  assert.equal(account.subscription, null)
+  assert.equal(account.ended, null)
+  const { body } = await app.call(`/billing/customers/${account.customer.id}`, {
+    as: app.adminCookie,
+  })
+  const [past] = body.data.subscriptions
+  assert.equal(past.status, "canceled")
+  assert.equal(past.endedAt, null)
 })
 
 test("canceling ends every subscription, in case there are two", async (t) => {

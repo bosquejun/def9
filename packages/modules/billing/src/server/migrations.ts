@@ -21,6 +21,7 @@ const migrations: Record<string, Migration> = {
         .addColumn("email", "text")
         .addColumn("subscriptionId", "text")
         .addColumn("status", "text")
+        .addColumn("productId", "text")
         .addColumn("version", "integer", (column) => column.notNull())
         .addColumn("syncedAt", "text")
         .addUniqueConstraint("billing__customers_ownerId_live", [
@@ -29,6 +30,7 @@ const migrations: Record<string, Migration> = {
         ])
         .execute()
       await index("billing__customers", "status")
+      await index("billing__customers", "productId")
       await index("billing__customers", "email")
       await index("billing__customers", "createdAt")
 
