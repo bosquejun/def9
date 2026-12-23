@@ -34,7 +34,10 @@ export const checkoutService = defineService(billing, {
         return await use(resolveCustomer)({ id, type, user })
       } catch (error) {
         if (!(error instanceof ExtensionFailedError)) throw error
-        logger.warn("A customer has no name in Stripe", { customer: id, error })
+        logger.warn("A customer has no name in Stripe", {
+          customer: id,
+          err: error,
+        })
         return { name: null, email: null }
       }
     }

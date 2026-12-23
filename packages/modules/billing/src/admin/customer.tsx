@@ -1,0 +1,364 @@
+import {
+  AdminPage,
+  ConfirmDialog,
+  useModule,
+  useModuleParams,
+  usePermission,
+} from "@def9/admin-kit"
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@def9/ui/components/alert"
+import { Button, buttonVariants } from "@def9/ui/components/button"
+import { EmptyState } from "@def9/ui/components/empty-state"
+import { Icon } from "@def9/ui/components/icon"
+import { Loader } from "@def9/ui/components/loader"
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@def9/ui/components/table"
+import {
+  Alert02Icon,
+  Clock01Icon,
+  InformationCircleIcon,
+  LinkSquare02Icon,
+  RefreshIcon,
+} from "@hugeicons/core-free-icons"
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
+import { Suspense, type ReactNode } from "react"
+import type { z } from "zod"
+
+import { formatMoney } from "../client/index.ts"
+import { contract, permissions } from "../contract.ts"
+import type { CustomerDetail } from "../contract/schemas.ts"
+import { formatCount, formatDate, formatDateTime, priceText } from "./format.ts"
+import { CustomerInvoices } from "./invoices.tsx"
+import { AlertFailure, Facts, Failure, Section, TestMode } from "./parts.tsx"
+import { nextStep, SubscriptionBadge } from "./status.tsx"
+
+type Detail = z.output<typeof CustomerDetail>
+
+/** One customer: what they pay for, what they paid, and how to help them. */
+export default function CustomerPage() {
+  const { id } = useModuleParams<"id">()
+  const { q } = useModule(contract)
+  const { data: customer } = useSuspenseQuery(
+    q.getCustomer.queryOptions({ id })
+  )
+  const manage = usePermission(contract, permissions.customers.manage)
+  const refresh = useMutation(q.refreshCustomer.mutationOptions())
+  const { name, email, subscription, subscriptions, stripeCustomerId } =
+    customer
+  const open = subscription?.status === "canceled" ? null : subscription
+  const past = subscriptions.filter(({ status }) => status === "canceled")
+
+  return (
+    <AdminPage
+      back={{ to: "/customers", label: "Customers" }}
+      title={name ?? email ?? id}
+      actions={
+        <div className="flex flex-wrap items-center gap-space-small">
+          <TestMode on={customer.testMode} />
+          {manage && stripeCustomerId ? (
+            <Button
+              variant="outline"
+              disabled={refresh.isPending}
+              onClick={() => refresh.mutate({ id })}
+            >
+              <Icon icon={RefreshIcon} data-icon="inline-start" />
+              {refresh.isPending ? "Reading Stripe…" : "Refresh"}
+            </Button>
+          ) : null}
+          {stripeCustomerId ? (
+            <a
+              href={`https://dashboard.stripe.com/${customer.testMode ? "test/" : ""}customers/${encodeURIComponent(stripeCustomerId)}`}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Open in Stripe
+              <Icon icon={LinkSquare02Icon} data-icon="inline-end" />
+              <span className="sr-only">(opens a new tab)</span>
+            </a>
+          ) : null}
+        </div>
+      }
+      aside={<Details customer={customer} />}
+    >
+      <Failure message={refresh.error?.message} />
+      {open ? (
+        <Current customer={customer} subscription={open} manage={manage} />
+      ) : (
+        <EmptyState>
+          {past.length
+            ? "Their subscription has ended. It shows here again if they come back."
+            : "They opened the payment page, but never subscribed."}
+        </EmptyState>
+      )}
+      <Part title="Invoices">
+        <Suspense fallback={<Loader label="Loading invoices…" />}>
+          <CustomerInvoices
+            customerId={id}
+            empty="No invoices yet. Each payment adds one."
+          />
+        </Suspense>
+      </Part>
+      {past.length ? (
+        <Part title="Past subscriptions">
+          <PastSubscriptions subscriptions={past} />
+        </Part>
+      ) : null}
+      {open && manage ? <Cancel customer={customer} current={open} /> : null}
+    </AdminPage>
+  )
+}
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="grid gap-space-medium">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Details({ customer }: { customer: Detail }) {
+  const { type, email, stripeCustomerId, syncedAt } = customer
+  const code = (text: string) => (
+    <span className="font-mono text-xs/5">{text}</span>
+  )
+  const limits = Object.entries(customer.limits)
+  return (
+    <>
+      <Facts
+        title="Details"
+        facts={[
+          { label: "Plan now", value: customer.plan?.name ?? "None" },
+          ...(email ? [{ label: "Email", value: email }] : []),
+          {
+            label: "Type",
+            value: type === "organization" ? "Organization" : "Person",
+          },
+          { label: "Added", value: formatDate(customer.createdAt) },
+          { label: "ID", value: code(customer.id) },
+          ...(stripeCustomerId
+            ? [{ label: "Stripe ID", value: code(stripeCustomerId) }]
+            : []),
+          ...(syncedAt
+            ? [{ label: "Read from Stripe", value: formatDateTime(syncedAt) }]
+            : []),
+        ]}
+      />
+      {limits.length ? (
+        <Facts
+          title="Limits"
+          code
+          facts={limits.map(([name, limit]) => ({
+            label: name,
+            value: limit === null ? "No limit" : formatCount(limit),
+          }))}
+        />
+      ) : null}
+    </>
+  )
+}
+
+/** What a failed payment means for the customer, as a title and a text. */
+function lateness(
+  payment: NonNullable<Detail["payment"]>,
+  { status, plan }: NonNullable<Detail["subscription"]>
+) {
+  const { amountDue: amount, currency, nextAttemptAt } = payment
+  const due = formatMoney({ amount, currency })
+  const name = plan?.name ?? "Their plan"
+  if (status === "past_due") {
+    const next = nextAttemptAt
+      ? `Stripe tries again on ${formatDate(nextAttemptAt)}.`
+      : "Stripe won’t try again by itself, but they can pay on their billing page."
+    return [`${due} is late`, `${next} ${name} still applies for now.`]
+  }
+  return status === "incomplete"
+    ? [
+        `The first payment of ${due} failed`,
+        `${name} starts once they pay it on their billing page.`,
+      ]
+    : [
+        `${due} was never paid`,
+        `Stripe stopped trying. ${name} applies again once they pay it on their billing page.`,
+      ]
+}
+
+function Current({
+  customer: { id, unknownPrice, payment },
+  subscription,
+  manage,
+}: {
+  customer: Detail
+  subscription: NonNullable<Detail["subscription"]>
+  manage: boolean
+}) {
+  const { q } = useModule(contract)
+  const resume = useMutation(q.resumeCustomer.mutationOptions())
+  const { plan, status, endsAt } = subscription
+  const next = nextStep(subscription)
+  const [due, meaning] = payment ? lateness(payment, subscription) : []
+  return (
+    <section aria-label="Subscription" className="grid gap-space-medium">
+      <div className="flex flex-wrap items-start justify-between gap-space-medium">
+        <h2 className="flex flex-wrap items-center gap-space-small text-base font-semibold">
+          {plan?.name ?? "Other price"}
+          <SubscriptionBadge status={status} />
+        </h2>
+        <div className="grid gap-space-xsmall text-sm tabular-nums sm:text-right">
+          <p className="font-medium">{priceText(subscription)}</p>
+          {next ? <p className="text-muted-foreground">{next}</p> : null}
+        </div>
+      </div>
+      {due ? (
+        <Alert variant={status === "past_due" ? "warning" : "destructive"}>
+          <Icon icon={Alert02Icon} />
+          <AlertTitle>{due}</AlertTitle>
+          <AlertDescription>{meaning}</AlertDescription>
+        </Alert>
+      ) : null}
+      {unknownPrice ? (
+        <Alert variant="warning">
+          <Icon icon={Alert02Icon} />
+          <AlertTitle>No plan in your config has this price</AlertTitle>
+          <AlertDescription>
+            They pay, but only get what people without a subscription get. Add
+            the price to a plan, or move them to another price in Stripe.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {status === "paused" ? (
+        <Alert>
+          <Icon icon={InformationCircleIcon} />
+          <AlertTitle>{plan?.name ?? "Their plan"} is paused</AlertTitle>
+          <AlertDescription>
+            It doesn’t apply for now, and nothing is charged. To start it again,
+            open the customer in Stripe.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {endsAt ? (
+        <Alert>
+          <Icon icon={Clock01Icon} />
+          <AlertTitle>Canceled, and runs until {formatDate(endsAt)}</AlertTitle>
+          <AlertDescription>
+            They aren’t charged again unless the subscription is kept.
+          </AlertDescription>
+          {manage ? (
+            <AlertAction>
+              <Button
+                variant="outline"
+                disabled={resume.isPending}
+                onClick={() => resume.mutate({ id })}
+              >
+                {resume.isPending ? "Keeping…" : "Keep subscription"}
+              </Button>
+            </AlertAction>
+          ) : null}
+          <AlertFailure message={resume.error?.message} />
+        </Alert>
+      ) : null}
+    </section>
+  )
+}
+
+function PastSubscriptions({
+  subscriptions,
+}: {
+  subscriptions: Detail["subscriptions"]
+}) {
+  return (
+    <Table>
+      <TableCaption className="sr-only">
+        Subscriptions that ended, the latest first
+      </TableCaption>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>Plan</TableHead>
+          <TableHead className="text-right">Price</TableHead>
+          <TableHead className="hidden text-right sm:table-cell">
+            Started
+          </TableHead>
+          <TableHead className="text-right">Ended</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {subscriptions.map((subscription) => (
+          <TableRow key={subscription.id}>
+            <TableCell>{subscription.plan?.name ?? "Other price"}</TableCell>
+            <TableCell className="text-right tabular-nums">
+              {priceText(subscription)}
+            </TableCell>
+            <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
+              {formatDate(subscription.startedAt)}
+            </TableCell>
+            <TableCell className="text-right text-muted-foreground tabular-nums">
+              {subscription.endedAt ? formatDate(subscription.endedAt) : null}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
+function Cancel({
+  customer: { id, name, email },
+  current: { plan, periodEndsAt, endsAt, cancelsAtOnce },
+}: {
+  customer: Detail
+  current: NonNullable<Detail["subscription"]>
+}) {
+  const { q } = useModule(contract)
+  const cancel = useMutation(q.cancelCustomer.mutationOptions())
+  const who = name ?? email ?? id
+  const what = plan?.name ?? "what they pay for"
+  const later =
+    cancelsAtOnce || endsAt || !periodEndsAt ? null : formatDate(periodEndsAt)
+  return (
+    <Section
+      title="Cancel subscription"
+      description={
+        cancelsAtOnce
+          ? "It isn’t paid for, so it can only end right away."
+          : "Canceling gives no refund. To give one, open the customer in Stripe."
+      }
+    >
+      <div className="flex flex-wrap gap-space-small">
+        {later ? (
+          <ConfirmDialog
+            trigger={
+              <Button variant="destructive">Cancel at period end</Button>
+            }
+            title={`Cancel ${who} on ${later}?`}
+            description={`They keep ${what} until then, and aren’t charged again.`}
+            confirmLabel="Cancel at period end"
+            pendingLabel="Canceling…"
+            dismissLabel="Keep subscription"
+            onConfirm={() => cancel.mutateAsync({ id, when: "period_end" })}
+          />
+        ) : null}
+        <ConfirmDialog
+          trigger={<Button variant="destructive">Cancel now</Button>}
+          title={`Cancel ${who} now?`}
+          description={`They lose ${what} right away, without a refund. This can’t be undone.`}
+          confirmLabel="Cancel now"
+          pendingLabel="Canceling…"
+          dismissLabel="Keep subscription"
+          onConfirm={() => cancel.mutateAsync({ id, when: "now" })}
+        />
+      </div>
+    </Section>
+  )
+}

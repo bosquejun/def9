@@ -2,33 +2,11 @@ import { defineService, UniqueConflictError } from "@def9/core/server"
 import type Stripe from "stripe"
 
 import billing from "../../index.ts"
+import { stripeEvents } from "../../stripe-events.ts"
 import { eventsModel } from "../models.ts"
 import { stripeService } from "../stripe/service.ts"
 import { fromUnix } from "../time.ts"
 import { processJob } from "./jobs.ts"
-
-/** The events worth hearing about. Everything else is let through unread. */
-export const customerEvents = [
-  "customer.updated",
-  "customer.deleted",
-  "customer.subscription.created",
-  "customer.subscription.updated",
-  "customer.subscription.deleted",
-  "customer.subscription.paused",
-  "customer.subscription.resumed",
-  "invoice.finalized",
-  "invoice.paid",
-  "invoice.payment_failed",
-  "invoice.payment_action_required",
-  "invoice.voided",
-  "invoice.marked_uncollectible",
-] as const satisfies Stripe.Event.Type[]
-export const priceEvents = [
-  "price.created",
-  "price.updated",
-  "price.deleted",
-] as const satisfies Stripe.Event.Type[]
-export const knownEvents: string[] = [...customerEvents, ...priceEvents]
 
 /** Whose event it is: a customer's Stripe ID, or null for one about prices. */
 function subjectOf(event: Stripe.Event) {
@@ -56,7 +34,7 @@ export const inboxService = defineService(billing, {
      * was handled changes nothing.
      */
     async function accept(event: Stripe.Event, source: "webhook" | "catch_up") {
-      if (!knownEvents.includes(event.type)) return false
+      if (!stripeEvents.includes(event.type)) return false
       const stripeCustomerId = subjectOf(event)
       if (stripeCustomerId === undefined) return false
       let isNew = true

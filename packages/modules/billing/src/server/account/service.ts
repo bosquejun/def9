@@ -6,7 +6,7 @@ import { invoiceFields, isOpen } from "../customers/rows.ts"
 import { customerStore, describeSubscription } from "../customers/store.ts"
 import { syncService } from "../customers/sync.ts"
 import { invoicesModel } from "../models.ts"
-import { planNow } from "../plans/catalog.ts"
+import { planNow, planPaidFor } from "../plans/catalog.ts"
 import { plansService } from "../plans/service.ts"
 import { stripeService } from "../stripe/service.ts"
 import type { Payer } from "./payer.ts"
@@ -36,11 +36,17 @@ export const accountService = defineService(billing, {
         customer: { id: payer.id, type: payer.type },
         plan: plan ? plans.describe(plan, catalog) : null,
         limits: limitsOf(options.plans, plan),
-        subscription: current && describeSubscription(current),
+        subscription:
+          current &&
+          describeSubscription(
+            current,
+            planPaidFor(options.plans, catalog, current)
+          ),
         payment:
-          customer && current
+          customer && current && payer.canManage
             ? await store.paymentDue(customer, current)
             : null,
+        trialAvailable: !latest,
         canManage: payer.canManage,
         canPay: stripe.ready,
         testMode: stripe.ready && !stripe.live,

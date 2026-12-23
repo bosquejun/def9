@@ -109,6 +109,10 @@ export function planPaidFor(
   )?.plan
 }
 
+/** What the API says about a plan outside the list of plans. */
+export const planName = (plan: Plan | undefined) =>
+  plan ? { id: plan.id, name: plan.name } : null
+
 /** The plan that applies to a customer now. */
 export function planNow(
   plans: readonly Plan[],

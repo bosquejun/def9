@@ -152,8 +152,10 @@ test("a trial is given once", async (t) => {
   })
   const { store } = app.stripe
   const ada = await app.signUp("Ada")
+  assert.equal((await app.account({ as: ada })).trialAvailable, true)
   const subscription = await app.subscribe({ as: ada })
   const account = await app.account({ as: ada })
+  assert.equal(account.trialAvailable, false)
   assert.equal(account.plan.id, "pro")
   assert.equal(account.subscription.status, "trialing")
   assert.equal(
@@ -163,7 +165,9 @@ test("a trial is given once", async (t) => {
 
   store.end(subscription.id)
   await app.deliver()
-  assert.equal((await app.account({ as: ada })).plan.id, "free")
+  const after = await app.account({ as: ada })
+  assert.equal(after.plan.id, "free")
+  assert.equal(after.trialAvailable, false)
   await app.checkout({ as: ada })
   const trials = [...store.sessions.values()].map(
     ({ request }) =>

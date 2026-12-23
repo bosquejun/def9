@@ -2,11 +2,12 @@ import { defineJob, defineService } from "@def9/core/server"
 import { z } from "zod"
 
 import billing from "../../index.ts"
+import { stripeEvents } from "../../stripe-events.ts"
 import { eventsModel } from "../models.ts"
 import { plansService } from "../plans/service.ts"
 import { stateService } from "../state.ts"
 import { stripeService } from "../stripe/service.ts"
-import { inboxService, knownEvents } from "./inbox.ts"
+import { inboxService } from "./inbox.ts"
 import { processJob } from "./jobs.ts"
 
 const minute = 60_000
@@ -43,7 +44,7 @@ const catchUpService = defineService(billing, {
         const from = Date.parse(cursor.until) - overlapMs
         await stripe.call(async (api) => {
           const listed = api.events.list({
-            types: knownEvents,
+            types: [...stripeEvents],
             created: { gte: seconds(from), lt: seconds(until) },
             limit: 100,
           })

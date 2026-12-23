@@ -2,7 +2,9 @@ import { defineService } from "@def9/core/server"
 import type Stripe from "stripe"
 
 import billing from "../../index.ts"
+import type { Plan } from "../../plans.ts"
 import { customersModel, invoicesModel, subscriptionsModel } from "../models.ts"
+import { planName } from "../plans/catalog.ts"
 import { stripeService } from "../stripe/service.ts"
 import { intervalOf } from "./news.ts"
 import {
@@ -28,10 +30,14 @@ export const customerFields = [
   "createdAt",
 ] as const
 
-/** A subscription as the API reports it. */
-export function describeSubscription(row: SubscriptionRow) {
+/** A subscription as the API reports it, with the plan it pays for. */
+export function describeSubscription(
+  row: SubscriptionRow,
+  plan: Plan | undefined
+) {
   const { status, amount, currency, periodEndsAt, endsAt } = row
   return {
+    plan: planName(plan),
     status,
     interval: intervalOf(row),
     amount,

@@ -79,6 +79,21 @@ test("an organization has one subscription, which everyone in it can see", async
     assert.equal(account.plan.id, "pro")
     assert.equal(account.canManage, as !== viewer)
   }
+  // Everyone learns that the plan is at risk, but only who can pay sees the bill.
+  const [subscription] = team.stripe.store.subscriptions.keys()
+  const invoice = team.stripe.store.failPayment(subscription)
+  await team.deliver()
+  for (const as of [owner, viewer, biller]) {
+    const late = await team.account({ as, org })
+    assert.equal(late.subscription.status, "past_due")
+    assert.equal(
+      late.payment?.invoiceId,
+      as === viewer ? undefined : invoice.id
+    )
+  }
+  team.stripe.store.retryPayment(invoice.id, true)
+  await team.deliver()
+
   // Another organization of the same person has its own.
   const other = await createOrg(team, owner, "Beta")
   assert.equal((await team.account({ as: owner, org: other })).plan.id, "free")

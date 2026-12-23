@@ -110,6 +110,31 @@ test("operators see a customer's whole history", async (t) => {
   )
 })
 
+test("operators see what a customer still owes", async (t) => {
+  const app = await startBilling(t)
+  const { store } = app.stripe
+  const ada = await app.signUp("Ada")
+  const { id } = await app.subscribe({ as: ada })
+  const { customer } = await app.account({ as: ada })
+  const owed = async () => {
+    const path = `/billing/customers/${customer.id}`
+    return (await app.call(path, { as: app.adminCookie })).body.data.payment
+  }
+  assert.equal(await owed(), null)
+
+  const invoice = store.failPayment(id)
+  await app.deliver()
+  const payment = await owed()
+  assert.equal(payment.invoiceId, invoice.id)
+  assert.equal(payment.amountDue, invoice.total)
+  assert.ok(payment.nextAttemptAt)
+  assert.deepEqual(payment, (await app.account({ as: ada })).payment)
+
+  store.retryPayment(invoice.id, true)
+  await app.deliver()
+  assert.equal(await owed(), null)
+})
+
 test("operators end, keep and refresh a subscription", async (t) => {
   const app = await startBilling(t)
   const { store } = app.stripe

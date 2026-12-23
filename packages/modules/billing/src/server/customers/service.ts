@@ -2,9 +2,14 @@ import { defineService, Page } from "@def9/core/server"
 
 import type { subscriptionStatuses } from "../../contract/schemas.ts"
 import billing from "../../index.ts"
-import { limitsOf, type Plan } from "../../plans.ts"
+import { limitsOf } from "../../plans.ts"
 import { customersModel, invoicesModel, subscriptionsModel } from "../models.ts"
-import { planNow, planPaidFor, type Catalog } from "../plans/catalog.ts"
+import {
+  planName,
+  planNow,
+  planPaidFor,
+  type Catalog,
+} from "../plans/catalog.ts"
 import { plansService } from "../plans/service.ts"
 import { stripeService } from "../stripe/service.ts"
 import {
@@ -20,9 +25,6 @@ import { syncService } from "./sync.ts"
 type Pagination = { limit: number; cursor?: [string | number, string] }
 type Status = (typeof subscriptionStatuses)[number]
 type InvoiceStatus = InvoiceRow["status"]
-
-const nameOf = (plan: Plan | undefined) =>
-  plan ? { id: plan.id, name: plan.name } : null
 
 /** Every customer, for the people who run the app. */
 export const customersService = defineService(billing, {
@@ -48,8 +50,13 @@ export const customersService = defineService(billing, {
         type: customer.type,
         name: customer.name,
         email: customer.email,
-        plan: nameOf(plan),
-        subscription: latest ? describeSubscription(latest) : null,
+        plan: planName(plan),
+        subscription: latest
+          ? describeSubscription(
+              latest,
+              planPaidFor(options.plans, catalog, latest)
+            )
+          : null,
         unknownPrice,
         createdAt: customer.createdAt,
       }
@@ -73,10 +80,13 @@ export const customersService = defineService(billing, {
       return {
         ...summarize(customer, latest, catalog),
         limits: limitsOf(options.plans, plan),
+        payment: latest ? await store.paymentDue(customer, latest) : null,
         subscriptions: sorted.map((row) => ({
-          ...describeSubscription(row),
+          ...describeSubscription(
+            row,
+            planPaidFor(options.plans, catalog, row)
+          ),
           id: row.id,
-          plan: nameOf(planPaidFor(options.plans, catalog, row)),
           startedAt: row.startedAt,
           endedAt: row.endedAt,
         })),

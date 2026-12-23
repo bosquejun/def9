@@ -168,6 +168,8 @@ test("a failed payment leaves time to fix it before the plan is lost", async (t)
   assert.equal(unpaid.plan.id, "free")
   assert.deepEqual(unpaid.limits, { projects: 1 })
   assert.equal(unpaid.subscription.status, "unpaid")
+  // What they would have again once they pay.
+  assert.deepEqual(unpaid.subscription.plan, { id: "pro", name: "Pro" })
   assert.equal(unpaid.payment.invoiceId, invoice.id)
 
   store.retryPayment(invoice.id, true)

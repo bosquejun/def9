@@ -81,6 +81,9 @@ export const SubscriptionStatus = z
   )
 
 export const Subscription = z.object({
+  plan: PlanName.nullable().describe(
+    "The plan it pays for, even while it isn't paid. Null for a price that no plan has."
+  ),
   status: SubscriptionStatus,
   interval: Interval.nullable().describe(
     "Null for a period that no plan offers, such as a week."
@@ -106,6 +109,16 @@ export const Subscription = z.object({
 })
 
 /** What the caller's organization, or the caller, is subscribed to. */
+/** A payment that failed and is still due. */
+const PaymentDue = z.object({
+  invoiceId: z.string(),
+  amountDue: amount,
+  currency,
+  nextAttemptAt: timestamp
+    .nullable()
+    .describe("When Stripe tries again by itself, if it will."),
+})
+
 export const Account = z.object({
   customer: z.object({ id: customerId, type: CustomerType }),
   plan: Plan.nullable().describe(
@@ -117,17 +130,14 @@ export const Account = z.object({
   subscription: Subscription.nullable().describe(
     "The current subscription. Null on the free plan, and after a subscription ended."
   ),
-  payment: z
-    .object({
-      invoiceId: z.string(),
-      amountDue: amount,
-      currency,
-      nextAttemptAt: timestamp
-        .nullable()
-        .describe("When Stripe tries again by itself, if it will."),
-    })
-    .nullable()
-    .describe("The payment that failed and is still due."),
+  payment: PaymentDue.nullable().describe(
+    "The payment that failed and is still due. Null for someone who can't manage billing."
+  ),
+  trialAvailable: z
+    .boolean()
+    .describe(
+      "Whether a plan's trialDays apply. They don't after a first subscription."
+    ),
   canManage: z
     .boolean()
     .describe(
@@ -199,11 +209,13 @@ export const Customer = z.object({
 
 export const CustomerDetail = Customer.extend({
   limits: Limits,
+  payment: PaymentDue.nullable().describe(
+    "The payment that failed and is still due."
+  ),
   subscriptions: z
     .array(
       Subscription.extend({
         id: z.string(),
-        plan: PlanName.nullable(),
         startedAt: timestamp,
         endedAt: timestamp.nullable(),
       })
