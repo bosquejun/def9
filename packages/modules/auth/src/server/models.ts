@@ -12,6 +12,7 @@ export const usersModel = defineModel(auth, {
   primaryKey: { column: "id", prefix: "usr" },
   schema: User.extend({ passwordHash: z.string().nullable() }),
   unique: ["email"],
+  search: ["name", "email"],
 })
 
 export const sessionsModel = defineModel(auth, {

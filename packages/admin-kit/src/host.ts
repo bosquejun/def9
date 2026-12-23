@@ -17,4 +17,10 @@ export {
   type ModuleAdmin,
   type WidgetSlot,
 } from "./define-admin.ts"
+export {
+  searchRowSchema,
+  type SearchAction,
+  type SearchActionRun,
+  type SearchRecords,
+} from "./search.ts"
 export { modulePath, settingsPath } from "./navigation.tsx"

@@ -89,7 +89,7 @@ export const customers = defineContract({
           .max(255)
           .optional()
           .describe(
-            "A whole email address, or the ID of the customer here or in Stripe."
+            "Part of a name or email address, or a whole ID of the customer here or in Stripe."
           ),
       }),
       output: z.array(Customer),

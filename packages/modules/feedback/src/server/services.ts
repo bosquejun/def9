@@ -19,9 +19,10 @@ export const itemsService = defineService(feedback, {
   setup: ({ appError, model }) => {
     const feedbackItems = model(feedbackItemsModel)
     return {
-      listFeedbacks({ pagination }: TopInput) {
+      listFeedbacks({ pagination, search }: TopInput) {
         return feedbackItems.findMany({
           select: feedbackFields,
+          ...(search && { search }),
           orderBy: [["votes", "desc"]],
           pagination,
         })

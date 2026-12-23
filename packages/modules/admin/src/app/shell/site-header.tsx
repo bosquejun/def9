@@ -14,14 +14,14 @@ import { useEffect } from "react"
 
 import { useNavigation } from "../navigation/navigation.ts"
 import { useShell } from "./context.ts"
-import { ThemeMenu } from "../theme/theme-menu.tsx"
+import { HeaderSearch } from "../search/provider.tsx"
 import { TopBarWidgets } from "../modules/widgets.tsx"
 
 /**
- * The bar above the workspace: where the page is, and the theme. Its
+ * The bar above the workspace: where the page is, and search. Its
  * breadcrumbs line up with the page's own left edge, and end with the page's
  * own title below a nav item's page. Modules add widgets after the breadcrumbs (topbar.start) and
- * before the theme button (topbar.end).
+ * before the search button (topbar.end).
  */
 export function SiteHeader({ pageTitle }: { pageTitle?: string }) {
   const { title } = useShell()
@@ -86,7 +86,7 @@ export function SiteHeader({ pageTitle }: { pageTitle?: string }) {
       <TopBarWidgets slot="topbar.start" className="ml-space-small" />
       <div className="flex-1" />
       <TopBarWidgets slot="topbar.end" />
-      <ThemeMenu className="-mr-space-xsmall md:mr-0" />
+      <HeaderSearch />
     </header>
   )
 }

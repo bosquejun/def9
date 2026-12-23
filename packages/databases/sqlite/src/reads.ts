@@ -7,7 +7,7 @@ import { conditionFilters } from "./conditions.ts"
 export async function findRows<Database>(
   db: Kysely<Database>,
   table: string,
-  { select, orderBy, where, after, limit }: ModelReadOptions
+  { select, orderBy, where, after, limit, contains, missing }: ModelReadOptions
 ) {
   // Def9 has already checked these identifiers against the model schema.
   const fields = sql.join(select.map((column) => sql.id(column)))
@@ -17,6 +17,12 @@ export async function findRows<Database>(
   )
   const ordering = order?.length ? sql` order by ${sql.join(order)}` : sql``
   const filters = conditionFilters(where ?? [])
+  if (contains) {
+    const [column, value] = contains
+    const pattern = `%${value.replace(/[\\%_]/g, "\\$&")}%`
+    filters.push(sql`${sql.id(column)} like ${pattern} escape ${sql.lit("\\")}`)
+  }
+  if (missing) filters.push(sql`${sql.id(missing)} is null`)
   if (after && orderBy) {
     // A tie on one column compares the next column in its own direction.
     const cursorFilter = orderBy.reduceRight<

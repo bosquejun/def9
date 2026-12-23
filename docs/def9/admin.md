@@ -35,7 +35,7 @@ Use [Def9 UI](ui.md) for components shared with standalone React websites, inclu
 - **Widgets** show outside the module's own pages, in one of these slots:
   - `home`: the admin's first page, in a two-column grid.
   - `topbar.start`: the top bar, right after the breadcrumbs.
-  - `topbar.end`: the top bar's right end, before the theme button.
+  - `topbar.end`: the top bar's right end, before the search button.
 
   Widgets in a slot appear in the order their modules are installed. A top bar widget should be a small control, like a `ghost` `icon-sm` `Button` with a tooltip. It shows nothing while it loads, and if it fails it drops out of the bar and logs the error to the console.
 
@@ -158,6 +158,16 @@ To match the rest of the admin:
 - **Lists** use the `Table` from `@def9/ui`, with numbers and dates aligned right. A short list in a widget can be plain rows.
 - **Loading and failures** need no code: a page or widget that suspends gets a placeholder, and one that throws gets a message with a retry. A record that doesn't exist gets no retry.
 - **Form errors** for the whole form go in `FormMessage` from `@def9/ui`, and those of one field show under its `TextField`.
+
+## Search
+
+⌘K or Ctrl+K opens one dialog with pages, actions and records. The user docs are under Admin screens in `apps/docs`; this is why it works as it does.
+
+- **The browser asks each record source on its own**, through an ordinary list operation with `search`. So a result is only something the person could already list, and one slow module loses only its own group. There is no search index and no search endpoint.
+- **A model keeps one normalized column, `searchText`**, matched with `LIKE`. It behaves the same on SQLite and Postgres. It scans the table, which is fine at admin sizes; sorting a large table by another column can be slow.
+- **Writes that skip `model()`** leave the column as it was. Rows with `NULL` are filled at the next start.
+- **Record groups sit below pages and actions**, in the order modules are installed, so rows don't move while results arrive.
+- **No history, recent items or app-level hiding** yet.
 
 ## Who gets in
 

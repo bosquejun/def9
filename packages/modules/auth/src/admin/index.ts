@@ -4,6 +4,7 @@ import {
   ShieldKeyIcon,
   ComputerPhoneSyncIcon,
   LockPasswordIcon,
+  Logout01Icon,
   UserLock01Icon,
 } from "@hugeicons/core-free-icons"
 
@@ -65,6 +66,24 @@ const authAdmin = defineAdmin(contract, {
       "/roles/new": () => import("./roles/new.tsx"),
       "/roles/$id": () => import("./roles/role.tsx"),
     },
+  },
+  search: {
+    actions: [
+      {
+        label: "New role",
+        keywords: ["create", "add", "permissions"],
+        to: "/roles/new",
+        area: "settings",
+        requires: permissions.roles.manage,
+        staffOnly: true,
+      },
+      {
+        label: "Sign out",
+        keywords: ["log out", "logout", "session"],
+        icon: Logout01Icon,
+        run: () => import("./search-sign-out.ts"),
+      },
+    ],
   },
   account: {
     signIn: () => import("./sign-in.tsx"),

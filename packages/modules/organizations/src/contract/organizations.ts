@@ -1,4 +1,11 @@
-import { defineContract, error, event, mutation, query } from "@def9/core"
+import {
+  defineContract,
+  error,
+  event,
+  mutation,
+  query,
+  searchInput,
+} from "@def9/core"
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
@@ -63,6 +70,7 @@ export const organizations = defineContract({
       auth: permissions.organizations.enter,
       paginate: true,
       label: "Browse Organizations",
+      input: z.object({ search: searchInput }),
       description: "Every organization in the app, by name, for staff.",
       output: z.array(OrganizationSummary),
     }),

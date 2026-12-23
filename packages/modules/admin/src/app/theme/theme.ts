@@ -31,7 +31,7 @@ export function applyTheme() {
   render()
 }
 
-function setTheme(theme: Theme) {
+export function setTheme(theme: Theme) {
   current = theme
   try {
     localStorage.setItem(storageKey, theme)

@@ -20,6 +20,7 @@ import {
   type Permission,
 } from "./permissions.ts"
 import type { paginatedInput } from "../data/pagination.ts"
+import { searchInput } from "../data/search.ts"
 
 const resourceOperationNames = [
   "list",
@@ -75,6 +76,14 @@ export const resourceOptionsSchema = z.strictObject({
     )
     .default([...resourceOperationNames])
     .describe("Operations to generate. Defaults to all six."),
+  search: z
+    .array(z.string())
+    .nonempty()
+    .readonly()
+    .optional()
+    .describe(
+      "Text fields the list operation's search input looks in. The model declares the same ones."
+    ),
 })
 
 /** A resource in a contract, with the operations generated from its entity. */
@@ -85,6 +94,7 @@ export const resourceSchema = z
     path: resourceOptionsSchema.shape.path,
     auth: resourceAuthSchema,
     ownedBy: resourceOptionsSchema.shape.ownedBy,
+    search: resourceOptionsSchema.shape.search,
     operations: z.partialRecord(resourceOperationName, operationSchema),
   })
   .describe(
@@ -136,6 +146,8 @@ interface ResourceOptions<Field extends string> {
   // Listing the fields too makes editors suggest them.
   ownedBy?: Field | (string & {})
   operations?: readonly [ResourceOperationName, ...ResourceOperationName[]]
+  /** Text fields the list operation's `search` input looks in. */
+  search?: readonly [Field, ...Field[]]
 }
 
 /** The column `ownedBy` names, or `string` when the type doesn't say which. */
@@ -205,11 +217,12 @@ type ResourceOperations<
   Entity extends ZodObject,
   Field extends PropertyKey,
   Access,
+  SearchShape extends z.core.$ZodShape = {},
 > = {
   list: {
     auth: OperationAuth<Access, "list">
     paginate: true
-    input: ReturnType<typeof paginatedInput<{}, z.core.$strip>>
+    input: ReturnType<typeof paginatedInput<SearchShape, z.core.$strip>>
     output: z.ZodArray<Entity>
   }
   get: {
@@ -259,8 +272,16 @@ export type ResourceDefinition<Entity extends ZodObject, Options> = {
   auth: Auth<Options>
   path?: string
   ownedBy?: OwnedBy<Options>
+  search?: readonly string[]
   operations: Pick<
-    ResourceOperations<Entity, Locked<Options>, Auth<Options>>,
+    ResourceOperations<
+      Entity,
+      Locked<Options>,
+      Auth<Options>,
+      Options extends { search: readonly unknown[] }
+        ? { search: typeof searchInput }
+        : {}
+    >,
     OperationNames<Options>
   >
 }
@@ -293,7 +314,7 @@ export function resource<
     GroupCoverage<NoInfer<Options>>
 ): ResourceDefinition<Entity, Options>
 export function resource(entity: ZodObject, options: unknown = {}): unknown {
-  const { path, auth, rateLimit, readOnly, ownedBy, operations } =
+  const { path, auth, rateLimit, readOnly, ownedBy, operations, search } =
     resourceOptionsSchema.parse(options)
   const { shape } = entitySchema.parse(entity)
   const locked = new Set([...generatedFields, ...readOnly])
@@ -327,12 +348,25 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
       }
     }
   }
+  for (const field of search ?? []) {
+    if (!Object.hasOwn(shape, field)) {
+      throw new Error(
+        `Expected ${field} to be a field of the resource's entity`
+      )
+    }
+  }
   const writable = Object.entries(shape).filter(([name]) => !locked.has(name))
   const item = { input: itemInput, errors: ["NOT_FOUND"] } as const
   // The contract can't see the model's keys, so every resource declares these.
   const refusedWrite = ["ALREADY_EXISTS", "INVALID_REFERENCE"] as const
   const generated: Record<ResourceOperationName, object> = {
-    list: query({ paginate: true, output: entity.array() }),
+    list: search
+      ? query({
+          paginate: true,
+          input: z.object({ search: searchInput }),
+          output: entity.array(),
+        })
+      : query({ paginate: true, output: entity.array() }),
     get: query({ ...item, output: entity }),
     getMany: query({ input: manyInput, output: entity.array() }),
     create: mutation({
@@ -366,6 +400,7 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
   }
   return resourceDraftSchema.parse({
     kind: "resource",
+    ...(search && { search }),
     entity,
     path,
     auth,
