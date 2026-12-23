@@ -68,7 +68,7 @@ function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="alert-action"
       className={cn(
-        "mt-space-xsmall justify-self-start group-has-[>svg]/alert:col-start-2",
+        "mt-space-xsmall justify-self-start text-foreground group-has-[>svg]/alert:col-start-2",
         className
       )}
       {...props}
