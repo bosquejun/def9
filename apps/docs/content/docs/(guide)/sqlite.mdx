@@ -1,22 +1,66 @@
 ---
 title: "SQLite"
-description: "Use the SQLite adapter for a Def9 app, check which migrations are pending and protect the database when deploying a release."
+description: "Keep an app's data in one file, with no database server to run."
 seo:
   title: "SQLite for a Node.js app: setup and migrations"
   description: "A Def9 app keeps its data in SQLite, with no driver or server to install. Choose where the file goes, apply migrations, and see when Postgres fits better."
 ---
 
-## Prepare a database
+A new Def9 app keeps its data in [SQLite](https://www.sqlite.org): one file that the app reads and writes itself. There's no database server to run. Def9 uses the SQLite inside Node, so there's no driver to install or compile either.
 
-Choose the database location in the [runtime environment](/docs/environment). Use the same settings for the migration command and server process. Different paths can give you an empty app even after a successful migration.
+## Choose where the file goes
 
-## Apply the schema
+The database is `.data/app.sqlite`, in the folder you start the app from. Def9 creates it on the first start. To keep it somewhere else, set this in the environment or a `.env` file:
 
-1. [Build the app](/docs/cli/build) with the model changes and migration files.
-2. [Check migration status](/docs/cli/migrate-status) for the selected database.
-3. Review the changes and [apply pending migrations](/docs/cli/migrate).
-4. Check status again before starting the server.
+```bash
+DEF9_SQLITE_PATH=/var/lib/my-app/app.sqlite
+```
 
-## Keep the data
+Or put it in the config, which wins over the variable:
 
-Keep the database on storage that survives a release. Practice [backup and recovery](/docs/backup) against a separate database before relying on the procedure for production.
+```ts
+import { sqlite } from "@def9/sqlite"
+
+export default defineConfig({
+  database: sqlite({ filename: "/var/lib/my-app/app.sqlite" }),
+  // ...
+})
+```
+
+Use the same path when you start the app and when you migrate it. With a different one, Def9 creates a new, empty database there.
+
+Keep the file out of Git, because it holds password hashes.
+
+## Change the tables
+
+Change [the model](/docs/models), then write a migration or [let Def9 write it](/docs/models#let-def9-write-them). How you apply it depends on where the app runs:
+
+- **While you develop**, restart the app. It applies new migrations when it starts.
+- **In production**, the app refuses to start until you apply them yourself:
+
+  1. [Build the app](/docs/cli/build) with the new migration.
+  2. [Back up the database](/docs/backup).
+  3. [See which migrations are waiting](/docs/cli/migrate-status).
+  4. [Apply them](/docs/cli/migrate), then start the app.
+
+## Look inside the database
+
+Any SQLite tool can open the file. This lists the tables with the `sqlite3` command:
+
+```bash
+sqlite3 .data/app.sqlite .tables
+```
+
+Only look. A change you make there skips your validation and permission checks.
+
+## Keep the data safe
+
+- Put the file on a disk that survives a restart and a release.
+- [Back it up every day](/docs/backup) with a script. Copying the file while the app runs can miss recent changes.
+- Keep [waiting jobs](/docs/jobs-and-events#keep-jobs-when-the-app-restarts) in it too, with `sqliteJobs()`. Otherwise they're lost when the app stops.
+
+## When to use Postgres instead
+
+SQLite is often enough for an app on one server. Reading is fast because nothing goes over a network. Changes are written one at a time.
+
+Choose [Postgres](/docs/postgres) when your host has no disk that survives a restart, or when you already run Postgres and want its backups and tools. Def9 doesn't move your data from one to the other, so decide before you have data you need.

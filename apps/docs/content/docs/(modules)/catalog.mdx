@@ -8,12 +8,12 @@ seo:
 
 ## Choose a module
 
-| Module | Use it when you need |
-| --- | --- |
-| [Auth](/docs/auth) | Sign-in, sessions and API keys |
-| [Organizations](/docs/organizations) | Membership and roles scoped to an organization |
-| [Billing](/docs/billing) | Plans, subscriptions and invoices, paid through Stripe |
-| [Admin](/docs/admin) | An operator interface for your modules |
+| Module                               | Use it when you need                                   |
+| ------------------------------------ | ------------------------------------------------------ |
+| [Auth](/docs/auth)                   | Sign-in, sessions and API keys                         |
+| [Organizations](/docs/organizations) | Membership and roles scoped to an organization         |
+| [Billing](/docs/billing)             | Plans, subscriptions and invoices, paid through Stripe |
+| [Admin](/docs/admin)                 | An operator interface for your modules                 |
 
 Start with Auth for user accounts. Add Organizations when a person needs different permissions in different workspaces. Add Billing when people should pay for a plan. Add Admin when operators need a place to manage records.
 
@@ -22,3 +22,5 @@ Start with Auth for user accounts. Add Organizations when a person needs differe
 Use [`def9 add`](/docs/cli/add) to install a module in an existing project. Follow its setup guide to register it and apply migrations.
 
 Writing your own domain logic? [Build a module](/docs/modules), then [call its operations](/docs/client) from your UI.
+
+Two tutorials use these modules in a whole app: [Build a multi-tenant API](/docs/multi-tenant-api) with Organizations, and [Build an admin panel](/docs/admin-panel) with Admin.

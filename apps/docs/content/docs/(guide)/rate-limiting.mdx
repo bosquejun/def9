@@ -1,10 +1,12 @@
 ---
 title: Rate limiting
-description: Limit repeated calls to a Def9 operation, override the limit in the app and tell clients when they can try again.
+description: Limit how often someone can call an operation, or how often they can get it wrong.
 seo:
   title: "API rate limiting by user or IP in TypeScript"
   description: "Limit how often a user or IP address can call your API with Def9: one operation, the whole app, or only failed tries such as a wrong code."
 ---
+
+A limit protects an operation that costs you something or that people could abuse, such as sign-up. Def9 counts inside the app, so there's no Redis to run. [Sign-in and password operations](/docs/auth#limits) have limits from the start.
 
 ## Limit one operation
 
@@ -18,14 +20,72 @@ join: mutation({
 })
 ```
 
-A window uses `s`, `m`, `h` or `d`. Without `by: "ip"`, Def9 counts calls by signed-in user and falls back to the IP for visitors.
+A window uses `s`, `m`, `h` or `d`. It starts with someone's first call, and their count starts over when it ends.
+
+| `by`     | Who shares a limit                                                     |
+| -------- | ---------------------------------------------------------------------- |
+| Left out | Each signed-in user has their own. Visitors are counted by IP address. |
+| `"ip"`   | Everyone at one IP address, signed in or not                           |
+
+One customer's IPv6 connection usually has a whole block of addresses, so Def9 counts a block (a `/64`) as one address. [Jobs](/docs/jobs-and-events) and calls from your other modules aren't limited.
 
 ## Set defaults for an app
 
-Set `security.rateLimit.default` for operations without a limit. An entry under `security.rateLimit.operations` overrides both the contract and the default. See the [deployment example](/docs/deploy#limit-requests).
+In the config, `default` covers every operation without a limit of its own. An entry under `operations` replaces both the default and the contract's limit, so you can also change a module you installed:
+
+```ts
+export default defineConfig({
+  // ...
+  security: {
+    rateLimit: {
+      default: { max: 300, window: "1m" },
+      operations: {
+        "auth.signUp": { max: 5, window: "1h", by: "ip" },
+      },
+    },
+  },
+})
+```
+
+Each operation is counted on its own.
 
 The default counter lives in memory. A restart clears it and separate processes have separate counters. Behind a reverse proxy, [configure the trusted proxy](/docs/deploy#https) so Def9 can identify the caller.
 
+## Count only the wrong tries
+
+Someone who enters the right discount code shouldn't be limited, but someone who guesses should. Count that in [a service](/docs/handlers#services), with `rateLimit` from its `setup`:
+
+```ts
+async redeem(code: string, userId: string) {
+  const attempt = await rateLimit.attempt([
+    { name: "redeem", key: userId, max: 5, window: "1h" },
+  ])
+  const percent = discounts[code]
+  if (!percent) throw appError("WRONG_CODE", "This code doesn't work.")
+  await attempt.succeeded()
+  return { percent }
+}
+```
+
+`attempt()` counts a try, or refuses it when there were too many. `succeeded()` takes that try back, so only wrong ones add up. List `RATE_LIMITED` in the operation's `errors`.
+
 ## Handle a refusal
 
-A refused request returns `429 RATE_LIMITED`. Read `Retry-After` for the number of seconds to wait before trying again.
+A refused request returns `429 RATE_LIMITED`. `Retry-After` says how many seconds to wait before trying again:
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 42
+Content-Type: application/json
+
+{
+  "data": null,
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "Too many requests. Try again later.",
+    "details": null,
+    "requestId": "req_V1StGXR8Z5jdHi6B"
+  },
+  "meta": null
+}
+```

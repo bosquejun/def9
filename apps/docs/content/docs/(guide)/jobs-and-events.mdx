@@ -8,6 +8,8 @@ seo:
 
 Some work shouldn't make a person wait: cleaning up old records, or telling another system about a change. A **job** does work in the background. An **event** lets the app react to what a module did.
 
+There's no Redis or other queue to run. Jobs wait in memory, or [in your app's own database](#keep-jobs-when-the-app-restarts) once you turn that on.
+
 ## Run a job on a schedule
 
 This job removes finished tasks every night. The work is in the service from [Handlers and services](/docs/handlers#services), so the job only calls it:

@@ -1,20 +1,102 @@
 ---
 title: "REST"
-description: "Call Def9 operations over HTTP from clients that do not use TypeScript and compare the wire format with a typed SDK call."
+description: "Call a Def9 app from a script, a mobile app or another language, with plain HTTP and JSON."
 seo:
   title: "Call a Def9 REST API from any language"
   description: "Call a Def9 app over HTTP from curl, Python, Go or a mobile app. Sign in with an API key, send JSON, read errors and go through long lists."
 ---
 
-## Choose an integration
+A Def9 app is a REST API, so anything that can send an HTTP request can use it: a shell script, a mobile app or a server in another language. In TypeScript, use [the typed client](/docs/client) instead. It does everything on this page for you.
 
-A Def9 operation is defined once in a [module contract](/docs/contracts). Use the [Client SDK](/docs/client) when your app can import the contract directly. A mobile app, shell script or another backend can use HTTP.
+The examples call the task list from [Contracts](/docs/contracts) on your own computer.
 
-## Make a request
+## Get an API key
 
-1. Find the operation in the [OpenAPI description](/docs/openapi). Check the method, path and input schema.
-2. Supply credentials and organization context required by the operation.
-3. Encode the input using the [HTTP conventions](/docs/http).
-4. Read the status before decoding the result. For failures, look up the [error](/docs/errors) and decide whether the caller can correct the request.
+A program signs in with [an API key](/docs/auth#api-keys). Turn keys on in the app's config:
 
-For paginated results, follow the continuation information returned by the server and keep the same filters for later requests.
+```ts
+import auth, { bearer, session } from "@def9/auth"
+
+// in modules
+auth({ strategies: [session(), bearer()] })
+```
+
+Then create one in [the admin](/docs/admin), and save it in the environment as `API_KEY`, not in your code.
+
+## Send a request
+
+This creates a task:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/tasks \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Water the plants"}'
+```
+
+What you asked for is in `data`:
+
+```json
+{
+  "data": {
+    "id": "tsk_V1StGXR8Z5jdHi6B",
+    "title": "Water the plants",
+    "status": "open",
+    "ownerId": "key_8Qk4KRelgejVxoNg",
+    "createdAt": "2026-12-23T12:36:23.506Z",
+    "updatedAt": "2026-12-23T12:36:23.506Z"
+  },
+  "error": null,
+  "meta": null
+}
+```
+
+[The API reference](/docs/openapi) lists the method, address and input of every operation in your app.
+
+## Read an error
+
+When a request fails, `data` is `null` and `error` says why. This is the answer to an empty title, with the status `400`:
+
+```json
+{
+  "data": null,
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Invalid input",
+    "details": {
+      "issues": [
+        { "code": "too_small", "path": ["title"], "message": "Enter a title" }
+      ]
+    },
+    "requestId": "req_V1StGXR8Z5jdHi6B"
+  },
+  "meta": null
+}
+```
+
+Check the HTTP status, then `code`, which never changes. [HTTP errors](/docs/errors) says what to do about each status, and when trying again can help.
+
+## Go through a list
+
+A list comes in pages of 20, or up to 100 with `limit`:
+
+```bash
+curl "http://127.0.0.1:39490/api/v1/tasks?limit=100" \
+  -H "Authorization: Bearer $API_KEY"
+```
+
+`meta.pagination.nextCursor` says where the next page starts. Send it back as `cursor`, with the rest of the address unchanged, until it's `null`.
+
+## Work in an organization
+
+Some operations work inside [an organization](/docs/organizations), like the notes in [Build a multi-tenant API](/docs/multi-tenant-api). Say which one with a header:
+
+```bash
+curl http://127.0.0.1:39490/api/v1/notes \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Def9-Tenant: $ORGANIZATION_ID"
+```
+
+An API key can't be a member of an organization. Give it a role with the `organizations:organizations.enter` permission, which lets it into every one. Without it, the answer is `404 TENANT_NOT_FOUND`.
+
+[Errors and HTTP format](/docs/http) has the rest: how each type of value goes in the URL, every error code, and how to repeat a request without running it twice.
