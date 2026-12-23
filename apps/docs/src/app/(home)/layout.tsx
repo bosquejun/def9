@@ -3,11 +3,12 @@ import type { ReactNode } from "react"
 
 import { HeaderDrawing } from "@/components/header-drawing"
 import {
+  DesktopLink,
   DesktopMenu,
   HomeHeader,
   MobileMenus,
 } from "@/components/home/navigation"
-import { homeSections } from "@/lib/home-navigation"
+import { homeNavigation } from "@/lib/home-navigation"
 import { baseOptions } from "@/lib/layout.shared"
 import { docsRoute, githubUrl, npmUrl } from "@/lib/shared"
 
@@ -22,7 +23,7 @@ const footerLinks = [
 ]
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const sections = homeSections()
+  const { menus, reference } = homeNavigation()
   return (
     <HomeLayout
       {...baseOptions()}
@@ -31,16 +32,25 @@ export default function Layout({ children }: { children: ReactNode }) {
         {
           type: "custom",
           on: "nav",
-          children: sections.map((section) => (
-            <DesktopMenu key={section.overview.url} section={section}>
-              <HeaderDrawing slugs={section.slugs} />
-            </DesktopMenu>
-          )),
+          children: (
+            <>
+              {menus.map((menu) => (
+                <DesktopMenu
+                  key={menu.title}
+                  menu={menu}
+                  drawings={menu.sections.map(({ slugs }) => (
+                    <HeaderDrawing key={slugs.join("/")} slugs={slugs} />
+                  ))}
+                />
+              ))}
+              <DesktopLink section={reference} />
+            </>
+          ),
         },
         {
           type: "custom",
           on: "menu",
-          children: <MobileMenus sections={sections} />,
+          children: <MobileMenus menus={menus} reference={reference} />,
         },
       ]}
     >
