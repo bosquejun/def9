@@ -1,5 +1,11 @@
 # @def9/ui
 
+## 0.1.6
+
+### Patch Changes
+
+- 2373db7: Links that look like buttons, styled with `buttonVariants()`, keep the border and size of their variant. A button inside an alert keeps its own color instead of the alert's.
+
 ## 0.1.5
 
 ### Patch Changes

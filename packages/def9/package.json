@@ -1,6 +1,6 @@
 {
   "name": "@def9/core",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "A TypeScript framework for SaaS apps: install auth, teams, billing and an admin as modules instead of maintaining a boilerplate",
   "keywords": [
     "typescript",
