@@ -55,6 +55,29 @@ const organizationsAdmin = defineAdmin(contract, {
       "/invites": () => import("./invites.tsx"),
     },
   },
+  search: {
+    actions: [
+      {
+        label: "New organization",
+        keywords: ["create", "add", "team"],
+        to: "/new",
+      },
+    ],
+    records: [
+      {
+        label: "Organizations",
+        operation: "browseOrganizations",
+        icon: Building06Icon,
+        staffOnly: true,
+        inTenant: false,
+        // Choosing one opens it, where its own records can be searched.
+        row: (organization: { id: string; name: string }) => ({
+          title: organization.name,
+          tenant: organization.id,
+        }),
+      },
+    ],
+  },
   tenants: {
     switcher: () => import("./switcher.tsx"),
     start: () => import("./start.tsx"),

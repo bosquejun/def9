@@ -253,6 +253,13 @@ test("staff open any organization with their own roles, and only they can list e
       all.body.data.map(({ name }: { name: string }) => name),
       ["Default organization", "Delta"]
     )
+    const found = await app.call("/organizations/all?search=ELT", {
+      as: app.adminCookie,
+    })
+    assert.deepEqual(
+      found.body.data.map(({ name }: { name: string }) => name),
+      ["Delta"]
+    )
     // Owning an organization doesn't make someone staff.
     assert.equal(
       (await app.call("/organizations/all", { as: dana })).status,

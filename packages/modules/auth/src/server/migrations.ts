@@ -241,6 +241,15 @@ const migrations: Record<string, Migration> = {
         .execute()
     },
   },
+  "0008_search": {
+    // The normalized text that search matches. Def9 fills it at startup.
+    async up(db) {
+      await db.schema
+        .alterTable("auth__users")
+        .addColumn("searchText", "text")
+        .execute()
+    },
+  },
 }
 
 export default migrations

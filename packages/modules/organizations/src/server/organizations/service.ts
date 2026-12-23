@@ -121,12 +121,13 @@ export const organizationsService = defineService(organizations, {
       },
 
       /** Every organization, by name, a page at a time. */
-      browse(pagination: {
-        limit: number
-        cursor?: [string | number, string]
-      }) {
+      browse(
+        pagination: { limit: number; cursor?: [string | number, string] },
+        search?: string
+      ) {
         return orgs.findMany({
           select: organizationFields,
+          ...(search && { search }),
           orderBy: [["name", "asc"]],
           pagination,
         })

@@ -1,10 +1,12 @@
 ---
 title: "Backup and recovery"
-description: "Create a consistent backup of a Def9 SQLite database, verify a restore in isolation and plan a safe return to service."
+description: "Copy the database while the app runs, and get your data back when something goes wrong."
 seo:
-  title: "SQLite backup and recovery"
-  description: "Create a consistent backup of a Def9 SQLite database, verify a restore in isolation and plan a safe return to service."
+  title: "Back up a live SQLite database in Node.js"
+  description: "Back up a SQLite database from Node.js while the app runs, check the copy and restore it. A short script with node:sqlite, from the Def9 docs."
 ---
+
+A Def9 app keeps its data in [one SQLite file](/docs/sqlite). The script on this page copies it while the app runs, without stopping anyone. It works for the SQLite database of any Node app, because it uses only Node's own `node:sqlite`.
 
 ## Back up
 
@@ -32,13 +34,19 @@ if (result?.integrity_check !== "ok") throw new Error("The copy is damaged")
 console.log(`Saved ${destination}`)
 ```
 
-It works while the app runs:
+It works while the app runs. The folder for the copy has to exist already:
 
 ```
 node dist/backup.js /var/lib/my-app/app.sqlite /var/backups/my-app/2026-12-21.sqlite
 ```
 
-Run it every day and before each release. Keep copies on another machine, and note which version of the app each one came from. Your `.env` isn't in the database, so back that up separately.
+Run it every day and before each release. On Linux, add this line with `crontab -e` from the account that runs your app, and it makes a copy at 02:15 each night:
+
+```txt
+15 2 * * * /usr/bin/node /srv/my-app/dist/backup.js /var/lib/my-app/app.sqlite /var/backups/my-app/$(date +\%F).sqlite
+```
+
+Keep copies on another machine, and note which version of the app each one came from. Your `.env` isn't in the database, so back that up separately.
 
 ## Restore
 

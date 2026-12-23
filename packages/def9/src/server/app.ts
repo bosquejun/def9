@@ -44,6 +44,7 @@ import {
 import type { TenantProvider } from "../app/tenant.ts"
 import { announceAdmin, mountAdmin } from "./admin/index.ts"
 import { findHandlerSources, loadModuleHandlers } from "./discovery.ts"
+import { fillSearchText } from "./search-backfill.ts"
 import { createActorApi } from "./api.ts"
 import type { HandlerGroup } from "./handlers.ts"
 import {
@@ -287,6 +288,7 @@ export function createApp<const Config extends AppConfig>(
     const runners = await assembleRunners()
     await startAuth(runners)
     await startTenants(runners)
+    await fillSearchText(configuredModules, getDatabase)
     jobs.register([
       ...registeredJobs(runners),
       ...listenerJobs(

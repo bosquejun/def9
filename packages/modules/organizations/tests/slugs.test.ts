@@ -87,7 +87,7 @@ test("organizations created before slugs existed get one", async () => {
         .execute()
       await db
         .deleteFrom("def9_module_organizations_migrations")
-        .where("name", "=", "0002_slug")
+        .where("name", "=", "0003_slug")
         .execute()
     } finally {
       await connection.close()

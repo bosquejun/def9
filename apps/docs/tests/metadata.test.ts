@@ -128,7 +128,7 @@ test("search results have room for each title, and say what it's about", () => {
     const title = decode(/<title>([^<]+)/.exec(html)![1]!)
     const description = decode(meta(html, "description")!)
     assert.ok(title.length <= 60, `${url}: ${title}`)
-    assert.match(title, /Def9/, url)
+    assert.equal(title.match(/Def9/g)?.length, 1, `${url}: ${title}`)
     assert.match(description, /Def9/, url)
     assert.ok(description.length <= 160, url)
   }

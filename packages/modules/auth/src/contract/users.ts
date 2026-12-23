@@ -11,6 +11,7 @@ export const users = defineContract({
       path: "/",
       auth: permissions.users,
       readOnly: ["email"],
+      search: ["name", "email"],
       operations: ["list", "get", "getMany", "update", "remove"],
     }),
   },

@@ -207,6 +207,106 @@ const nav = {
 const canModerate = usePermission(contract, permissions.tasks.moderate)
 ```
 
+## Admin search
+
+Press <kbd>⌘K</kbd>, or <kbd>Ctrl+K</kbd>, anywhere in [the admin](/docs/admin), or choose **Search** at the top right. It finds three kinds of entry:
+
+- **Pages** in the sidebars. These appear without any work from you.
+- **Actions**, such as **New role** or **Toggle theme**.
+- **Records**, such as one user, once you've typed two characters.
+
+People only see what their permissions and the open organization let them open.
+
+### Make records searchable
+
+Name the text fields to search on the model:
+
+```ts title="server/models.ts"
+export const notesModel = defineModel(notes, {
+  search: ["title"],
+})
+```
+
+A [resource](/docs/contracts) takes the same option, which adds a `search` input to its list:
+
+```ts title="contract.ts"
+notes: resource(Note, { auth: permissions.notes, search: ["title"] })
+```
+
+A generated screen for that resource then shows up in Search by itself, along with a **New** action if it can create records.
+
+For a query of your own, add the input and pass it to the model:
+
+```ts title="contract.ts"
+listNotes: query({
+  paginate: true,
+  input: z.object({ search: searchInput }),
+  output: z.array(Note),
+})
+```
+
+```ts title="server/services.ts"
+list({ search, pagination }) {
+  return notes.findMany({
+    select: ["id", "title"],
+    ...(search && { search }),
+    orderBy: [["createdAt", "desc"]],
+    pagination,
+  })
+}
+```
+
+Def9 keeps a lowercase copy of those fields without accents in a `searchText` column, so `elo` finds "Élodie". Add the column in a migration:
+
+```ts title="server/migrations.ts"
+await db.schema.alterTable("notes").addColumn("searchText", "text").execute()
+```
+
+Def9 fills it for rows that already exist when the app starts. After changing which fields are searched, set the column to `NULL` in a migration, and the next start fills it again.
+
+### Add actions and records
+
+```ts title="admin/index.ts"
+const notesAdmin = defineAdmin(contract, {
+  nav: { label: "Notes", keywords: ["writing"] },
+  pages: {
+    "/": () => import("./list.tsx"),
+    "/new": () => import("./new.tsx"),
+    "/$id": () => import("./note.tsx"),
+  },
+  search: {
+    actions: [
+      { label: "New note", to: "/new", requires: permissions.notes.create },
+    ],
+    records: [
+      {
+        label: "Notes",
+        operation: "listNotes",
+        row: (note: { id: string; title: string }) => ({
+          title: note.title,
+          to: "/$id",
+          params: { id: note.id },
+        }),
+      },
+    ],
+  },
+})
+```
+
+An action has either `to`, a page it opens, or `run`, a loader for something it does on the spot:
+
+```ts title="admin/sync.ts"
+import type { SearchActionContext } from "@def9/admin-kit"
+
+export default async function sync({ api }: SearchActionContext) {
+  await api.syncNotes({})
+}
+```
+
+Only run something on the spot if it takes one step and is easy to undo. Never delete from search: send people to the record's page, which [asks first](#generate-pages-for-a-resource).
+
+A record source takes its permission and organization scope from its operation. Each group shows five records, and a module that fails or takes more than five seconds only loses its own group.
+
 ## Match the rest of the admin
 
 - **Components** come from `@def9/ui`, such as `@def9/ui/components/button`. Its classes, such as `text-muted-foreground` and `gap-space-medium`, work in light and dark.

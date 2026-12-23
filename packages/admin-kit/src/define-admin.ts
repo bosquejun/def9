@@ -1,11 +1,16 @@
-import type { IconSvgElement } from "@hugeicons/react"
-import { permissionSchema, declaresPermission, type Contract } from "@def9/core"
+import {
+  permissionSchema,
+  declaresPermission,
+  type Contract,
+  type Permission,
+} from "@def9/core"
 import { resourceOf, resourcePath } from "./resource.ts"
+import { iconData, load, pagePath, type Load } from "./fields.ts"
+import { resolveRecords, searchSchema } from "./search.ts"
 import type { ComponentType, ReactNode } from "react"
 import { z } from "zod"
 
-/** Loads a component when it is first shown, as () => import("./list.tsx"). */
-export type Load<Props = {}> = () => Promise<{ default: ComponentType<Props> }>
+export type { Load }
 
 function component<Props = {}>() {
   // memo() and lazy() return objects, which React also renders.
@@ -16,13 +21,6 @@ function component<Props = {}>() {
     "Expected a React component"
   )
 }
-function load<Props = {}>() {
-  return z.custom<Load<Props>>(
-    (value) => typeof value === "function",
-    'Expected a loader, as () => import("./page.tsx")'
-  )
-}
-
 /** Where a module's widgets can appear. */
 export const widgetSlots = [
   "home",
@@ -32,26 +30,6 @@ export const widgetSlots = [
   "sidebar.footer",
 ] as const
 export type WidgetSlot = (typeof widgetSlots)[number]
-
-/** An icon's drawing, such as `Message01Icon` from @hugeicons/core-free-icons. */
-const iconData = z.custom<IconSvgElement>(
-  (value) =>
-    Array.isArray(value) &&
-    value.every(
-      (part) =>
-        Array.isArray(part) &&
-        typeof part[0] === "string" &&
-        typeof part[1] === "object"
-    ),
-  "Expected an icon from @hugeicons/core-free-icons, such as Message01Icon"
-)
-
-const pagePath = z
-  .string()
-  .regex(
-    /^\/(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*|\$[a-zA-Z][a-zA-Z0-9]*)(?:\/(?:[a-z0-9]+(?:-[a-z0-9]+)*|\$[a-zA-Z][a-zA-Z0-9]*))*)?$/,
-    'Expected "/" or a path such as /archive or /$id'
-  )
 
 const navItemSchema = z.strictObject({
   requires: permissionSchema.optional(),
@@ -64,6 +42,10 @@ const navItemSchema = z.strictObject({
   to: pagePath
     .default("/")
     .describe("The module's page it opens. Defaults to its first page, /."),
+  keywords: z
+    .array(z.string().min(1))
+    .optional()
+    .describe("Other words the admin's search finds the page by."),
   group: z
     .string()
     .trim()
@@ -134,6 +116,9 @@ export const adminSchema = z
         "A layout for the signed-in admin, used when admin({ shellModule }) names this module. Render children for the open page."
       ),
     resources: z.array(resourcePage).default([]),
+    search: searchSchema.describe(
+      "What the admin's search finds in the module besides its pages."
+    ),
     settings: settingsSchema.describe(
       "Pages in the admin's settings, which has a sidebar of its own."
     ),
@@ -177,7 +162,18 @@ export const adminSchema = z
         "How people pick the tenant, such as an organization, the admin works in. The module that provides tenants sets it."
       ),
   })
-  .superRefine(({ nav, pages, settings }, context) => {
+  .superRefine(({ nav, pages, settings, search }, context) => {
+    for (const { label, to, area } of search.actions) {
+      const known = area === "settings" ? settings.pages : pages
+      // A resource's pages are added after parsing.
+      if (to === undefined || Object.hasOwn(known, to) || to.endsWith("/new"))
+        continue
+      context.addIssue({
+        code: "custom",
+        path: ["search", "actions"],
+        message: `${label} opens ${to}, which isn't one of the module's ${area === "settings" ? "settings pages" : "pages"}`,
+      })
+    }
     const check = (
       items: typeof nav,
       pages: Record<string, unknown>,
@@ -265,16 +261,105 @@ export function defineAdmin<const Definition extends Contract>(
       }
     }
   }
+  addResourceEntries(contract, parsed)
+  parsed.search.records = parsed.search.records.map((source) =>
+    resolveRecords(contract, source)
+  )
+  for (const { label, to, area } of parsed.search.actions) {
+    const known = area === "settings" ? parsed.settings.pages : parsed.pages
+    if (to !== undefined && !Object.hasOwn(known, to))
+      throw new Error(`${label} opens ${to}, which isn't one of the pages`)
+  }
   const admin = Object.freeze({ ...parsed, contract })
-  for (const item of [...admin.nav, ...admin.settings.nav, ...admin.widgets]) {
+  for (const item of [
+    ...admin.nav,
+    ...admin.settings.nav,
+    ...admin.widgets,
+    ...admin.search.actions,
+    ...admin.search.records,
+  ]) {
     if (
       item.requires &&
-      !declaresPermission(contract.permissions, item.requires)
+      !declaresPermission(contract.permissions, item.requires as Permission)
     )
-      throw new Error("Undeclared admin permission " + item.requires.name)
+      throw new Error(
+        "Undeclared admin permission " + (item.requires as Permission).name
+      )
   }
   defined.add(admin)
   return admin
+}
+
+/**
+ * Adds a generated resource with a searchable list to the search: its records,
+ * when they have a page, and a "New" action, when they can be created. A
+ * module's own entry for the same operation or page takes its place.
+ */
+function addResourceEntries(
+  contract: Contract,
+  admin: z.output<typeof adminSchema>
+) {
+  for (const {
+    name,
+    label,
+    to,
+    icon,
+    settings,
+    staffOnly,
+  } of admin.resources) {
+    const resource = resourceOf(contract, name)
+    const area = settings ? "settings" : "pages"
+    const operation = `${name}.list`
+    const fields = resource.search
+    const { get, create } = resource.operations
+    if (
+      fields &&
+      get &&
+      !admin.search.records.some((entry) => entry.operation === operation)
+    ) {
+      admin.search.records.push({
+        label,
+        operation,
+        icon,
+        staffOnly,
+        paginated: true,
+        row: (record: Record<string, string | null>) => {
+          const [title, detail] = fields
+            .map((field) => record[field])
+            .filter(Boolean) as string[]
+          return {
+            title: title ?? record.id!,
+            detail,
+            to: resourcePath(to, "get"),
+            params: { id: record.id! },
+            area,
+          }
+        },
+      })
+    }
+    const path = resourcePath(to, "create")
+    if (
+      create &&
+      !admin.search.actions.some(
+        (entry) => entry.to === path && entry.area === area
+      )
+    ) {
+      admin.search.actions.push({
+        label: `New ${label.replace(/s$/, "").toLowerCase()}`,
+        keywords: ["create", "add"],
+        icon,
+        to: path,
+        area,
+        staffOnly,
+        requires:
+          typeof create.auth === "string" ? undefined : (create.auth as object),
+        inTenant:
+          create.tenant === "optional"
+            ? "optional"
+            : create.tenant === "required",
+      })
+    }
+  }
 }
 
 export function isModuleAdmin(value: unknown): value is ModuleAdmin {

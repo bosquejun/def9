@@ -34,6 +34,7 @@ const registrationSchema = z.strictObject({
     primaryKey: z.looseObject({ column: z.literal("id") }),
     schema: z.instanceof(ZodObject),
     tenant: z.boolean().optional(),
+    search: z.array(z.string()).readonly().optional(),
   }),
   policy: z
     .strictObject({
@@ -128,6 +129,14 @@ export function parseResourceHandler(
     )
   }
   checkCreate(label, resource, model)
+  const unsearchable = resource.search?.find(
+    (field) => !model.search?.includes(field)
+  )
+  if (unsearchable) {
+    throw new Error(
+      `The resource ${label} searches ${unsearchable}, which its model doesn't. Add search: [${resource.search!.map((field) => `"${field}"`).join(", ")}] to defineModel().`
+    )
+  }
   if (policy && (policy.module !== module || policy.resource !== name)) {
     throw new Error(`The policy for ${label} belongs to another resource`)
   }

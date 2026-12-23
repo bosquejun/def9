@@ -4,6 +4,7 @@ import {
   error,
   mutation,
   query,
+  searchInput,
 } from "@def9/core"
 import { z } from "zod"
 
@@ -31,6 +32,7 @@ export const contract = defineContract({
       label: "List Top Feedback",
       description: "List feedback with the most votes.",
       paginate: true,
+      input: z.object({ search: searchInput }),
     }),
     getFeedback: query({
       path: "/{id}",

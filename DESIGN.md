@@ -510,13 +510,13 @@ Keep generic `accent` neutral. Use `primary` for the main action and `blueprint`
 
 ## 7. Application shell
 
-The rounded inset is a defining feature, not optional decoration. It holds the page: its content, tabs and contextual inspector sit inside one continuous rounded boundary. The top bar sits above it on the shell, like the sidebar: breadcrumbs on the left, lined up with the page's own left edge, and the theme menu on the right. Below a nav item's own page, such as a record or a create page, the breadcrumbs end with the page's title, which truncates on one line, and the page shows a back link above its title: a muted left arrow and the name of the page it belongs to, turning to the foreground on hover. The sidebar toggle belongs to the sidebar, at the right of the logo. Collapsed, the sidebar shows only the mark, which turns into the open button when pointed at or focused. On a phone, where the sidebar is hidden, the top bar starts with a menu button instead. Settings has a sidebar of its own, in the same place. Back takes the logo's place at the top, with no label over the whole list below it; collapsed, Back becomes the first icon under the open button. Settings slides in from the right, and the app slides back in from the left. The main sidebar opens it from the footer, just above the account. The bar starts at the top edge of the window, and the sidebar keeps 8px above its logo. Nav items can sit in groups, each under a small muted label in sentence case, with ungrouped items first and unlabelled; collapsed, the labels fold away and only the gap between groups remains.
+The rounded inset is a defining feature, not optional decoration. It holds the page: its content, tabs and contextual inspector sit inside one continuous rounded boundary. The top bar sits above it on the shell, like the sidebar: breadcrumbs on the left, lined up with the page's own left edge, and the search button on the right, shaped like a field with its shortcut, and an icon on a phone. The theme is in Settings under Appearance and in search; only screens without the shell, such as sign-in, have a theme menu. Below a nav item's own page, such as a record or a create page, the breadcrumbs end with the page's title, which truncates on one line, and the page shows a back link above its title: a muted left arrow and the name of the page it belongs to, turning to the foreground on hover. The sidebar toggle belongs to the sidebar, at the right of the logo. Collapsed, the sidebar shows only the mark, which turns into the open button when pointed at or focused. On a phone, where the sidebar is hidden, the top bar starts with a menu button instead. Settings has a sidebar of its own, in the same place. Back takes the logo's place at the top, with no label over the whole list below it; collapsed, Back becomes the first icon under the open button. Settings slides in from the right, and the app slides back in from the left. The main sidebar opens it from the footer, just above the account. The bar starts at the top edge of the window, and the sidebar keeps 8px above its logo. Nav items can sit in groups, each under a small muted label in sentence case, with ungrouped items first and unlabelled; collapsed, the labels fold away and only the gap between groups remains.
 
 ```text
 ┌───────────────────────────────────────────────────────────┐
-│ def9.     ▯     Home › Page                         ◐   │
+│ def9.     ▯     Home › Page                [Search ⌘K]  │
 │ Workspace     ╭─────────────────────────────┬───────────╮ │
-│ Search        │ Page title / tabs           │           │ │
+│               │ Page title / tabs           │           │ │
 │               │                             │           │ │
 │ Projects      │ Main content                │ Optional  │ │
 │ Contracts     │                             │ inspector │ │
@@ -532,7 +532,7 @@ The rounded inset is a defining feature, not optional decoration. It holds the p
 | Sidebar width | 224px |
 | Collapsed sidebar | 48px |
 | Top bar | 44px, on the shell from its top edge; breadcrumbs start 24px in, level with the page; the sidebar keeps its 8px top padding |
-| Top bar widgets | Modules add small ghost icon buttons after the breadcrumbs or before the theme button, 4px apart |
+| Top bar widgets | Modules add small ghost icon buttons after the breadcrumbs or before the search button, 4px apart |
 | Inset margin | Directly below the top bar; 8px right and bottom |
 | Workspace radius | 12px |
 | Workspace border | 1px |
@@ -625,7 +625,7 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 | Toast | Brief feedback with the same inset line as alerts. Omit the leading icon and name the outcome in text. Keep errors discoverable in context. |
 | Separator | Prefer over unnecessary enclosing cards |
 
-Card, Progress, Command and Popover aren't in `@def9/ui` yet, and neither is a dialog for anything but confirming. Follow the table when adding one.
+The admin's search dialog uses `Command` from `@def9/ui`. Card, Progress and Popover aren't in `@def9/ui` yet, and neither is a dialog for anything but confirming. Follow the table when adding one.
 
 Use native component accessibility behavior. Do not replace shadcn primitives with bespoke controls without a functional reason. Prefer semantic variants and shared tokens over per-screen hard-coded styling.
 
@@ -730,7 +730,7 @@ The landing page demonstrates the product instead of describing it:
 3. **The parts nobody wants to rebuild.** A column for each module, with its block and what it saves the reader from building, then a dashed puzzle piece for their own. It doesn't say how many modules there are.
 4. **Why not a boilerplate?** A heading, two sentences and a link to the comparison, with no drawing. It answers what people who searched for a boilerplate ask first, and the docs page holds the rest.
 5. **The start.** A blue sheet, darker toward its lower corner, with one white inverse button to the install guide and the three steps every app goes through: create it with auth, add a module, write your own. It's the site's one blue surface, so nothing else uses a blue background this large. On it, the auth block turns white and the others stay graphite.
-6. **The footer.** The license and a few links, then the logo as wide as the page, faint and cut off by the bottom edge. Its mark keeps turning like the loader's, and stays still under reduced motion. It's the one place the logo is this large.
+6. **The footer.** The license beside three short lists of links: guides, comparisons and the project. Then the logo as wide as the page, faint and cut off by the bottom edge. Its mark keeps turning like the loader's, and stays still under reduced motion. It's the one place the logo is this large.
 
 Use generous whitespace and a strict layout grid. Avoid generic feature-card walls, inflated claims, decorative metrics and duplicate calls to action. Only show installation commands or APIs that actually exist. Only modules people can install get a solid block, a count or an Add button on the site. Planned ones belong on the roadmap page. Feedback is the sample app's module, not one Def9 ships, so the site doesn't present it.
 

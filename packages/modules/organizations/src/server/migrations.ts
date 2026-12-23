@@ -65,7 +65,16 @@ const migrations: Record<string, Migration> = {
         .execute()
     },
   },
-  "0002_slug": {
+  "0002_search": {
+    // The normalized text that search matches. Def9 fills it at startup.
+    async up(db) {
+      await db.schema
+        .alterTable("organizations__organizations")
+        .addColumn("searchText", "text")
+        .execute()
+    },
+  },
+  "0003_slug": {
     // Names each existing organization in addresses, oldest first.
     async up(db) {
       await db.schema

@@ -13,6 +13,7 @@ import { defineDocs } from "fumadocs-mdx/macro"
 import { createElement } from "react"
 import { z } from "zod"
 
+import { searchTitle, searchTitleLimit } from "./metadata.ts"
 import { moduleIcons } from "./modules.ts"
 import { docsRoute, siteUrl } from "./shared.ts"
 
@@ -24,10 +25,15 @@ const docs = defineDocs({
       description: z.string(),
       /**
        * The page in search results, where nothing around it says it's about
-       * Def9. Longer than this gets cut off there.
+       * Def9. Longer than this gets cut off there. Name what people look for,
+       * and Def9 when they'd look for that. Otherwise it's added at the end.
        */
       seo: z.object({
-        title: z.string().max(53),
+        title: z
+          .string()
+          .refine((title) => searchTitle(title).length <= searchTitleLimit, {
+            error: `With Def9 in it, at most ${searchTitleLimit} characters`,
+          }),
         description: z.string().min(100).max(160),
       }),
     }),

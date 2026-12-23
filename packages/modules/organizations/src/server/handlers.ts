@@ -37,7 +37,7 @@ const handlers: ReturnType<typeof defineHandlers<typeof organizations>> =
         requirePerson(authUser, error)
       ),
     browseOrganizations: ({ use, input }) =>
-      use(organizationsService).browse(input.pagination),
+      use(organizationsService).browse(input.pagination, input.search),
     getOrganization: ({ use, authUser, tenant }) =>
       use(organizationsService).current(tenantOf(tenant), authUser),
     renameOrganization: ({ use, authUser, tenant, input }) =>

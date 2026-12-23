@@ -137,6 +137,24 @@ test("each page has one main heading and a description", () => {
   }
 })
 
+test("a heading's text is only the heading, not its button's name", () => {
+  let buttons = 0
+  for (const url of docs) {
+    for (const [, , heading] of pages
+      .get(url)!
+      .matchAll(/<(h[2-4])\b[^>]*\bid="[^"]+"[^>]*>(.*?)<\/\1>/gs)) {
+      for (const [, attributes, content] of heading.matchAll(
+        /<button\b([^>]*)>(.*?)<\/button>/gs
+      )) {
+        buttons++
+        assert.match(attributes, /aria-label="[^"]+"/, url)
+        assert.equal(content.replace(/<[^>]+>/g, ""), "", url)
+      }
+    }
+  }
+  assert.ok(buttons > 0)
+})
+
 test("each docs page has its own decorative header drawing", () => {
   const drawings = new Map<string, string>()
   for (const url of docs) {

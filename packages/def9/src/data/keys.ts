@@ -67,6 +67,14 @@ export const modelKeyFields = {
     .describe(
       "Columns to index for filtering and sorting. An array is one index over several columns, in order. Foreign keys are indexed without being listed."
     ),
+  search: z
+    .array(z.string())
+    .nonempty()
+    .readonly()
+    .optional()
+    .describe(
+      "Text columns that findMany({ search }) looks in. Def9 adds a searchText column that holds them in lowercase and without accents."
+    ),
   tenant: z
     .boolean()
     .optional()
@@ -85,6 +93,8 @@ export type ModelKeys<Column extends string> = {
   foreignKeys?: { readonly [Name in Column]?: ForeignKey }
   unique?: ColumnLists<Column>
   indexes?: ColumnLists<Column>
+  /** Text columns that `findMany({ search })` looks in. */
+  search?: readonly [Column, ...Column[]]
   /** Whether each row belongs to a tenant. Adds an indexed `tenantId` column that Def9 fills and filters on. */
   tenant?: boolean
 }
@@ -153,6 +163,14 @@ export function resolveModelKeys(
       }
     )
   )
+
+  for (const column of options.search ?? []) {
+    if (kinds.get(column) !== "text") {
+      throw new Error(
+        `Model ${table} can only search text columns, not ${column}`
+      )
+    }
+  }
 
   const indexes = [
     ...lists(options.unique).map((columns) => ({ columns, unique: true })),

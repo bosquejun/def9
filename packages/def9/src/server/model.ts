@@ -14,6 +14,7 @@ import {
 } from "../data/keys.ts"
 import { pluralName, type PluralName } from "../data/naming.ts"
 import { moduleSchema, type Module } from "../contract/module.ts"
+import { searchColumn } from "../data/search.ts"
 
 const modelSchema = z
   .strictObject({
@@ -212,10 +213,12 @@ export function defineModel(module: Module, model?: unknown): unknown {
       foreignKeys: options.foreignKeys,
       unique: options.unique,
       indexes: options.indexes,
+      search: options.search,
       tenant: options.tenant,
     })
   }
   if (parsed.tenant) parsed = withTenantColumn(moduleId, parsed)
+  if (parsed.search) parsed = withSearchColumn(moduleId, parsed)
   const keySchema = parsed.schema.shape[parsed.primaryKey.column]
   const table = `${"name" in options ? `${moduleId}__` : ""}${parsed.name.replaceAll("-", "_")}`
   const defined = {
@@ -233,6 +236,23 @@ export function defineModel(module: Module, model?: unknown): unknown {
   if (models) models.push(defined)
   else registry.set(module, [defined])
   return defined
+}
+
+function withSearchColumn(moduleId: string, model: ModelOptions) {
+  if (Object.hasOwn(model.schema.shape, searchColumn)) {
+    throw new Error(
+      `Model ${model.name} of ${moduleId} declares ${searchColumn} itself. Def9 adds it to a model with search.`
+    )
+  }
+  return modelSchema.parse({
+    ...model,
+    schema: model.schema.safeExtend({
+      [searchColumn]: z
+        .string()
+        .nullable()
+        .describe("The searchable fields, normalized. Def9 keeps it."),
+    }),
+  })
 }
 
 /** The column a tenant model keeps its rows' tenant in. */

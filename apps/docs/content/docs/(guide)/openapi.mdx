@@ -1,14 +1,16 @@
 ---
 title: OpenAPI
-description: Enable the interactive API reference on a Def9 Fastify app and download its OpenAPI description for other tools.
+description: Get an interactive API reference and an OpenAPI document from your contracts.
 seo:
-  title: "OpenAPI in Def9"
-  description: "Enable the interactive API reference on a Def9 Fastify app and download its OpenAPI description for other tools."
+  title: "Generate OpenAPI docs from Zod schemas on Fastify"
+  description: "Def9 writes OpenAPI 3.2 from the Zod schemas in your contracts. Turn on an interactive API reference, or download the document for other tools."
 ---
+
+Def9 writes an [OpenAPI](https://www.openapis.org) document from your [contracts](/docs/contracts). The Zod schemas that check each request also describe it, so there's nothing to annotate and the docs can't fall behind the code.
 
 ## Enable the reference
 
-The [Fastify adapter](/docs/fastify) can serve Scalar alongside the app. It is off by default. In `src/def9.config.ts`, pass `scalar` to the framework provider.
+The [Fastify adapter](/docs/fastify) can serve the document as an interactive reference, made with [Scalar](https://scalar.com). It's off by default, because it shows visitors everything your API can do. In `src/def9.config.ts`, pass `scalar` to the framework provider.
 
 ```ts
 framework: fastify({ scalar: true })
@@ -18,6 +20,26 @@ Restart the server and open [the local API reference](http://127.0.0.1:39490/api
 
 It opens in dark, with a switch to light, and its request samples use JavaScript `fetch` until you pick another language.
 
+## Explain your API
+
+The reference takes its words from the contract:
+
+```ts
+redeem: mutation({
+  path: "/redeem",
+  description: "Uses a discount code.",
+  input: z.object({
+    code: z.string().max(20).describe("The code from your invoice"),
+  }),
+  output: z.object({ percent: z.int() }),
+  errors: ["WRONG_CODE"],
+})
+```
+
+- **`description`** says what the operation does.
+- **`.describe()`** explains one field. Its type and limits, such as the 20 characters here, are already there.
+- **`errors`** lists what can go wrong, under the HTTP status each one has. Def9 adds its own, such as `401` when the operation needs sign-in.
+
 ## Download the document
 
 At the default address, the OpenAPI JSON is available at `/api/docs/openapi.json`. Tools can use that document to discover the operations in this build.
@@ -25,6 +47,8 @@ At the default address, the OpenAPI JSON is available at `/api/docs/openapi.json
 ```bash
 curl http://127.0.0.1:39490/api/docs/openapi.json
 ```
+
+It's OpenAPI 3.2. Some tools read only older versions, so check yours before you build on it.
 
 ## Change the address
 

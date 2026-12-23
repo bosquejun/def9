@@ -1,14 +1,37 @@
 ---
 title: "Events"
-description: "React to a change in a Def9 module and move work that can happen later into a separate background job or listener."
+description: "Announce that something happened in one module, and let the app decide what to do about it."
 seo:
-  title: "Respond to module events"
-  description: "React to a change in a Def9 module and move work that can happen later into a separate background job or listener."
+  title: "Event listeners that run as background jobs"
+  description: "Let one part of a Def9 app react to another: declare an event in the contract, add a listener in the config, and it runs as a job with retries."
 ---
+
+An **event** says that something happened in a module. The app decides what follows, so the module doesn't have to know about the parts that care.
+
+## Announce an event
+
+[The contract](/docs/contracts) names the event and what it carries. This is the task list's:
+
+```ts
+events: {
+  taskCompleted: event({
+    description: "Someone finished a task.",
+    payload: z.object({ taskId: z.string(), ownerId: z.string() }),
+  }),
+},
+```
+
+[A service](/docs/handlers#services) emits it, in the same `transaction()` as the change it's about:
+
+```ts
+await events.emit(tasks.contract.events.taskCompleted, { taskId: id, ownerId })
+```
+
+If the change isn't stored, the event never goes out.
 
 ## React to an event
 
-The task list's contract declares `taskCompleted`, and `complete` emits it. The module doesn't know who's listening. The app decides that in its config:
+The app says who listens in its config:
 
 ```ts title="src/def9.config.ts"
 import auth from "@def9/auth"

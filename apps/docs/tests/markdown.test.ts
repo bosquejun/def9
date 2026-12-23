@@ -97,6 +97,27 @@ test("each Markdown copy names its page as the original", () => {
   }
 })
 
+test("search results leave out the files for AI agents, and nothing else", () => {
+  const hidden = (path: string) =>
+    vercel.headers.some(
+      ({ source, headers }) =>
+        matchPath(source, path) &&
+        headers.some(
+          ({ key, value }) => key === "X-Robots-Tag" && value === "noindex"
+        )
+    )
+  for (const path of ["/llms.txt", "/llms-full.txt"]) {
+    assert.ok(existsSync(join(out, path)), path)
+    assert.ok(hidden(path), path)
+  }
+  for (const url of docs) {
+    assert.ok(!hidden(url), url)
+    assert.ok(!hidden(`${url}.md`), url)
+  }
+  for (const path of ["/", "/robots.txt", "/sitemap.xml"])
+    assert.ok(!hidden(path), path)
+})
+
 test("only the production Vercel address redirects, page by page", () => {
   assert.equal(vercel.redirects.length, 1)
   const { source, has, destination, permanent } = vercel.redirects[0]!

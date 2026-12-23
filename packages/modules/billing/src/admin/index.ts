@@ -60,6 +60,27 @@ const billingAdmin = defineAdmin(contract, {
     },
     pages: { "/": () => import("./account/page.tsx") },
   },
+  search: {
+    records: [
+      {
+        label: "Customers",
+        staffOnly: true,
+        inTenant: false,
+        operation: "listCustomers",
+        icon: UserMultiple02Icon,
+        row: (customer: {
+          id: string
+          name: string | null
+          email: string | null
+        }) => ({
+          title: customer.name ?? customer.email ?? customer.id,
+          detail: customer.name ? (customer.email ?? undefined) : undefined,
+          to: "/customers/$id",
+          params: { id: customer.id },
+        }),
+      },
+    ],
+  },
   widgets: [
     {
       slot: "topbar.end",
