@@ -1,5 +1,6 @@
 import type { TestContext } from "node:test"
 
+import type { AppConfig } from "@def9/core"
 import { z } from "zod"
 
 import { startServer } from "./app.ts"
@@ -12,8 +13,15 @@ const idSchema = z.object({ id: z.string() })
 export const tokenSchema = z.object({ token: z.string() })
 
 /** Starts a multi-tenant app with one organization, and people who can join. */
-export async function startOrganization(t: TestContext) {
-  const server = await startServer(t, { tenants: true, limits: false })
+export async function startOrganization(
+  t: TestContext,
+  extensions?: AppConfig["modules"]
+) {
+  const server = await startServer(t, {
+    tenants: true,
+    limits: false,
+    extensions,
+  })
   const owner = await server.signUp("owner")
 
   /** Creates an organization, and returns what sends requests inside it. */

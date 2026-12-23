@@ -1,3 +1,4 @@
+import { enabledAdditions } from "../app/additions.ts"
 import type { AuthProvider } from "../app/auth.ts"
 import { undeclaredEnv } from "../app/env.ts"
 import { createLogger } from "../app/logger.ts"
@@ -106,6 +107,11 @@ export function createApp<const Config extends AppConfig>(
       return [module, options] as const
     })
   )
+  const additions = new Map(
+    config.modules.map(
+      (entry) => [unwrapModule(entry), enabledAdditions(entry)] as const
+    )
+  )
   const configuredModules = config.modules.map(unwrapModule)
   const serverModules = config.modules.filter(
     (entry): entry is ServerModule => "module" in entry
@@ -149,6 +155,7 @@ export function createApp<const Config extends AppConfig>(
     logger,
     getDatabase,
     getOptions: (module) => moduleOptions.get(module),
+    getAdditions: (module) => additions.get(module) ?? [],
     auth,
     tenant,
     rateLimiter,

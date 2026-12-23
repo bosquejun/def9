@@ -8,6 +8,7 @@ import { z } from "zod"
 import type { Module } from "../contract/module.ts"
 import { idempotencyMigrations } from "../idempotency/migrations.ts"
 import { hasIdempotentOperations } from "../idempotency/rules.ts"
+import { targetsFirst } from "./additions.ts"
 import { unwrapModule, type AppConfig } from "./config.ts"
 import type { Databases } from "./databases.ts"
 import { databaseEnv } from "./env.ts"
@@ -101,8 +102,9 @@ async function loadModuleMigrations(module: Module): Promise<Migrations> {
 /**
  * Finds every migration in the order they apply: the database providers' own,
  * the job store's, the core's for idempotent operations, each module's, then
- * the app's, which may reference module tables. Each source has its own
- * ledger, so their histories never interleave.
+ * the app's, which may reference module tables. A module's come after those of
+ * the modules it adds to. Each source has its own ledger, so their histories
+ * never interleave.
  */
 export async function findMigrations(
   appRoot: string,
@@ -135,7 +137,7 @@ export async function findMigrations(
     })
   }
   sets.push(...idempotencySets(config, databases))
-  for (const entry of config.modules) {
+  for (const entry of targetsFirst(config.modules)) {
     if ("module" in entry && entry.migrations === "app") continue
     const module = unwrapModule(entry)
     const migrations = await loadModuleMigrations(module)

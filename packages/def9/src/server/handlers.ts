@@ -12,6 +12,7 @@ import { serverModuleSchema, type ServerModule } from "../app/config.ts"
 import { moduleSchema, type Module } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
 import { isResource } from "../contract/resource.ts"
+import { parseAdditionHandlers, type AdditionHandlers } from "./additions.ts"
 import type { Actor, UseApi } from "./api.ts"
 import type { UserAccess } from "./grants.ts"
 import {
@@ -181,7 +182,8 @@ export function parseJobs(module: Module, jobs: unknown) {
  * from their Zod schemas. `options.extensions` supplies the module's defaults
  * for its extension points, used when the app doesn't bind them.
  * `options.jobs` registers the module's jobs, keyed by a name stored with each
- * queued run, so keep it stable.
+ * queued run, so keep it stable. `options.adds` holds the code for what the
+ * module adds to others, keyed by the names in its definition.
  */
 export function defineHandlers<const Definition extends Module>(
   module: Definition,
@@ -189,6 +191,7 @@ export function defineHandlers<const Definition extends Module>(
   options: {
     extensions?: ExtensionDefaults<NoInfer<Definition>>
     jobs?: Record<string, JobDefinition<NoInfer<Definition>, z.ZodType>>
+    adds?: AdditionHandlers<NoInfer<Definition>>
   } = {}
 ) {
   moduleSchema.parse(module)
@@ -197,11 +200,13 @@ export function defineHandlers<const Definition extends Module>(
   parseHandlers(module, handlers)
   parseExtensionDefaults(module, options.extensions)
   parseJobs(module, options.jobs)
+  parseAdditionHandlers(module, options.adds)
   return {
     module,
     handlers: { ...handlers } as Handlers<Definition>,
     ...(options.extensions ? { extensions: { ...options.extensions } } : {}),
     ...(options.jobs ? { jobs: { ...options.jobs } } : {}),
+    ...(options.adds ? { adds: { ...options.adds } } : {}),
   }
 }
 

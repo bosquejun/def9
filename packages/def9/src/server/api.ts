@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { unreachableModule } from "../app/additions.ts"
 import { tenantErrors, type ResolvedTenant } from "../app/tenant.ts"
 import { authUserSchema, systemUserId, type AuthUser } from "../app/auth.ts"
 import type { Logger } from "../app/logger.ts"
@@ -16,7 +17,7 @@ import { Def9Error, type ErrorKind } from "../contract/errors.ts"
 import type { Module } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
 import { isResource } from "../contract/resource.ts"
-import type { UseService } from "./services.ts"
+import type { ServiceResolver } from "./services.ts"
 import type { RegisteredJob } from "../jobs/queue.ts"
 import { idempotencyErrors } from "../idempotency/rules.ts"
 
@@ -52,10 +53,20 @@ export type InvokeResult = (
     }
   | { readonly kind: "rate_limited"; readonly retryAfterMs: number }
   | {
-      /** A binding or default threw, or returned what its output schema refused. */
+      /** An extension's code threw, or returned what its output schema refused. */
       readonly kind: "extension_failed"
-      /** The extension point's full name, such as `auth.sendEmail`. */
+      /** The full name of the extension point or addition, such as `auth.sendEmail`. */
       readonly extension: string
+      /** Set when it failed before the operation, which then never ran. */
+      readonly before?: true
+    }
+  | {
+      /** An extension refused the operation, which never ran. */
+      readonly kind: "extension_refused"
+      /** The addition's full name, such as `plan-limits.memberLimit`. */
+      readonly extension: string
+      /** Why, in words for the caller. */
+      readonly reason: string
     }
   | {
       readonly kind: "invalid_input"
@@ -94,6 +105,8 @@ export type InvocationContext = {
   readonly requestedTenant?: string
   /** The tenant an enclosing operation already resolved, which nested calls keep. */
   readonly tenant?: ResolvedTenant
+  /** The additions whose code is making this call, by full name. They don't run again for it. */
+  readonly inside?: readonly string[]
 }
 
 export function userContext(authUser: AuthUser | null) {
@@ -123,7 +136,7 @@ export function systemContext(reason: string): InvocationContext {
 /** Runner capabilities that stay inside the core. */
 type RunnerInternals = {
   readonly module: Module
-  readonly services: UseService<Module, "module">
+  readonly services: ServiceResolver
   /** The module's registered jobs, ready to run as the system. */
   readonly jobs: readonly RegisteredJob[]
   execute(
@@ -239,6 +252,14 @@ function toError(
         details: { extension: result.extension },
         operation,
       })
+    case "extension_refused":
+      return new Def9Error({
+        code: "EXTENSION_REFUSED",
+        kind: "forbidden",
+        message: result.reason,
+        details: { extension: result.extension },
+        operation,
+      })
     case "tenant_required":
     case "tenant_not_found":
       return new Def9Error({ ...tenantErrors[result.kind], operation })
@@ -274,13 +295,15 @@ export function createModuleApi<Definition extends Module>(
   context: InvocationContext,
   onSession?: (effect: SessionEffect) => void
 ): ModuleApi<Definition> {
-  let internals: RunnerInternals | undefined
-  for (const runner of runners) {
-    const candidate = internalsOf(runner)
-    if (candidate.module === module) internals = candidate
-  }
+  const installed = Array.from(runners, internalsOf)
+  const internals = installed.find((candidate) => candidate.module === module)
   if (!internals) {
-    throw new Error(`Module ${module.id} is missing from the app config`)
+    throw new Error(
+      unreachableModule(
+        module,
+        installed.map((candidate) => candidate.module)
+      )
+    )
   }
   const { execute } = internals
 

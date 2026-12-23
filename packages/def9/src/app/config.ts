@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import type { OperationName } from "../contract/additions.ts"
 import {
   moduleSchema,
   parseModuleOptions,
@@ -12,6 +13,7 @@ import {
   type EnvDefinition,
   databaseEnv,
 } from "./env.ts"
+import { additionIssues } from "./additions.ts"
 import { adminEnv, findAdminSources } from "./admin.ts"
 import { bindingIssues, bindingSchema } from "./bindings.ts"
 import { listenerIssues, listenerSchema } from "./listeners.ts"
@@ -66,6 +68,12 @@ export const serverModuleSchema = z
       .literal(false)
       .optional()
       .describe("Set false to leave this module's screens out of the admin."),
+    adds: z
+      .record(z.string(), z.literal(false))
+      .optional()
+      .describe(
+        "Turns off what this module adds to others, by name: { memberLimit: false }. A module that only a turned-off addition names doesn't have to be installed."
+      ),
     setup: appSetupSchema
       .optional()
       .describe(
@@ -288,6 +296,9 @@ export const appConfigSchema = z
       })
     }
     const { modules } = config
+    for (const { path, message } of additionIssues(modules)) {
+      context.addIssue({ code: "custom", path: ["modules", ...path], message })
+    }
     for (const { index, message } of bindingIssues(
       modules.map(unwrapModule),
       config.bindings ?? []
@@ -388,15 +399,6 @@ export const appConfigSchema = z
 
 export type AppConfig = z.infer<typeof appConfigSchema>
 
-type OperationNames<Operations> = {
-  [Name in Extract<keyof Operations, string>]: Operations[Name] extends {
-    kind: "resource"
-    operations: infer Generated
-  }
-    ? `${Name}.${Extract<keyof Generated, string>}`
-    : Name
-}[Extract<keyof Operations, string>]
-
 /** The full name of every operation in the installed modules, such as `auth.signUp`. */
 type InstalledOperationName<Entry> = Entry extends { module: infer Definition }
   ? InstalledOperationName<Definition>
@@ -404,8 +406,30 @@ type InstalledOperationName<Entry> = Entry extends { module: infer Definition }
         id: infer Id extends string
         contract: { operations: infer Operations }
       }
-    ? `${Id}.${OperationNames<Operations>}`
+    ? `${Id}.${OperationName<Operations>}`
     : never
+
+type AdditionName<Definition> = Definition extends { adds: infer Adds }
+  ? keyof Adds
+  : Module extends Definition
+    ? string
+    : never
+
+/** Refuses to turn off an addition that the module doesn't have. */
+type KnownSwitches<Modules extends AppConfig["modules"]> = {
+  [Index in keyof Modules]: Modules[Index] extends {
+    module: infer Definition
+    adds: infer Switches
+  }
+    ? {
+        adds: {
+          [Name in keyof Switches]: Name extends AdditionName<Definition>
+            ? false
+            : never
+        }
+      }
+    : unknown
+}
 
 type Security = NonNullable<AppConfig["security"]>
 type RateLimitSettings = Exclude<Security["rateLimit"], false | undefined>
@@ -440,6 +464,7 @@ export function defineConfig<
   const Database extends DatabaseProvider | undefined = undefined,
 >(
   definition: ConfigFor<Modules, Database> & {
+    modules: KnownSwitches<NoInfer<Modules>>
     security?: SecurityFor<NoInfer<Modules>>
   }
 ): ConfigFor<Modules, Database> & { security?: Security } {

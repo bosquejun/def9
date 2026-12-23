@@ -30,7 +30,7 @@ const permissions = definePermissions({
 })
 const input = z.object({ item: z.string().min(1), note: z.string().optional() })
 
-const orders = defineModule({
+export const orders = defineModule({
   id: "orders",
   contract: defineContract({
     tenant: "optional",
@@ -105,11 +105,17 @@ const teams = defineModule({
 /**
  * An app on the database of a folder. `at` runs at each moment of the handler
  * that places an order, so a test can hold it, break it or stop the app there.
+ * The extensions are installed next to its modules.
  */
 export async function startOrders(
   directory: string,
   at: (moment: Moment, item: string) => unknown = () => {},
-  settings: Pick<AppConfig, "idempotency"> = {}
+  {
+    extensions = [],
+    ...settings
+  }: Pick<AppConfig, "idempotency"> & {
+    extensions?: AppConfig["modules"]
+  } = {}
 ) {
   const log = join(directory, "runs.log")
   const service = defineService(orders, {
@@ -127,7 +133,7 @@ export async function startOrders(
       database: testDatabase({ directory }),
       logger: defineLogger({ write() {} }),
       ...settings,
-      modules: [people(), teams(), orders()],
+      modules: [people(), teams(), orders(), ...extensions],
     }),
     defineHandlers(orders, {
       async place({ use, input, error }) {

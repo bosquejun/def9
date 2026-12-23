@@ -1,8 +1,11 @@
+import { unreachableModule } from "../app/additions.ts"
 import type {
   DatabaseConnection,
   HandlerRegistration,
 } from "../app/providers.ts"
+import type { Addition } from "../contract/additions.ts"
 import type { Module } from "../contract/module.ts"
+import { collectSteps } from "./additions.ts"
 import { internalsOf } from "./api.ts"
 import {
   buildModuleRunner,
@@ -13,17 +16,19 @@ import {
 /** What the runners of one app share, and what differs by module. */
 export type AppParts = Omit<
   RunnerParts,
-  "getDatabase" | "options" | "getRunners"
+  "getDatabase" | "options" | "getRunners" | "getSteps"
 > & {
   getDatabase: (module: Module) => DatabaseConnection | undefined
   getOptions: (module: Module) => unknown
+  /** What a module adds to others, without what the app turned off. */
+  getAdditions: (module: Module) => readonly (readonly [string, Addition])[]
 }
 
 /** Builds the runner of every installed module, with the handlers registered for it. */
 export function assembleModules(
   configuredModules: readonly Module[],
   groups: readonly HandlerRegistration[],
-  { getDatabase, getOptions, ...parts }: AppParts
+  { getDatabase, getOptions, getAdditions, ...parts }: AppParts
 ) {
   const registrations = new Map<Module, HandlerRegistration[]>()
   for (const module of configuredModules) {
@@ -33,9 +38,7 @@ export function assembleModules(
   for (const group of groups) {
     const moduleGroups = registrations.get(group.module)
     if (!moduleGroups) {
-      throw new Error(
-        `Module ${group.module.id} is missing from the app config`
-      )
+      throw new Error(unreachableModule(group.module, configuredModules))
     }
     moduleGroups.push(group)
   }
@@ -47,15 +50,21 @@ export function assembleModules(
         getDatabase: () => getDatabase(module),
         options: getOptions(module),
         getRunners: () => runners,
+        getSteps: (operation) => steps.get(operation),
       })
     )
+  )
+  const steps = collectSteps(
+    runners,
+    (module) => registrations.get(module) ?? [],
+    getAdditions
   )
   return runners
 }
 
 /** The module-lifetime service scope of a runner that assembleModules built. */
 export function moduleServices(runner: object) {
-  return internalsOf(runner).services
+  return internalsOf(runner).services.module
 }
 
 /** The jobs every runner registered. */

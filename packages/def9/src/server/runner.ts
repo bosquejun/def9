@@ -48,6 +48,7 @@ import {
 import { runOnce } from "../idempotency/run.ts"
 import { createServiceResolver } from "./services.ts"
 import type { Binding } from "../app/bindings.ts"
+import { runSteps, type Step } from "./additions.ts"
 import { resolveExtensions } from "./extensions.ts"
 import type { JobQueue, RegisteredJob } from "../jobs/queue.ts"
 import type { EventBus } from "./events.ts"
@@ -87,6 +88,8 @@ export type RunnerParts = {
   options?: unknown
   /** The runners of every installed module, this one included. */
   getRunners?: () => readonly object[]
+  /** What installed modules add before an operation, by its full name. */
+  getSteps?: (operation: string) => readonly Step[] | undefined
   rateLimiter?: RateLimiter
   bindings?: readonly Binding[]
   getJobs?: () => JobQueue | undefined
@@ -105,6 +108,7 @@ export function buildModuleRunner(
     tenant: tenantProvider,
     options = parseModuleOptions(module),
     getRunners,
+    getSteps,
     rateLimiter = createRateLimiter({ logger: appLogger }),
     bindings,
     getJobs,
@@ -267,7 +271,7 @@ export function buildModuleRunner(
     const api: UseApi = (target) =>
       createModuleApi(target, getRunners?.() ?? [runner], nested, change)
 
-    const run = () =>
+    const answer = () =>
       runHandler(
         { name: fullName, definition, errors, logger: operationLogger },
         () =>
@@ -297,6 +301,17 @@ export function buildModuleRunner(
               new AppError(code, code, details),
           })
       )
+    const steps = getSteps?.(fullName)
+    // A repeat that gets a stored answer comes no further than runOnce(), so
+    // no extension can refuse it any more.
+    const run = steps
+      ? async () =>
+          (await runSteps(
+            steps,
+            { input: parsed.data, context: nested, tenant },
+            operationLogger
+          )) ?? answer()
+      : answer
     if (idempotencyKey === undefined) {
       const result = await run()
       return result.kind === "success" ? { ...result, ...effect() } : result
@@ -332,6 +347,10 @@ export function buildModuleRunner(
     authEnabled: authProvider !== undefined,
     /** Whether the module declares extension points, so its operations can answer EXTENSION_FAILED. */
     hasExtensionPoints: Object.keys(contract.extensionPoints ?? {}).length > 0,
+    /** Whether an extension runs before the operation, so it can answer EXTENSION_REFUSED. */
+    operationExtended(name: string) {
+      return (getSteps?.(`${id}.${name}`) ?? []).length > 0
+    },
     /** Whether the operation can answer FORBIDDEN, by permission or by policy. */
     operationCanForbid(name: string) {
       const operation = operations.get(name)
@@ -441,7 +460,7 @@ export function buildModuleRunner(
 
   registerRunner(runner, {
     module,
-    services: createServiceContext.module,
+    services: createServiceContext,
     jobs,
     execute,
   })

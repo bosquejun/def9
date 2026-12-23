@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { envDefinitionSchema } from "../app/env.ts"
+import { additionsSchema, neededModulesSchema } from "./additions.ts"
 import { contractSchema, routeSegment } from "./contract.ts"
 
 const moduleFieldsSchema = z
@@ -15,6 +16,8 @@ const moduleFieldsSchema = z
       .describe(
         "Loads the module's server code on demand, as () => import(\"./server/handlers.ts\"). Its default export is the module's defineHandlers() result. Clients import the contract entry instead, so they never load it."
       ),
+    adds: additionsSchema.optional(),
+    needs: neededModulesSchema.optional(),
     options: z
       .custom<z.ZodType>((value) => value instanceof z.ZodType)
       .optional()
@@ -131,6 +134,18 @@ export function parseModuleOptions(module: Module, input?: unknown) {
   return module.options.parse(input ?? {})
 }
 
+/**
+ * Leaves the modules in `needs` out of a definition's type. TypeScript would
+ * otherwise copy all of their contracts into the type declarations of a package.
+ */
+type WithoutNeeds<Definition extends Module> = Definition extends {
+  needs: unknown
+}
+  ? {
+      [Field in keyof Definition as Exclude<Field, "needs">]: Definition[Field]
+    }
+  : Definition
+
 /** Declares a module ID, its contract, its install options, and an optional loader for its server handlers. */
 export function defineModule<const Definition extends Module>(
   definition: Definition &
@@ -143,6 +158,6 @@ export function defineModule<const Definition extends Module>(
     Object.fromEntries(
       Object.entries(fields).filter(([, value]) => value !== undefined)
     )
-  ) as unknown as InstallableModule<Definition>
+  ) as unknown as InstallableModule<WithoutNeeds<Definition>>
   return Object.freeze(module)
 }

@@ -31,9 +31,19 @@ export async function startPayments(t: TestContext) {
     stripe,
     module: billing({
       plans: [
-        { id: "free", name: "Free" },
-        { id: "pro", name: "Pro", prices: { month: prices.pro.lookup_key } },
-        { id: "team", name: "Team", prices: { month: prices.team.lookup_key } },
+        { id: "free", name: "Free", limits: { members: 3 } },
+        {
+          id: "pro",
+          name: "Pro",
+          prices: { month: prices.pro.lookup_key },
+          limits: { members: 4 },
+        },
+        {
+          id: "team",
+          name: "Team",
+          prices: { month: prices.team.lookup_key },
+          limits: { members: null },
+        },
       ],
       appUrl,
       stripe: {

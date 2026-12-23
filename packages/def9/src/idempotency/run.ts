@@ -25,11 +25,12 @@ const hash = (value: unknown) =>
     .digest("hex")
 
 /** Whether the handler gave this answer, so a repeat gets it too. */
-function isFinal({ kind }: InvokeResult) {
+function isFinal(result: InvokeResult) {
   return (
-    kind === "success" ||
-    kind === "operation_error" ||
-    kind === "extension_failed"
+    result.kind === "success" ||
+    result.kind === "operation_error" ||
+    // One that failed before the operation didn't let it run.
+    (result.kind === "extension_failed" && !result.before)
   )
 }
 
