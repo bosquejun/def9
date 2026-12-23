@@ -3,7 +3,7 @@ title: Organizations
 description: Teams with members, roles and invites, each with its own data.
 icon: organizations
 seo:
-  title: "Organizations and teams for your app"
+  title: "Organizations and teams for a TypeScript app"
   description: "Add teams to a TypeScript app with Def9's organizations module: members, roles, invites and separate data for each organization."
 ---
 
@@ -29,6 +29,10 @@ To see it work with a module of your own, follow [Build a multi-tenant API](/doc
 ## Say which organization
 
 Operations under `/current` work in the organization named by the `Def9-Tenant` header. [The typed client](/docs/client#organizations) sends it for you.
+
+The header takes the organization's `id` or its `slug`. Def9 makes the slug from the name, so "Acme, Inc." gets `acme-inc`, or `acme-inc-2` when that one is taken. It stays the same when the organization is renamed. The admin uses it in its address, as in `/admin/o/acme-inc/`.
+
+A slug is free again once its organization is removed. Store the `id` wherever you keep a reference to an organization.
 
 ## Organizations
 

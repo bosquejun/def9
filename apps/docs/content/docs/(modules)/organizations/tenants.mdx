@@ -2,7 +2,7 @@
 title: Tenants
 description: Keep each customer's data apart, whether that's one team or thousands.
 seo:
-  title: "Multi-tenant data in TypeScript"
+  title: "Multi-tenant data isolation in TypeScript"
   description: "Keep each customer's data apart in a Def9 app. Mark a model as belonging to a tenant, and queries can't reach another tenant's records."
 ---
 
@@ -24,7 +24,7 @@ This page is about writing modules. To manage the people in one, see [Members an
 
 ## Make a module keep tenants apart
 
-It takes three small changes.
+It takes three small changes. [Build a multi-tenant API](/docs/multi-tenant-api) makes them in a working app, then tries to read another organization's records.
 
 **1. Say that its operations run in a tenant.** Set it for the whole contract, or for one operation:
 
@@ -79,7 +79,7 @@ Callers name the tenant in a header:
 Def9-Tenant: org_V1StGXR8Z5jdHi6B
 ```
 
-[The client](/docs/client#organizations) sends it for you. The URLs are the same with and without organizations, so installing them later doesn't break your frontend.
+An organization's slug, such as `acme-inc`, works there too. [The client](/docs/client#organizations) sends the header for you. The URLs are the same with and without organizations, so installing them later doesn't break your frontend.
 
 On each request, Def9 checks that the caller is signed in, then that they belong to the tenant, then what they may do there. Someone who doesn't belong gets `404 TENANT_NOT_FOUND`, whether it exists or not.
 

@@ -42,12 +42,13 @@ export default function OrganizationSwitcher() {
     ...q.getOrganization.queryOptions({}),
     enabled: tenant.id !== null,
   })
+  // The address names it by its slug, or by its ID in an older link.
+  const isOpen = (organization: { id: string; slug: string }) =>
+    organization.slug === tenant.id || organization.id === tenant.id
   const name =
     tenant.id === null
       ? "Whole app"
-      : (current.data?.name ??
-        mine.data?.find(({ id }) => id === tenant.id)?.name ??
-        "Organization")
+      : (current.data?.name ?? mine.data?.find(isOpen)?.name ?? "Organization")
 
   return (
     <DropdownMenu>
@@ -74,13 +75,13 @@ export default function OrganizationSwitcher() {
             <DropdownMenuItem
               key={organization.id}
               onClick={() => {
-                if (organization.id !== tenant.id) tenant.open(organization.id)
+                if (!isOpen(organization)) tenant.open(organization.slug)
               }}
             >
               <span className="min-w-0 flex-1 truncate">
                 {organization.name}
               </span>
-              {organization.id === tenant.id ? (
+              {isOpen(organization) ? (
                 <Icon icon={Tick02Icon} className="size-4" />
               ) : null}
             </DropdownMenuItem>

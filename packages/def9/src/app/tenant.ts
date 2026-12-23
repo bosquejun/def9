@@ -61,7 +61,10 @@ export const tenantProviderSchema = z.strictObject({
     (request: {
       /** The caller, or null for a public operation. */
       user: AuthUser | null
-      /** The tenant ID the caller named. */
+      /**
+       * What the caller named the tenant by: its ID, or another name the
+       * provider knows it by, such as a slug. Resolve to the ID.
+       */
       tenant: string
       /**
        * Whether the caller holds a permission app-wide, by its full name such

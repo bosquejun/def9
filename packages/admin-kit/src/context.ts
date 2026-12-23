@@ -24,7 +24,10 @@ export function usePermission(
 
 /** The tenant the admin works in, such as an organization. */
 export type TenantState = {
-  /** The open tenant's ID, or null when none is open. */
+  /**
+   * The open tenant as the address names it, by its ID or another name such as
+   * a slug, or null when none is open.
+   */
   id: string | null
   /** Whether the person may use the admin app-wide, such as staff. */
   staff: boolean

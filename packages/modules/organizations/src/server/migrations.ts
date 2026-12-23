@@ -65,6 +65,55 @@ const migrations: Record<string, Migration> = {
         .execute()
     },
   },
+  "0002_slug": {
+    // Names each existing organization in addresses, oldest first.
+    async up(db) {
+      await db.schema
+        .alterTable("organizations__organizations")
+        .addColumn("slug", "text")
+        .execute()
+      const rows = await db
+        .selectFrom("organizations__organizations")
+        .select(["id", "name"])
+        .orderBy("createdAt")
+        .orderBy("id")
+        .execute()
+      const taken = new Set<string>()
+      for (const { id, name } of rows) {
+        const base =
+          id === defaultTenantId
+            ? defaultTenantId
+            : String(name)
+                .normalize("NFKD")
+                .replace(/\p{M}/gu, "")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+/, "")
+                .slice(0, 48)
+                .replace(/-+$/, "") || "organization"
+        let slug = base
+        for (
+          let number = 2;
+          taken.has(slug) || (slug === defaultTenantId && id !== slug);
+          number++
+        ) {
+          slug = `${base}-${number}`
+        }
+        taken.add(slug)
+        await db
+          .updateTable("organizations__organizations")
+          .set({ slug })
+          .where("id", "=", id)
+          .execute()
+      }
+      await db.schema
+        .createIndex("organizations__organizations_slug")
+        .unique()
+        .on("organizations__organizations")
+        .column("slug")
+        .execute()
+    },
+  },
 }
 
 export default migrations
