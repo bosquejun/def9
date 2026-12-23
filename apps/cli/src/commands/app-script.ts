@@ -14,9 +14,9 @@ try {
 `
 
 /**
- * Script that stops when an operation has no handler. The server would refuse
- * to start, and TypeScript can't tell, because a custom entry may split a
- * module's handlers into groups.
+ * Script that stops when an operation, or something a module adds to another,
+ * has no handler. The server would refuse to start, and TypeScript can't tell,
+ * because a custom entry may split a module's handlers into groups.
  */
 export const requireHandlers = () => `
 {
@@ -27,7 +27,7 @@ export const requireHandlers = () => `
   if (missing.length) {
     throw new Error([
       ...missing.map((name) => "Missing handler for " + name),
-      "Implement every operation of the contract in the module's defineHandlers().",
+      "Implement every operation of the contract, and everything in adds, in the module's defineHandlers().",
     ].join("\\n"))
   }
 }

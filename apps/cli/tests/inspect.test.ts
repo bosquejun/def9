@@ -62,7 +62,10 @@ test("inspection compiles current contracts, isolates JSON and never starts the 
   }
 })
 
-/** An app with one module, whose source is copied to `dist` as its build. */
+/**
+ * An app with the module, or the list of modules, that `module` exports by
+ * default. Its source is copied to `dist` as its build.
+ */
 async function appWith(t: TestContext, module: string) {
   const cwd = await mkdtemp(join(import.meta.dirname, "inspect-"))
   t.after(() => rm(cwd, { recursive: true, force: true }))
@@ -85,11 +88,12 @@ async function appWith(t: TestContext, module: string) {
     `
     import {defineConfig} from "@def9/core"
     import module from "./module.js"
-    export default defineConfig({modules:[module]})
+    export default defineConfig({modules:[module].flat()})
   `
   )
   await write("src/module.js", module)
   return {
+    module: (text: string) => write("src/module.js", text),
     handlers: (text: string) => write("src/handlers.js", text),
     run: (command: string) => exec(process.execPath, [cli, command], { cwd }),
   }
@@ -234,4 +238,73 @@ test("check and build refuse a resource with nowhere to store its owner", async 
   await columns("{ownerId:z.string()}")
   assert.match((await app.run("check")).stdout, /Configuration valid/)
   await app.run("build")
+})
+
+test("describe and check know what an extension adds, and what the app turned off", async (t) => {
+  const modules = (...entries: string[]) => `
+    import {before,defineContract,defineModule,mutation} from "@def9/core"
+    import {defineHandlers} from "@def9/core/server"
+    import {z} from "zod"
+    const book = mutation({auth:"public",input:z.object({}),output:z.object({})})
+    export const seats = defineModule({
+      id:"seats",
+      contract:defineContract({operations:{book}}),
+      server:async () => ({default:defineHandlers(seats,{book:() => ({})})}),
+    })
+    export const quota = defineModule({
+      id:"quota",
+      contract:defineContract({operations:{}}),
+      adds:{seatLimit:before(seats,"book")},
+      needs:[seats],
+      server:() => import("./handlers.js"),
+    })
+    export default [${entries.join()}]
+  `
+  const app = await appWith(t, modules("quota()", "seats()"))
+  const handlers = (adds: string) =>
+    app.handlers(`
+      import {defineHandlers} from "@def9/core/server"
+      import {quota} from "./module.js"
+      export default defineHandlers(quota,{},${adds})
+    `)
+  const described = async () => {
+    const { modules } = JSON.parse((await app.run("describe")).stdout)
+    return modules.map(
+      ({ id, needs, adds }: Record<"id" | "needs" | "adds", unknown>) => ({
+        id,
+        needs,
+        adds,
+      })
+    )
+  }
+  const seats = { id: "seats", needs: [], adds: [] }
+  const quota = (enabled: boolean) => ({
+    id: "quota",
+    needs: ["seats"],
+    adds: [
+      { name: "seatLimit", kind: "before", target: "seats.book", enabled },
+    ],
+  })
+
+  await handlers("{}")
+  assert.deepEqual(await described(), [quota(true), seats])
+  await assert.rejects(app.run("check"), {
+    code: 1,
+    stderr: /Missing handler for quota\.adds\.seatLimit\n/,
+  })
+  await handlers("{adds:{seatLimit(){}}}")
+  assert.match((await app.run("check")).stdout, /Configuration valid/)
+
+  // Turning it off also gets an app past an extension whose code is missing.
+  await handlers("{}")
+  await app.module(modules("seats()", "{...quota(),adds:{seatLimit:false}}"))
+  assert.deepEqual(await described(), [seats, quota(false)])
+  assert.match((await app.run("check")).stdout, /Configuration valid/)
+
+  await app.module(modules("quota()"))
+  await assert.rejects(app.run("check"), {
+    code: 1,
+    stderr:
+      /Module quota adds seatLimit to module seats, which isn't installed/,
+  })
 })
