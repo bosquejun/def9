@@ -1,5 +1,21 @@
 # @def9/admin-kit
 
+## 0.1.6
+
+### Patch Changes
+
+- 91b60b6: Build more of a module's admin screens from the kit. `useModuleSearch()` keeps a filter in the page's address, so it survives going back, and `ModuleLink` takes a `search` to link straight to a filtered list. `useWebhookUrl()` gives the address to enter at a provider that calls your app. `ConfirmDialog` takes a `dismissLabel` for questions that "Cancel" doesn't answer.
+- Updated dependencies [f76f91d]
+- Updated dependencies [ee6c5ca]
+- Updated dependencies [bd20c85]
+- Updated dependencies [2373db7]
+- Updated dependencies [2df0bf7]
+- Updated dependencies [69c2488]
+  - @def9/core@0.1.6
+  - @def9/http@0.1.6
+  - @def9/client@0.1.6
+  - @def9/ui@0.1.6
+
 ## 0.1.5
 
 ### Patch Changes

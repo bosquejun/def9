@@ -1,5 +1,16 @@
 # @def9/postgres
 
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies [f76f91d]
+- Updated dependencies [ee6c5ca]
+- Updated dependencies [bd20c85]
+- Updated dependencies [2df0bf7]
+- Updated dependencies [69c2488]
+  - @def9/core@0.1.6
+
 ## 0.1.5
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@def9/billing",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Subscriptions, plans and invoices for Def9 apps, paid through Stripe",
   "keywords": [
     "typescript",

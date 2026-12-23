@@ -1,5 +1,20 @@
 # @def9/auth
 
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies [f76f91d]
+- Updated dependencies [ee6c5ca]
+- Updated dependencies [bd20c85]
+- Updated dependencies [2373db7]
+- Updated dependencies [2df0bf7]
+- Updated dependencies [69c2488]
+- Updated dependencies [91b60b6]
+  - @def9/core@0.1.6
+  - @def9/ui@0.1.6
+  - @def9/admin-kit@0.1.6
+
 ## 0.1.5
 
 ### Patch Changes

@@ -1,5 +1,21 @@
 # @def9/http
 
+## 0.1.6
+
+### Patch Changes
+
+- f76f91d: Let people safely send a request again after a lost connection. Declare a mutation with `idempotent: true`, and Def9 runs it once for each `Idempotency-Key` and gives repeats the first answer. `@def9/client` adds a key and retries on its own, and takes your own `idempotencyKey` for a "Try again" button. Def9 keeps the answers in the app's database for a day, which `idempotency: { keepFor }` in the config changes.
+
+  An app with such an operation gets one more migration, for the table that holds the answers. Leave the option off for operations that return a secret, because the answer is stored.
+
+- 69c2488: Receive requests from another service, such as a payment provider, with `webhook()` in a contract. The handler gets the exact text of the body and the headers you name, so it can check the sender's signature. The typed client leaves webhooks out.
+- Updated dependencies [f76f91d]
+- Updated dependencies [ee6c5ca]
+- Updated dependencies [bd20c85]
+- Updated dependencies [2df0bf7]
+- Updated dependencies [69c2488]
+  - @def9/core@0.1.6
+
 ## 0.1.5
 
 ### Patch Changes
