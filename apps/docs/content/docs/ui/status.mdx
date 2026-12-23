@@ -1,9 +1,9 @@
 ---
-title: "Alerts, errors and toasts"
-description: "Keep a failed publish visible and announce a successful local save without moving focus."
+title: "Alert"
+description: "Keep an important message visible while someone decides what to do next."
 seo:
-  title: "Def9 UI · Alerts, errors and toasts"
-  description: "Use Def9 UI in React. Keep a failed publish visible and announce a successful local save without moving focus."
+  title: "Alert · Def9 UI"
+  description: "Use Alert in Def9 UI. Keep an important message visible while someone decides what to do next. Preview the React example and copy the source."
 ---
 
 <Playground name="status">
@@ -12,21 +12,28 @@ seo:
 "use client"
 
 import { Alert, AlertTitle, AlertDescription } from "@def9/ui/components/alert"
-import { FormMessage } from "@def9/ui/components/form-message"
-import { Toaster, toast } from "@def9/ui/components/sonner"
-import { Button } from "@def9/ui/components/button"
+
 export default function Example() {
   return (
-    <div className="grid justify-items-start gap-space-medium">
-      <Alert>
+    <div className="grid gap-space-small">
+      <Alert severity="info">
         <AlertTitle>Draft saved locally</AlertTitle>
-        <AlertDescription>Reconnect to publish your changes.</AlertDescription>
+        <AlertDescription>Reconnect to sync your changes.</AlertDescription>
       </Alert>
-      <FormMessage error="Publish failed. Check your connection." />
-      <Button variant="outline" onClick={() => toast.success("Draft saved")}>
-        Save a copy
-      </Button>
-      <Toaster />
+      <Alert severity="success">
+        <AlertTitle>Changes published</AlertTitle>
+        <AlertDescription>Your team can see the new version.</AlertDescription>
+      </Alert>
+      <Alert severity="warning">
+        <AlertTitle>Unsaved changes</AlertTitle>
+        <AlertDescription>Save your draft before leaving.</AlertDescription>
+      </Alert>
+      <Alert severity="error">
+        <AlertTitle>Publish failed</AlertTitle>
+        <AlertDescription>
+          Check your connection and try again.
+        </AlertDescription>
+      </Alert>
     </div>
   )
 }
@@ -36,6 +43,10 @@ export default function Example() {
 
 ## Usage
 
-Pass a string to `FormMessage` for a form-wide problem. Use `role="alert"` for urgent new messages. Mount one `Toaster` in a standalone app. The admin already supplies it.
+Choose `severity="info"` for context, `"success"` for a confirmed result, `"warning"` when the user can prevent a problem, or `"error"` after a failure. Omit the prop for a neutral message.
 
-[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)
+Each severity adds an inset line and a screen reader label. Describe the outcome in the title. To add an optional icon, place an SVG directly inside `Alert`. Existing `variant="destructive"` alerts map to `severity="error"`.
+
+Use `role="alert"` for urgent messages that appear after an action. Use `role="status"` for updates that can wait. Static notices need neither role.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

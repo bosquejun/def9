@@ -158,18 +158,9 @@ html > body[data-scroll-locked] {
   opacity: 0;
 }
 
-/* Beside the drawing, labels move with their blocks, in its own scale. */
-@media (width >= 48rem) {
-  .installer-plate {
-    container-type: inline-size;
-  }
-
-  .plate-label {
-    transform: translate(
-      calc(var(--move-x) * 1cqw),
-      calc(var(--move-y) * 1cqw)
-    );
-  }
+/* Labels move with their blocks, in the drawing's own scale. */
+.installer-plate {
+  container-type: inline-size;
 }
 
 /* A block slides along the sheet onto its footprint, and back off it. */
@@ -383,7 +374,7 @@ html > body[data-scroll-locked] {
   top: -5rem;
 }
 
-/* The page's one blue surface. Its accent block turns white to stand out. */
+/* The page's large blue surface. Its accent block turns white to stand out. */
 .close.dark {
   --sheet: var(--blueprint-solid);
   --ink: var(--blueprint-foreground);

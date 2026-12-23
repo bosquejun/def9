@@ -20,15 +20,21 @@ const types: Record<string, string> = {
   ".woff2": "font/woff2",
 }
 
+// Dev-only allowance so impeccable live mode can load. Only NODE_ENV=development adds it.
+const liveDev =
+  process.env.NODE_ENV === "development"
+    ? { origin: " http://localhost:8400", styles: " 'unsafe-inline'" }
+    : { origin: "", styles: "" }
+
 /** Only the app's own files and API, so injected markup can't load or send anything. */
 const contentSecurityPolicy = [
   "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self'",
+  `script-src 'self'${liveDev.origin}`,
+  `style-src 'self'${liveDev.styles}`,
   "font-src 'self'",
   "img-src 'self' data:",
   "manifest-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${liveDev.origin}`,
   "form-action 'self'",
   "base-uri 'none'",
   "frame-ancestors 'none'",

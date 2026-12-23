@@ -1,9 +1,9 @@
 ---
-title: "Fields and selects"
-description: "Choose a priority by label while sending a stable value to the server with the form."
+title: "Select"
+description: "Choose a priority by label and submit a stable value with the form."
 seo:
-  title: "Def9 UI · Fields and selects"
-  description: "Use Def9 UI in React. Choose a priority by label while sending a stable value to the server with the form."
+  title: "Select · Def9 UI"
+  description: "Use Select in Def9 UI. Choose a priority by label and submit a stable value with the form. Preview the React example and copy the source."
 ---
 
 <Playground name="priority">
@@ -11,7 +11,7 @@ seo:
 ```tsx title="src/examples/priority.tsx"
 "use client"
 import { useId } from "react"
-import { Field, FieldLabel } from "@def9/ui/components/field"
+
 import {
   Select,
   SelectContent,
@@ -28,10 +28,12 @@ const priorities = [
 export default function PriorityField() {
   const id = useId()
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>Priority</FieldLabel>
+    <div className="grid gap-space-small">
+      <label className="text-sm font-medium" htmlFor={id}>
+        Priority
+      </label>
       <Select name="priority" items={priorities} defaultValue="normal">
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger aria-label="Priority" id={id} className="w-full">
           <SelectValue placeholder="Choose a priority" />
         </SelectTrigger>
         <SelectContent>
@@ -42,7 +44,7 @@ export default function PriorityField() {
           ))}
         </SelectContent>
       </Select>
-    </Field>
+    </div>
   )
 }
 ```
@@ -51,6 +53,6 @@ export default function PriorityField() {
 
 ## Usage
 
-Put `name` on `Select` and the label target on `SelectTrigger`. Use `aria-describedby` on the trigger to associate a hint. For a short visible list, try [radios](/docs/ui/choices).
+Put `name` on the root and the label target on `SelectTrigger`. Use arrow keys to inspect the choices.
 
-[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

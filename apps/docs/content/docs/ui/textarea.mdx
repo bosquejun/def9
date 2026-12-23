@@ -1,0 +1,35 @@
+---
+title: "Textarea"
+description: "Give longer notes enough space to read and edit across multiple lines."
+seo:
+  title: "Textarea · Def9 UI"
+  description: "Use Textarea in Def9 UI. Give longer notes enough space to read and edit across multiple lines. Preview the React example and copy the source."
+---
+
+<Playground name="textarea">
+
+```tsx title="src/examples/textarea.tsx"
+"use client"
+import { Textarea } from "@def9/ui/components/textarea"
+export default function Example() {
+  return (
+    <label className="grid gap-space-xsmall text-sm font-medium">
+      Release notes
+      <Textarea
+        className="font-normal"
+        name="notes"
+        rows={4}
+        placeholder="What changed?"
+      />
+    </label>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Set `rows` for the initial height. Keep the label visible when someone starts typing.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

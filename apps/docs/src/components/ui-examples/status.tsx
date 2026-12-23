@@ -1,21 +1,28 @@
 "use client"
 
 import { Alert, AlertTitle, AlertDescription } from "@def9/ui/components/alert"
-import { FormMessage } from "@def9/ui/components/form-message"
-import { Toaster, toast } from "@def9/ui/components/sonner"
-import { Button } from "@def9/ui/components/button"
+
 export default function Example() {
   return (
-    <div className="grid justify-items-start gap-space-medium">
-      <Alert>
+    <div className="grid gap-space-small">
+      <Alert severity="info">
         <AlertTitle>Draft saved locally</AlertTitle>
-        <AlertDescription>Reconnect to publish your changes.</AlertDescription>
+        <AlertDescription>Reconnect to sync your changes.</AlertDescription>
       </Alert>
-      <FormMessage error="Publish failed. Check your connection." />
-      <Button variant="outline" onClick={() => toast.success("Draft saved")}>
-        Save a copy
-      </Button>
-      <Toaster />
+      <Alert severity="success">
+        <AlertTitle>Changes published</AlertTitle>
+        <AlertDescription>Your team can see the new version.</AlertDescription>
+      </Alert>
+      <Alert severity="warning">
+        <AlertTitle>Unsaved changes</AlertTitle>
+        <AlertDescription>Save your draft before leaving.</AlertDescription>
+      </Alert>
+      <Alert severity="error">
+        <AlertTitle>Publish failed</AlertTitle>
+        <AlertDescription>
+          Check your connection and try again.
+        </AlertDescription>
+      </Alert>
     </div>
   )
 }

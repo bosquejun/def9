@@ -1,0 +1,35 @@
+---
+title: "Labelled input"
+description: "Pair a text field with a hint that changes to an error when the project name is empty."
+seo:
+  title: "Labelled input · Def9 UI"
+  description: "Use Labelled input in Def9 UI. Pair a text field with a hint that changes to an error when the project name is empty."
+---
+
+<Playground name="labelled-input">
+
+```tsx title="src/examples/labelled-input.tsx"
+"use client"
+import { LabelledInput } from "@def9/ui/components/labelled-input"
+import { useState } from "react"
+export default function Example() {
+  const [name, setName] = useState("Studio")
+  return (
+    <LabelledInput
+      label="Project"
+      hint="Visible to everyone on the team."
+      value={name}
+      error={name.trim() ? undefined : "Enter a project name."}
+      onChange={(e) => setName(e.target.value)}
+    />
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Clear the name to see the error. The component associates the active message with the input automatically.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

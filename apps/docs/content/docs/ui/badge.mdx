@@ -1,0 +1,35 @@
+---
+title: "Badge"
+description: "Show the state of a record with a short label and a consistent color."
+seo:
+  title: "Badge · Def9 UI"
+  description: "Use Badge in Def9 UI. Show the state of a record with a short label and a consistent color. Preview the React example and copy the source."
+---
+
+<Playground name="badge">
+
+```tsx title="src/examples/badge.tsx"
+"use client"
+
+import { Badge } from "@def9/ui/components/badge"
+
+export default function Example() {
+  return (
+    <div className="flex flex-wrap justify-center gap-space-small">
+      <Badge>Draft</Badge>
+      <Badge variant="info">In review</Badge>
+      <Badge variant="success">Published</Badge>
+      <Badge variant="warning">Needs edits</Badge>
+      <Badge variant="destructive">Failed</Badge>
+    </div>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Keep a text label in each badge so color alone never carries the meaning.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

@@ -1,42 +1,22 @@
 ---
-title: "Checkboxes, switches and radios"
-description: "Let people toggle email updates, choose one delivery schedule and include completed tasks."
+title: "Checkbox"
+description: "Let people include completed tasks independently of their other filter choices."
 seo:
-  title: "Def9 UI · Checkboxes, switches and radios"
-  description: "Use Def9 UI in React. Let people toggle email updates, choose one delivery schedule and include completed tasks."
+  title: "Checkbox · Def9 UI"
+  description: "Use Checkbox in Def9 UI. Let people include completed tasks independently of their other filter choices."
 ---
 
 <Playground name="choices">
 
 ```tsx title="src/examples/choices.tsx"
 "use client"
-
 import { Checkbox } from "@def9/ui/components/checkbox"
-import { Switch } from "@def9/ui/components/switch"
-import { RadioGroup, RadioGroupItem } from "@def9/ui/components/radio-group"
-import { Label } from "@def9/ui/components/label"
 export default function Example() {
   return (
-    <div className="grid gap-space-large">
-      <Label>
-        <Switch defaultChecked />
-        Email updates
-      </Label>
-      <RadioGroup aria-label="Frequency" defaultValue="weekly">
-        <Label>
-          <RadioGroupItem value="daily" />
-          Daily
-        </Label>
-        <Label>
-          <RadioGroupItem value="weekly" />
-          Weekly
-        </Label>
-      </RadioGroup>
-      <Label>
-        <Checkbox />
-        Include completed tasks
-      </Label>
-    </div>
+    <label className="flex items-center gap-space-small">
+      <Checkbox aria-label="Include completed tasks" defaultChecked />
+      Include completed tasks
+    </label>
   )
 }
 ```
@@ -45,6 +25,6 @@ export default function Example() {
 
 ## Usage
 
-Use `defaultChecked` for an initial toggle and `defaultValue` for a radio group. Use arrow keys to move between options. Give each group a distinct name when submitting a form.
+Click the label or press Space to toggle the checkbox. Use `defaultChecked` for an initial selection.
 
-[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

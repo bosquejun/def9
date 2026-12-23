@@ -36,9 +36,13 @@ Load this stylesheet once at the application root. Add the `dark` class to the d
 
 For a local theme, override paired CSS variables such as `--primary` and `--primary-foreground` on the same container. Test contrast in both themes.
 
+## Loading, empty results and errors
+
+Use [Skeleton](/docs/ui/skeleton) while a list is loading. Once the request succeeds, show the records or an [Empty state](/docs/ui/empty-state) that explains how to get started. If the request fails, keep any available data visible and show an [Alert](/docs/ui/status) with the next step.
+
 ## Icons
 
-Pass a Hugeicons drawing to [Icon](/docs/ui/actions). The SVG is decorative, so label the button that contains it. Use the [logo components](/docs/ui/brand) for the Def9 identity.
+Pass a Hugeicons drawing to [Icon](/docs/ui/icon). The SVG is decorative, so label the button that contains it. Use the [logo components](/docs/ui/brand) for the Def9 identity.
 
 ## Preview your brand colors
 

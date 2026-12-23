@@ -1,9 +1,9 @@
 ---
 title: "Sidebar"
-description: "Render an always-visible navigation region inside a standalone React layout with an active link."
+description: "Render a navigation region with a clearly marked current destination."
 seo:
-  title: "Def9 UI · Sidebar"
-  description: "Use Def9 UI in React. Render an always-visible navigation region inside a standalone React layout with an active link."
+  title: "Sidebar · Def9 UI"
+  description: "Use Sidebar in Def9 UI. Render a navigation region with a clearly marked current destination. Preview the React example and copy the source."
 ---
 
 <Playground name="sidebar">
@@ -19,20 +19,45 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
 } from "@def9/ui/components/sidebar"
+import { Icon } from "@def9/ui/components/icon"
+import {
+  Layout01Icon,
+  CheckListIcon,
+  Settings02Icon,
+} from "@hugeicons/core-free-icons"
+
+const items = [
+  { name: "UI overview", path: "/docs/ui", icon: Layout01Icon },
+  { name: "Task editor", path: "/docs/ui/task-editor", icon: CheckListIcon },
+  { name: "Sidebar", path: "/docs/ui/sidebar", icon: Settings02Icon },
+]
+
 export default function Example() {
   return (
-    <SidebarProvider className="min-h-0">
-      <Sidebar collapsible="none">
+    <SidebarProvider className="min-h-0 justify-center">
+      <Sidebar
+        collapsible="none"
+        className="max-w-full rounded-md border p-space-small"
+      >
         <SidebarContent>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                isActive
-                render={<a href="/docs/ui" target="_top" />}
-              >
-                UI overview
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {items.map(({ name, path, icon }) => (
+              <SidebarMenuItem key={path}>
+                <SidebarMenuButton
+                  isActive={name === "Sidebar"}
+                  render={
+                    <a
+                      href={path}
+                      target="_top"
+                      aria-current={name === "Sidebar" ? "page" : undefined}
+                    />
+                  }
+                >
+                  <Icon icon={icon} />
+                  {name}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
@@ -45,6 +70,6 @@ export default function Example() {
 
 ## Usage
 
-Wrap the sidebar in `SidebarProvider`. Use `collapsible="none"` for an embedded panel. In the admin register [module navigation](/docs/admin/screens) so the existing sidebar owns keyboard navigation.
+Use a provider around the sidebar. For a module, register [admin navigation](/docs/admin/screens).
 
-[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

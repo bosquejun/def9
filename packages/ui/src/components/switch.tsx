@@ -1,6 +1,7 @@
 "use client"
 
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
+import { choiceSurface } from "@def9/ui/lib/control"
 import { cn } from "@def9/ui/lib/utils"
 
 function Switch({
@@ -15,14 +16,22 @@ function Switch({
       data-slot="switch"
       data-size={size}
       className={cn(
-        "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-border transition-all outline-none group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-space-medium after:-inset-y-space-small focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/60 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-[size=default]:h-5 data-[size=default]:w-9 data-[size=sm]:h-4 data-[size=sm]:w-7 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-blueprint-solid data-checked:bg-blueprint-solid data-unchecked:bg-input data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        choiceSurface,
+        "group/switch inline-flex items-center rounded-full data-[size=default]:h-5 data-[size=default]:w-9 data-[size=sm]:h-4 data-[size=sm]:w-7 data-unchecked:bg-input",
         className
       )}
       {...props}
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className="pointer-events-none block translate-x-px rounded-full bg-muted-foreground transition-transform group-data-[size=default]/switch:size-3.5 group-data-[size=sm]/switch:size-3 motion-reduce:transition-none rtl:-translate-x-px data-checked:bg-blueprint-foreground group-data-[size=default]/switch:data-checked:translate-x-[19px] group-data-[size=sm]/switch:data-checked:translate-x-[13px] rtl:group-data-[size=default]/switch:data-checked:-translate-x-[19px] rtl:group-data-[size=sm]/switch:data-checked:-translate-x-[13px]"
+        className={cn(
+          "pointer-events-none block shrink-0 translate-x-[2px] rounded-full bg-secondary-foreground transition-[translate,scale,background-color] duration-150 ease-out motion-reduce:transition-none rtl:-translate-x-[2px] data-checked:bg-blueprint-foreground",
+          "origin-left motion-safe:group-active/switch:scale-x-110 rtl:origin-right data-checked:origin-right rtl:data-checked:origin-left",
+          // Leave 2px inside the border at either end of the track.
+          size === "sm"
+            ? "h-2.5 w-3.5 data-checked:translate-x-[10px] rtl:data-checked:-translate-x-[10px]"
+            : "h-3.5 w-5 data-checked:translate-x-[12px] rtl:data-checked:-translate-x-[12px]"
+        )}
       />
     </SwitchPrimitive.Root>
   )

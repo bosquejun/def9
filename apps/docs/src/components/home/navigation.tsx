@@ -19,7 +19,7 @@ import {
 import { Header } from "fumadocs-ui/layouts/home/slots/header"
 import { useEffect, useReducer, type ReactNode } from "react"
 
-import type { HomeSection } from "@/lib/home-navigation"
+import type { HomeMenu, HomeSection } from "@/lib/home-navigation"
 import { moduleIcons } from "@/lib/modules"
 
 import styles from "./navigation.module.css"
@@ -64,45 +64,80 @@ export function HomeHeader() {
   )
 }
 
-function Panel({
-  section,
+function Overview({
+  section: { overview, description },
   drawing,
 }: {
   section: HomeSection
   drawing?: ReactNode
 }) {
   const Item = drawing ? NavbarMenuLink : Link
-  const { overview, description, groups } = section
+  return (
+    <Item href={overview.url} className={styles.overview} prefetch={false}>
+      {drawing && (
+        <span className={`${styles.stage} blueprint-sheet`}>{drawing}</span>
+      )}
+      <span className="flex items-center gap-space-xsmall font-semibold">
+        {overview.title}
+        <Icon icon={ArrowRight01Icon} className="size-4 text-blueprint-hover" />
+      </span>
+      {drawing && (
+        <span className="text-sm text-muted-foreground">{description}</span>
+      )}
+    </Item>
+  )
+}
+
+function Shortcuts({
+  name,
+  links,
+  desktop,
+}: HomeSection["groups"][number] & { desktop: boolean }) {
+  const Item = desktop ? NavbarMenuLink : Link
+  return (
+    <ul aria-label={name}>
+      {links.map(({ url, title, command, module }) => (
+        <li key={url}>
+          <Item href={url} prefetch={false} className={styles.link}>
+            {module && <Icon icon={moduleIcons[module]} className="size-4" />}
+            {command ? <code>{title}</code> : title}
+          </Item>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Desktop panels show a drawing for each section. The accordion has none. */
+function Panel({
+  sections,
+  drawings,
+}: {
+  sections: HomeSection[]
+  drawings?: ReactNode[]
+}) {
+  const desktop = Boolean(drawings)
+  if (sections.length > 1) {
+    return (
+      <div className={`${styles.panel} ${styles.columns}`}>
+        {sections.map((section, index) => (
+          <div key={section.overview.url} className={styles.column}>
+            <Overview section={section} drawing={drawings?.[index]} />
+            {section.groups.map((group) => (
+              <Shortcuts key={group.name} {...group} desktop={desktop} />
+            ))}
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <div className={styles.panel}>
-      <Item href={overview.url} className={styles.overview} prefetch={false}>
-        {drawing}
-        <span className="flex items-center gap-space-xsmall font-semibold">
-          {overview.title}
-          <Icon
-            icon={ArrowRight01Icon}
-            className="size-4 text-blueprint-hover"
-          />
-        </span>
-        {drawing && (
-          <span className="text-sm text-muted-foreground">{description}</span>
-        )}
-      </Item>
-      {groups.map(({ name, links }) => (
-        <div key={name} className={styles.group}>
-          <p className="px-space-small text-xs font-semibold">{name}</p>
-          <ul aria-label={name}>
-            {links.map(({ url, title, command, module }) => (
-              <li key={url}>
-                <Item href={url} prefetch={false} className={styles.link}>
-                  {module && (
-                    <Icon icon={moduleIcons[module]} className="size-4" />
-                  )}
-                  {command ? <code>{title}</code> : title}
-                </Item>
-              </li>
-            ))}
-          </ul>
+      <Overview section={sections[0]} drawing={drawings?.[0]} />
+      {sections[0].groups.map((group) => (
+        <div key={group.name} className={styles.group}>
+          <p className="px-space-small text-xs font-semibold">{group.name}</p>
+          <Shortcuts {...group} desktop={desktop} />
         </div>
       ))}
     </div>
@@ -110,51 +145,81 @@ function Panel({
 }
 
 export function DesktopMenu({
-  section,
-  children,
+  menu: { title, sections },
+  drawings,
 }: {
-  section: HomeSection
-  children: ReactNode
+  menu: HomeMenu
+  drawings: ReactNode[]
 }) {
   return (
-    <NavbarMenu value={section.overview.url} className={styles.menu}>
+    <NavbarMenu value={title} className={styles.menu}>
       <NavbarMenuTrigger className={styles.trigger}>
-        {section.title}
+        {title}
         <Icon icon={ArrowDown01Icon} />
       </NavbarMenuTrigger>
       <NavbarMenuContent keepMounted className={styles.content}>
-        <Panel section={section} drawing={children} />
+        <Panel sections={sections} drawings={drawings} />
       </NavbarMenuContent>
     </NavbarMenu>
   )
 }
 
-export function MobileMenus({ sections }: { sections: HomeSection[] }) {
+export function DesktopLink({ section }: { section: HomeSection }) {
   return (
-    <Accordion
-      className={styles.mobile}
-      onTransitionEnd={(event) => {
-        // Closing a long section above the next one can move the new heading
-        // out of view. Keep it visible without moving keyboard focus.
-        if (event.propertyName !== "height") return
-        expandedToggle(event.currentTarget)?.scrollIntoView({
-          block: "nearest",
-        })
-      }}
-    >
-      {sections.map((section) => (
-        <AccordionItem key={section.overview.url} value={section.overview.url}>
-          <AccordionHeader>
-            <AccordionTrigger className={styles.toggle}>
-              {section.icon}
-              {section.title}
-            </AccordionTrigger>
-          </AccordionHeader>
-          <AccordionContent>
-            <Panel section={section} />
-          </AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
+    <NavbarMenu className={styles.menu}>
+      <Link
+        href={section.overview.url}
+        prefetch={false}
+        className={`${styles.trigger} inline-flex items-center text-sm`}
+      >
+        {section.title}
+      </Link>
+    </NavbarMenu>
+  )
+}
+
+export function MobileMenus({
+  menus,
+  reference,
+}: {
+  menus: HomeMenu[]
+  reference: HomeSection
+}) {
+  return (
+    <div className={styles.mobile}>
+      <Accordion
+        className={styles.accordion}
+        onTransitionEnd={(event) => {
+          // Closing a long section above the next one can move the new heading
+          // out of view. Keep it visible without moving keyboard focus.
+          if (event.propertyName !== "height") return
+          expandedToggle(event.currentTarget)?.scrollIntoView({
+            block: "nearest",
+          })
+        }}
+      >
+        {menus.map(({ title, icon, sections }) => (
+          <AccordionItem key={title} value={title}>
+            <AccordionHeader>
+              <AccordionTrigger className={styles.toggle}>
+                {icon}
+                {title}
+              </AccordionTrigger>
+            </AccordionHeader>
+            <AccordionContent>
+              <Panel sections={sections} />
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+      <Link
+        href={reference.overview.url}
+        prefetch={false}
+        className={`${styles.toggle} ${styles.direct}`}
+      >
+        {reference.icon}
+        {reference.title}
+      </Link>
+    </div>
   )
 }

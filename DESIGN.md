@@ -504,7 +504,7 @@ Gradients should be nearly imperceptible. Do not apply gradients to every contro
 .workspace-inset { background: var(--gradient-inset); box-shadow: var(--shadow-inset); }
 ```
 
-`input-outline` is stronger than `border`. It draws the scrollbar, and an unchecked checkbox whose label has keyboard focus. The `primary` fill uses `blueprint-solid`, which gives white labels a contrast ratio of 5.17:1. Use `primary-hover` and `primary-pressed` for button states. The lighter dark-mode `blueprint-hover` is for text and icons.
+`input-outline` is stronger than `border`. Use it for scrollbars and stronger hover outlines on buttons. The `primary` fill uses `blueprint-solid`, which gives white labels a contrast ratio of 5.17:1. Use `primary-hover` and `primary-pressed` for button states. The lighter dark-mode `blueprint-hover` is for text and icons.
 
 Keep generic `accent` neutral. Use `primary` for the main action and `blueprint` tokens for other brand interactions. Initialize the theme provider with dark as its default, not merely a dark CSS declaration. The stylesheet loads the fonts from `@fontsource-variable`, and a browser downloads one only when a page uses it.
 
@@ -605,19 +605,22 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 | Button | 32px tall, like every control, and 44px on a touch screen; `lg` (36px) only for a lone action, 6px radius; blue primary, white inverse on blue, neutral secondary, ghost tertiary. Destructive is red text on a faint red tint, never solid red |
 | Input / Select | 32px tall, 44px on a touch screen, clear label, visible focus and error state |
 | Checkbox / Radio / Switch | Neutral outline when off. Checked, mixed, and on states use `blueprint-solid` with a `blueprint-foreground` checkmark, dash, dot, or thumb. |
+| Switch | A 20×14px pill on a 36×20px track, or 14×10px on a 28×16px track for the small size. Leave 2px inside the border. |
+| Avatar | Initials and group counts share the same muted blue fill, text color and circular edge. |
 | Sidebar | Native grouped navigation, compact rows, muted icons, restrained selected state |
 | Card | Use only for genuinely distinct content; subtle border and 8px radius |
 | Table | Horizontal dividers, compact rows, aligned numeric columns, accessible sorting |
-| Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): the same box as a text field (1px `border`, 6px radius, field fill), with a muted blue fill and semibold blue text on the open segment; 32px tall like a field, with an icon button beside them as an outline button of the same size |
-| Confirm dialog | 12px radius, solid elevated background, accessible focus management |
+| Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): a compact box (1px `border`, 6px radius, field fill), with a muted blue fill and semibold blue text on the open segment; 32px tall like a field, with an icon button beside them as an outline button of the same size |
+| Confirm dialog | 12px radius, solid elevated background, 6px blur over a dimmed backdrop, accessible focus management |
 | Dropdown / Popover | 8px radius, soft shadow, compact keyboard-friendly rows |
 | Tooltip | Brief contextual help; never the sole source of essential information |
 | Badge | Small, muted, meaningful semantic label |
 | Progress | Thin tracks, clear labels and accessible values |
 | Icons | Hugeicons free set through `Icon` from `@def9/ui/components/icon`, generally 16px, stroke 2 |
 | Command | Command palette with visible keyboard shortcut and searchable actions |
-| Skeleton | Match the real content geometry; no dramatic shimmer |
-| Toast | Brief feedback, action when useful; errors remain discoverable in context |
+| Skeleton | Match the real content geometry. Mix 9% Blueprint Blue into the accent surface. Move one translucent edge at the same angle as a block. |
+| Alert | A persistent message. Use info, success, warning or error with a screen reader label and 3px colored line inset on the left. Omit the leading icon by default. An optional SVG matches the line color. Keep the surface, border and text neutral. |
+| Toast | Brief feedback with the same inset line as alerts. Omit the leading icon and name the outcome in text. Keep errors discoverable in context. |
 | Separator | Prefer over unnecessary enclosing cards |
 
 Card, Progress, Command and Popover aren't in `@def9/ui` yet, and neither is a dialog for anything but confirming. Follow the table when adding one.
@@ -666,9 +669,9 @@ Def9 is an app you assemble, so its drawings show assembly: blocks on a sheet, s
 |---|---|
 | Solid graphite block | A module that's installed. It's a puzzle piece, with tabs and sockets that lock into its neighbors |
 | Dashed outline | Something that isn't there yet: a module to add, an empty list, a missing page |
-| Blue block | The one block the drawing is about. One per drawing, never two. White on the blue sheet that ends the landing page |
+| Blue block | The one block the drawing is about. One per drawing, never two. White on the blue sheet that ends the landing page. On the menu's blue sheet, soft blue in dark mode and deep blue in light mode |
 | Object with straight or round edges | Something that isn't a module: a terminal, a database, a server, a list of settings. What the page is about is blue |
-| Leader with a dot | A label for the block the dot sits on |
+| Leader with a dot | A label for the block the dot sits on. It runs straight up or down from the block's top, clear of its icon, to the middle of the label |
 | Dashed piece with sides | Room for a module of the reader's own. Its outline is blue in the hero, which invites them to build one |
 | Dashed line across the sheet | A construction line, on the edges of the footprints it lines up |
 | Faint square grid | The sheet itself |
@@ -682,7 +685,7 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 | `Block`, `Footprint` | `@def9/ui/components/block` | An installed module and an empty place for one, inside an `<svg>` |
 | `BlockWalls`, `BlockTop`, `BlockEdge` | `@def9/ui/components/block` | The parts of a block, for a drawing where blocks meet. Draw every block's walls before any top |
 | `BlockDrawing` | `@def9/ui/components/block` | One block or footprint by itself |
-| `EmptyState` | `@def9/ui/components/empty-state` | A page with nothing to list yet: a footprint beside one sentence on how the first item arrives |
+| `EmptyState` | `@def9/ui/components/empty-state` | A page with nothing to list yet: a projected outline above a dashed footprint. Use a folder for an empty collection or a search icon for filtered results. |
 | `blueprint-sheet` | `globals.css` | The drafting grid behind a page's opening or a screen that stands alone |
 | `blueprint-sheet-clear` | `globals.css` | The same grid, clear in the middle where a form sits |
 
@@ -701,7 +704,7 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 | Documentation | The grid behind the title. Beside it, a drawing of what the page is about: a module's block, or an object such as a terminal. They're in `apps/docs/src/components/header-drawing`. A new page gets one only if it's about something you can draw |
 | Admin sign-in and first-admin setup | The module illustration and its grid in the left panel, as in section 11 |
 | Other account, access and error screens | The grid, clear around the form or message |
-| Empty lists | One footprint beside the sentence |
+| Empty lists | One drawing beside the sentence. For an empty workspace, stack the drawing above a heading and a next step. |
 | Loading | The Def9 loader, which draws its own guides |
 | Tables, forms, records, settings, long text | None |
 
@@ -715,11 +718,11 @@ The page uses Fumadocs' `spacious` layout: it sits in one rounded inset on the s
 
 Use the switcher above search to choose Framework, Modules, Client SDK, CLI or Reference. The sidebar lists only that section's pages. Group names are 12px, weight 600 and in the foreground. The group containing the current page opens automatically. The current section and page have a blue icon (`blueprint-hover`) in the switcher, its open menu and the sidebar. In Modules, each module has its admin icon.
 
-The landing page header uses the same five sections in the same order. At 1024px and wider, the open menu shows a linked overview with the section's finished drawing and three short lists of shortcuts. Keep commands in Geist Mono and guide names in Geist Sans. The active trigger has a muted blue background and a blue chevron. Below 1024px, the same links open in an accordion without the drawings. Keep the selected heading in view when changing sections, and return focus to the menu button on Escape. Search and the theme switch stay in the Fumadocs header.
+The landing page header has three menus, Framework, Modules and Tools, and a plain link to Reference. Keep it that short: a new section joins a menu instead of adding one. At 1024px and wider, Framework and Modules open a linked overview, with the section's finished drawing on a solid blue sheet, and two lists of up to four shortcuts. Tools gives the Client SDK, Admin UI and CLI a card each, with three shortcuts under it. Choose the pages people need most; the sidebar and search hold the rest. The drawing's blocks follow the theme: white with a deep blue accent block in light mode, graphite with a soft blue one in dark mode. Keep commands in Geist Mono and guide names in Geist Sans. The active trigger has a muted blue background and a blue chevron. Below 1024px, the same links open in an accordion without the drawings. Keep the selected heading in view when changing sections, and return focus to the menu button on Escape. Search and the theme switch stay in the Fumadocs header.
 
 The landing page demonstrates the product instead of describing it:
 
-1. **Hero.** The headline says what Def9 does in two lines, the first in gray: "Install features. Write what's yours." The page title says what Def9 is, for people who find it in search. Below it, the visitor installs modules onto the drawing, and one bordered panel beside it shows the command and the lines it changes in `def9.config.ts`: new lines on a blue tint, the line it replaces in gray. Auth is there from the start, because `def9 create` installs it. Every module is a puzzle piece that locks into the ones beside it, and the outer edge keeps its tabs and sockets, so there's always room for more. The fourth place is a dashed piece for the visitor's own module, linked to the tutorial. With every available module in, the pieces, their footprints and the construction lines close into one app. Each block slides in from its own side, along the construction lines, and leaves the same way. That plays once by itself when the drawing comes into view, with the puzzle piece last. Only then do all four close, one blue line is drawn around them, and it rests there. A label appears only after its own block lands, and moves with it. After that the visitor takes modules out and puts them back, or starts over. It never loops.
+1. **Hero.** The headline says what Def9 does in two lines, the first in gray: "Install features. Write what's yours." The page title says what Def9 is, for people who find it in search. Below it, the visitor installs modules onto the drawing, and one bordered panel beside it shows the command and the lines it changes in `def9.config.ts`: new lines on a blue tint, the line it replaces in gray. Auth is there from the start, because `def9 create` installs it. Every module is a puzzle piece that locks into the ones beside it, and the outer edge keeps its tabs and sockets, so there's always room for more. The fourth place is a dashed piece for the visitor's own module, linked to the tutorial. With every available module in, the pieces, their footprints and the construction lines close into one app. Each block slides in from its own side, along the construction lines, and leaves the same way. That plays once by itself when the drawing comes into view, with the puzzle piece last. Only then do all four close, one blue line is drawn around them, and it rests there. A label appears only after its own block lands, and moves with it. At rest the four labels line up in a row above the drawing and a row below, on a phone too. A cell in front of each name shows a tick, a plus or, for the visitor's own module, an arrow. After that the visitor takes modules out and puts them back, or starts over. It never loops.
 2. **One module, taken apart.** The contract, the layers Def9 makes from it and the code you write, in the order a request goes through them. Pointing at a layer lights its edges and marks the lines of the contract it comes from. The code is graphite and white, so the marked lines are its only blue. The last layer is the code the reader writes: a dashed slab with a blue pencil, since Def9 doesn't make it.
 3. **The parts nobody wants to rebuild.** A column for each module, with its block and what it saves the reader from building, then a dashed puzzle piece for their own. It doesn't say how many modules there are.
 4. **Why not a boilerplate?** A heading, two sentences and a link to the comparison, with no drawing. It answers what people who searched for a boilerplate ask first, and the docs page holds the rest.
@@ -738,11 +741,14 @@ The reference an app serves at `/api/docs` is Scalar with Def9's tokens, fonts a
 |---|---|
 | Hover and press | 100ms. A pressed button moves down 1px |
 | Select | 100ms |
+| Switch thumb | Slide in 150ms with a short stretch on press. Skip both effects for reduced motion. |
 | Dropdown | 150ms |
 | Confirm dialog | 100ms |
 | Sheet | 200ms, with its backdrop at 150ms |
 | Unsaved changes bar | 300ms, `cubic-bezier(0.16, 1, 0.3, 1)` |
 | Sidebar collapse | 200ms |
+| Empty state | Project the missing piece from its footprint and trace the edge once in 1.56s. Leave the finished drawing visible. |
+| Skeleton | A soft sweep every 2s while loading. Keep the tinted shapes static for reduced motion and print. |
 | Documentation header drawing | Each page shows one action related to its subject, such as a command being typed or two modules locking together. Play once on arrival, finish within 3 seconds and replay on hover or tap after it settles. Show the finished drawing in print and with reduced motion. |
 | A block sliding onto its footprint | 800ms, `cubic-bezier(0.16, 1, 0.3, 1)`, and 260ms to slide off again. Landing page only |
 | The hero's blocks closing into one app | 700ms, 1.2s after the last block starts in, then a line drawn around them in 1.2s |
@@ -754,7 +760,7 @@ Use the Def9 loader in `packages/ui/assets/source/def9-loader.svg` for startup a
 
 ## 15. Accessibility and responsive behavior
 
-Target WCAG 2.2 AA. Verify text contrast of at least 4.5:1 for normal text and 3:1 for large text; ensure meaningful non-text controls and focus indicators have sufficient contrast. The subtle decorative border token is not automatically sufficient for identifying interactive controls: strengthen control boundaries where needed. Every control (text fields, selects, checkboxes, radios, switches, outline buttons, tabs) draws the same 1px `border` as the workspace inset, so the page has one line weight; controls stay identifiable through their fill, label and a strong focus ring and checked state. Test actual rendered gradients, states and foreground/background combinations.
+Target WCAG 2.2 AA. Verify text contrast of at least 4.5:1 for normal text and 3:1 for large text; ensure meaningful non-text controls and focus indicators have sufficient contrast. The subtle decorative border token is not automatically sufficient for identifying interactive controls: strengthen control boundaries where needed. Keep control borders 1px wide. Text inputs, text areas, selects and unchecked choices use the subtle `border` token at rest and a Blueprint Blue ring on keyboard focus. Pair a strong focus ring with a visible check, dot or thumb for selections. Test actual rendered gradients, states and foreground/background combinations.
 
 Use visible keyboard focus, semantic landmarks, proper labels, accessible names for icon-only controls, logical tab order and native keyboard interactions. Give buttons that repeat in a list a name that says which row they act on, starting with their visible text, such as "Revoke Backups". Do not rely on color alone. Provide text or icons for status, chart summaries and accessible error messages. Maintain at least 24px target sizes or appropriate spacing under WCAG exceptions; prefer larger touch targets on mobile.
 

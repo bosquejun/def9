@@ -1,16 +1,16 @@
 ---
-title: "Data tables"
-description: "Sort requests by title and keep record identity stable as the table changes order."
+title: "Data table"
+description: "Sort requests by title while keeping row identity stable across changes in order."
 seo:
-  title: "Def9 UI · Data tables"
-  description: "Use Def9 UI in React. Sort requests by title and keep record identity stable as the table changes order."
+  title: "Data table · Def9 UI"
+  description: "Use Data table in Def9 UI. Sort requests by title while keeping row identity stable across changes in order."
 ---
 
 <Playground name="records">
 
 ```tsx title="src/examples/records.tsx"
 "use client"
-import { Badge } from "@def9/ui/components/badge"
+
 import {
   DataTable,
   DataTablePagination,
@@ -38,11 +38,7 @@ const columns = column.columns([
   column.accessor("title", { header: "Request" }),
   column.accessor("open", {
     header: "Status",
-    cell: ({ getValue }) => (
-      <Badge variant={getValue() ? "info" : "secondary"}>
-        {getValue() ? "Open" : "Closed"}
-      </Badge>
-    ),
+    cell: ({ getValue }) => (getValue() ? "Open" : "Closed"),
   }),
 ])
 
@@ -74,6 +70,6 @@ export default function Example() {
 
 ## Usage
 
-Pass a TanStack table instance to `DataTable`. Give the table a descriptive `caption` and set `empty` for zero matches. Disable sorting on interactive headers. For a server cursor, use [pagination](/docs/client/pagination) instead of sorting a single page locally.
+Pass a TanStack table instance and a descriptive caption. Use [cursor pagination](/docs/client/pagination) for server lists.
 
-[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

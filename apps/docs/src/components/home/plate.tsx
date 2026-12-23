@@ -157,7 +157,7 @@ export function Plate({
         pathLength={1}
         className="plate-outline fill-none stroke-blueprint-hover"
       />
-      <g className="hidden stroke-sidebar-foreground md:block" strokeWidth={1}>
+      <g className="stroke-sidebar-foreground" strokeWidth={1}>
         {places.map(({ id, at, joined: together, from: [x, y], to }) => (
           <g
             key={id}
@@ -176,6 +176,15 @@ export function Plate({
               style={{ transformOrigin: `${x}px ${y}px` }}
               vectorEffect="non-scaling-stroke"
             />
+            {id === "auth" && (
+              // White as far as the edge of its blue block, to stand out on it.
+              <path
+                d={`M${x} ${y}V${y + 47}`}
+                className="stroke-blueprint-foreground"
+                style={{ transformOrigin: `${x}px ${y}px` }}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
             <circle cx={x} cy={y} r={1.6} stroke="none" />
           </g>
         ))}

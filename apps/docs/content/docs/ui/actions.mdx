@@ -1,53 +1,34 @@
 ---
-title: "Buttons and tooltips"
-description: "Save a draft, reset its state and give an icon button a name that works without a tooltip."
+title: "Button"
+description: "Give the main action visual priority and keep secondary actions easy to find."
 seo:
-  title: "Def9 UI · Buttons and tooltips"
-  description: "Use Def9 UI in React. Save a draft, reset its state and give an icon button a name that works without a tooltip."
+  title: "Button · Def9 UI"
+  description: "Use Button in Def9 UI. Give the main action visual priority and keep secondary actions easy to find."
 ---
 
 <Playground name="actions">
 
 ```tsx title="src/examples/actions.tsx"
 "use client"
-import { Copy01Icon } from "@hugeicons/core-free-icons"
-import { useState } from "react"
 import { Button } from "@def9/ui/components/button"
-import {
-  TooltipProvider,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@def9/ui/components/tooltip"
 import { Icon } from "@def9/ui/components/icon"
+import { FloppyDiskIcon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { useState } from "react"
 export default function Example() {
   const [saved, setSaved] = useState(false)
   return (
-    <TooltipProvider>
-      <div className="flex flex-wrap items-center gap-space-small">
-        <Button onClick={() => setSaved(true)} disabled={saved}>
-          {saved ? "Saved" : "Save draft"}
-        </Button>
-        <Button variant="outline" onClick={() => setSaved(false)}>
-          Reset
-        </Button>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Copy draft"
-                onClick={() => navigator.clipboard.writeText("Design review")}
-              />
-            }
-          >
-            <Icon icon={Copy01Icon} />
-          </TooltipTrigger>
-          <TooltipContent>Copy draft</TooltipContent>
-        </Tooltip>
-      </div>
-    </TooltipProvider>
+    <div className="flex flex-wrap items-center justify-center gap-space-small">
+      <Button disabled={saved} onClick={() => setSaved(true)}>
+        <Icon icon={saved ? Tick02Icon : FloppyDiskIcon} />
+        {saved ? "Saved" : "Save draft"}
+      </Button>
+      <Button variant="outline" onClick={() => setSaved(false)}>
+        Reset
+      </Button>
+      <Button variant="ghost" disabled>
+        Publish
+      </Button>
+    </div>
   )
 }
 ```
@@ -56,6 +37,6 @@ export default function Example() {
 
 ## Usage
 
-Use `variant="outline"` for a secondary action and `size="icon"` for a square button. Keep an accessible name on the trigger. Press Tab to reveal the tooltip.
+Use the default variant for the primary action and `outline` for alternatives. Use `type="button"` inside a form unless the button should submit it.
 
-[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)
