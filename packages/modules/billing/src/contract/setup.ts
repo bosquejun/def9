@@ -67,6 +67,11 @@ export const setup = defineContract({
       message:
         "The signature doesn't match. Check that the signing secret belongs to this webhook endpoint.",
     }),
+    SNAPSHOT_REQUIRED: error({
+      kind: "bad_request",
+      message:
+        "This event is thin, so it lacks what billing reads. In Stripe, add an endpoint with Snapshot as its payload format instead.",
+    }),
     WRONG_MODE: error({
       kind: "bad_request",
       message:
@@ -160,7 +165,12 @@ export const setup = defineContract({
       label: "Receive Stripe Event",
       description:
         "Where Stripe sends its events. It refuses a request that Stripe didn't sign.",
-      errors: ["BILLING_NOT_SET_UP", "INVALID_SIGNATURE", "WRONG_MODE"],
+      errors: [
+        "BILLING_NOT_SET_UP",
+        "INVALID_SIGNATURE",
+        "SNAPSHOT_REQUIRED",
+        "WRONG_MODE",
+      ],
     }),
   },
 })

@@ -50,6 +50,26 @@ test("only what Stripe signed a moment ago is accepted", async (t) => {
   assert.equal((await ledger(app)).length, 1)
 })
 
+test("a thin event is refused with the setting to change", async (t) => {
+  const app = await startBilling(t)
+  const thin = JSON.stringify({
+    id: "evt_test_1",
+    object: "v2.core.event",
+    type: "v1.invoice.paid",
+    livemode: false,
+    related_object: { id: "in_1", type: "invoice", url: "/v1/invoices/in_1" },
+  })
+  const answer = await app.send(thin, signStripe(thin))
+  assert.equal(answer.status, 400)
+  assert.equal(answer.body.error.code, "SNAPSHOT_REQUIRED")
+  assert.match(answer.body.error.message, /Snapshot as its payload format/)
+  assert.ok(app.logs.some(({ message }) => /sent a thin event/.test(message)))
+  // Someone else only learns that the signature is wrong.
+  const forged = await app.send(thin, signStripe(thin, { secret: "guess" }))
+  assert.equal(forged.body.error.code, "INVALID_SIGNATURE")
+  assert.deepEqual(await ledger(app), [])
+})
+
 test("an event from the other mode is refused", async (t) => {
   const app = await startBilling(t)
   const event = app.stripe.store.emit("invoice.paid", {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { startStripe } from "@def9/test-support"
+import { startStripe, StripeRefusal } from "@def9/test-support"
 
 import { appUrl, plans, startBilling, type BillingApp } from "./support/app.ts"
 
@@ -158,6 +158,25 @@ test("a price can be named by its ID", async (t) => {
   })
   const { body } = await app.call("/billing/plans")
   assert.equal(body.data[1].prices[0].amount, 4900)
+})
+
+test("the log names the permission that a restricted key lacks", async (t) => {
+  const app = await startBilling(t)
+  const ada = await app.signUp("Ada")
+  app.stripe.faults.before = (_method, path) => {
+    if (path !== "/v1/checkout/sessions") return
+    throw new StripeRefusal(403, {
+      type: "invalid_request_error",
+      message:
+        "The provided key 'rk_test_*****abcd' does not have the required permissions for this endpoint on account 'acct_1'. Having the 'rak_checkout_session_write' permission would allow this request to continue.",
+    })
+  }
+  const pro = { plan: "pro", interval: "month" }
+  const answer = await app.post("/billing/checkout", pro, { as: ada })
+  assert.equal(answer.body.error.code, "STRIPE_UNAVAILABLE")
+  const logs = JSON.stringify(app.logs)
+  assert.match(logs, /"permission":"rak_checkout_session_write"/)
+  assert.doesNotMatch(logs, /rk_test_|acct_1/)
 })
 
 test("the setup page says what is missing, without showing secrets", async (t) => {

@@ -9,6 +9,7 @@ import { routes, StripeRefusal } from "./routes.ts"
 import { createStore } from "./store.ts"
 
 export type { FakeEvent } from "./objects.ts"
+export { StripeRefusal } from "./routes.ts"
 
 // Put together here, so that no scanner takes them for real ones.
 const keyFor = (live: boolean) =>
@@ -43,7 +44,7 @@ export async function startStripe({ live = false } = {}) {
   const faults = {
     /** How many of the next requests fail, as when Stripe is down. */
     failures: 0,
-    /** Runs before each answer, to change something at that moment. */
+    /** Runs before each answer, to change something or to refuse the request. */
     before: undefined as
       ((method: string, path: string) => Promise<void> | void) | undefined,
   }
