@@ -1,5 +1,25 @@
 # @def9/admin-kit
 
+## 0.1.5
+
+### Patch Changes
+
+- b414905: Use `def9 ui add` to copy React blocks and templates into your project. Review changes with `def9 ui diff` and apply updates to unedited files with `def9 ui update`, which also adds the blocks a newer template needs. The CLI bundles the registry for its own release.
+
+  Generate editable resource screens from a local module’s admin configuration, eject individual routes and check for changed contract fields with `def9 ui check`.
+
+  Configure admin branding, choose an installed module to render the signed-in layout and add sidebar widgets.
+
+- Updated dependencies [893c8da]
+- Updated dependencies [44ef482]
+- Updated dependencies [6c4b150]
+- Updated dependencies [e989a54]
+- Updated dependencies [fe93558]
+- Updated dependencies [834bf5e]
+  - @def9/core@0.1.5
+  - @def9/ui@0.1.5
+  - @def9/client@0.1.5
+
 ## 0.1.4
 
 ### Patch Changes

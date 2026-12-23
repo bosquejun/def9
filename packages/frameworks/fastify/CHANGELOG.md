@@ -1,5 +1,17 @@
 # @def9/fastify
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [893c8da]
+- Updated dependencies [44ef482]
+- Updated dependencies [6c4b150]
+- Updated dependencies [fe93558]
+- Updated dependencies [834bf5e]
+  - @def9/core@0.1.5
+  - @def9/http@0.1.5
+
 ## 0.1.4
 
 ### Patch Changes

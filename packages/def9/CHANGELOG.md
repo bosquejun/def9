@@ -1,5 +1,33 @@
 # @def9/core
 
+## 0.1.5
+
+### Patch Changes
+
+- 893c8da: Keep an app's data in Postgres with the new `@def9/postgres` package. Set `database: postgres()` in the config and the address in `DEF9_POSTGRES_URL`. Modules, models and generated migrations work as they do on SQLite, and `postgresJobs()` stores background jobs. An app still runs on one server at a time, and Def9 doesn't move data between databases.
+
+  On Postgres, the function you pass to `transaction()` may run more than once, so change nothing but the database in it.
+
+  Generated index names now have at most 63 characters, the most Postgres allows. Existing indexes keep their names.
+
+- 44ef482: A service that looks up an ID in the wrong format, such as `nope` for a model with `idPrefix: "bmk"`, now gets the same answer as for an ID that doesn't exist: `findById()` returns `null`, and `update()` and `delete()` return `false`. Before, all three threw a `ZodError`, and the app answered `500 INTERNAL` unless you checked the ID first. An invalid `where`, `select` or column value still throws.
+- 6c4b150: `def9 check`, `def9 build` and startup now report a `resource()` whose model has `tenant: true` unless its contract sets `tenant: "required"`. Before, the check passed, but calls without a tenant answered `500`: every call when the contract left `tenant` out, and with `"optional"` those that named none in an app with organizations. If you see the new error, set `tenant: "required"` in the resource's `defineContract()`, or remove `tenant: true` from the model. Other operations in that contract can still set `tenant: "optional"` themselves.
+- fe93558: A `resource()` can now store who owns a record without showing it. Before, `ownedBy` had to name a field of the entity, so every response included the owner's ID. It can now also name a column that only the model has:
+
+  ```ts
+  // contract.ts
+  items: resource(Bookmark, { ownedBy: "ownerId" })
+
+  // server/models.ts
+  defineModel(bookmarks, { columns: { ownerId: z.string() } })
+  ```
+
+  `create` fills the column with the caller's ID, and nobody can send one. A policy from `defineResourcePolicy()` can use it in `scope` and in the `row` of its rules. If the model has no such column, TypeScript, `def9 check`, `def9 build` and startup report it. That now includes a misspelled `ownedBy`, which used to fail in `resource()`.
+
+  An `ownedBy` that names an entity field works as before. To hide an owner you already store, move the field from the entity to the model's `columns`. The table stays the same.
+
+- 834bf5e: A background job's `run` now receives its `id`, which stays the same on every try. Pass it to services such as payment providers as an idempotency key, so a retry doesn't repeat the work.
+
 ## 0.1.4
 
 ### Patch Changes
