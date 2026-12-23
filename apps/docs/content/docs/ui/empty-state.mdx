@@ -1,0 +1,27 @@
+---
+title: "Empty state"
+description: "Explain why a successful search returned no records and suggest a next step."
+seo:
+  title: "Empty state · Def9 UI"
+  description: "Use Empty state in Def9 UI. Explain why a successful search returned no records and suggest a next step."
+---
+
+<Playground name="empty-state">
+
+```tsx title="src/examples/empty-state.tsx"
+"use client"
+import { EmptyState } from "@def9/ui/components/empty-state"
+export default function Example() {
+  return (
+    <EmptyState>No tasks match this filter. Try a shorter search.</EmptyState>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Distinguish an empty collection from a filter that excluded every record.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

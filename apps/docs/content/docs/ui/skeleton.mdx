@@ -1,0 +1,31 @@
+---
+title: "Skeleton"
+description: "Reserve space for content while the first response is on its way."
+seo:
+  title: "Skeleton · Def9 UI"
+  description: "Use Skeleton in Def9 UI. Reserve space for content while the first response is on its way. Preview the React example and copy the source."
+---
+
+<Playground name="skeleton">
+
+```tsx title="src/examples/skeleton.tsx"
+"use client"
+import { Skeleton } from "@def9/ui/components/skeleton"
+export default function Example() {
+  return (
+    <div className="grid gap-space-medium" aria-hidden>
+      <Skeleton className="h-5 w-2/3" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-4/5" />
+    </div>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Match the expected row height and keep placeholders out of the accessibility tree.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

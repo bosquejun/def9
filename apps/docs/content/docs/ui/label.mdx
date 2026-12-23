@@ -1,0 +1,32 @@
+---
+title: "Label"
+description: "Connect a visible name to a control so clicking the label focuses that control."
+seo:
+  title: "Label · Def9 UI"
+  description: "Use Label in Def9 UI. Connect a visible name to a control so clicking the label focuses that control."
+---
+
+<Playground name="label">
+
+```tsx title="src/examples/label.tsx"
+"use client"
+import { Label } from "@def9/ui/components/label"
+import { useId } from "react"
+export default function Example() {
+  const id = useId()
+  return (
+    <div className="grid gap-space-small">
+      <Label htmlFor={id}>Workspace</Label>
+      <input id={id} className="rounded-md border p-space-small" />
+    </div>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Match `htmlFor` to a unique ID. Try clicking the text above the field.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

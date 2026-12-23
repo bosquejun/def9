@@ -1,6 +1,6 @@
 "use client"
 import { useId } from "react"
-import { Field, FieldLabel } from "@def9/ui/components/field"
+
 import {
   Select,
   SelectContent,
@@ -17,8 +17,8 @@ const priorities = [
 export default function PriorityField() {
   const id = useId()
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>Priority</FieldLabel>
+    <div className="grid gap-space-small">
+      <label htmlFor={id}>Priority</label>
       <Select name="priority" items={priorities} defaultValue="normal">
         <SelectTrigger id={id} className="w-full">
           <SelectValue placeholder="Choose a priority" />
@@ -31,6 +31,6 @@ export default function PriorityField() {
           ))}
         </SelectContent>
       </Select>
-    </Field>
+    </div>
   )
 }

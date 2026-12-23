@@ -1,0 +1,52 @@
+---
+title: "Table"
+description: "Present a small collection of records with semantic row and column headings."
+seo:
+  title: "Table · Def9 UI"
+  description: "Use Table in Def9 UI. Present a small collection of records with semantic row and column headings. Preview the React example and copy the source."
+---
+
+<Playground name="table">
+
+```tsx title="src/examples/table.tsx"
+"use client"
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@def9/ui/components/table"
+export default function Example() {
+  return (
+    <Table aria-label="Team members">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Member</TableHead>
+          <TableHead>Role</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {[
+          ["Jo Cruz", "Editor"],
+          ["Sam Lee", "Viewer"],
+        ].map(([name, role]) => (
+          <TableRow key={name}>
+            <TableCell>{name}</TableCell>
+            <TableCell>{role}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Give the table a name. Use a data table when readers need to sort the results.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)
