@@ -93,7 +93,7 @@
 
 .panel {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.1fr) repeat(3, minmax(0, 1fr));
   gap: var(--spacing-space-xlarge);
   padding: var(--spacing-space-xlarge);
   color: var(--foreground);
@@ -127,97 +127,26 @@
 }
 
 .content .overview {
-  align-items: stretch;
+  position: relative;
 }
 
-/* The drawing's sheet answers the pointer instead of the whole card. */
-.content .overview:is(:hover, :focus-visible) {
-  background: transparent;
+.content .overview::after {
+  content: "";
+  position: absolute;
+  inset-block: var(--spacing-space-small);
+  inset-inline-end: calc(-1 * var(--spacing-space-medium));
+  border-inline-end: 1px solid var(--border);
 }
 
-/* A blue sheet like the one that ends the page. */
-.stage {
-  --sheet: var(--blueprint-solid);
-  --ink: var(--blueprint-foreground);
-  --sheet-fade: radial-gradient(
-    ellipse 80% 90% at 50% 50%,
-    var(--ink),
-    transparent
-  );
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  flex: 1;
-  place-items: center;
-  min-height: 10rem;
+.overview [data-slot="header-drawing"] {
+  width: 7rem;
+  height: 5rem;
   margin-bottom: var(--spacing-space-small);
-  padding: var(--spacing-space-medium);
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  background: var(--sheet);
-  transition: background-color 100ms;
-}
-
-.overview:is(:hover, :focus-visible) .stage {
-  --sheet: color-mix(in srgb, var(--blueprint-solid) 88%, black);
-}
-
-.overview .stage::before {
-  opacity: 0.18;
-}
-
-/* The blocks follow the theme. White ones need a deep blue accent block, and
-   graphite ones a soft blue one. */
-.stage [data-slot="header-drawing"] {
-  --deep: color-mix(in srgb, var(--blueprint-pressed) 70%, black);
-  /* Close to the sheet behind it, so a dashed piece hides its far edges. */
-  --background: color-mix(in srgb, var(--sheet) 80%, black);
-  --blueprint-solid: var(--deep);
-  --blueprint-hover: var(--ink);
-  --blueprint-muted: color-mix(in srgb, var(--ink) 72%, var(--sheet));
-  width: 100%;
-  max-width: 10rem;
-  height: 7rem;
-}
-
-:global(.dark) .stage [data-slot="header-drawing"] {
-  --mark: color-mix(in srgb, var(--sheet) 50%, black);
-  --sidebar-foreground: var(--ink);
-  --blueprint-solid: color-mix(in srgb, var(--ink) 62%, var(--sheet));
-  --blueprint-hover: color-mix(in srgb, var(--ink) 85%, var(--sheet));
-  --blueprint-pressed: color-mix(in srgb, var(--ink) 22%, var(--sheet));
-  --blueprint-muted: color-mix(in srgb, var(--ink) 42%, var(--sheet));
-  --blueprint-foreground: var(--mark);
-  --primary-foreground: var(--mark);
-}
-
-/* The accent tile in the generated drawings draws its icon, edges and left
-   side in one color. Shade it like the other accent blocks. */
-:global(.dark) .stage g:has(> path[fill="var(--wash)"]) {
-  --key: var(--mark);
-}
-
-:global(.dark) .stage g > path:is([fill="var(--wash)"], [fill="var(--key)"]) {
-  stroke: var(--blueprint-hover);
-}
-
-:global(.dark) .stage g > path[fill="var(--key)"]:has(+ [fill="var(--wash)"]) {
-  fill: var(--blueprint-pressed);
-}
-
-:global(.dark) .stage g > [fill="var(--wash)"] + path[fill="var(--wash)"] {
-  fill: var(--blueprint-solid);
 }
 
 /* Show the finished illustration even when moving quickly between sections. */
 .overview [data-slot="header-drawing"] * {
   animation: none;
-}
-
-/* Sections that share a menu: a card each, with its shortcuts under it. */
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-space-xsmall);
 }
 
 .group {
@@ -245,22 +174,11 @@
 
 .mobile {
   margin-bottom: var(--spacing-space-medium);
-  border-bottom: 1px solid var(--border);
-}
-
-.mobile .accordion {
   overflow: visible;
   border: 0;
   border-bottom: 1px solid var(--border);
   border-radius: 0;
   background: transparent;
-}
-
-/* A row like the toggles above it that opens a page instead. */
-.mobile .direct {
-  display: flex;
-  align-items: center;
-  font-weight: 500;
 }
 
 .mobile .toggle {
@@ -276,7 +194,7 @@
   height: 1rem;
 }
 
-.accordion .toggle svg:first-child {
+.toggle svg:first-child {
   order: 1;
   margin-left: auto;
 }
@@ -302,14 +220,10 @@
 
 @media (40rem <= width < 64rem) {
   .mobile .panel {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .mobile .columns {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .mobile .panel:not(.columns) .overview {
+  .mobile .overview {
     grid-column: 1 / -1;
   }
 }

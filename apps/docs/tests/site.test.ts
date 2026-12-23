@@ -22,7 +22,7 @@ const landingNav = pages
   .get("/")!
   .match(/<header\b[^>]*id="nd-nav".*?<\/header>/s)![0]
 
-test("the landing header has three short menus and a reference link", () => {
+test("the six landing menus link to every docs page in named groups", () => {
   // Each closed panel follows its trigger in the static export.
   const [, ...panels] = landingNav.split(
     /<button\b[^>]*data-base-ui-navigation-menu-trigger[^>]*>/
@@ -31,15 +31,13 @@ test("the landing header has three short menus and a reference link", () => {
     panels.map((panel) => {
       const name = panel.slice(0, panel.indexOf("<"))
       assert.match(panel, /<\/button><div[^>]*\bhidden=/, name)
-      const drawings = panel.match(/data-slot="header-drawing"/g)?.length
-      assert.equal(drawings, name === "Tools" ? 3 : 1, name)
+      assert.match(panel, /data-slot="header-drawing"/, name)
       const groups = [
         ...panel.matchAll(/<ul aria-label="([^"]+)">(.*?)<\/ul>/gs),
       ]
-      assert.equal(groups.length, name === "Tools" ? 3 : 2, name)
+      assert.equal(groups.length, name === "UI" ? 4 : 3, name)
       for (const [, title, list] of groups) {
-        const links = list.match(/<a\b[^>]*href="\/docs/g)?.length ?? 0
-        assert.ok(links >= 1 && links <= 4, `${name} / ${title}: ${links}`)
+        assert.match(list, /<a\b[^>]*href="\/docs/, `${name} / ${title}`)
       }
       const urls = Array.from(
         panel.matchAll(/href="(\/docs[^"]*)"/g),
@@ -60,39 +58,34 @@ test("the landing header has three short menus and a reference link", () => {
       "/docs/auth",
       "/docs/organizations",
       "/docs/admin",
-      "/docs/admin/screens",
+      "/docs/multi-tenant-api",
     ],
-    Tools: [
-      "/docs/client",
-      "/docs/client/react",
-      "/docs/ui",
-      "/docs/ui/task-editor",
+    "Client SDK": ["/docs/client", "/docs/client/react", "/docs/client/vue"],
+    UI: ["/docs/ui", "/docs/ui/actions", "/docs/ui/task-editor"],
+    CLI: [
       "/docs/cli",
+      "/docs/cli/add",
+      "/docs/cli/upgrade",
       "/docs/cli/migrate",
+    ],
+    Reference: [
+      "/docs/reference",
+      "/docs/packages",
+      "/docs/core-api",
+      "/docs/environment",
     ],
   }
   assert.equal(panels.length, Object.keys(expected).length)
   assert.deepEqual([...menus.keys()], Object.keys(expected))
-  assert.match(landingNav, /<a\b[^>]*href="\/docs\/reference"/)
   for (const [section, urls] of Object.entries(expected)) {
     const links = menus.get(section)!
     assert.equal(links[0], urls[0], section)
     assert.equal(new Set(links).size, links.length, section)
     for (const url of urls) assert.ok(links.includes(url), url)
   }
-})
-
-test("every docs page is linked from another docs page", () => {
-  const linked = new Set(
-    docs.flatMap((from) =>
-      Array.from(
-        pages.get(from)!.matchAll(/<a\b[^>]*?\shref="(\/docs[^"#]*)/g),
-        ([, url]) => url
-      ).filter((url) => url !== from)
-    )
-  )
+  const destinations = new Set([...menus.values()].flat())
   assert.deepEqual(
-    docs.filter((url) => !linked.has(url)),
+    docs.filter((url) => !destinations.has(url)),
     []
   )
 })
@@ -106,10 +99,12 @@ test("the CLI menu distinguishes commands from guides", () => {
       ([, slug, label]) => [slug, label]
     )
   )
-  assert.equal(links.get("develop"), "<code>def9 develop</code>")
-  assert.equal(links.get("migrate"), "<code>def9 migrate</code>")
-  assert.ok(links.has("installation"))
-  assert.doesNotMatch(links.get("installation")!, /<code>|def9 /)
+  assert.equal(links.get("upgrade"), "<code>def9 upgrade</code>")
+  assert.equal(links.get("migrate-new"), "<code>def9 migrate new</code>")
+  for (const guide of ["installation", "tui", "environment", "appearance"]) {
+    assert.ok(links.has(guide), guide)
+    assert.doesNotMatch(links.get(guide)!, /<code>|def9 /, guide)
+  }
 })
 
 test("every internal link and anchor leads somewhere", () => {
