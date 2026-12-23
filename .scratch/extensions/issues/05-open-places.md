@@ -15,3 +15,11 @@ Does every module open a standard set of places without its author doing anythin
 - How does startup know which places an admin page has? [A missing place has to stop the app](04-declaration.md), but nothing on the server runs the admin file.
 - Can an extension open places of its own for other extensions, as plugins can in Medusa, Strapi and Grafana?
 - What does Def9 itself open, for an extension that isn't about one module?
+
+## What the code does today
+
+Written on 24 December 2026, when the user asked to build [the declaration](04-declaration.md) before the spec. It's a starting point, and answers none of the questions above.
+
+- `before(module, operation)` works on every operation of every module. An author doesn't open it and can't close it. If one goes wrong around sign-in, the way out is to turn it off in the config and start the app again.
+- An extension can add to another extension's operations.
+- `extension()`, `extensions` in `defineHandlers()` and `EXTENSION_FAILED` keep their names. `EXTENSION_FAILED` now also covers an addition that breaks.

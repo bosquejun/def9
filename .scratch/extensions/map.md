@@ -22,6 +22,7 @@ A written spec, `docs/specs/extensions.md`, that's ready to build from. It lets 
   - **Plan limits:** refuses another module's operation, such as inviting an eleventh member on a ten-member plan.
   - **User profiles:** adds fields such as a photo and job title to auth's users, shows them on the user's admin page, and deletes them with the user.
 - Plan only. When no tickets are left and **Not yet specified** is empty, write the spec from the decisions. Building it happens afterwards, in its own sessions.
+- Built ahead of the spec on 24 December 2026, because the user asked for it: [the declaration](issues/04-declaration.md), and a first version of `before()` that its example needs. [05](issues/05-open-places.md) and [06](issues/06-operations.md) say what the code does, and are still open.
 - [Search the admin from one dialog](../admin-search/map.md) decides how a module adds entries to the admin's search. An extension should add its entries the same way.
 - This repository is public, and so are this map and its research branches.
 - Starting point on 23 December 2026:
