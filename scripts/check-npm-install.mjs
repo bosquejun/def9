@@ -316,7 +316,7 @@ async function checkNewApp() {
   const owner = await verifyServer(true)
   // verifyServer starts the CLI itself, so that stopping it leaves no children.
   ran.add("npx def9 develop").add("npm run dev")
-  for (const name of ["organizations", "admin"]) {
+  for (const name of ["organizations", "billing", "admin"]) {
     await cli("add", name)
     const first = read(config)
     await cli("add", name)
@@ -356,7 +356,7 @@ async function checkNewApp() {
   const report = JSON.parse(await cli("describe"))
   assert.deepEqual(
     report.modules.map((m) => m.id),
-    ["auth", "waitlist", "feedback", "organizations", "admin"]
+    ["auth", "waitlist", "feedback", "organizations", "billing", "admin"]
   )
   // The deploy guide's release, as a folder with production packages only. It
   // installs while the app is built and checked.

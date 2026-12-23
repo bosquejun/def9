@@ -115,7 +115,7 @@ export function createProgram(argv: string[], version: string) {
   }
   program
     .command("add")
-    .description("Install and register auth, organizations or admin")
+    .description("Install and register auth, organizations, billing or admin")
     .argument("<module>", "official module name")
     .action(async (name: string) => {
       const { add } = await import("./commands/add.ts")

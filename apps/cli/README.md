@@ -17,7 +17,7 @@ To add Def9 to a project you already have, run `npx @def9/cli init` in it. Both 
 | Command             | What it does                                             |
 | ------------------- | -------------------------------------------------------- |
 | `def9 develop`      | Runs the app and restarts it when you save               |
-| `def9 add <module>` | Installs `auth`, `organizations` or `admin`              |
+| `def9 add <module>` | Installs `auth`, `organizations`, `billing` or `admin`   |
 | `def9 check`        | Finds mistakes in the config, types and package versions |
 | `def9 describe`     | Lists the app's modules and operations                   |
 | `def9 build`        | Builds the app for production                            |

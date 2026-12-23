@@ -185,6 +185,11 @@ test("add installs once, preserves customized calls and leaves dynamic configs a
   const registered = await app.read(path)
   assert.match(registered, /import organizations from "@def9\/organizations"/)
   assert.match(registered, /modules: \[auth\(\), organizations\(\)\]/)
+  await app.run({}, ["add", "billing"])
+  assert.match(
+    await app.read(path),
+    /modules: \[auth\(\), organizations\(\), billing\(\)\]/
+  )
   const custom = registered
     .replace("import organizations", "import teams")
     .replace("organizations()", "teams({ allowCreate: false })")
