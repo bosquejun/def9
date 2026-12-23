@@ -1,5 +1,9 @@
 # @def9/cli
 
+## 0.1.7
+
+No changes in this release.
+
 ## 0.1.6
 
 ### Patch Changes
