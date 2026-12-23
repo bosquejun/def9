@@ -44,31 +44,35 @@ export default function AllOrganizations() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {organizations.map((organization) => (
-              <TableRow key={organization.id}>
-                <TableCell className="font-medium">
-                  {organization.name}
-                </TableCell>
-                <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
-                  {formatDate(organization.createdAt)}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={organization.id === openId}
-                    aria-label={
-                      organization.id === openId
-                        ? `Open now: ${organization.name}`
-                        : `Open ${organization.name}`
-                    }
-                    onClick={() => open(organization.id)}
-                  >
-                    {organization.id === openId ? "Open now" : "Open"}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {organizations.map((organization) => {
+              const isOpen =
+                organization.slug === openId || organization.id === openId
+              return (
+                <TableRow key={organization.id}>
+                  <TableCell className="font-medium">
+                    {organization.name}
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
+                    {formatDate(organization.createdAt)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isOpen}
+                      aria-label={
+                        isOpen
+                          ? `Open now: ${organization.name}`
+                          : `Open ${organization.name}`
+                      }
+                      onClick={() => open(organization.slug)}
+                    >
+                      {isOpen ? "Open now" : "Open"}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         </Table>
       ) : (

@@ -102,11 +102,6 @@ export async function resolveTenant(
     Boolean(user && auth && (await auth.hasPermission(user, permission)))
   const resolved = await provider.resolve({ user, tenant, can })
   if (!resolved) return null
-  const parsed = resolvedTenantSchema.parse(resolved)
-  if (parsed.id !== tenant) {
-    throw new Error(
-      `The tenant provider resolved tenant ${tenant} to another tenant, ${parsed.id}`
-    )
-  }
-  return parsed
+  // The ID may differ from what the caller named, such as for a slug.
+  return resolvedTenantSchema.parse(resolved)
 }

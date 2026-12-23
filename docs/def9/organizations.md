@@ -82,7 +82,9 @@ export default defineTenantProvider(organizations, ({ use }) => ({
 }))
 ```
 
-`resolve` returns null to refuse, and the roles the caller holds in the tenant otherwise. An auth provider's `hasPermission(user, name, scope)` receives them as `scope.roles`, with `scope.tenant`. `can(name)` asks whether the caller holds a permission app-wide.
+`tenant` is what the caller named: an ID, or another name the provider knows, such as an organization's slug. `resolve` returns null to refuse, and otherwise the tenant's ID with the roles the caller holds there. Services and `tenantId` columns only ever see the ID.
+
+The organizations module makes a slug from the name when the organization is created, and keeps it through renames so shared links keep working. A slug never holds `_`, which every ID does, so the two can't be confused. Older `/admin/o/<id>/…` links still open. An auth provider's `hasPermission(user, name, scope)` receives them as `scope.roles`, with `scope.tenant`. `can(name)` asks whether the caller holds a permission app-wide.
 
 ### Handing out roles
 
@@ -132,7 +134,7 @@ See the [Organizations page](../../apps/docs/content/docs/%28modules%29/organiza
 
 ## In the admin
 
-The open organization is part of the admin's address, `/admin/o/<id>/…`, so a shared link opens in it, and every call the admin makes sends it in the `Def9-Tenant` header. The switcher at the top of the sidebar opens another one, or creates one.
+The open organization is part of the admin's address, `/admin/o/<slug>/…`, so a shared link opens in it, and every call the admin makes sends it in the `Def9-Tenant` header. The switcher at the top of the sidebar opens another one, or creates one.
 
 - **Staff** may open the admin app-wide. They start outside any organization, see the app-wide screens, such as Roles and All organizations, and open any organization from that list.
 - **Owners** may open the admin only inside their organization, through the roles they hold there. The admin takes them back to the one they opened last, or their only one, or asks them to create their first. Screens that are app-wide are hidden from them, and the API still refuses their calls.

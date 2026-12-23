@@ -27,9 +27,10 @@ type RequestOptions = {
 /** Starts an app with auth and organizations, with a first admin. */
 export async function startApp(
   options: Parameters<typeof organizations>[0] = {},
-  listeners: Listener[] = []
+  listeners: Listener[] = [],
+  /** Reuses the data of an app that was stopped. */
+  directory = mkdtempSync(join(tmpdir(), "def9-orgs-"))
 ) {
-  const directory = mkdtempSync(join(tmpdir(), "def9-orgs-"))
   let setupToken: string | undefined
   const app = createApp(
     defineConfig({
@@ -63,10 +64,13 @@ export async function startApp(
     }
   }
 
-  await call("/auth/setup", {
-    method: "POST",
-    body: { ...admin, token: setupToken },
-  })
+  // An app restarted on the same data already has its first admin.
+  if (setupToken) {
+    await call("/auth/setup", {
+      method: "POST",
+      body: { ...admin, token: setupToken },
+    })
+  }
   const signedIn = await call("/auth/sign-in", { method: "POST", body: admin })
 
   return {
@@ -84,6 +88,8 @@ export async function startApp(
       if (status !== 200 || !cookie) throw new Error(`Sign-up got ${status}`)
       return cookie
     },
+    /** Stops the app and keeps its data. */
+    stop: () => app.close(),
     async close() {
       await app.close()
       rmSync(directory, { recursive: true, force: true })
