@@ -1,0 +1,87 @@
+{
+  "name": "@def9/billing",
+  "version": "0.1.5",
+  "description": "Subscriptions, plans and invoices for Def9 apps, paid through Stripe",
+  "keywords": [
+    "typescript",
+    "saas",
+    "nodejs",
+    "billing",
+    "subscriptions",
+    "stripe"
+  ],
+  "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/modules/billing"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./client": "./dist/client/index.js",
+    "./contract": "./dist/contract.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test": "turbo build --filter=@def9/billing && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "stripe": "^23.4.0",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@def9/admin-kit": "workspace:^",
+    "@def9/core": "workspace:^",
+    "@def9/ui": "workspace:^",
+    "@hugeicons/core-free-icons": "^4.0.0",
+    "@hugeicons/react": "^1.1.0",
+    "@tanstack/react-query": "^5.90.0",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@def9/admin-kit": {
+      "optional": true
+    },
+    "@def9/ui": {
+      "optional": true
+    },
+    "@hugeicons/core-free-icons": {
+      "optional": true
+    },
+    "@hugeicons/react": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@def9/admin-kit": "workspace:*",
+    "@def9/auth": "workspace:*",
+    "@def9/core": "workspace:*",
+    "@def9/http": "workspace:*",
+    "@def9/organizations": "workspace:*",
+    "@def9/test-support": "workspace:*",
+    "@def9/ui": "workspace:*",
+    "@hugeicons/core-free-icons": "catalog:",
+    "@hugeicons/react": "catalog:",
+    "@tanstack/react-query": "^5.108.7",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "react": "catalog:"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

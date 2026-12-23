@@ -55,6 +55,32 @@ const access: Record<string, string> = {
   "POST /api/v1/notes/purge": "notes:moderate",
   "GET /api/v1/notes/fail": "public",
   "GET /api/health": "public",
+  "GET /api/v1/billing/plans": "public",
+  // Everyone pays for themselves here. See billing.test.ts for organizations.
+  "GET /api/v1/billing/account": "signed-in",
+  "POST /api/v1/billing/account/refresh": "signed-in",
+  "POST /api/v1/billing/checkout": "signed-in",
+  "POST /api/v1/billing/subscription/change": "signed-in",
+  "POST /api/v1/billing/subscription/cancel": "signed-in",
+  "POST /api/v1/billing/subscription/resume": "signed-in",
+  "POST /api/v1/billing/portal": "signed-in",
+  "GET /api/v1/billing/invoices": "signed-in",
+  "GET /api/v1/billing/invoices/{id}": "signed-in",
+  "GET /api/v1/billing/overview": "billing:customers.read",
+  "GET /api/v1/billing/customers": "billing:customers.read",
+  "GET /api/v1/billing/customers/{id}": "billing:customers.read",
+  "POST /api/v1/billing/customers/refresh/{id}": "billing:customers.manage",
+  "POST /api/v1/billing/customers/cancel/{id}": "billing:customers.manage",
+  "POST /api/v1/billing/customers/resume/{id}": "billing:customers.manage",
+  "GET /api/v1/billing/customer-invoices": "billing:customers.read",
+  "GET /api/v1/billing/customer-invoices/{id}": "billing:customers.read",
+  "GET /api/v1/billing/mode": "billing:customers.read",
+  "GET /api/v1/billing/setup": "billing:customers.read",
+  "POST /api/v1/billing/setup/refresh-plans": "billing:customers.manage",
+  "GET /api/v1/billing/events": "billing:customers.read",
+  "POST /api/v1/billing/events/retry/{id}": "billing:customers.manage",
+  // Anyone can call it, and only what Stripe signed gets further.
+  "POST /api/v1/billing/webhooks/stripe": "public",
   "GET /api/v1/auth/sessions": "signed-in",
   "DELETE /api/v1/auth/sessions/{id}": "signed-in",
   // Near the end, because it ends every other session of the caller.
@@ -64,8 +90,8 @@ const access: Record<string, string> = {
 }
 
 /**
- * Routes on accounts and API keys, which refuse every API key whatever its
- * roles, with input that gets a person past validation.
+ * Routes on accounts, API keys and what a person pays for, which refuse every
+ * API key whatever its roles, with input that gets a person past validation.
  */
 const peopleOnly: Record<string, Record<string, unknown> | undefined> = {
   "GET /api/v1/auth/session": undefined,
@@ -81,6 +107,18 @@ const peopleOnly: Record<string, Record<string, unknown> | undefined> = {
   "GET /api/v1/auth/sessions": undefined,
   "DELETE /api/v1/auth/sessions/{id}": {},
   "POST /api/v1/auth/sessions/revoke-others": {},
+  "GET /api/v1/billing/account": undefined,
+  "POST /api/v1/billing/account/refresh": {},
+  "POST /api/v1/billing/checkout": { plan: "pro", interval: "month" },
+  "POST /api/v1/billing/subscription/change": {
+    plan: "pro",
+    interval: "month",
+  },
+  "POST /api/v1/billing/subscription/cancel": {},
+  "POST /api/v1/billing/subscription/resume": {},
+  "POST /api/v1/billing/portal": {},
+  "GET /api/v1/billing/invoices": undefined,
+  "GET /api/v1/billing/invoices/{id}": undefined,
 }
 
 /**

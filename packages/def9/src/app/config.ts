@@ -27,6 +27,7 @@ import {
   type OperationRateLimit,
 } from "../rate-limit/rules.ts"
 import { rateLimitProviderSchema } from "../rate-limit/store.ts"
+import { idempotencySchema } from "../idempotency/rules.ts"
 import { jobProviderSchema } from "../jobs/store.ts"
 import {
   appSetupSchema,
@@ -234,6 +235,7 @@ export const appConfigSchema = z
         'What startup does with pending migrations: "apply" runs them, "check" refuses to start until "def9 migrate" has. Defaults to DEF9_DATABASE_MIGRATIONS, else "check" when NODE_ENV is production and "apply" otherwise.'
       ),
     security: securitySchema.optional(),
+    idempotency: idempotencySchema.optional(),
     jobs: jobsSchema.optional(),
     listeners: z
       .array(listenerSchema)

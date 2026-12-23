@@ -6,6 +6,8 @@ import type { Migration, MigrationProvider } from "kysely/migration"
 import { z } from "zod"
 
 import type { Module } from "../contract/module.ts"
+import { idempotencyMigrations } from "../idempotency/migrations.ts"
+import { hasIdempotentOperations } from "../idempotency/rules.ts"
 import { unwrapModule, type AppConfig } from "./config.ts"
 import type { Databases } from "./databases.ts"
 import { databaseEnv } from "./env.ts"
@@ -29,7 +31,7 @@ const migrationExports = z.union([
 
 /** Migrations from one source, with the database and ledger that record them. */
 export type MigrationSet = {
-  /** A module's ID, `app`, `jobs` for the job store's, or `database` for ones passed to the database provider. */
+  /** A module's ID, `app`, `jobs` for the job store's, `idempotency` for the requests callers can repeat, or `database` for ones passed to the database provider. */
   source: string
   database: DatabaseConnection
   provider: MigrationProvider
@@ -98,8 +100,9 @@ async function loadModuleMigrations(module: Module): Promise<Migrations> {
 
 /**
  * Finds every migration in the order they apply: the database providers' own,
- * the job store's, each module's, then the app's, which may reference module tables. Each
- * source has its own ledger, so their histories never interleave.
+ * the job store's, the core's for idempotent operations, each module's, then
+ * the app's, which may reference module tables. Each source has its own
+ * ledger, so their histories never interleave.
  */
 export async function findMigrations(
   appRoot: string,
@@ -131,6 +134,7 @@ export async function findMigrations(
       ledger: ledgerTables("def9_jobs_migrations"),
     })
   }
+  sets.push(...idempotencySets(config, databases))
   for (const entry of config.modules) {
     if ("module" in entry && entry.migrations === "app") continue
     const module = unwrapModule(entry)
@@ -160,6 +164,30 @@ export async function findMigrations(
     })
   }
   return sets
+}
+
+/** Each database that a module with idempotent operations uses keeps their answers. */
+function idempotencySets(
+  config: AppConfig,
+  databases: Pick<Databases, "forModule">
+): MigrationSet[] {
+  const targets = new Set(
+    config.modules
+      .map(unwrapModule)
+      .filter(hasIdempotentOperations)
+      .map((module) =>
+        migrationCapable(
+          databases.forModule(module),
+          `Module ${module.id} has idempotent operations, which keep their answers in a migration-capable database`
+        )
+      )
+  )
+  return Array.from(targets, (database) => ({
+    source: "idempotency",
+    database,
+    provider: idempotencyMigrations,
+    ledger: ledgerTables("def9_idempotency_migrations"),
+  }))
 }
 
 function ledgerTables(name: string): MigrationLedger {

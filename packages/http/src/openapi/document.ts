@@ -10,8 +10,13 @@ import {
   rebaseReferences,
   type JsonSchema,
 } from "./json-schema.ts"
+import { describeParameters, mutationTraits } from "./parameters.ts"
 import { accessBadge, operationTitle, titleCase } from "./text.ts"
-import { tenantErrors } from "@def9/core/adapters"
+import {
+  idempotencyErrors,
+  outcomeDetailsSchema,
+  tenantErrors,
+} from "@def9/core/adapters"
 
 const openApiInfoSchema = z.strictObject({
   title: z.string().min(1).default("Def9 API"),
@@ -134,6 +139,28 @@ export function createOpenApiDocument(
     404,
     tenantErrors.tenant_not_found.message
   )
+  const [keyInvalid, keyReused, inProgress] = (
+    [
+      "idempotency_key_invalid",
+      "idempotency_key_reused",
+      "request_in_progress",
+    ] as const
+  ).map((name) => {
+    const { code, kind, message } = idempotencyErrors[name]
+    return describeError(
+      "ErrorEnvelope",
+      code,
+      statusByErrorKind[kind],
+      message
+    )
+  })
+  const outcomeUnknown = describeError(
+    "ErrorEnvelope",
+    idempotencyErrors.outcome_unknown.code,
+    500,
+    "The first request with this key stopped before it answered, so it may have taken effect",
+    outcomeDetailsSchema
+  )
   const originNotAllowed = describeError(
     "ErrorEnvelope",
     "ORIGIN_NOT_ALLOWED",
@@ -209,21 +236,23 @@ export function createOpenApiDocument(
         .map(({ feature }) => feature)
         .filter((feature, index, all) => all.indexOf(feature) !== index)
     )
-    for (const {
-      moduleId,
-      feature,
-      name,
-      pathname,
-      method,
-      definition,
-      errors,
-      rateLimited,
-      canForbid,
-      extensionPoints,
-      tenant,
-      item,
-      created,
-    } of routes) {
+    for (const route of routes) {
+      const {
+        moduleId,
+        feature,
+        name,
+        pathname,
+        method,
+        definition,
+        errors,
+        rateLimited,
+        canForbid,
+        extensionPoints,
+        tenant,
+        item,
+        created,
+      } = route
+      const { idempotent, webhook } = mutationTraits(route)
       const operationId = `${moduleId}.${name}`
       const input = addSchema(`${operationId}.Input`, definition.input, "input")
       const response = addSchema(
@@ -244,56 +273,16 @@ export function createOpenApiDocument(
       }
 
       const { shape } = input
-      const { id, ...bodyProperties } = shape.properties ?? {}
-      const queryParameters =
-        method === "GET"
-          ? Object.entries(
-              item ? bodyProperties : (shape.properties ?? {})
-            ).map(([name, schema]) => ({
-              name,
-              in: "query",
-              required: shape.required?.includes(name) ?? false,
-              schema,
-            }))
-          : []
-      const tenantParameters = tenant
-        ? [
-            {
-              name: "Def9-Tenant",
-              in: "header",
-              required: tenant === "required",
-              description:
-                "The tenant, such as an organization, the request acts in.",
-              schema: { type: "string" },
-            },
-          ]
-        : []
-      const parameters = [
-        ...(item
-          ? [
-              {
-                name: "id",
-                in: "path",
-                required: true,
-                schema: id ?? { type: "string" },
-              },
-            ]
-          : []),
-        ...queryParameters,
-        ...tenantParameters,
-      ]
+      const { id: _, ...bodyProperties } = shape.properties ?? {}
+      const parameters = describeParameters(route, shape)
       const bodyRequired = item
         ? shape.required?.filter((name) => name !== "id")
         : shape.required
       const tag = addTag(moduleId, sections.has(feature) ? feature : undefined)
       const operationErrors = [invalidInput, internal]
       if (method !== "GET") {
-        operationErrors.push(
-          invalidJson,
-          originNotAllowed,
-          tooLarge,
-          unsupportedMedia
-        )
+        operationErrors.push(originNotAllowed, tooLarge, unsupportedMedia)
+        if (!webhook) operationErrors.push(invalidJson)
       }
       if (item) operationErrors.push(idTooLong)
       if (definition.auth !== "public") operationErrors.push(unauthenticated)
@@ -301,6 +290,9 @@ export function createOpenApiDocument(
       if (tenant === "required") operationErrors.push(tenantRequired)
       if (tenant) operationErrors.push(tenantNotFound)
       if (rateLimited) operationErrors.push(tooManyRequests)
+      if (idempotent) {
+        operationErrors.push(keyInvalid, keyReused, inProgress, outcomeUnknown)
+      }
       if (extensionPoints) operationErrors.push(extensionFailed)
       for (const [code, error] of errors ?? []) {
         if (code === "RATE_LIMITED") continue
@@ -339,8 +331,19 @@ export function createOpenApiDocument(
         summary: definition.label ?? operationTitle(name),
         description: definition.description,
         "x-badges": [accessBadge(moduleId, definition.auth)],
-        ...(method === "GET" || item || tenant ? { parameters } : {}),
+        ...(method === "GET" || parameters.length ? { parameters } : {}),
+        ...(webhook
+          ? {
+              requestBody: {
+                required: true,
+                description:
+                  "The exact text the sender signed, usually an object in JSON.",
+                content: jsonContent({}),
+              },
+            }
+          : {}),
         ...(method !== "GET" &&
+        !webhook &&
         (!item || Object.keys(bodyProperties).length > 0)
           ? {
               requestBody: {
@@ -368,6 +371,15 @@ export function createOpenApiDocument(
             headers: {
               "x-request-id": { schema: { type: "string" } },
               ...(created ? { Location: { schema: { type: "string" } } } : {}),
+              ...(idempotent
+                ? {
+                    "Idempotent-Replayed": {
+                      description:
+                        "Set to true on the stored answer to an earlier request with the same key.",
+                      schema: { type: "string", const: "true" },
+                    },
+                  }
+                : {}),
             },
             content: jsonContent({ $ref: response.$ref }),
           },

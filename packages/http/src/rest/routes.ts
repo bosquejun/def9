@@ -18,7 +18,12 @@ function generatedOperationPath(name: string) {
 }
 
 export type RestMethod = ReturnType<OperationListing["operationMethod"]>
-export type RestRoute = { method: RestMethod; path: string }
+export type RestRoute = {
+  method: RestMethod
+  path: string
+  /** Set for a webhook. The host passes its body as text, with these headers. */
+  webhook?: { readonly headers: readonly string[] }
+}
 
 /** Where an operation is served. */
 export type OperationRoute = {
@@ -45,9 +50,9 @@ export function createRouteTable(runner: OperationListing) {
   for (const name of runner.operationNames) {
     const method = runner.operationMethod(name)
     const prefix = prefixOf(runner.operationBaseSegment(name))
-    const declaredPath = runner.operationDefinition(name)?.path
+    const definition = runner.operationDefinition(name)
     const path =
-      declaredPath?.replace(/\/\{id\}$/, itemSegment) ??
+      definition?.path?.replace(/\/\{id\}$/, itemSegment) ??
       `/${generatedOperationPath(name)}`
     const pathname = path === "/" ? prefix : `${prefix}${path}`
     const methods = operations.get(pathname) ?? new Map<string, string>()
@@ -64,7 +69,13 @@ export function createRouteTable(runner: OperationListing) {
     operations.set(pathname, methods)
     const routes = scopes.get(prefix) ?? []
     scopes.set(prefix, routes)
-    routes.push({ method, path })
+    routes.push({
+      method,
+      path,
+      ...(definition && "webhook" in definition && definition.webhook
+        ? { webhook: definition.webhook }
+        : {}),
+    })
   }
   return {
     operations,

@@ -11,11 +11,13 @@ const yours = {
 } as const
 
 /**
- * Where each block and its label sit, in the drawing's units. Back to front, so
- * a block in front covers the ones behind it. A leader runs from a point on the
- * block's top, clear of its icon, straight up or down to the middle of its label.
- * Both move with the block. Once the modules close into one app, the labels line
- * up in a row above and a row below, each the other turned half around. A block
+ * Where each block and its label sit, in the drawing's units. Four pieces close
+ * into one app, so the modules here are the ones most apps start with. Back to
+ * front, so a block in front covers the ones behind it. A leader runs from a
+ * point on the block's top, clear of its icon, straight up or down to the middle
+ * of its label. Both move with the block. Once the modules close into one app,
+ * the labels line up in a row above and a row below, each the other turned half
+ * around. A block
  * enters from its own side, along the sheet's construction lines.
  */
 export const places = [
@@ -52,7 +54,8 @@ export const places = [
 /** The visitor's own module is a puzzle piece, not a block to install. */
 export type Place = (typeof places)[number]["id"]
 
-export const available = (id: Place): id is ModuleId => id !== "yours"
+export const available = (id: Place): id is Exclude<Place, "yours"> =>
+  id !== "yours"
 
 export const isBlock = <T extends { id: Place }>(
   place: T

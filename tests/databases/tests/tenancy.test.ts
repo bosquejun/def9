@@ -60,7 +60,10 @@ const notes = defineModule({
         auth: "authenticated",
         tenant: "optional",
         input: z.object({}),
-        output: z.object({ tenant: z.string().nullable() }),
+        output: z.object({
+          tenant: z.string().nullable(),
+          implicit: z.boolean(),
+        }),
       }),
     },
   }),
@@ -102,8 +105,10 @@ const handlers = defineHandlers(notes, {
     changed: await use(rows).rows.update(input.id, { body: input.body }),
   }),
   tenantOf: ({ use, tenant }) => {
-    assert.equal(use(rows).tenant?.id, tenant?.id)
-    return { tenant: tenant?.id ?? null }
+    const seen = use(rows).tenant
+    assert.equal(seen?.id, tenant?.id)
+    assert.equal(seen?.implicit, tenant?.implicit)
+    return { tenant: tenant?.id ?? null, implicit: tenant?.implicit === true }
   },
 })
 
@@ -228,10 +233,10 @@ test("a tenant provider keeps each tenant's rows and permissions apart", async (
     // An optional tenant is used when named and left out otherwise.
     const named = await call("tenantOf", {}, "alice", "acme")
     assert.ok(named.kind === "success")
-    assert.deepEqual(named.data, { tenant: "acme" })
+    assert.deepEqual(named.data, { tenant: "acme", implicit: false })
     const none = await call("tenantOf", {}, "alice")
     assert.ok(none.kind === "success")
-    assert.deepEqual(none.data, { tenant: null })
+    assert.deepEqual(none.data, { tenant: null, implicit: false })
   })
 })
 
@@ -259,7 +264,8 @@ test("without a tenant provider every row lands in the default tenant", async ()
     assert.deepEqual(result.data, { bodies: ["one"] })
     const tenant = await call("tenantOf", {}, "bob")
     assert.ok(tenant.kind === "success")
-    assert.deepEqual(tenant.data, { tenant: defaultTenantId })
+    // An organization can have this ID too, so the tenant says it isn't one.
+    assert.deepEqual(tenant.data, { tenant: defaultTenantId, implicit: true })
   })
 })
 

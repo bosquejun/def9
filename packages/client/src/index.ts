@@ -7,6 +7,7 @@ export type {
   CallResult,
   Client,
   ClientOperation,
+  IdempotentCallOptions,
   Json,
 } from "./types.ts"
 export { Def9Error, isError } from "@def9/core"

@@ -11,8 +11,10 @@ import { startPostgres } from "./postgres-server.mjs"
 const suites = [
   "packages/databases/postgres",
   "tests/databases",
+  "tests/client",
   "packages/modules/auth",
   "packages/modules/organizations",
+  "packages/modules/billing",
   "tests/security",
   "apps/sample",
 ]

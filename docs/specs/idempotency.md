@@ -1,6 +1,6 @@
 # Idempotent mutations
 
-Design decision accepted on 23 December 2026. Nothing is built yet. Work starts after [Postgres](postgres.md), as the first step of billing, with checkout as its first real use.
+Design decision accepted on 23 December 2026, and built the same day as the first step of billing. Checkout is its first real use. See [Results](#results).
 
 A caller that loses the response can safely send the same request again. While a key is kept, Def9 never runs the operation twice for it. Double-clicks are a separate problem: they send two requests, so disable the button in the interface.
 
@@ -21,7 +21,7 @@ A caller that loses the response can safely send the same request again. While a
 
 ## Storage
 
-- Keys always live in the app's own database. The marker below has to be written in the handler's transaction, so a separate store can't hold them. This adds a small part to the database adapter contract, for SQLite and Postgres.
+- Keys always live in the app's own database. The marker below has to be written in the handler's transaction, so a separate store can't hold them.
 - Def9 stores a hash of the input and the whole answer. Both are deleted after 24 hours, which one app-wide setting changes. After that the key counts as new.
 - When a handler uses `transaction()`, the core also writes a marker in it. If the app then stops, the marker proves that something was saved, though not that the handler finished.
 - Def9 can't wrap the whole handler in a transaction, because a transaction belongs to one module and must not hold slow work.
@@ -45,3 +45,21 @@ Run these on SQLite and Postgres:
 3. One caller, tenant or operation never gets another's answer for the same key.
 4. A replay after losing a permission is refused.
 5. The client retries a dropped connection with the same key and returns the first answer.
+
+## Results
+
+Built in the core on 23 December 2026. All five pieces of evidence hold on SQLite and on Postgres 17, on Node and Bun.
+
+| Evidence | Test |
+| --- | --- |
+| 1 | [Twenty requests at once](../../tests/databases/tests/idempotency.test.ts), spread over two copies of the app on one database, run the handler once |
+| 2 | The same file stops a real process with `SIGKILL` before, during and after the transaction. The handler never runs again, and `saved` matches what the database holds. |
+| 3 and 4 | The same file, for callers, tenants, operations and a permission that was taken away |
+| 5 | [A proxy that cuts the connection](../../tests/client/tests/idempotency.test.ts) after the app has answered |
+
+What differs from the plan:
+
+- **No change to the database adapters.** The operations that models use were enough.
+- **`saved` can be `null`**, when the database fails too and nobody can tell.
+- **The time limit** for a slow request is one minute, and isn't a setting.
+- **`resource()` operations** can't opt in yet.

@@ -22,12 +22,26 @@ After a successful create, invalidate the affected list for the current [organiz
 
 A lost response can leave the outcome unknown. Check the server state before retrying a create or payment. [Cancelling the request](/docs/client/cancellation) only stops the client from waiting for it.
 
+### Send a request safely again
+
+An operation whose contract says [`idempotent: true`](/docs/contracts#safe-to-send-again) never runs twice for the same request. The client handles that for you: when the connection drops or the server restarts, it sends the request again, up to three times over a few seconds, and returns the first answer.
+
+That covers one call. When a person presses “Try again” after a failure, it's a new call. To make it count as the same request, give both the same key:
+
+```ts
+const idempotencyKey = crypto.randomUUID()
+await api.orders.placeOrder({ item: "book" }, { idempotencyKey })
+```
+
+With TanStack Query, pass it to `mutationOptions({ idempotencyKey })`. Make a new key once you have an answer, even if it's an error, because the same key gets the same answer.
 
 ## Task list example
 
 Use the [task client](/docs/client/configuration) from the module guide.
 
 ```ts
-const { data: task } = await api.tasks.items.create({ title: "Water the plants" })
+const { data: task } = await api.tasks.items.create({
+  title: "Water the plants",
+})
 await api.tasks.complete({ id: task.id })
 ```

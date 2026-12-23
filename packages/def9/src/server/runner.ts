@@ -8,18 +8,12 @@ import {
   type AuthUser,
 } from "../app/auth.ts"
 import { createLogger, type Logger } from "../app/logger.ts"
-import {
-  readSessionToken,
-  sessionEffectSchema,
-  type SessionEffect,
-} from "../app/session.ts"
+import { readSessionToken } from "../app/session.ts"
 import {
   AppError,
-  PublicAppError,
   getErrorDefinition,
   type ErrorDefinition,
 } from "../contract/errors.ts"
-import { Page } from "../data/pagination.ts"
 import type {
   AppSetup,
   DatabaseConnection,
@@ -42,14 +36,18 @@ import {
   userContext,
   type InvocationContext,
   type InvokeResult,
-  type InvokeSuccess,
   type UseApi,
 } from "./api.ts"
 import { createRateLimiter, type RateLimiter } from "../rate-limit/limiter.ts"
-import { RateLimitError } from "../rate-limit/rules.ts"
+import { RateLimitError, windowMs } from "../rate-limit/rules.ts"
+import {
+  defaultKeepFor,
+  idempotencyKeySchema,
+  isIdempotent,
+} from "../idempotency/rules.ts"
+import { runOnce } from "../idempotency/run.ts"
 import { createServiceResolver } from "./services.ts"
 import type { Binding } from "../app/bindings.ts"
-import { ExtensionFailedError } from "../contract/extensions.ts"
 import { resolveExtensions } from "./extensions.ts"
 import type { JobQueue, RegisteredJob } from "../jobs/queue.ts"
 import type { EventBus } from "./events.ts"
@@ -57,11 +55,18 @@ import { parseJobs } from "./handlers.ts"
 import { parseHandlers, type Handler, type HandlerGroup } from "./handlers.ts"
 import type { ResolvedTenant, TenantProvider } from "../app/tenant.ts"
 import { operationGrants } from "./grants.ts"
+import { createSessionChanges, rateLimited, runHandler } from "./outcome.ts"
 import { createTenancy } from "./tenancy.ts"
-import { createResourceHandlers, PolicyDenied } from "./resources/index.ts"
+import { createResourceHandlers } from "./resources/index.ts"
 
 const invocationOptionsSchema = z.strictObject({
   requestId: z.string().min(1).optional(),
+  idempotencyKey: z
+    .string()
+    .optional()
+    .describe(
+      "The Idempotency-Key header: the caller's name for this request, so sending it again gets the first answer."
+    ),
 })
 
 /** Runs a module's handlers in process with the same input and output validation used by the REST adapter. */
@@ -84,7 +89,8 @@ function buildModuleRunner(
   bindings: readonly Binding[] = [],
   getJobs?: () => JobQueue | undefined,
   getEvents?: () => EventBus | undefined,
-  tenantProvider?: TenantProvider
+  tenantProvider?: TenantProvider,
+  keepAnswersMs = windowMs(defaultKeepFor)
 ) {
   const { id, contract } = moduleSchema.parse(module)
   const logger = appLogger.child({ moduleId: id })
@@ -178,26 +184,27 @@ function buildModuleRunner(
     operations.set(name, { definition, ...registration, errors })
   }
 
-  function rateLimited({ retryAfterMs }: RateLimitError) {
-    return { kind: "rate_limited", retryAfterMs } as const
-  }
-
   function operationRateLimit(name: string) {
     const declared = listing.operationDefinition(name)?.rateLimit
     return rateLimiter.operationLimit(id, name, declared)
   }
 
-  /** Runs one operation for a resolved caller. Every entry point ends here. */
+  /**
+   * Runs one operation for a resolved caller. Every entry point ends here. Only
+   * a request passes an idempotency key, so calls between modules ignore it.
+   */
   async function execute(
     name: string,
     input: unknown,
-    context: InvocationContext
+    context: InvocationContext,
+    idempotencyKey?: string
   ): Promise<InvokeResult> {
     const operation = operations.get(name)
     if (!operation) return { kind: "not_found" }
 
-    const { definition, handler } = operation
+    const { definition, handler, errors } = operation
     const { authUser, actor, requestId } = context
+    const fullName = `${id}.${name}`
     const operationLogger = logger.child({
       operation: name,
       ...(requestId === undefined ? {} : { requestId }),
@@ -216,102 +223,86 @@ function buildModuleRunner(
     ) {
       return { kind: "forbidden" } as const
     }
+    const idempotent = isIdempotent(definition)
+    if (idempotencyKey !== undefined) {
+      if (!idempotent) return { kind: "idempotency_not_supported" } as const
+      if (!idempotencyKeySchema.safeParse(idempotencyKey).success) {
+        return { kind: "idempotency_key_invalid" } as const
+      }
+    }
     // Checked after access, so a refused caller learns nothing about the input.
     const parsed = await definition.input.safeParseAsync(input)
     if (!parsed.success) {
       return { kind: "invalid_input", issues: parsed.error.issues } as const
     }
-    let effect: { session: SessionEffect } | undefined
-    const session = Object.freeze({
-      token: context.token,
-      set(token: string, options: { expiresAt: string }) {
-        effect = {
-          session: sessionEffectSchema.parse({ token, ...options }),
-        }
-      },
-      clear() {
-        effect = { session: null }
-      },
-    })
+    const { session, change, effect } = createSessionChanges(
+      context.token,
+      idempotent
+        ? `Operation ${fullName} is idempotent, so its answer is stored. It can't change the session, because that would store a session token.`
+        : undefined
+    )
     // Nested calls run in the same tenant.
     const nested = tenant ? { ...context, tenant } : context
     // A nested call's session change reaches this operation's transport.
     const api: UseApi = (target) =>
-      createModuleApi(target, getRunners?.() ?? [runner], nested, (session) => {
-        effect = { session }
-      })
-    let result: unknown
-    try {
-      result = await handler({
-        authUser,
-        ...operationGrants({
-          auth: authProvider,
-          user: authUser,
-          tenant,
-          permissionScope,
-          isPermitted,
-          modules: () =>
-            (getRunners?.() ?? [runner]).map(
-              (entry) => internalsOf(entry).module
-            ),
-        }),
-        input: parsed.data,
-        logger: operationLogger,
-        session,
-        use: createServiceContext(operationLogger, api, tenant),
-        api,
-        actor,
-        ip: context.ip,
-        userAgent: context.userAgent,
-        tenant,
-        error: (code: string, details?: unknown) =>
-          new AppError(code, code, details),
-      })
-    } catch (failure) {
-      if (failure instanceof PolicyDenied) return { kind: "forbidden" } as const
-      if (failure instanceof RateLimitError) return rateLimited(failure)
-      if (failure instanceof ExtensionFailedError) {
-        operationLogger.error(failure.message, {
-          extension: failure.extension,
-          err: failure.cause,
-        })
-        return {
-          kind: "extension_failed",
-          extension: failure.extension,
-        } as const
-      }
-      if (!(failure instanceof AppError)) throw failure
-      const error = operation.errors.get(failure.code)
-      if (!error) throw failure
+      createModuleApi(target, getRunners?.() ?? [runner], nested, change)
 
-      const details = await (error.details ?? z.undefined()).parseAsync(
-        failure.details
+    const run = () =>
+      runHandler(
+        { name: fullName, definition, errors, logger: operationLogger },
+        () =>
+          handler({
+            authUser,
+            ...operationGrants({
+              auth: authProvider,
+              user: authUser,
+              tenant,
+              permissionScope,
+              isPermitted,
+              modules: () =>
+                (getRunners?.() ?? [runner]).map(
+                  (entry) => internalsOf(entry).module
+                ),
+            }),
+            input: parsed.data,
+            logger: operationLogger,
+            session,
+            use: createServiceContext(operationLogger, api, tenant),
+            api,
+            actor,
+            ip: context.ip,
+            userAgent: context.userAgent,
+            tenant,
+            error: (code: string, details?: unknown) =>
+              new AppError(code, code, details),
+          })
       )
-      return {
-        kind: "operation_error",
-        code: failure.code,
-        message:
-          failure instanceof PublicAppError ? failure.message : error.message,
-        errorKind: error.kind,
-        ...(details === undefined ? {} : { details }),
-      } as const
+    if (idempotencyKey === undefined) {
+      const result = await run()
+      return result.kind === "success" ? { ...result, ...effect() } : result
     }
-    if ("paginate" in definition && definition.paginate) {
-      if (!(result instanceof Page)) {
-        throw new Error(`Paginated operation ${id}.${name} must return page()`)
-      }
-      return {
-        kind: "success",
-        data: await definition.output.parseAsync(result.data),
-        meta: { pagination: result.pagination },
-        ...effect,
-      } as InvokeSuccess
+
+    const connection = getDatabase?.()
+    if (!connection) {
+      throw new Error(`Operation ${fullName} needs a database to be idempotent`)
     }
-    return {
-      kind: "success",
-      data: await definition.output.parseAsync(result),
-      ...effect,
-    } as InvokeSuccess
+    return runOnce(
+      {
+        connection,
+        keepMs: keepAnswersMs,
+        key: idempotencyKey,
+        actor,
+        tenant,
+        operation: fullName,
+        input,
+        onUnsaved: (err) =>
+          operationLogger.error(
+            "Could not store the answer for an Idempotency-Key",
+            { err }
+          ),
+      },
+      run
+    )
   }
 
   const runner = {
@@ -348,7 +339,9 @@ function buildModuleRunner(
       options?: z.input<typeof invocationOptionsSchema>
     ): Promise<InvokeResult> {
       if (!operations.has(name)) return { kind: "not_found" } as const
-      const { requestId } = invocationOptionsSchema.parse(options ?? {})
+      const { requestId, idempotencyKey } = invocationOptionsSchema.parse(
+        options ?? {}
+      )
       const context = operationCallerSchema.parse(caller)
       const credentials =
         context && "credentials" in context ? context.credentials : undefined
@@ -374,14 +367,19 @@ function buildModuleRunner(
         if (failure instanceof RateLimitError) return rateLimited(failure)
         throw failure
       }
-      return execute(name, input, {
-        ...userContext(authUser),
-        requestId,
-        ip,
-        userAgent: credentials?.userAgent,
-        requestedTenant: credentials?.tenant,
-        token: readSessionToken(credentials?.cookie, credentials?.secure),
-      })
+      return execute(
+        name,
+        input,
+        {
+          ...userContext(authUser),
+          requestId,
+          ip,
+          userAgent: credentials?.userAgent,
+          requestedTenant: credentials?.tenant,
+          token: readSessionToken(credentials?.cookie, credentials?.secure),
+        },
+        idempotencyKey
+      )
     },
   }
   const jobs: RegisteredJob[] = []
@@ -454,7 +452,8 @@ export function assembleModules(
   bindings: readonly Binding[] = [],
   getJobs?: () => JobQueue | undefined,
   getEvents?: () => EventBus | undefined,
-  tenant?: TenantProvider
+  tenant?: TenantProvider,
+  keepAnswersMs?: number
 ) {
   const registrations = new Map<Module, HandlerRegistration[]>()
   for (const module of configuredModules) {
@@ -485,7 +484,8 @@ export function assembleModules(
         bindings,
         getJobs,
         getEvents,
-        tenant
+        tenant,
+        keepAnswersMs
       )
     )
   )

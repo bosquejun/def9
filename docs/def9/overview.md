@@ -1,6 +1,6 @@
 # Overview
 
-Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams and an admin as modules instead of maintaining a boilerplate. Each module carries its own data models, services, API and optional React UI, all typed from one Zod contract. It takes the module architecture Medusa proved for commerce and makes it general-purpose.
+Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams, billing and an admin as modules instead of maintaining a boilerplate. Each module carries its own data models, services, API and optional React UI, all typed from one Zod contract. It takes the module architecture Medusa proved for commerce and makes it general-purpose.
 
 **Tagline:** *Def9 once. Ship everywhere.*
 
@@ -25,7 +25,7 @@ From the contract, the core derives HTTP routes, validation, a typed client, Tan
 
 ## Modules stand alone
 
-A module never depends on another module. Billing doesn't know auth exists. When an app wants them connected, it declares a **link** between `auth.users` and `billing.customers`, and binds billing's `resolveCustomer` extension point. See [composition.md](composition.md).
+A module never depends on another module. Billing doesn't know auth exists. When an app wants them connected, it binds billing's `resolveCustomer` extension point. See [composition.md](composition.md).
 
 ## Landscape
 

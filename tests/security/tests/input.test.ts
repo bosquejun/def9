@@ -10,8 +10,16 @@ async function createRecords(server: Server) {
   const user = await server.signUp("target")
   const role = await server.createRole("target", [])
   const note = await server.createNote(server.admin.session, "target")
+  // The admin pays for something, so their own invoices are real too.
+  await server.subscribe(server.admin.session)
+  const { store } = server.stripe
+  const [invoice] = store.invoices.keys()
+  const event = store.events.at(-1)?.id
   return (method: string, path: string) => {
     if (method === "DELETE") return undefined
+    if (path.includes("/billing/events/")) return event
+    if (/\/(customer-)?invoices\//.test(path)) return invoice
+    if (path.includes("/billing/customers/")) return server.admin.id
     if (/\/users\/|\/assignments\//.test(path)) return user.id
     if (path.includes("/roles/")) return role
     return note

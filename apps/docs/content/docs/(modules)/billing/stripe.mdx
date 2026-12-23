@@ -1,0 +1,109 @@
+---
+title: Connect Stripe
+description: Take test payments first, then real ones.
+seo:
+  title: "Connect Stripe: keys, webhooks and going live"
+  description: "Connect a Def9 app to Stripe: create a restricted key, receive webhooks on your computer and on a server, choose Stripe's settings and go live."
+---
+
+You need a [Stripe account](https://dashboard.stripe.com/register). Start with a test key: everything works as it will later, but no money moves.
+
+If you have the admin, its **Stripe** screen shows how far you are, and what to do next.
+
+## Set the key
+
+In a [sandbox](https://docs.stripe.com/sandboxes), create a secret key under [API keys](https://dashboard.stripe.com/test/apikeys). Put it in `.env`, next to `package.json`, and restart the app:
+
+```bash title=".env"
+DEF9_BILLING_STRIPE_SECRET_KEY=sk_test_REPLACE_ME
+```
+
+Keep this key out of your code and out of the browser. Whoever has it can use your Stripe account.
+
+The key decides what's real. With `sk_test_` payments are tests, and with `sk_live_` people pay. Def9 keeps the two apart, so nobody gets a plan because they once paid with a test card.
+
+### Allow only what's needed
+
+Stripe recommends a **restricted key**, which does less harm if someone gets hold of it. When you create one, give it these [permissions](https://docs.stripe.com/keys/permissions-reference) and leave the others on **None**:
+
+| Level | Permissions                                                                              |
+| ----- | ---------------------------------------------------------------------------------------- |
+| Write | `customer_write`, `checkout_session_write`, `customer_portal_write`, `subscription_write` |
+| Read  | `invoice_read`, `plan_read`, `event_read`                                                |
+
+Its key starts with `rk_` and goes in the same variable. If one is missing, the app's log names it.
+
+## Hear about changes
+
+Stripe tells your app when someone pays, when a payment fails and when a price changes. Without that, Def9 asks once an hour, so people may wait for their plan.
+
+### On your computer
+
+Stripe can't reach your computer, so its [command-line tool](https://docs.stripe.com/stripe-cli) passes the events on. You need version 1.51 or newer. Sign in to the sandbox your key is from:
+
+```bash
+stripe login
+stripe listen --all-snapshot --forward-to localhost:39490/api/v1/billing/webhooks/stripe
+```
+
+The second command prints a signing secret, and has to keep running while you work. Add the secret to `.env` and restart the app:
+
+```bash title=".env"
+DEF9_BILLING_STRIPE_WEBHOOK_SECRET=whsec_REPLACE_ME
+```
+
+### On a server
+
+Open [Webhooks](https://dashboard.stripe.com/webhooks) in Stripe and create an event destination for your own account:
+
+1. Choose **Snapshot** as the payload format. Def9 can't read the other one, **Thin**.
+2. Choose the events below.
+3. Choose **Webhook endpoint**, and enter your app's address followed by `/api/v1/billing/webhooks/stripe`.
+4. Reveal the signing secret, and set it as `DEF9_BILLING_STRIPE_WEBHOOK_SECRET` where your app runs.
+
+<include>../../../generated/billing/stripe-events.mdx</include>
+
+The admin's **Stripe** screen has the address and the events ready to copy.
+
+## Bring people back
+
+After people pay, Stripe sends them back to your app. Tell it where that is:
+
+```bash title=".env"
+DEF9_BILLING_APP_URL=https://app.example.com
+```
+
+Test payments on your own computer work without it, but live ones don't.
+
+If the page people come from has another address, such as an admin on a domain of its own, list that too: `billing({ returnOrigins: ["https://admin.example.com"] })`. Def9 refuses every other address. Otherwise someone could send people a link to your real payment page that ends on a site of theirs.
+
+## Choose Stripe's settings
+
+Three things are up to Stripe, not your config:
+
+- **When a payment keeps failing.** Under [Retries](https://dashboard.stripe.com/revenue_recovery/retries), let Stripe cancel the subscription or mark it as unpaid after the last try. If you leave it past due, that customer keeps their plan without paying.
+- **One subscription each.** [Limit customers to one subscription](https://dashboard.stripe.com/settings/checkout#subscriptions). Def9 closes an old payment page when it opens a new one, but two that open at the same moment could both be paid.
+- **Email.** Def9 doesn't send any. Stripe can write to people about [their subscription](https://dashboard.stripe.com/settings/billing/automatic) and about [failed payments](https://dashboard.stripe.com/revenue_recovery/emails).
+
+## Try it
+
+Choose a plan in your app and pay with the card number `4242 4242 4242 4242`, any date in the future and any code. You come back to your app on the new plan. Stripe has [more test cards](https://docs.stripe.com/testing), including ones that get refused.
+
+## Go live
+
+1. Create the same products and prices for real payments. If you name prices by lookup key, give them the same keys. If not, change the IDs in your config.
+2. Create a live key and a webhook endpoint for it, and set both variables on your server.
+3. Set `DEF9_BILLING_APP_URL`.
+4. Check [Stripe's settings](#choose-stripes-settings) again. A sandbox has its own.
+5. [Keep jobs in the database](/docs/jobs-and-events#keep-jobs-when-the-app-restarts), so a restart doesn't lose any.
+6. Restart, and look at the admin's **Stripe** and **Plans** screens. Then buy a plan yourself, and refund it in Stripe.
+
+## If events don't arrive
+
+- **While your app is down**, Stripe tries again for up to three days. Def9 also asks once an hour for what it missed.
+- **If Def9 can't handle one**, it tries again by itself. The admin's **Stripe** screen shows it, with a button to try right away.
+- **After 30 days**, Stripe forgets an event. If your app was down for longer, open a customer in the admin and choose **Refresh**.
+
+## Refunds and disputes
+
+Handle those in Stripe. A refund doesn't end a subscription, so cancel that as well if you mean to, on the customer's page in the admin.

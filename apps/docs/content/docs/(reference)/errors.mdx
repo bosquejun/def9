@@ -22,4 +22,4 @@ Check the [HTTP response](/docs/http) before interpreting the application error.
 
 ## Recover safely
 
-Keep the submitted values when correcting input. If the result of a write is unknown, check the record before retrying it. For UI behavior, see [Client SDK error handling](/docs/client/error-handling).
+Keep the submitted values when correcting input. If the result of a write is unknown, check the record before retrying it, or send it with an [`Idempotency-Key`](/docs/http#repeated-requests) where the operation takes one. For UI behavior, see [Client SDK error handling](/docs/client/error-handling).

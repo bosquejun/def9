@@ -14,6 +14,7 @@ See [Typed client](../../apps/docs/content/docs/client/index.mdx) for usage.
 - **URLs come from the module ID** a contract is keyed by, through `@def9/http/routes`, which the REST adapter shares.
 - **Dates** arrive as ISO strings, and the types say so: an output field declared as `z.date()` is a `string` here.
 - **Input** is checked by the server, not before sending.
+- **Retries:** only an `idempotent` operation is sent again, up to 3 times, when no answer arrived, a proxy couldn't reach the app or the first request is still running. Every try has the same key. An error the app reports is its answer, so it's never retried.
 - **Origins:** the pages and the API need to share one. Def9 doesn't send CORS headers. See [Browser requests](security.md#browser-requests).
 
 ## Failures

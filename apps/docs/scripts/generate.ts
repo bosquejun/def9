@@ -6,6 +6,7 @@ import { dirname, join } from "node:path"
 
 import admin from "@def9/admin"
 import auth, { authEnv } from "@def9/auth"
+import billing, { billingEnv } from "@def9/billing"
 import type { EnvDefinition, Module } from "@def9/core"
 import { listOperations } from "@def9/core/adapters"
 import { fastifyEnv } from "@def9/fastify"
@@ -15,12 +16,14 @@ import { postgresEnv } from "@def9/postgres"
 import { sqliteEnv } from "@def9/sqlite"
 
 import ts from "typescript"
+import { z } from "zod"
 
 import { createProgram } from "../../cli/src/cli.ts"
 import { appConfigSchema } from "../../../packages/def9/dist/app/config.js"
 
-// The core keeps its own declaration internal.
+// The core keeps its own declaration internal, as billing does its events.
 import { databaseEnv } from "../../../packages/def9/dist/app/env.js"
+import { stripeEvents } from "../../../packages/modules/billing/dist/stripe-events.js"
 import { packages } from "../../../scripts/packages.mjs"
 import { githubUrl } from "../src/lib/shared.ts"
 import { buildRegistry } from "../../../packages/registry/build.ts"
@@ -68,7 +71,9 @@ function operationTables({ id, contract }: Module) {
     const row = [
       `\`${name}\``,
       `\`${route.method} ${path}\``,
-      describeAccess(id, operation.auth),
+      "webhook" in operation && operation.webhook
+        ? "The service that signs it"
+        : describeAccess(id, operation.auth),
       cell(description),
     ]
     features.set(feature, [...(features.get(feature) ?? []), row])
@@ -90,6 +95,24 @@ function permissionTable({ id, contract }: Module) {
       cell(String(description)),
     ])
   return rows.length ? table(["Permission", "Allows"], rows) : undefined
+}
+
+/** What a module announces, and what a listener learns about it. */
+function eventTable({ contract }: Module) {
+  const rows = Object.entries(contract.events ?? {}).map(
+    ([name, { payload, description = "" }]) => [
+      `\`${name}\``,
+      cell(description),
+      payload instanceof z.ZodObject
+        ? Object.keys(payload.shape)
+            .map((field) => `\`${field}\``)
+            .join(", ")
+        : "",
+    ]
+  )
+  return rows.length
+    ? table(["Event", "When", "What it carries"], rows)
+    : undefined
 }
 
 function errorTable({ contract }: Module) {
@@ -130,7 +153,7 @@ function facts({ id, contract }: Module) {
   }
 }
 
-const modules = [auth, organizations, admin] as Module[]
+const modules = [auth, organizations, billing, admin] as Module[]
 
 await rm(output, { recursive: true, force: true })
 for (const module of modules) {
@@ -138,9 +161,15 @@ for (const module of modules) {
     await write(`${module.id}/${name}`, text)
   const permissions = permissionTable(module)
   if (permissions) await write(`${module.id}/permissions`, permissions)
+  const events = eventTable(module)
+  if (events) await write(`${module.id}/events`, events)
   const errors = errorTable(module)
   if (errors) await write(`${module.id}/errors`, errors)
 }
+await write(
+  "billing/stripe-events",
+  `\`\`\`txt title="Events"\n${stripeEvents.join("\n")}\n\`\`\``
+)
 await writeFile(
   join(output, "modules.json"),
   JSON.stringify(modules.map(facts), null, 2) + "\n"
@@ -153,6 +182,7 @@ await writeFile(
 )
 for (const [name, definition] of Object.entries({
   auth: authEnv,
+  billing: billingEnv,
   server: fastifyEnv,
   sqlite: sqliteEnv,
   postgres: postgresEnv,

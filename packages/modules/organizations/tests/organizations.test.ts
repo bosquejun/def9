@@ -1,6 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { on } from "@def9/core"
+import organizations from "@def9/organizations"
+
 import { startApp } from "./support/app.ts"
 
 const ownerRole = "rol_system_admin-built-in"
@@ -181,6 +184,35 @@ test("an app can keep people from creating organizations", async () => {
     })
     assert.equal(refused.status, 403)
     assert.equal(refused.body.error.code, "CREATE_DISABLED")
+  } finally {
+    await app.close()
+  }
+})
+
+test("the app hears once that an organization is gone", async () => {
+  const heard: unknown[] = []
+  const app = await startApp({}, [
+    on(organizations.contract.events.organizationRemoved, {
+      name: "clearUp",
+      run: async (payload) => {
+        heard.push(payload)
+      },
+    }),
+  ])
+  try {
+    const alice = await app.signUp("alice@example.test", "Alice")
+    const { body } = await app.call("/organizations", {
+      method: "POST",
+      body: { name: "Acme" },
+      as: alice,
+    })
+    const org: string = body.data.id
+    const remove = () =>
+      app.call("/organizations/current", { method: "DELETE", as: alice, org })
+    const [first] = await Promise.all([remove(), remove()])
+    assert.equal(first.status, 200)
+    await app.runJobs()
+    assert.deepEqual(heard, [{ id: org, name: "Acme" }])
   } finally {
     await app.close()
   }

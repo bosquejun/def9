@@ -6,10 +6,12 @@ import { test, type TestContext } from "node:test"
 import { pathToFileURL } from "node:url"
 
 import {
+  bind,
   defineConfig,
   defineContract,
   defineEntity,
   defineModule,
+  extension,
   query,
   resource,
 } from "@def9/core"
@@ -18,6 +20,7 @@ import {
   defineHandlers,
   defineJob,
   defineServerModule,
+  defineService,
   findMissingHandlers,
 } from "@def9/core/server"
 import { z, ZodError } from "zod"
@@ -179,6 +182,51 @@ test("a module's server loader brings its jobs", async (t) => {
   await app.start()
   await app.jobs.run({ now: new Date("2030-01-01T02:00:00Z") })
   assert.equal(runs, 1)
+})
+
+test("a module's server loader brings its defaults for extension points", async (t) => {
+  await useAppRoot(t)
+  const send = extension({
+    description: "Delivers a message",
+    input: z.object({ to: z.string() }),
+    output: z.object({ via: z.string() }),
+  })
+  const mail = defineModule({
+    id: "mail",
+    contract: defineContract({
+      extensionPoints: { send },
+      operations: {
+        hello: query({
+          auth: "public",
+          input: z.object({}),
+          output: z.object({ via: z.string() }),
+        }),
+      },
+    }),
+    server: async (): Promise<unknown> => ({ default: mailHandlers }),
+  })
+  const sender = defineService(mail, {
+    setup: ({ use }) => ({ hello: () => use(send)({ to: "ada" }) }),
+  })
+  const mailHandlers = defineHandlers(
+    mail,
+    { hello: ({ use }) => use(sender).hello() },
+    { extensions: { send: async () => ({ via: "default" }) } }
+  )
+  for (const [bindings, via] of [
+    [undefined, "default"],
+    [[bind(send, async () => ({ via: "app" }))], "app"],
+  ] as const) {
+    const app = createApp(
+      defineConfig({ modules: [mail], bindings: bindings && [...bindings] })
+    )
+    t.after(() => app.close())
+    await app.start()
+    assert.deepEqual(await app.modules[0].invoke("hello", {}), {
+      kind: "success",
+      data: { via },
+    })
+  }
 })
 
 test("a loader must return handlers for its own module instance", async (t) => {

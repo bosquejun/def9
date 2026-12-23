@@ -6,7 +6,7 @@ seo:
   description: "A SaaS boilerplate is a copy you maintain. Def9's modules are packages you update. See how Def9 compares with MakerKit and Open SaaS."
 ---
 
-Choose a SaaS boilerplate, also called a starter kit, if you want a whole app to edit, often with billing, email and social sign-in already in it. Choose Def9 if you'd rather install auth, teams and an admin as packages you update, and write the rest yourself.
+Choose a SaaS boilerplate, also called a starter kit, if you want a whole app to edit, often with billing, email and social sign-in already in it. Choose Def9 if you'd rather install auth, teams, billing and an admin as packages you update, and write the rest yourself.
 
 Def9 (pronounced "define") is a TypeScript framework for SaaS apps. Each part you install is a [module](/docs/modules), which can bring its own tables, API, permissions and admin screens. You write your own features the same way. Def9 is in preview, so its APIs can still change.
 
@@ -22,7 +22,7 @@ MakerKit is a paid boilerplate, and Open SaaS is a free one.
 | Sign-in                 | [Email and password][auth]               | [Password, magic link, Google, GitHub][mk-intro] | [Email, Google, GitHub, Discord][os-auth] |
 | Teams                   | [Yes][organizations]                     | [Yes][mk-intro]                                  | Not in [its feature list][os-readme]      |
 | Admin                   | [Yes][admin]                             | [Yes][mk-intro]                                  | [Yes][os-admin]                           |
-| Billing                 | [Not yet][roadmap]                       | [Stripe, Lemon Squeezy][mk-intro]                | [Stripe, Polar, Lemon Squeezy][os-readme] |
+| Billing                 | [Stripe][billing]                        | [Stripe, Lemon Squeezy][mk-intro]                | [Stripe, Polar, Lemon Squeezy][os-readme] |
 | Sending email           | [Not yet][roadmap]                       | [Resend, Nodemailer][mk-home]                    | [SendGrid, Mailgun, SMTP][os-readme]      |
 | Landing page            | You build it                             | [Yes][mk-pricing]                                | [Yes][os-tour]                            |
 | Database                | [SQLite][deploy] or [Postgres][postgres] | [PostgreSQL][mk-intro]                           | [PostgreSQL][os-deploy]                   |
@@ -46,14 +46,14 @@ Def9's modules stay in their own packages, apart from your code. [`npx def9 upgr
 
 ## When a boilerplate is the better choice
 
-- You need **billing, email or sign-in with Google or GitHub** now. Def9 has [none of them yet][roadmap].
+- You need **email or sign-in with Google or GitHub** now. Def9 has [neither yet][roadmap].
 - You want to **start from finished pages** and change them.
 - You want **Next.js or several servers**. A Def9 app starts its own Fastify server, keeps its data in SQLite or [Postgres][postgres], and runs on [one machine][deploy].
-- You expect to **rewrite how auth, teams or the admin work**, and you're happy to maintain the result.
+- You expect to **rewrite how auth, teams, billing or the admin work**, and you're happy to maintain the result.
 
 ## When Def9 is the better choice
 
-- You want **updates to auth, teams and the admin** without merging them into your code.
+- You want **updates to auth, teams, billing and the admin** without merging them into your code.
 - You want **only your own code** in your repository: a config and the modules you write.
 - You want **your features to work like the built-in ones**. From one contract, Def9 gives each of them HTTP endpoints, validation, permission checks and a typed client.
 - **One server** is enough for now, and you'd rather not run a separate database.
@@ -80,6 +80,7 @@ Def9's modules stay in their own packages, apart from your code. [`npx def9 upgr
 
 [admin]: /docs/admin
 [auth]: /docs/auth
+[billing]: /docs/billing
 [deploy]: /docs/deploy#whats-supported
 [postgres]: /docs/postgres
 [organizations]: /docs/organizations

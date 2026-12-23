@@ -3,6 +3,7 @@
 export { createQueryOptions } from "./options.ts"
 export type {
   ClientQueryOptions,
+  IdempotentMutationSettings,
   InfiniteQueryOptions,
   MutationOptions,
   MutationSettings,

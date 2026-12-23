@@ -211,7 +211,8 @@ const canModerate = usePermission(contract, permissions.tasks.moderate)
 
 - **Components** come from `@def9/ui`, such as `@def9/ui/components/button`. Its classes, such as `text-muted-foreground` and `gap-space-medium`, work in light and dark.
 - **Creating** has its own page at `/new`. **Editing** happens on the record's page.
-- **Before removing anything**, ask with `ConfirmDialog` from the kit, and use `<Button variant="destructive">` to open it.
+- **Before removing anything**, ask with `ConfirmDialog` from the kit, and use `<Button variant="destructive">` to open it. If the action itself is a cancellation, name the way out with `dismissLabel`, such as "Keep subscription".
+- **Filters and open tabs** stay in the address with `useModuleSearch()`, so a reload or a shared link keeps them.
 
 ## While you work
 

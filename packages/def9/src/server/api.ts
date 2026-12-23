@@ -18,6 +18,7 @@ import type { Operation } from "../contract/operations.ts"
 import { isResource } from "../contract/resource.ts"
 import type { UseService } from "./services.ts"
 import type { RegisteredJob } from "../jobs/queue.ts"
+import { idempotencyErrors } from "../idempotency/rules.ts"
 
 /** A successful invocation, with any session cookie change the handler requested. */
 export type InvokeSuccess = {
@@ -27,7 +28,7 @@ export type InvokeSuccess = {
   readonly session?: SessionEffect
 }
 
-export type InvokeResult =
+export type InvokeResult = (
   | InvokeSuccess
   | {
       readonly kind:
@@ -36,6 +37,18 @@ export type InvokeResult =
         | "forbidden"
         | "tenant_required"
         | "tenant_not_found"
+        | "idempotency_not_supported"
+        | "idempotency_key_invalid"
+        | "idempotency_key_reused"
+        | "request_in_progress"
+    }
+  | {
+      /** A request with an idempotency key failed unexpectedly, or never answered. */
+      readonly kind: "outcome_unknown"
+      /** Whether a transaction of the request was stored, or null when the database couldn't tell. */
+      readonly saved: boolean | null
+      /** What the handler threw, for the request that ran it. Never show it to the caller. */
+      readonly cause?: unknown
     }
   | { readonly kind: "rate_limited"; readonly retryAfterMs: number }
   | {
@@ -55,6 +68,10 @@ export type InvokeResult =
       readonly errorKind: ErrorKind
       readonly details?: unknown
     }
+) & {
+  /** Set on the stored answer to an earlier request with the same idempotency key. */
+  readonly replayed?: true
+}
 
 /** Who an operation runs as. The system actor carries the reason the app gave for acting. */
 export type Actor =
@@ -225,6 +242,18 @@ function toError(
     case "tenant_required":
     case "tenant_not_found":
       return new Def9Error({ ...tenantErrors[result.kind], operation })
+    case "idempotency_not_supported":
+    case "idempotency_key_invalid":
+    case "idempotency_key_reused":
+    case "request_in_progress":
+      return new Def9Error({ ...idempotencyErrors[result.kind], operation })
+    case "outcome_unknown":
+      return new Def9Error({
+        ...idempotencyErrors.outcome_unknown,
+        details: { saved: result.saved },
+        operation,
+        cause: result.cause,
+      })
     case "not_found":
       return new Error(`Unknown operation ${operation}`)
     case "operation_error":

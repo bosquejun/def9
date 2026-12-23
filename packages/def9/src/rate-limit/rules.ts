@@ -3,7 +3,8 @@ import { z } from "zod"
 const unitMs = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 }
 type WindowUnit = keyof typeof unitMs
 
-const windowSchema = z
+/** A length of time in one unit. */
+export const windowSchema = z
   .custom<`${number}${WindowUnit}`>(
     (value) => typeof value === "string" && /^[1-9]\d{0,5}[smhd]$/.test(value),
     'Expected a duration such as "30s", "15m", "1h" or "1d"'

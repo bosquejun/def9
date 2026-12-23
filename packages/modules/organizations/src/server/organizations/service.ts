@@ -7,10 +7,11 @@ import { membersService } from "../members/service.ts"
 import { membersModel, organizationsModel } from "../models.ts"
 
 const organizationFields = ["id", "name", "createdAt"] as const
+const { organizationRemoved } = organizations.contract.events
 
 /** Organizations, and the caller's place in each. */
 export const organizationsService = defineService(organizations, {
-  setup: ({ model, use, options, appError, transaction }) => {
+  setup: ({ model, use, options, appError, transaction, events }) => {
     const orgs = model(organizationsModel)
     const memberRows = model(membersModel)
     const members = use(membersService)
@@ -108,7 +109,11 @@ export const organizationsService = defineService(organizations, {
       },
 
       async remove(id: string) {
-        await orgs.delete(id)
+        const org = await orgs.findById(id, { select: ["name"] })
+        // Of two people who remove it at once, one gets to tell about it.
+        if ((await orgs.delete(id)) && org) {
+          await events.emit(organizationRemoved, { id, name: org.name })
+        }
         return { id }
       },
 

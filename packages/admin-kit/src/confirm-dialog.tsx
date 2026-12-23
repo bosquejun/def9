@@ -24,6 +24,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   pendingLabel,
+  dismissLabel = "Cancel",
   onConfirm,
 }: {
   /** The button that opens the dialog, such as `<Button variant="destructive">Remove</Button>`. */
@@ -36,6 +37,11 @@ export function ConfirmDialog({
   confirmLabel: string
   /** Shown on the button while it runs, such as "Removing…". */
   pendingLabel: string
+  /**
+   * The button that closes the dialog. Defaults to "Cancel". Name what stays,
+   * such as "Keep plan", when the action itself cancels something.
+   */
+  dismissLabel?: string
   onConfirm: () => Promise<unknown>
 }) {
   const [open, setOpen] = useState(false)
@@ -60,7 +66,9 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <FormMessage error={error} />
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>
+            {dismissLabel}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={pending}

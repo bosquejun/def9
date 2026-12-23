@@ -1,0 +1,6 @@
+{
+  "title": "Billing",
+  "icon": "billing",
+  "defaultOpen": true,
+  "pages": ["plans", "stripe", "billing-page"]
+}

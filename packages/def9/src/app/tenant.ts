@@ -30,7 +30,15 @@ export const tenantScopeSchema = z
 export type TenantScope = z.infer<typeof tenantScopeSchema>
 
 /** The tenant an operation runs in, as its services see it. */
-export type Tenant = Readonly<{ id: string }>
+export type Tenant = Readonly<{
+  id: string
+  /**
+   * Set in an app without a tenant provider, where every call runs in this one
+   * tenant. A module that treats a person and a tenant differently, such as
+   * one that charges either, needs to know.
+   */
+  implicit?: true
+}>
 
 /** The tenant a provider resolved, with what the caller holds in it. */
 export const resolvedTenantSchema = z.strictObject({
@@ -43,7 +51,8 @@ export const resolvedTenantSchema = z.strictObject({
       "Role IDs the caller holds in this tenant. The auth provider grants their permissions inside the tenant only."
     ),
 })
-export type ResolvedTenant = z.output<typeof resolvedTenantSchema>
+export type ResolvedTenant = z.output<typeof resolvedTenantSchema> &
+  Pick<Tenant, "implicit">
 
 type Awaitable<T> = T | Promise<T>
 

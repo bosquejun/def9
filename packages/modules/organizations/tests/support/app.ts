@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import auth from "@def9/auth"
-import { defineConfig, defineLogger } from "@def9/core"
+import { defineConfig, defineLogger, type Listener } from "@def9/core"
 import { createApp } from "@def9/core/server"
 import { createRestAdapter } from "@def9/http"
 import { testDatabase } from "@def9/test-support"
@@ -26,7 +26,8 @@ type RequestOptions = {
 
 /** Starts an app with auth and organizations, with a first admin. */
 export async function startApp(
-  options: Parameters<typeof organizations>[0] = {}
+  options: Parameters<typeof organizations>[0] = {},
+  listeners: Listener[] = []
 ) {
   const directory = mkdtempSync(join(tmpdir(), "def9-orgs-"))
   let setupToken: string | undefined
@@ -39,6 +40,7 @@ export async function startApp(
       }),
       database: testDatabase({ directory }),
       modules: [auth(), organizations(options)],
+      listeners,
     })
   )
   await app.start()
@@ -69,6 +71,8 @@ export async function startApp(
 
   return {
     call,
+    /** Runs what is due in the background. */
+    runJobs: () => app.jobs.run(),
     /** The first admin's cookie. */
     adminCookie: signedIn.cookie!,
     /** Signs up someone new and returns their cookie. */
