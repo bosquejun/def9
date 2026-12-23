@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
+import { Building06Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 
 import { contract } from "../contract.ts"
@@ -29,62 +30,66 @@ export default function AllOrganizations() {
       title="All organizations"
       description="Open one to support its members. You act there with your own roles, and appear in none of its lists."
     >
-      <div className="grid gap-space-medium">
-        {organizations.length ? (
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Name</TableHead>
-                <TableHead className="hidden w-40 sm:table-cell">
-                  Created
-                </TableHead>
-                <TableHead className="w-28">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
+      {organizations.length ? (
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Name</TableHead>
+              <TableHead className="hidden w-40 sm:table-cell">
+                Created
+              </TableHead>
+              <TableHead className="w-28">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {organizations.map((organization) => (
+              <TableRow key={organization.id}>
+                <TableCell className="font-medium">
+                  {organization.name}
+                </TableCell>
+                <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
+                  {formatDate(organization.createdAt)}
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={organization.id === openId}
+                    aria-label={
+                      organization.id === openId
+                        ? `Open now: ${organization.name}`
+                        : `Open ${organization.name}`
+                    }
+                    onClick={() => open(organization.id)}
+                  >
+                    {organization.id === openId ? "Open now" : "Open"}
+                  </Button>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {organizations.map((organization) => (
-                <TableRow key={organization.id}>
-                  <TableCell className="font-medium">
-                    {organization.name}
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
-                    {formatDate(organization.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={organization.id === openId}
-                      aria-label={
-                        organization.id === openId
-                          ? `Open now: ${organization.name}`
-                          : `Open ${organization.name}`
-                      }
-                      onClick={() => open(organization.id)}
-                    >
-                      {organization.id === openId ? "Open now" : "Open"}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <EmptyState>Nobody has created an organization yet.</EmptyState>
-        )}
-        {hasNextPage ? (
-          <Button
-            variant="outline"
-            className="justify-self-center"
-            disabled={isFetchingNextPage}
-            onClick={() => void fetchNextPage()}
-          >
-            {isFetchingNextPage ? "Loading…" : "Show more"}
-          </Button>
-        ) : null}
-      </div>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <EmptyState
+          layout="page"
+          icon={Building06Icon}
+          heading={<h2>No organizations yet</h2>}
+        >
+          Each one shows here once someone creates it.
+        </EmptyState>
+      )}
+      {hasNextPage ? (
+        <Button
+          variant="outline"
+          className="justify-self-center"
+          disabled={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
+          {isFetchingNextPage ? "Loading…" : "Show more"}
+        </Button>
+      ) : null}
     </AdminPage>
   )
 }

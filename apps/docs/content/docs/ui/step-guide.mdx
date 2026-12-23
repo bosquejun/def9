@@ -1,0 +1,63 @@
+---
+title: "Step guide"
+description: "Take someone through a setup in order, with one step open at a time."
+seo:
+  title: "Step guide · Def9 UI"
+  description: "Use Step guide in Def9 UI. Take someone through a setup in order, with one step open at a time. Preview the React example and copy the source."
+---
+
+<Playground name="step-guide">
+
+```tsx title="src/examples/step-guide.tsx"
+"use client"
+import { StepGuide } from "@def9/ui/components/step-guide"
+export default function Example() {
+  return (
+    <StepGuide
+      label="Connect your domain"
+      defaultValue="record"
+      steps={[
+        {
+          value: "domain",
+          title: "Domain",
+          status: "Done",
+          state: "done",
+          content: <p>You added example.com.</p>,
+        },
+        {
+          value: "record",
+          title: "DNS record",
+          status: "To do",
+          state: "current",
+          content: <p>Add the record at the company that sold the domain.</p>,
+        },
+        {
+          value: "check",
+          title: "Check",
+          status: "Waiting",
+          content: <p>This starts once the record is there.</p>,
+        },
+      ]}
+    />
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Use it for a setup with a fixed order, such as connecting another service. People can open any step from the top row, or go through them with **Back** and **Next**. For views without an order, use [tabs](/docs/ui/tabs).
+
+Open the step that needs someone first with `defaultValue`. To keep the open step yourself, such as in the address, pass `value` with `onValueChange`.
+
+Give each step a short `status`, because `state` only changes how its number looks:
+
+| `state`   | Shows            | For                                                             |
+| --------- | ---------------- | --------------------------------------------------------------- |
+| `idle`    | A gray number    | A step that waits, or that people can skip. This is the default |
+| `current` | A blue number    | The step to do now                                              |
+| `done`    | A green check    | A step that works                                               |
+| `problem` | A yellow warning | A step that needs a fix                                         |
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

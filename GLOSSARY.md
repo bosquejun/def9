@@ -6,7 +6,15 @@ Def9 is a framework for building apps out of installable modules, each declared 
 
 **Module**:
 One installable part of an app, such as auth or the admin, described by its own contract.
-_Avoid_: plugin, package, feature (as a name for the part itself)
+_Avoid_: plugin, extension, package, feature (as a name for the part itself)
+
+**Extension point**:
+A place a **Module** opens for the app or an **Extension** to use.
+_Avoid_: hook
+
+**Extension**:
+A package, or part of an app, that adds to a **Module** from outside it without changing the Module's own code.
+_Avoid_: add-on, plugin
 
 ## Access
 

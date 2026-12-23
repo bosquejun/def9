@@ -158,7 +158,7 @@ export default function DoneTasks() {
 ```
 
 - **`useModule(contract)`** gives you `api`, the [typed client](/docs/client), and `q`, its TanStack Query options.
-- **`AdminPage`** draws the title and lays out the page. Pass `width="narrow"` for a form, `aside` for a second column, or `actions` for buttons beside the title.
+- **`AdminPage`** draws the title and lays out the page. A page is 64rem wide and centered. Pass `width="narrow"` for a form, `width="full"` for a table that needs the whole workspace, `aside` for a second column, or `actions` for buttons beside the title.
 - **Loading and failures need no code.** The admin shows a placeholder while a page waits for `useSuspenseQuery`, and a message with a retry if it fails.
 - **A path such as `/$id`** has a part that changes. Read it with `useModuleParams<"id">()`.
 - **`nav`** adds a sidebar link. Items with the same `group` sit together, even from different modules.

@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
+import { Message01Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 
 import { contract } from "../contract.ts"
@@ -58,8 +59,12 @@ export default function FeedbackList() {
           </TableBody>
         </Table>
       ) : (
-        <EmptyState>
-          No feedback yet. New requests show here as people send them.
+        <EmptyState
+          layout="page"
+          icon={Message01Icon}
+          heading={<h2>No feedback yet</h2>}
+        >
+          New requests show here as people send them.
         </EmptyState>
       )}
       {error ? (

@@ -13,7 +13,7 @@ import {
 import { Badge } from "@def9/ui/components/badge"
 import { Button, buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
-import { InformationCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons"
+import { RefreshIcon } from "@hugeicons/core-free-icons"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 
 import { contract, permissions } from "../contract.ts"
@@ -54,30 +54,32 @@ const problems: Record<
 /** Why the app doesn't know what the prices cost yet, and what helps. */
 const unread = {
   missing: {
+    severity: "warning",
     title: "The app isn’t connected to Stripe",
     text: "Nobody can pay yet, and the app can’t read what these prices cost.",
     link: "Connect Stripe",
   },
   refused: {
+    severity: "warning",
     title: "Stripe refuses the app’s key",
     text: "Nobody can pay, and the app can’t read what these prices cost.",
     link: "Check the key",
   },
   unreachable: {
+    severity: "info",
     title: "Stripe didn’t answer",
     text: "The app reads what these prices cost as soon as it does.",
     link: null,
   },
   working: null,
-}
+} as const
 
 function Unread({ setup: { key, plans, pricesReadAt } }: { setup: Setup }) {
   const reason = unread[key]
   const sold = plans.some(({ prices }) => prices.length)
   if (pricesReadAt !== null || !reason || !sold) return null
   return (
-    <Alert>
-      <Icon icon={InformationCircleIcon} />
+    <Alert severity={reason.severity}>
       <AlertTitle>{reason.title}</AlertTitle>
       <AlertDescription>{reason.text}</AlertDescription>
       {reason.link ? (

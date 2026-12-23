@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
+import { Search01Icon, StripeIcon } from "@hugeicons/core-free-icons"
 import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Fragment } from "react"
 
@@ -39,10 +40,14 @@ export function Events({ status }: { status: Status | undefined }) {
 
   if (!events.length) {
     return (
-      <EmptyState>
+      <EmptyState
+        layout="stacked"
+        icon={status ? Search01Icon : StripeIcon}
+        heading={<h3>{status ? "No event matches" : "No events yet"}</h3>}
+      >
         {status
           ? "No event has this status."
-          : "No events yet. Stripe sends one each time a subscription, invoice or price changes."}
+          : "Stripe sends one each time a subscription, invoice or price changes."}
       </EmptyState>
     )
   }

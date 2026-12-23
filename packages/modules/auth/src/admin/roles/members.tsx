@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
-import { UserAdd01Icon } from "@hugeicons/core-free-icons"
+import { UserAdd01Icon, UserGroupIcon } from "@hugeicons/core-free-icons"
 import {
   useMutation,
   useQuery,
@@ -122,7 +122,13 @@ export function RoleMembers({ roleId }: { roleId: string }) {
           </TableBody>
         </Table>
       ) : (
-        <EmptyState>Nobody holds this role yet.</EmptyState>
+        <EmptyState
+          layout="page"
+          icon={UserGroupIcon}
+          heading={<h3>Nobody holds this role yet</h3>}
+        >
+          People show here once they’re given it.
+        </EmptyState>
       )}
       {error ? (
         <p role="alert" className="text-error">

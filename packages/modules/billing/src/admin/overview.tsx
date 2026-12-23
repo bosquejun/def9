@@ -2,7 +2,11 @@ import { AdminPage, ModuleLink, useModule } from "@def9/admin-kit"
 import { buttonVariants } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
-import { Alert02Icon } from "@hugeicons/core-free-icons"
+import {
+  Alert02Icon,
+  CreditCardIcon,
+  UserMultiple02Icon,
+} from "@hugeicons/core-free-icons"
 import { usePrefetchQuery, useSuspenseQuery } from "@tanstack/react-query"
 
 import { formatMoney } from "../client/index.ts"
@@ -30,16 +34,30 @@ export default function BillingOverview() {
   if (setup.key === "missing" && !customers.data.length) {
     return (
       <AdminPage title="Billing overview">
-        <EmptyState>
-          Nobody can pay yet. Connect a Stripe account to sell the plans in your
-          config. A test key is enough to try it.
-        </EmptyState>
-        <ModuleLink
-          to="/stripe"
-          className={buttonVariants({ className: "justify-self-start" })}
+        <EmptyState
+          layout="page"
+          icon={CreditCardIcon}
+          heading={<h2>Nobody can pay yet</h2>}
+          actions={
+            <>
+              <ModuleLink
+                to="/stripe"
+                className={buttonVariants({ size: "lg" })}
+              >
+                Connect Stripe
+              </ModuleLink>
+              <ModuleLink
+                to="/plans"
+                className={buttonVariants({ size: "lg", variant: "outline" })}
+              >
+                See your plans
+              </ModuleLink>
+            </>
+          }
         >
-          Connect Stripe
-        </ModuleLink>
+          Connect a Stripe account to sell the plans in your config. A test key
+          is enough to try it.
+        </EmptyState>
       </AdminPage>
     )
   }
@@ -105,9 +123,12 @@ export default function BillingOverview() {
             customers={customers.data}
           />
         ) : (
-          <EmptyState>
-            Nobody has subscribed yet. Someone shows here once they open the
-            payment page.
+          <EmptyState
+            layout="stacked"
+            icon={UserMultiple02Icon}
+            heading={<h3>No customers yet</h3>}
+          >
+            Someone shows here once they open the payment page.
           </EmptyState>
         )}
       </section>

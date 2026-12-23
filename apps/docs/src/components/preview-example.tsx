@@ -33,6 +33,7 @@ import AlertDialogDemo from "./ui-examples/dialogs.tsx"
 import SheetDemo from "./ui-examples/sheet.tsx"
 import BreadcrumbDemo from "./ui-examples/navigation.tsx"
 import TabsDemo from "./ui-examples/tabs.tsx"
+import StepGuideDemo from "./ui-examples/step-guide.tsx"
 import SidebarDemo from "./ui-examples/sidebar.tsx"
 import SeparatorDemo from "./ui-examples/separator.tsx"
 import IconDemo from "./ui-examples/icon.tsx"
@@ -70,6 +71,7 @@ const examples: Record<PreviewName, ComponentType> = {
   sheet: SheetDemo,
   navigation: BreadcrumbDemo,
   tabs: TabsDemo,
+  "step-guide": StepGuideDemo,
   sidebar: SidebarDemo,
   separator: SeparatorDemo,
   icon: IconDemo,

@@ -3,7 +3,8 @@ import { Button } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { Input } from "@def9/ui/components/input"
 import { Loader } from "@def9/ui/components/loader"
-import { Search01Icon } from "@hugeicons/core-free-icons"
+import { cn } from "@def9/ui/lib/utils"
+import { Search01Icon, UserMultiple02Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Suspense, useState } from "react"
 
@@ -11,6 +12,8 @@ import { contract } from "../contract.ts"
 import { otherPrice } from "./attention.ts"
 import { CustomerTable } from "./customer-table.tsx"
 import {
+  hiddenWhenEmpty,
+  NoMatches,
   NothingYet,
   OperatorTestMode,
   ShowMore,
@@ -35,7 +38,12 @@ export default function Customers() {
       description="Everyone who opened the payment page, the newest first."
       actions={<OperatorTestMode />}
     >
-      <div className="flex flex-wrap items-center gap-space-small">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-space-small",
+          !chosen && !search && hiddenWhenEmpty
+        )}
+      >
         <Search value={search} onSearch={(search) => void change({ search })} />
         <StatusFilter
           statuses={states}
@@ -124,24 +132,22 @@ function Results({
   }
   if (!state && !search) {
     return (
-      <NothingYet>
-        Nobody has subscribed yet. Someone shows here once they open the payment
-        page.
+      <NothingYet icon={UserMultiple02Icon} heading="No customers yet">
+        Someone shows here once they open the payment page.
       </NothingYet>
     )
   }
   return (
-    <div className="grid justify-items-start gap-space-medium">
-      <p className="max-w-prose text-sm text-pretty text-muted-foreground">
-        {search
-          ? "No customer matches. Search for a whole email address, or for an ID from here or from Stripe."
-          : state === otherPrice
-            ? "Every subscription has a price from your config."
-            : "No customer has this status."}
-      </p>
-      <Button variant="outline" onClick={onClear}>
-        Show everyone
-      </Button>
-    </div>
+    <NoMatches
+      heading="No customer matches"
+      reset="Show everyone"
+      onReset={onClear}
+    >
+      {search
+        ? "Search for a whole email address, or for an ID from here or from Stripe."
+        : state === otherPrice
+          ? "Every subscription has a price from your config."
+          : "No customer has this status."}
+    </NoMatches>
   )
 }

@@ -5,7 +5,7 @@ import { AdminPage, PageTabs } from "@def9/admin-kit"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
-test("a page is one full-width column by default", () => {
+test("a page is one centered column by default", () => {
   const html = renderToStaticMarkup(
     h(AdminPage, {
       title: "Feedback",
@@ -14,8 +14,20 @@ test("a page is one full-width column by default", () => {
     })
   )
   assert.match(html, /<h1[^>]*>Feedback<\/h1>/)
-  assert.match(html, /data-width="full"/)
+  assert.match(html, /data-width="default"/)
   assert.doesNotMatch(html, /<aside/)
+})
+
+test("a page fills the workspace only when it asks to", () => {
+  const html = renderToStaticMarkup(
+    h(AdminPage, {
+      title: "Feedback",
+      width: "full",
+      children: "rows",
+    })
+  )
+  assert.match(html, /data-width="full"/)
+  assert.doesNotMatch(html, /max-w-5xl/)
 })
 
 test("a narrow page keeps to a reading width", () => {

@@ -5,8 +5,10 @@ import {
   usePermission,
 } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
+import { Checkbox } from "@def9/ui/components/checkbox"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { LabelledInput } from "@def9/ui/components/labelled-input"
+import { ShieldKeyIcon } from "@hugeicons/core-free-icons"
 import {
   useMutation,
   useQueryClient,
@@ -24,17 +26,26 @@ export default function ApiKeys() {
   )
   const revoke = useMutation(q.revokeApiKey.mutationOptions())
   const keys = list.data.pages.flatMap((page) => page.data)
+  const create = <Button onClick={() => start(true)}>New API key</Button>
   return (
     <AdminPage
       title="API keys"
       description="Give programs access through their own roles. Revoking a key stops its access immediately."
-      actions={
-        !creating && <Button onClick={() => start(true)}>New API key</Button>
-      }
+      // An empty page has the button in the middle instead.
+      actions={!creating && keys.length > 0 && create}
     >
       {creating && <CreateKey close={() => start(false)} />}
-      {!keys.length && <EmptyState>No API keys yet.</EmptyState>}
-      <ul className="divide-y">
+      {!keys.length && !creating && (
+        <EmptyState
+          layout="page"
+          icon={ShieldKeyIcon}
+          heading={<h2>No API keys yet</h2>}
+          actions={create}
+        >
+          Create one for each program that calls your app.
+        </EmptyState>
+      )}
+      <ul className="divide-y empty:hidden">
         {keys.map((key) => (
           <li
             key={key.id}
@@ -94,7 +105,7 @@ function RoleChoices() {
       <legend className="mb-space-small font-medium">Roles</legend>
       {data.map((role) => (
         <label className="flex items-center gap-space-small" key={role.id}>
-          <input type="checkbox" name="role" value={role.id} />
+          <Checkbox name="role" value={role.id} aria-label={role.name} />
           {role.name}
         </label>
       ))}

@@ -37,7 +37,11 @@ const tasks = {
     await page.press("Enter")
     await page.lands('h1 "Appearance"')
     await page.press("Tab")
-    await page.lands("input")
+    await page.lands('radio "Dark"')
+    for (const theme of ["Light", "System", "Dark"]) {
+      await page.press("ArrowRight")
+      await page.lands(`radio "${theme}"`)
+    }
     await page.go(`${settings}/roles`)
     await page.tabTo('a "Skip to content"')
     await page.press("Enter")

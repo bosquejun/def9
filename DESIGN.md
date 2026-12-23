@@ -538,6 +538,7 @@ The rounded inset is a defining feature, not optional decoration. It holds the p
 | Workspace border | 1px |
 | Content padding | 24px (`p-space-xlarge`) |
 | Inspector width | 320–360px; a two-column page's aside is 320px and moves below the main column under 48rem |
+| Page | 64rem, centered in the workspace. Full width only for content that doesn't fit otherwise |
 | Narrow page | 48rem, centered in the workspace, for forms, settings and reading |
 | Vertical tabs | 192px list with a 1px track on its right and a blue indicator on the open tab; across the top under 640px |
 | Unsaved changes bar | A solid blue pill (`bg-blueprint-solid`, white text), 24px above the bottom of the workspace inset, centered on it and staying put while the page scrolls, while a form has unsaved choices: the count, a ghost Discard and a white Save. It rises in with a short fade and scale |
@@ -611,6 +612,7 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 | Card | Use only for genuinely distinct content; subtle border and 8px radius |
 | Table | Horizontal dividers, compact rows, aligned numeric columns, accessible sorting |
 | Tabs | Page tabs: underline with a blue indicator. Segmented tabs (a view switch): a compact box (1px `border`, 6px radius, field fill), with a muted blue fill and semibold blue text on the open segment; 32px tall like a field, with an icon button beside them as an outline button of the same size |
+| Step guide | A setup in order: numbered steps across the top, two to a row when narrow, with the open one below. Say each status in words. The count, then Back and Next, stay in a footer. Open the first step that needs someone |
 | Confirm dialog | 12px radius, solid elevated background, 6px blur over a dimmed backdrop, accessible focus management |
 | Dropdown / Popover | 8px radius, soft shadow, compact keyboard-friendly rows |
 | Tooltip | Brief contextual help; never the sole source of essential information |
@@ -619,7 +621,7 @@ Write them as classes, such as `gap-space-small`, `px-space-large` or `-mx-space
 | Icons | Hugeicons free set through `Icon` from `@def9/ui/components/icon`, generally 16px, stroke 2 |
 | Command | Command palette with visible keyboard shortcut and searchable actions |
 | Skeleton | Match the real content geometry. Mix 9% Blueprint Blue into the accent surface. Move one translucent edge at the same angle as a block. |
-| Alert | A persistent message. Use info, success, warning or error with a screen reader label and 3px colored line inset on the left. Omit the leading icon by default. An optional SVG matches the line color. Keep the surface, border and text neutral. |
+| Alert | A persistent message. Use info, success, warning or error with a screen reader label and 3px colored line inset on the left. Omit the leading icon by default. An optional SVG matches the line color. Keep the surface, border and text neutral. Always set a severity in the admin. The action sits at the right of the text on a wide admin page, and under it elsewhere. |
 | Toast | Brief feedback with the same inset line as alerts. Omit the leading icon and name the outcome in text. Keep errors discoverable in context. |
 | Separator | Prefer over unnecessary enclosing cards |
 
@@ -704,7 +706,8 @@ Use the same meaning everywhere. A dashed outline is never decoration.
 | Documentation | The grid behind the title. Beside it, a drawing of what the page is about: a module's block, or an object such as a terminal. They're in `apps/docs/src/components/header-drawing`. A new page gets one only if it's about something you can draw |
 | Admin sign-in and first-admin setup | The module illustration and its grid in the left panel, as in section 11 |
 | Other account, access and error screens | The grid, clear around the form or message |
-| Empty lists | One drawing beside the sentence. For an empty workspace, stack the drawing above a heading and a next step. |
+| Empty lists | In a section that shares its page, `EmptyState` with `layout="stacked"`: the drawing on the grid, above a heading and one sentence. The compact row, one drawing beside the sentence, is for small places such as a dialog or a narrow column |
+| An admin page with nothing else on it | `EmptyState` with `layout="page"`: a large drawing on the grid, in the middle of the page, above a heading, one sentence and the buttons. The piece carries the icon the page has in the sidebar. The main button comes first, and at most one outline button follows it |
 | Loading | The Def9 loader, which draws its own guides |
 | Tables, forms, records, settings, long text | None |
 

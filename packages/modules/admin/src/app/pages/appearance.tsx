@@ -1,5 +1,7 @@
 import { AdminPage } from "@def9/admin-kit"
+import { RadioGroup, RadioGroupItem } from "@def9/ui/components/radio-group"
 import { cn } from "@def9/ui/lib/utils"
+import { useId } from "react"
 
 import { themes, useTheme, type Theme } from "../theme/theme.ts"
 
@@ -15,41 +17,52 @@ const choices: Record<Theme, { label: string; description: string }> = {
 /** The admin's own settings page: how it looks on this device. */
 export function Appearance() {
   const [theme, setTheme] = useTheme()
+  const id = useId()
   return (
     <AdminPage
       title="Appearance"
       width="narrow"
       description="How the admin looks in this browser. Other people and devices keep their own choice."
     >
-      <fieldset className="grid gap-space-small">
-        <legend className="mb-space-small text-sm font-medium">Theme</legend>
-        {themes.map((value) => (
-          <label
-            key={value}
-            className={cn(
-              "flex cursor-pointer items-start gap-space-medium rounded-md border px-space-large py-space-medium transition-colors duration-100 hover:bg-surface-interactive has-focus-visible:ring-2 has-focus-visible:ring-ring",
-              theme === value && "border-blueprint/60 bg-blueprint-muted/40"
-            )}
-          >
-            <input
-              type="radio"
-              name="theme"
-              value={value}
-              checked={theme === value}
-              onChange={() => setTheme(value)}
-              className="mt-space-xsmall accent-blueprint outline-none"
-            />
-            <span className="grid gap-space-xsmall">
-              <span className="text-sm font-medium">
-                {choices[value].label}
+      <section className="grid gap-space-medium">
+        <h2 id={id} className="text-sm font-medium">
+          Theme
+        </h2>
+        <RadioGroup
+          aria-labelledby={id}
+          value={theme}
+          onValueChange={(value) => setTheme(value)}
+          className="sm:grid-cols-3"
+        >
+          {themes.map((value) => (
+            <label
+              key={value}
+              className={cn(
+                "flex cursor-pointer flex-row-reverse items-start justify-between gap-space-medium rounded-md border px-space-large py-space-medium transition-colors duration-100 hover:bg-surface-interactive",
+                theme === value && "border-blueprint/60 bg-blueprint-muted/40"
+              )}
+            >
+              <RadioGroupItem
+                value={value}
+                aria-labelledby={`${id}-${value}`}
+                aria-describedby={`${id}-${value}-about`}
+                className="shrink-0"
+              />
+              <span className="grid gap-space-xsmall">
+                <span id={`${id}-${value}`} className="text-sm font-medium">
+                  {choices[value].label}
+                </span>
+                <span
+                  id={`${id}-${value}-about`}
+                  className="text-[0.8125rem] text-muted-foreground"
+                >
+                  {choices[value].description}
+                </span>
               </span>
-              <span className="text-[0.8125rem] text-muted-foreground">
-                {choices[value].description}
-              </span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+            </label>
+          ))}
+        </RadioGroup>
+      </section>
     </AdminPage>
   )
 }

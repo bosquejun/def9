@@ -23,10 +23,12 @@ type PageProps = {
 } & (
   | {
       /**
-       * `full` fills the page, for tables and lists. `narrow` keeps the page, centered,
-       * to a comfortable reading width, for forms, settings and text.
+       * A page is 64rem wide and centered by default, so what's at both ends
+       * of a row stays close. `narrow` keeps it to a reading width, for
+       * forms, settings and text. `full` fills the workspace: use it only for
+       * content that doesn't fit otherwise, such as a table with many columns.
        */
-      width?: "full" | "narrow"
+      width?: "default" | "narrow" | "full"
       aside?: never
     }
   | {
@@ -36,7 +38,7 @@ type PageProps = {
        * below it when the page is narrow.
        */
       aside: ReactNode
-      width?: "full"
+      width?: "default" | "full"
     }
 )
 
@@ -51,7 +53,7 @@ export function AdminPage({
   description,
   actions,
   back,
-  width = "full",
+  width = "default",
   aside,
   children,
 }: PageProps) {
@@ -66,8 +68,11 @@ export function AdminPage({
       data-slot="admin-page"
       data-width={width}
       className={cn(
-        "grid gap-space-large",
-        width === "narrow" && "mx-auto w-full max-w-3xl"
+        "mx-auto grid w-full gap-space-large",
+        width === "default" && "max-w-5xl",
+        width === "narrow" && "max-w-3xl",
+        // An empty state for the whole page takes the height that's left.
+        "has-[>[data-slot=empty-state][data-layout=page]]:flex has-[>[data-slot=empty-state][data-layout=page]]:min-h-full has-[>[data-slot=empty-state][data-layout=page]]:flex-col"
       )}
     >
       <PageHeader

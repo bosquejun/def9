@@ -1,7 +1,8 @@
 import { AdminPage, useModule, useModuleSearch } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
-import { EmptyState } from "@def9/ui/components/empty-state"
 import { Loader } from "@def9/ui/components/loader"
+import { cn } from "@def9/ui/lib/utils"
+import { Invoice01Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Suspense, type ReactNode } from "react"
 
@@ -9,6 +10,8 @@ import { contract } from "../contract.ts"
 import { useStripePage } from "./account/stripe-page.ts"
 import { InvoiceTable } from "./invoice-table.tsx"
 import {
+  hiddenWhenEmpty,
+  NoMatches,
   NothingYet,
   OperatorTestMode,
   ShowMore,
@@ -28,19 +31,29 @@ export default function AllInvoices() {
       description="What every customer was billed, the newest first."
       actions={<OperatorTestMode />}
     >
-      <StatusFilter
-        statuses={invoiceStatuses}
-        value={chosen?.value}
-        onChange={(status) => void change({ status })}
-      />
+      <div className={cn(!chosen && hiddenWhenEmpty)}>
+        <StatusFilter
+          statuses={invoiceStatuses}
+          value={chosen?.value}
+          onChange={(status) => void change({ status })}
+        />
+      </div>
       <Suspense fallback={<Loader label="Loading invoices…" />}>
         <CustomerInvoices
           status={chosen?.value}
           empty={
             chosen ? (
-              <EmptyState>No invoice has this status.</EmptyState>
+              <NoMatches
+                heading="No invoice matches"
+                reset="Show every invoice"
+                onReset={() => void change({ status: undefined })}
+              >
+                No invoice has this status.
+              </NoMatches>
             ) : (
-              <NothingYet>No invoices yet. Each payment adds one.</NothingYet>
+              <NothingYet icon={Invoice01Icon} heading="No invoices yet">
+                Each payment adds one.
+              </NothingYet>
             )
           }
           customers

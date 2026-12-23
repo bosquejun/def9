@@ -6,12 +6,6 @@ import {
   AlertTitle,
 } from "@def9/ui/components/alert"
 import { Button, buttonVariants } from "@def9/ui/components/button"
-import { Icon } from "@def9/ui/components/icon"
-import {
-  Alert02Icon,
-  Clock01Icon,
-  InformationCircleIcon,
-} from "@hugeicons/core-free-icons"
 import { useMutation } from "@tanstack/react-query"
 import type { z } from "zod"
 
@@ -55,8 +49,7 @@ export function Notice({
   }
   if (subscription.status === "paused") {
     return (
-      <Alert>
-        <Icon icon={InformationCircleIcon} />
+      <Alert severity="info">
         <AlertTitle>{plan} is paused</AlertTitle>
         <AlertDescription>
           It doesn’t apply for now, and nothing is charged. Whoever runs this
@@ -107,7 +100,6 @@ function PaymentDue({
         ]
   return (
     <Alert variant={late ? "warning" : "destructive"}>
-      <Icon icon={Alert02Icon} />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>{text}</AlertDescription>
       <AlertAction className="flex flex-wrap gap-space-small">
@@ -158,8 +150,7 @@ function Ending({
   const { q } = useModule(contract)
   const resume = useMutation(q.resumeSubscription.mutationOptions())
   return (
-    <Alert>
-      <Icon icon={Clock01Icon} />
+    <Alert severity="info">
       <AlertTitle>
         {plan} ends on {formatDate(endsAt)}
       </AlertTitle>
@@ -181,8 +172,7 @@ function Ending({
 function NotSetUp() {
   const canConnect = usePermission(contract, permissions.customers.read)
   return (
-    <Alert>
-      <Icon icon={InformationCircleIcon} />
+    <Alert severity={canConnect ? "warning" : "info"}>
       <AlertTitle>Nobody can pay at the moment</AlertTitle>
       <AlertDescription>
         {canConnect

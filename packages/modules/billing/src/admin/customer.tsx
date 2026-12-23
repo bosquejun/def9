@@ -25,9 +25,8 @@ import {
   TableRow,
 } from "@def9/ui/components/table"
 import {
-  Alert02Icon,
-  Clock01Icon,
-  InformationCircleIcon,
+  CreditCardIcon,
+  Invoice01Icon,
   LinkSquare02Icon,
   RefreshIcon,
 } from "@hugeicons/core-free-icons"
@@ -98,9 +97,19 @@ export default function CustomerPage() {
       {open ? (
         <Current customer={customer} subscription={open} manage={manage} />
       ) : (
-        <EmptyState>
+        <EmptyState
+          layout="stacked"
+          icon={CreditCardIcon}
+          heading={
+            <h2>
+              {past.length
+                ? "Their subscription has ended"
+                : "No subscription yet"}
+            </h2>
+          }
+        >
           {past.length
-            ? "Their subscription has ended. It shows here again if they come back."
+            ? "It shows here again if they come back."
             : "They opened the payment page, but never subscribed."}
         </EmptyState>
       )}
@@ -109,7 +118,13 @@ export default function CustomerPage() {
           <CustomerInvoices
             customerId={id}
             empty={
-              <EmptyState>No invoices yet. Each payment adds one.</EmptyState>
+              <EmptyState
+                layout="stacked"
+                icon={Invoice01Icon}
+                heading={<h3>No invoices yet</h3>}
+              >
+                Each payment adds one.
+              </EmptyState>
             }
           />
         </Suspense>
@@ -220,14 +235,12 @@ function Current({
       />
       {due ? (
         <Alert variant={status === "past_due" ? "warning" : "destructive"}>
-          <Icon icon={Alert02Icon} />
           <AlertTitle>{due}</AlertTitle>
           <AlertDescription>{meaning}</AlertDescription>
         </Alert>
       ) : null}
       {unknownPrice ? (
         <Alert variant="warning">
-          <Icon icon={Alert02Icon} />
           <AlertTitle>No plan in your config has this price</AlertTitle>
           <AlertDescription>
             They pay, but only get what people without a subscription get. Add
@@ -236,8 +249,7 @@ function Current({
         </Alert>
       ) : null}
       {status === "paused" ? (
-        <Alert>
-          <Icon icon={InformationCircleIcon} />
+        <Alert severity="info">
           <AlertTitle>{plan?.name ?? "Their plan"} is paused</AlertTitle>
           <AlertDescription>
             It doesn’t apply for now, and nothing is charged. To start it again,
@@ -246,8 +258,7 @@ function Current({
         </Alert>
       ) : null}
       {endsAt ? (
-        <Alert>
-          <Icon icon={Clock01Icon} />
+        <Alert severity="info">
           <AlertTitle>Canceled, and runs until {formatDate(endsAt)}</AlertTitle>
           <AlertDescription>
             They aren’t charged again unless the subscription is kept.

@@ -42,7 +42,7 @@ export function createResourcePage(
   config: ResourcePage,
   view: ResourceView
 ) {
-  const { label, details: Details, to } = config
+  const { label, icon, details: Details, to } = config
   const back = { to, label }
   const names = Object.keys(resource.entity.shape)
   const title =
@@ -65,20 +65,27 @@ export function createResourcePage(
       queries.list.infiniteQueryOptions({ limit: 25 })
     )
     const rows = list.data.pages.flatMap((page) => page.data)
+    const add = can("create") &&
+      writable(resource.operations.create!.input) && (
+        <Button onClick={() => void navigate(resourcePath(to, "create"))}>
+          New record
+        </Button>
+      )
     return (
       <AdminPage
         title={label}
-        actions={
-          can("create") &&
-          writable(resource.operations.create!.input) && (
-            <Button onClick={() => void navigate(resourcePath(to, "create"))}>
-              New record
-            </Button>
-          )
-        }
+        // An empty page has the button in the middle instead.
+        actions={rows.length > 0 && add}
       >
         {rows.length === 0 ? (
-          <EmptyState>No records yet.</EmptyState>
+          <EmptyState
+            layout="page"
+            icon={icon}
+            heading={<h2>No records yet</h2>}
+            actions={add}
+          >
+            Each one shows here once it’s added.
+          </EmptyState>
         ) : (
           <ul className="divide-y border-y">
             {rows.map((row) => (

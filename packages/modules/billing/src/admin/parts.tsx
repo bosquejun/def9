@@ -1,8 +1,8 @@
 import { ModuleLink, useModule } from "@def9/admin-kit"
 import { Badge } from "@def9/ui/components/badge"
-import { Button } from "@def9/ui/components/button"
+import { Button, buttonVariants } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
-import { Icon } from "@def9/ui/components/icon"
+import { Icon, type IconData } from "@def9/ui/components/icon"
 import { TableCell, TableRow } from "@def9/ui/components/table"
 import {
   Select,
@@ -12,7 +12,11 @@ import {
   SelectValue,
 } from "@def9/ui/components/select"
 import { cn } from "@def9/ui/lib/utils"
-import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import {
+  Copy01Icon,
+  Search01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Fragment, useId, useState, type ReactNode } from "react"
 
@@ -43,18 +47,71 @@ export function OperatorTestMode() {
  * What an empty list says. Before there's a Stripe key nothing can come, so
  * it says that instead, and where to change it.
  */
-export function NothingYet({ children }: { children: ReactNode }) {
+export function NothingYet({
+  icon,
+  heading,
+  children,
+}: {
+  icon: IconData
+  heading: string
+  children: ReactNode
+}) {
   const { data } = useSuspenseQuery(useModeQuery())
-  if (data.canPay) return <EmptyState>{children}</EmptyState>
+  if (data.canPay) {
+    return (
+      <EmptyState layout="page" icon={icon} heading={<h2>{heading}</h2>}>
+        {children}
+      </EmptyState>
+    )
+  }
   return (
-    <EmptyState>
+    <EmptyState
+      layout="page"
+      icon={icon}
+      heading={<h2>{heading}</h2>}
+      actions={
+        <ModuleLink to="/stripe" className={buttonVariants({ size: "lg" })}>
+          Connect Stripe
+        </ModuleLink>
+      }
+    >
       Nobody can pay yet, because the app isn’t connected to Stripe.
-      <ModuleLink to="/stripe" className={`block w-fit ${linkStyle}`}>
-        Connect Stripe
-      </ModuleLink>
     </EmptyState>
   )
 }
+
+/** What a list says when its search or filter leaves nothing. */
+export function NoMatches({
+  heading,
+  children,
+  reset,
+  onReset,
+}: {
+  heading: string
+  children: ReactNode
+  /** What the button that clears the filter says. */
+  reset: string
+  onReset: () => void
+}) {
+  return (
+    <EmptyState
+      layout="page"
+      icon={Search01Icon}
+      heading={<h2>{heading}</h2>}
+      actions={
+        <Button variant="outline" size="lg" onClick={onReset}>
+          {reset}
+        </Button>
+      }
+    >
+      {children}
+    </EmptyState>
+  )
+}
+
+/** Hides a list's search and filter while there's nothing to narrow. */
+export const hiddenWhenEmpty =
+  "has-[~[data-slot=empty-state][data-layout=page]]:hidden"
 
 /** What went wrong with a table row's action, as a row of its own under it. */
 export function FailureRow({
@@ -92,9 +149,11 @@ export function Failure({
   )
 }
 
-/** The same inside an alert with an icon, in line with the alert's text. */
+/** The same inside an alert, in line with the alert's text. */
 export function AlertFailure({ message }: { message: string | undefined }) {
-  return <Failure message={message} className="col-start-2" />
+  return (
+    <Failure message={message} className="group-has-[>svg]/alert:col-start-2" />
+  )
 }
 
 /**

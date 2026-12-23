@@ -30,6 +30,7 @@ export const previewNames = [
   "sheet",
   "navigation",
   "tabs",
+  "step-guide",
   "sidebar",
   "separator",
   "icon",

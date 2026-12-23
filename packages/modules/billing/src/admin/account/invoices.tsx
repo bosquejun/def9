@@ -2,7 +2,7 @@ import { useModule } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
-import { Download01Icon } from "@hugeicons/core-free-icons"
+import { Download01Icon, Invoice01Icon } from "@hugeicons/core-free-icons"
 import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query"
 
 import { contract } from "../../contract.ts"
@@ -33,9 +33,12 @@ export function Invoices({
 
   if (!invoices.length) {
     return (
-      <EmptyState>
-        No invoices yet. Each payment adds one here, to view or download for
-        your records.
+      <EmptyState
+        layout="stacked"
+        icon={Invoice01Icon}
+        heading={<h3>No invoices yet</h3>}
+      >
+        Each payment adds one here, to view or download for your records.
       </EmptyState>
     )
   }

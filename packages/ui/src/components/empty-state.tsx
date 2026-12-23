@@ -10,7 +10,7 @@ function EmptyDrawing({ icon = Folder01Icon }: { icon?: IconData }) {
     <svg
       aria-hidden="true"
       viewBox="-130 -94 260 160"
-      className="def9-empty-drawing h-auto w-24 max-w-[36%] shrink-0 text-blueprint group-data-[layout=stacked]/empty:w-48 group-data-[layout=stacked]/empty:max-w-full"
+      className="def9-empty-drawing h-auto w-24 max-w-[36%] shrink-0 text-blueprint group-data-[layout=page]/empty:w-80 group-data-[layout=page]/empty:max-w-full group-data-[layout=stacked]/empty:w-48 group-data-[layout=stacked]/empty:max-w-full"
       fill="none"
     >
       <g stroke="currentColor" strokeWidth="1.5" className="def9-empty-guides">
@@ -58,25 +58,36 @@ function EmptyDrawing({ icon = Folder01Icon }: { icon?: IconData }) {
   )
 }
 
-/** Use the compact row inside a list, or stack the drawing above an empty workspace. */
+/**
+ * Use the compact row in a small place, and `stacked` for an empty section of
+ * a page. `page` is for a page with nothing else on it, and fills an
+ * `AdminPage`. Both draw the grid behind.
+ */
 export function EmptyState({
   icon,
   heading,
   layout = "inline",
+  actions,
   children,
   className,
   ...props
 }: ComponentProps<"div"> & {
   icon?: IconData
   heading?: ReactNode
-  layout?: "inline" | "stacked"
+  layout?: "inline" | "stacked" | "page"
+  /** Buttons for what to do next, the main one first. */
+  actions?: ReactNode
 }) {
   return (
     <div
       data-slot="empty-state"
       data-layout={layout}
       className={cn(
-        "group/empty flex items-center gap-space-medium py-space-small data-[layout=stacked]:flex-col data-[layout=stacked]:py-space-large data-[layout=stacked]:text-center",
+        "group/empty flex items-center gap-space-medium py-space-small",
+        layout !== "inline" &&
+          "blueprint-sheet flex-col text-center [--sheet-fade:radial-gradient(ellipse_at_50%_42%,var(--foreground),transparent_72%)]",
+        layout === "stacked" && "py-space-xxlarge",
+        layout === "page" && "flex-auto justify-center gap-space-xlarge",
         className
       )}
       {...props}
@@ -84,11 +95,16 @@ export function EmptyState({
       <EmptyDrawing icon={icon} />
       <div className="grid max-w-prose min-w-0 gap-space-xsmall text-sm text-pretty wrap-anywhere text-muted-foreground">
         {heading && (
-          <div className="text-base font-semibold tracking-tight text-foreground">
+          <div className="text-base font-semibold tracking-tight text-foreground group-data-[layout=page]/empty:text-xl">
             {heading}
           </div>
         )}
         <div>{children}</div>
+        {actions && (
+          <div className="mt-space-medium flex flex-wrap gap-space-small text-foreground group-data-[layout=page]/empty:mt-space-xlarge group-data-[layout=page]/empty:justify-center group-data-[layout=stacked]/empty:justify-center">
+            {actions}
+          </div>
+        )}
       </div>
     </div>
   )

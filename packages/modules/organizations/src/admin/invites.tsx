@@ -51,60 +51,64 @@ export default function Invites() {
       title="Invites"
       description="Each link lets one person join with the role you pick. It stops working once used, when it expires, or if its creator can no longer invite people with that role."
     >
-      <div className="grid gap-space-large">
-        <NewInvite roles={roles} />
-        {invites.length ? (
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Role</TableHead>
-                <TableHead className="hidden w-40 sm:table-cell">
-                  Created
-                </TableHead>
-                <TableHead className="w-40">Expires</TableHead>
-                <TableHead className="w-28">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
+      <NewInvite roles={roles} />
+      {invites.length ? (
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Role</TableHead>
+              <TableHead className="hidden w-40 sm:table-cell">
+                Created
+              </TableHead>
+              <TableHead className="w-40">Expires</TableHead>
+              <TableHead className="w-28">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {invites.map((invite) => (
+              <TableRow key={invite.id}>
+                <TableCell className="font-medium">
+                  {roles.nameOf(invite.roleId)}
+                </TableCell>
+                <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
+                  {formatDate(invite.createdAt)}
+                </TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">
+                  {formatDate(invite.expiresAt)}
+                </TableCell>
+                <TableCell className="text-right">
+                  <ConfirmDialog
+                    trigger={
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        aria-label={`Revoke invite that expires ${formatDate(invite.expiresAt)}`}
+                      >
+                        Revoke
+                      </Button>
+                    }
+                    title="Revoke this invite?"
+                    description="Its link stops working. Whoever has it can’t join with it, and you can send a new one."
+                    confirmLabel="Revoke"
+                    pendingLabel="Revoking…"
+                    onConfirm={() => revoke.mutateAsync({ id: invite.id })}
+                  />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {invites.map((invite) => (
-                <TableRow key={invite.id}>
-                  <TableCell className="font-medium">
-                    {roles.nameOf(invite.roleId)}
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
-                    {formatDate(invite.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground tabular-nums">
-                    {formatDate(invite.expiresAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <ConfirmDialog
-                      trigger={
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          aria-label={`Revoke invite that expires ${formatDate(invite.expiresAt)}`}
-                        >
-                          Revoke
-                        </Button>
-                      }
-                      title="Revoke this invite?"
-                      description="Its link stops working. Whoever has it can’t join with it, and you can send a new one."
-                      confirmLabel="Revoke"
-                      pendingLabel="Revoking…"
-                      onConfirm={() => revoke.mutateAsync({ id: invite.id })}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <EmptyState>No open invites.</EmptyState>
-        )}
-      </div>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <EmptyState
+          layout="page"
+          icon={MailAdd01Icon}
+          heading={<h2>No open invites</h2>}
+        >
+          Pick a role and create a link. It shows here until someone uses it.
+        </EmptyState>
+      )}
     </AdminPage>
   )
 }
@@ -160,8 +164,7 @@ function NewInvite({ roles }: { roles: Roles }) {
         </p>
       ) : null}
       {link ? (
-        <Alert>
-          <Icon icon={MailAdd01Icon} />
+        <Alert severity="info">
           <AlertTitle>Send this link to the person you’re inviting</AlertTitle>
           <AlertDescription>
             <p className="font-mono text-xs break-all">{link}</p>

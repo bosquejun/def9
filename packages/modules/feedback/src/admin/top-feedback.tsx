@@ -1,5 +1,6 @@
 import { ModuleLink, useModule } from "@def9/admin-kit"
 import { EmptyState } from "@def9/ui/components/empty-state"
+import { Message01Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseQuery } from "@tanstack/react-query"
 
 import { contract } from "../contract.ts"
@@ -43,8 +44,12 @@ export function TopFeedback() {
           ))}
         </ul>
       ) : (
-        <EmptyState>
-          No feedback yet. The most wanted requests show here.
+        <EmptyState
+          layout="stacked"
+          icon={Message01Icon}
+          heading={<h3>No feedback yet</h3>}
+        >
+          The most wanted requests show here.
         </EmptyState>
       )}
     </div>
