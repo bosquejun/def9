@@ -90,12 +90,24 @@ The variables Def9 itself reads are in the [reference](/docs/environment).
 
 ## Talk to another module
 
-Modules don't import each other's services or tables. They have two ways to work together:
+Modules don't import each other's services or tables. They have three ways to work together:
 
 - **Call an operation.** `api(module)` in a handler or service calls another module's operations as the same user, with the same checks as a request. See [Call another module](/docs/handlers#call-another-module).
 - **Announce an event.** The app then decides who reacts. See [Background jobs and events](/docs/jobs-and-events#react-to-an-event).
+- **Add to it from an extension**, which can refuse an operation before it runs. See [Extensions](/docs/extensions).
 
 This keeps a module easy to replace: nothing depends on how it works inside.
+
+If your module calls another one, list it under `needs`. The app then says what's missing when it starts, not when someone first makes that call:
+
+```ts
+const projects = defineModule({
+  id: "projects",
+  contract,
+  needs: [organizations],
+  server: () => import("./server/handlers.ts"),
+})
+```
 
 ## Use only part of a module
 

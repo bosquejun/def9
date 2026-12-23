@@ -28,7 +28,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Grant | An app's decision that a role holds a permission; stored by the auth module | auth module |
 | Role | A named set of grants assigned to users; `system_admin` is built in and seeded with every permission as normal grants | auth module |
 | Policy | A resource's server-side ownership rules: a `scope` and per-row `can` checks | `defineResourcePolicy` |
-| Extension point | A gap a module declares for the app to fill | `extension` |
+| Extension point | A place that a module or Def9 itself opens for the app or an extension to use. A gap that a module declares for the app to fill is one, and so is the moment before an operation | `extension`, `before` |
 | Job | Background work a module queues from a service or runs on a schedule | `defineJob` |
 | Event | Something that happened in a module, which it announces for others to react to | `event`, `events.emit` |
 | Listener | The app's reaction to a module's event, run in the background | `on()` in config |
@@ -37,6 +37,8 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 
 | Term | Meaning | Defined with |
 | --- | --- | --- |
+| Extension | A module that adds to other modules from outside them, without changing their code | `adds` in `defineModule` |
+| Addition | One named thing an extension puts in an extension point, which the app can turn off by that name | `adds` |
 | Link | An app-level relation between models of two modules, stored in its own table | `defineLink` |
 | Binding | The app's implementation of a module's extension point | `bind()` in config, `link.bind` |
 | `ctx.api()` | A module's public operations, called in-process during a request | built in |
@@ -72,7 +74,8 @@ Each `defineX` function is also available as `def9.x`: `def9.module`, `def9.cont
 
 ## Wording rules
 
-- Say **module**, never plugin, extension or feature pack. "Feature" is fine in marketing copy ("install a feature").
+- Say **module**, never plugin or feature pack. "Feature" is fine in marketing copy ("install a feature").
+- Say **extension** only for a module that adds to others, and **addition** for each thing it adds, never add-on or plugin.
 - Say **operation**, never endpoint or route, unless you mean the HTTP layer itself.
 - Say **link** for an app-level relation between modules, never join or association.
 - Say **extension point**, never hook. React owns "hook" in Def9.

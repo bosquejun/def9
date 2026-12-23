@@ -41,9 +41,10 @@ Every operation call runs the same steps, whether it arrives over HTTP, from an 
 1. **Resolve the caller.** For HTTP, the configured auth provider resolves the user from the request credentials. In-process calls name their actor with `app.api(module).as(user)` or `.asSystem(reason)`, or inherit it through `ctx.api()`.
 2. **Validate input** against the operation's Zod schema.
 3. **Check the `auth` level** (`public`, `authenticated` or a declared permission). Nothing skips this step: not a role, not the system actor.
-4. **Apply the ownership policy**: a resource's `scope` filters the query and its `can` rules decide per row. Custom operations check ownership in their service. See [security.md](security.md#ownership-policies).
-5. **Run the handler.**
-6. **Serialize the output** through the `output` schema, dropping undeclared fields.
+4. **Run the additions** that [extensions](composition.md#extensions) put before the operation. Each one can refuse the call.
+5. **Apply the ownership policy**: a resource's `scope` filters the query and its `can` rules decide per row. Custom operations check ownership in their service. See [security.md](security.md#ownership-policies).
+6. **Run the handler.**
+7. **Serialize the output** through the `output` schema, dropping undeclared fields.
 
 In-process calls skip only what belongs to HTTP: routing, rate limits and body size caps.
 
@@ -57,7 +58,7 @@ The core declares permissions and checks them. The auth module owns sign-in, ses
 
 ## Module migrations
 
-A module that owns tables ships its migrations with a lazy loader, `migrations: () => import("./server/migrations.ts")`. That file default-exports a record from migration names such as `0001_init` to Kysely migrations. Def9 applies each module's migrations in config order, before the app's own `migrations/` folder, so app migrations can reference module tables. Each module's history lives in its own ledger table, `def9_module_<id>_migrations`, so module and app migrations never interleave. A module with migrations needs a migration-capable database. Development applies them at startup, and production with [`def9 migrate`](data-layer.md#applying-migrations).
+A module that owns tables ships its migrations with a lazy loader, `migrations: () => import("./server/migrations.ts")`. That file default-exports a record from migration names such as `0001_init` to Kysely migrations. Def9 applies each module's migrations in config order, with an extension's after those of the modules it adds to. The app's own `migrations/` folder comes last, so app migrations can reference module tables. Each module's history lives in its own ledger table, `def9_module_<id>_migrations`, so module and app migrations never interleave. A module with migrations needs a migration-capable database. Development applies them at startup, and production with [`def9 migrate`](data-layer.md#applying-migrations).
 
 ## Startup checks
 
@@ -70,6 +71,8 @@ The core refuses to start when:
 - a link points at a module that isn't installed, or at a model without `get` and `getMany`
 - an extension point has more than one binding, or neither a binding nor a default
 - a binding fills an extension point of a module that isn't installed
+- a module that another one adds to or needs isn't installed, or is there as another copy
+- an addition goes before an operation that its module doesn't have, or has no code
 - a migration is pending in production, unless the app applies them at startup
 - an applied migration is missing or the migration history is out of order
 - a module's supported core version range (`peerDependencies`) doesn't match

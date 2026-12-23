@@ -10,7 +10,9 @@ The contract describes the module; the app configures it. Anything that's the sa
 
 ## 2. Modules stand alone
 
-A module works without any other module installed. Modules never import each other, call each other's services or read each other's tables. When modules should work together, the **app** connects them with links and bindings. That's what makes building blocks take apart cleanly, and it's the line between Def9 and a starter kit.
+A module works without any other module installed. The exception says so in its definition: an [extension](composition.md#extensions) names the modules it adds to, and any module can name the ones it calls in `needs`. The app doesn't start without them.
+
+No module calls another one's services, reads its tables or changes its code. When modules that don't name each other should work together, the **app** connects them with links and bindings. That's what makes building blocks take apart cleanly, and it's the line between Def9 and a starter kit.
 
 ## 3. Secure by default
 

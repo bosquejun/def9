@@ -25,7 +25,7 @@ From the contract, the core derives HTTP routes, validation, a typed client, Tan
 
 ## Modules stand alone
 
-A module never depends on another module. Billing doesn't know auth exists. When an app wants them connected, it binds billing's `resolveCustomer` extension point. See [composition.md](composition.md).
+Billing doesn't know auth exists. When an app wants them connected, it binds billing's `resolveCustomer` extension point. A module that does need another one, as an extension does, says so in its definition. See [composition.md](composition.md).
 
 ## Landscape
 
