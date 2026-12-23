@@ -1,0 +1,30 @@
+---
+title: "Switch"
+description: "Turn a setting on or off immediately, with the same label in either state."
+seo:
+  title: "Switch · Def9 UI"
+  description: "Use Switch in Def9 UI. Turn a setting on or off immediately, with the same label in either state. Preview the React example and copy the source."
+---
+
+<Playground name="switch">
+
+```tsx title="src/examples/switch.tsx"
+"use client"
+import { Switch } from "@def9/ui/components/switch"
+export default function Example() {
+  return (
+    <label className="flex items-center gap-space-small">
+      <Switch defaultChecked />
+      Email notifications
+    </label>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Use `checked` and `onCheckedChange` to control the setting from application state.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

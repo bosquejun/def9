@@ -1,0 +1,27 @@
+---
+title: "Form message"
+description: "Explain a submission failure that affects the entire form."
+seo:
+  title: "Form message · Def9 UI"
+  description: "Use Form message in Def9 UI. Explain a submission failure that affects the entire form. Preview the React example and copy the source."
+---
+
+<Playground name="form-message">
+
+```tsx title="src/examples/form-message.tsx"
+"use client"
+import { FormMessage } from "@def9/ui/components/form-message"
+export default function Example() {
+  return (
+    <FormMessage error="Could not save your changes. Check your connection and retry." />
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Pass a string to `error`. Keep field-specific errors beside their input.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

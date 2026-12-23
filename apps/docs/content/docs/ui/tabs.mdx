@@ -1,0 +1,39 @@
+---
+title: "Tabs"
+description: "Switch between related views while staying on the same page."
+seo:
+  title: "Tabs · Def9 UI"
+  description: "Use Tabs in Def9 UI. Switch between related views while staying on the same page. Preview the React example and copy the source."
+---
+
+<Playground name="tabs">
+
+```tsx title="src/examples/tabs.tsx"
+"use client"
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@def9/ui/components/tabs"
+export default function Example() {
+  return (
+    <Tabs defaultValue="open">
+      <TabsList aria-label="Task status">
+        <TabsTrigger value="open">Open</TabsTrigger>
+        <TabsTrigger value="done">Done</TabsTrigger>
+      </TabsList>
+      <TabsContent value="open">Review the launch notes</TabsContent>
+      <TabsContent value="done">Invite the editors</TabsContent>
+    </Tabs>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Match each trigger to its panel by value and label the tab list.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

@@ -1,0 +1,44 @@
+---
+title: "Sheet"
+description: "Open a side panel to inspect details without leaving the current page."
+seo:
+  title: "Sheet · Def9 UI"
+  description: "Use Sheet in Def9 UI. Open a side panel to inspect details without leaving the current page. Preview the React example and copy the source."
+---
+
+<Playground name="sheet">
+
+```tsx title="src/examples/sheet.tsx"
+"use client"
+import {
+  Sheet,
+  SheetTrigger,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@def9/ui/components/sheet"
+export default function Example() {
+  return (
+    <Sheet>
+      <SheetTrigger className="rounded-md border px-space-medium py-space-small">
+        View details
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Release notes</SheetTitle>
+          <SheetDescription>Last edited by Jo Cruz.</SheetDescription>
+        </SheetHeader>
+      </SheetContent>
+    </Sheet>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Include a title and description. Press Escape to close the sheet and return to its trigger.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

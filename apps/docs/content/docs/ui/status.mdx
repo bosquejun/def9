@@ -1,33 +1,22 @@
 ---
-title: "Alerts, errors and toasts"
-description: "Keep a failed publish visible and announce a successful local save without moving focus."
+title: "Alert"
+description: "Keep an important message visible while someone decides what to do next."
 seo:
-  title: "Def9 UI · Alerts, errors and toasts"
-  description: "Use Def9 UI in React. Keep a failed publish visible and announce a successful local save without moving focus."
+  title: "Alert · Def9 UI"
+  description: "Use Alert in Def9 UI. Keep an important message visible while someone decides what to do next. Preview the React example and copy the source."
 ---
 
 <Playground name="status">
 
 ```tsx title="src/examples/status.tsx"
 "use client"
-
 import { Alert, AlertTitle, AlertDescription } from "@def9/ui/components/alert"
-import { FormMessage } from "@def9/ui/components/form-message"
-import { Toaster, toast } from "@def9/ui/components/sonner"
-import { Button } from "@def9/ui/components/button"
 export default function Example() {
   return (
-    <div className="grid justify-items-start gap-space-medium">
-      <Alert>
-        <AlertTitle>Draft saved locally</AlertTitle>
-        <AlertDescription>Reconnect to publish your changes.</AlertDescription>
-      </Alert>
-      <FormMessage error="Publish failed. Check your connection." />
-      <Button variant="outline" onClick={() => toast.success("Draft saved")}>
-        Save a copy
-      </Button>
-      <Toaster />
-    </div>
+    <Alert>
+      <AlertTitle>Draft saved locally</AlertTitle>
+      <AlertDescription>Reconnect to publish your changes.</AlertDescription>
+    </Alert>
   )
 }
 ```
@@ -36,6 +25,6 @@ export default function Example() {
 
 ## Usage
 
-Pass a string to `FormMessage` for a form-wide problem. Use `role="alert"` for urgent new messages. Mount one `Toaster` in a standalone app. The admin already supplies it.
+Use `role="alert"` for an urgent message inserted after an action.
 
-[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

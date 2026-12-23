@@ -9,7 +9,9 @@ const read = (path: string) => readFileSync(join(out, path), "utf8")
 /** Built pages by URL, such as `/docs/install`. */
 const pages = new Map(
   readdirSync(out, { recursive: true, encoding: "utf8" })
-    .filter((file) => file.endsWith(".html") && !/^(404|_|preview\/)/.test(file))
+    .filter(
+      (file) => file.endsWith(".html") && !/^(404|_|preview\/)/.test(file)
+    )
     .map((file) => [
       `/${file.replace(/\.html$/, "").replace(/^index$/, "")}`,
       read(file),
@@ -33,7 +35,7 @@ test("the six landing menus link to every docs page in named groups", () => {
       const groups = [
         ...panel.matchAll(/<ul aria-label="([^"]+)">(.*?)<\/ul>/gs),
       ]
-      assert.equal(groups.length, 3, name)
+      assert.equal(groups.length, name === "UI" ? 4 : 3, name)
       for (const [, title, list] of groups) {
         assert.match(list, /<a\b[^>]*href="\/docs/, `${name} / ${title}`)
       }
@@ -159,7 +161,7 @@ test("sidebar expands the group containing the active page", () => {
     ["/docs/architecture", "Fundamentals"],
     ["/docs/auth", "Identity"],
     ["/docs/client/react", "Integrations"],
-    ["/docs/ui/actions", "Forms"],
+    ["/docs/ui/actions", "Actions"],
     ["/docs/cli/build", "Production"],
     ["/docs/roadmap", "Resources"],
   ]) {

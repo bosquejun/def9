@@ -1,0 +1,41 @@
+---
+title: "Radio group"
+description: "Choose one delivery schedule from a short list of visible options."
+seo:
+  title: "Radio group · Def9 UI"
+  description: "Use Radio group in Def9 UI. Choose one delivery schedule from a short list of visible options. Preview the React example and copy the source."
+---
+
+<Playground name="radio-group">
+
+```tsx title="src/examples/radio-group.tsx"
+"use client"
+import { RadioGroup, RadioGroupItem } from "@def9/ui/components/radio-group"
+export default function Example() {
+  return (
+    <RadioGroup
+      aria-label="Report frequency"
+      name="frequency"
+      defaultValue="weekly"
+    >
+      {["daily", "weekly", "monthly"].map((value) => (
+        <label
+          key={value}
+          className="flex items-center gap-space-small capitalize"
+        >
+          <RadioGroupItem value={value} />
+          {value}
+        </label>
+      ))}
+    </RadioGroup>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Use a single group name and a distinct value per choice. Move between options with the arrow keys.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

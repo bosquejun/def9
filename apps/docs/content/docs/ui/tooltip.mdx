@@ -1,0 +1,39 @@
+---
+title: "Tooltip"
+description: "Explain a short term when someone hovers over it or focuses it with the keyboard."
+seo:
+  title: "Tooltip · Def9 UI"
+  description: "Use Tooltip in Def9 UI. Explain a short term when someone hovers over it or focuses it with the keyboard."
+---
+
+<Playground name="tooltip">
+
+```tsx title="src/examples/tooltip.tsx"
+"use client"
+import {
+  TooltipProvider,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@def9/ui/components/tooltip"
+export default function Example() {
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger className="underline decoration-dotted underline-offset-4">
+          Draft
+        </TooltipTrigger>
+        <TooltipContent>Only editors can see this version.</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Keep essential instructions visible. Press Tab to reach the trigger and Escape to dismiss the hint.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

@@ -1,14 +1,5 @@
 "use client"
-
-import {
-  Sheet,
-  SheetTrigger,
-  SheetContent,
-  SheetTitle,
-  SheetHeader,
-  SheetDescription,
-} from "@def9/ui/components/sheet"
-import { Button } from "@def9/ui/components/button"
+import { useState } from "react"
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -16,33 +7,36 @@ import {
   AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogCancel,
+  AlertDialogAction,
+  AlertDialogFooter,
 } from "@def9/ui/components/alert-dialog"
 export default function Example() {
+  const [open, setOpen] = useState(false)
+  const [discarded, setDiscarded] = useState(false)
   return (
-    <div className="flex flex-wrap gap-space-small">
-      <Sheet>
-        <SheetTrigger render={<Button variant="outline" />}>
-          Details
-        </SheetTrigger>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>Release notes</SheetTitle>
-            <SheetDescription>Last saved by Jo.</SheetDescription>
-          </SheetHeader>
-        </SheetContent>
-      </Sheet>
-      <AlertDialog>
-        <AlertDialogTrigger render={<Button variant="destructive" />}>
-          Delete draft
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogTitle>Delete this draft?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This preview keeps your draft.
-          </AlertDialogDescription>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger className="rounded-md border px-space-medium py-space-small">
+        Discard draft
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogTitle>Discard changes?</AlertDialogTitle>
+        <AlertDialogDescription>
+          Your saved version will stay intact.
+        </AlertDialogDescription>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep editing</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => {
+              setDiscarded(true)
+              setOpen(false)
+            }}
+          >
+            Discard
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+      <span role="status">{discarded ? " Draft discarded" : ""}</span>
+    </AlertDialog>
   )
 }

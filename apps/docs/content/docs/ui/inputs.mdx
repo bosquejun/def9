@@ -1,33 +1,27 @@
 ---
-title: "Text inputs"
-description: "Collect a project name, an email address and notes with a visible label for every field."
+title: "Input"
+description: "Collect a single line of text with a visible label and the right keyboard for email."
 seo:
-  title: "Def9 UI · Text inputs"
-  description: "Use Def9 UI in React. Collect a project name, an email address and notes with a visible label for every field."
+  title: "Input · Def9 UI"
+  description: "Use Input in Def9 UI. Collect a single line of text with a visible label and the right keyboard for email."
 ---
 
 <Playground name="inputs">
 
 ```tsx title="src/examples/inputs.tsx"
 "use client"
-
-import { LabelledInput } from "@def9/ui/components/labelled-input"
-import { Label } from "@def9/ui/components/label"
 import { Input } from "@def9/ui/components/input"
-import { Textarea } from "@def9/ui/components/textarea"
 export default function Example() {
   return (
-    <div className="grid gap-space-small">
-      <LabelledInput
-        label="Project"
-        hint="Visible to the whole team."
-        defaultValue="Launch"
+    <label className="grid gap-space-small text-sm">
+      Email address
+      <Input
+        type="email"
+        name="email"
+        autoComplete="email"
+        placeholder="jo@example.com"
       />
-      <Label htmlFor="owner">Owner</Label>
-      <Input id="owner" type="email" placeholder="you@example.com" />
-      <Label htmlFor="notes">Notes</Label>
-      <Textarea id="notes" rows={2} />
-    </div>
+    </label>
   )
 }
 ```
@@ -36,6 +30,6 @@ export default function Example() {
 
 ## Usage
 
-Pass a string to `error` on `LabelledInput` to replace the hint and announce the problem. With `Input` or `Textarea`, match each label’s `htmlFor` to a unique `id`.
+Choose a native input type. Set `name` for form submission and `autoComplete` for familiar values.
 
-[Install the components](/docs/ui/foundations) · [Browse examples](/docs/ui)
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

@@ -1,0 +1,35 @@
+---
+title: "Toast"
+description: "Confirm a successful action briefly without moving keyboard focus."
+seo:
+  title: "Toast · Def9 UI"
+  description: "Use Toast in Def9 UI. Confirm a successful action briefly without moving keyboard focus. Preview the React example and copy the source."
+---
+
+<Playground name="toast">
+
+```tsx title="src/examples/toast.tsx"
+"use client"
+import { Toaster, toast } from "@def9/ui/components/sonner"
+export default function Example() {
+  return (
+    <>
+      <button
+        className="rounded-md border px-space-medium py-space-small"
+        onClick={() => toast.success("Draft saved")}
+      >
+        Show confirmation
+      </button>
+      <Toaster />
+    </>
+  )
+}
+```
+
+</Playground>
+
+## Usage
+
+Mount one Toaster in a standalone app. The Def9 admin already supplies it.
+
+[Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

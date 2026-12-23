@@ -16,6 +16,14 @@ for (const file of readdirSync(examples).filter((f) => f.endsWith(".tsx"))) {
       join(root, "content/docs/ui", name + ".mdx"),
       "utf8"
     )
+    assert.equal(page.match(/<Playground /g)?.length, 1)
+    const families = new Set(
+      Array.from(
+        source.matchAll(/from "@def9\/ui\/components\/([^"]+)"/g),
+        ([, family]) => family
+      )
+    )
+    assert.equal(families.size, 1)
     assert.ok(page.includes('<Playground name="' + name + '">'))
     assert.equal(
       page

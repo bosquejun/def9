@@ -1,5 +1,5 @@
 "use client"
-import { Badge } from "@def9/ui/components/badge"
+
 import {
   DataTable,
   DataTablePagination,
@@ -27,11 +27,7 @@ const columns = column.columns([
   column.accessor("title", { header: "Request" }),
   column.accessor("open", {
     header: "Status",
-    cell: ({ getValue }) => (
-      <Badge variant={getValue() ? "info" : "secondary"}>
-        {getValue() ? "Open" : "Closed"}
-      </Badge>
-    ),
+    cell: ({ getValue }) => (getValue() ? "Open" : "Closed"),
   }),
 ])
 
