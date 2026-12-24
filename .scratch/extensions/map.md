@@ -13,7 +13,7 @@ A written spec, `docs/specs/extensions.md`, that's ready to build from. It lets 
 - Follow [AGENTS.md](../../AGENTS.md), [DESIGN.md](../../DESIGN.md), [the philosophy](../../docs/def9/philosophy.md) and [GLOSSARY.md](../../GLOSSARY.md). Add a term to the glossary when its ticket settles it. The [lexicon](../../docs/def9/lexicon.md) gets its new entries with the spec.
 - Settled while charting, on 23 December 2026:
   - An **extension** adds to a module it isn't part of. A standalone feature stays a **module**, whoever publishes it. One package can be both.
-  - An extension only uses places that the module or Def9 opens. It never changes how a module works inside.
+  - An extension only uses [the places that are open on every module](issues/05-open-places.md). It never changes how a module works inside.
   - Adding an extension to the config is enough: it says what it extends and where its parts go. The config can turn parts off, and `def9 describe` lists what each extension adds. This changes the rule in [composition.md](../../docs/def9/composition.md) that only the app connects modules.
   - The same API works for code inside an app that is never published.
   - Installing an extension means trusting its code, as with any npm package.
@@ -22,7 +22,7 @@ A written spec, `docs/specs/extensions.md`, that's ready to build from. It lets 
   - **Plan limits:** refuses another module's operation, such as inviting an eleventh member on a ten-member plan.
   - **User profiles:** adds fields such as a photo and job title to auth's users, shows them on the user's admin page, and deletes them with the user.
 - Plan only. When no tickets are left and **Not yet specified** is empty, write the spec from the decisions. Building it happens afterwards, in its own sessions.
-- Built ahead of the spec on 24 December 2026, because the user asked for it: [the declaration](issues/04-declaration.md), and a first version of `before()` that its example needs. [05](issues/05-open-places.md) and [06](issues/06-operations.md) say what the code does, and are still open.
+- Built ahead of the spec on 24 December 2026, because the user asked for it: [the declaration](issues/04-declaration.md), and a first version of `before()` that its example needs. [05](issues/05-open-places.md) says what its answer changes in that code. [06](issues/06-operations.md) says what the code does, and is still open.
 - [Search the admin from one dialog](../admin-search/map.md) decides how a module adds entries to the admin's search. An extension should add its entries the same way.
 - This repository is public, and so are this map and its research branches.
 - Starting point on 23 December 2026:
@@ -38,6 +38,7 @@ A written spec, `docs/specs/extensions.md`, that's ready to build from. It lets 
 - [How other admin panels let a package add to someone else's pages](issues/02-admin-patterns.md): most open named places, and several repeat the same few on every record's page. Following the install order and letting one failure take down the page are what went wrong elsewhere.
 - [How other ecosystems publish, check and list packages](issues/03-publishing-patterns.md): a job that searches npm by keyword is the least work for one person, and reviewing by hand breaks first. One slow author could keep an app from moving to a new Def9 version.
 - [How an extension is written and installed](issues/04-declaration.md): an extension is a module that also lists, by name, what it adds to other modules and where. An app installs it like any module, can turn each addition off, and doesn't start when the module or the place is missing.
+- [Which places are open on every module, and which its author opens](issues/05-open-places.md): every operation and every record's admin page is open on every module, and in the first version nobody can close one or open another kind. What a module asks the app for is now called a gap.
 
 ## Not yet specified
 
