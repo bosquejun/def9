@@ -8,7 +8,6 @@
 "@def9/auth": patch
 "@def9/organizations": patch
 "@def9/billing": patch
-"@def9/feedback": patch
 ---
 
 Search the admin from one dialog, opened with ⌘K or Ctrl+K. It finds pages, actions and records. Modules add their own with `search` in `defineAdmin()`, and nav items take `keywords`.
