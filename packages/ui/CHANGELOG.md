@@ -1,5 +1,19 @@
 # @def9/ui
 
+## 0.2.0
+
+### Patch Changes
+
+- 6cd0c13: On the admin sign-in page, the module pieces float in turn starting with auth, then organizations, admin and your module.
+- 6e61c22: The admin's password fields, at sign-in, first setup and password change, have a button that shows or hides what you typed. `LabelledInput` takes an `end` slot for a control inside the input.
+- 41936c4: Search the admin from one dialog, opened with ⌘K or Ctrl+K. It finds pages, actions and records. Modules add their own with `search` in `defineAdmin()`, and nav items take `keywords`.
+
+  Models and resources can declare `search`, the text fields `findMany({ search })` looks in, ignoring case and accents. Auth, organizations, billing and feedback now do, so their list operations take a `search` input. Billing's matches part of a name or email.
+
+  Each of those modules adds a migration, and Def9 fills the new column for existing rows when the app starts. **If your app owns a module's tables** (`migrations: "app"`), add a nullable `searchText` text column to them in a migration of your own. A database adapter of your own must handle the `contains` and `missing` read options.
+
+- 5b2cdd7: Admin pages now show a skeleton of their own layout while their data loads, and the logo only while their code does. To do the same in your screens, use `AdminPageSkeleton` from `@def9/admin-kit`, and `SkeletonText`, `SkeletonButton`, `SkeletonField` and `SkeletonGroup` from `@def9/ui/components/skeleton`.
+
 ## 0.1.7
 
 ### Patch Changes

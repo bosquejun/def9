@@ -1,5 +1,31 @@
 # @def9/admin
 
+## 0.2.0
+
+### Patch Changes
+
+- 6cd0c13: On the admin sign-in page, the module pieces float in turn starting with auth, then organizations, admin and your module.
+- 41936c4: Search the admin from one dialog, opened with ⌘K or Ctrl+K. It finds pages, actions and records. Modules add their own with `search` in `defineAdmin()`, and nav items take `keywords`.
+
+  Models and resources can declare `search`, the text fields `findMany({ search })` looks in, ignoring case and accents. Auth, organizations, billing and feedback now do, so their list operations take a `search` input. Billing's matches part of a name or email.
+
+  Each of those modules adds a migration, and Def9 fills the new column for existing rows when the app starts. **If your app owns a module's tables** (`migrations: "app"`), add a nullable `searchText` text column to them in a migration of your own. A database adapter of your own must handle the `contains` and `missing` read options.
+
+- e6f48ca: The admin's sidebar no longer lists "All organizations". Staff open it from the organization switcher or from search.
+  A page with no sidebar item now shows its title in the breadcrumbs.
+- 5b2cdd7: Admin pages now show a skeleton of their own layout while their data loads, and the logo only while their code does. To do the same in your screens, use `AdminPageSkeleton` from `@def9/admin-kit`, and `SkeletonText`, `SkeletonButton`, `SkeletonField` and `SkeletonGroup` from `@def9/ui/components/skeleton`.
+- Updated dependencies [6cd0c13]
+- Updated dependencies [71d79b2]
+- Updated dependencies [6e61c22]
+- Updated dependencies [78c9bd7]
+- Updated dependencies [41936c4]
+- Updated dependencies [5b2cdd7]
+- Updated dependencies [1821b6d]
+  - @def9/ui@0.2.0
+  - @def9/core@0.2.0
+  - @def9/admin-kit@0.2.0
+  - @def9/client@0.2.0
+
 ## 0.1.7
 
 ### Patch Changes

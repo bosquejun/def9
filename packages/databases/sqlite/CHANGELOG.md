@@ -1,5 +1,21 @@
 # @def9/sqlite
 
+## 0.2.0
+
+### Patch Changes
+
+- 41936c4: Search the admin from one dialog, opened with ⌘K or Ctrl+K. It finds pages, actions and records. Modules add their own with `search` in `defineAdmin()`, and nav items take `keywords`.
+
+  Models and resources can declare `search`, the text fields `findMany({ search })` looks in, ignoring case and accents. Auth, organizations, billing and feedback now do, so their list operations take a `search` input. Billing's matches part of a name or email.
+
+  Each of those modules adds a migration, and Def9 fills the new column for existing rows when the app starts. **If your app owns a module's tables** (`migrations: "app"`), add a nullable `searchText` text column to them in a migration of your own. A database adapter of your own must handle the `contains` and `missing` read options.
+
+- Updated dependencies [71d79b2]
+- Updated dependencies [78c9bd7]
+- Updated dependencies [41936c4]
+- Updated dependencies [1821b6d]
+  - @def9/core@0.2.0
+
 ## 0.1.7
 
 ### Patch Changes
