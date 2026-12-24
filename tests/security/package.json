@@ -14,6 +14,7 @@
     "@def9/fastify": "workspace:*",
     "@def9/http": "workspace:*",
     "@def9/organizations": "workspace:*",
+    "@def9/plan-limits": "workspace:*",
     "@def9/test-support": "workspace:*",
     "@types/node": "^24",
     "ajv": "^8.20.0",

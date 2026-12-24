@@ -147,13 +147,22 @@ try {
   registerFeedback(join(sandbox, "src/def9.config.ts"))
   command("add", "organizations")
   command("add", "billing")
+  command("add", "plan-limits")
   command("add", "admin")
   command("add", "admin")
   command("check")
   const report = JSON.parse(command("describe"))
   assert.deepEqual(
     report.modules.map((m) => m.id),
-    ["auth", "waitlist", "feedback", "organizations", "billing", "admin"]
+    [
+      "auth",
+      "waitlist",
+      "feedback",
+      "organizations",
+      "billing",
+      "plan-limits",
+      "admin",
+    ]
   )
   assert.ok(!existsSync(env.DEF9_SQLITE_PATH), "Inspection opened the database")
   command("build")

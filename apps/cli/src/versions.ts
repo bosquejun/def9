@@ -17,6 +17,7 @@ export const officialPackages = [
   "@def9/fastify",
   "@def9/http",
   "@def9/organizations",
+  "@def9/plan-limits",
   "@def9/postgres",
   "@def9/sqlite",
   "@def9/ui",

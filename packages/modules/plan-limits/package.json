@@ -1,0 +1,53 @@
+{
+  "name": "@def9/plan-limits",
+  "version": "0.1.7",
+  "description": "Holds the member limit of a billing plan in Def9 apps, by refusing invites once an organization is full",
+  "keywords": [
+    "typescript",
+    "saas",
+    "nodejs",
+    "billing",
+    "multi-tenant"
+  ],
+  "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/modules/plan-limits"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test": "turbo build --filter=@def9/plan-limits && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@def9/billing": "workspace:^",
+    "@def9/core": "workspace:^",
+    "@def9/organizations": "workspace:^"
+  },
+  "devDependencies": {
+    "@def9/auth": "workspace:*",
+    "@def9/billing": "workspace:*",
+    "@def9/core": "workspace:*",
+    "@def9/http": "workspace:*",
+    "@def9/organizations": "workspace:*",
+    "@def9/test-support": "workspace:*",
+    "@types/node": "^24"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

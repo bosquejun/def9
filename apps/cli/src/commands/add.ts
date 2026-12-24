@@ -6,11 +6,22 @@ import { configPath } from "../init/files.ts"
 import { findPackageManager, readPackage } from "../init/project.ts"
 import { install } from "./init.ts"
 
-const official = z.enum(["auth", "organizations", "billing", "admin"])
+const official = z.enum([
+  "auth",
+  "organizations",
+  "billing",
+  "plan-limits",
+  "admin",
+])
 type Official = z.infer<typeof official>
+
+/** The name a config imports a module by: `plan-limits` is `planLimits`. */
+const importName = (name: Official) =>
+  name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
 
 /** Only edit a literal config. Keep formatting, comments and option expressions. */
 export function register(source: string, name: Official) {
+  const importedAs = importName(name)
   const file = ts.createSourceFile(
     configPath,
     source,
@@ -19,7 +30,7 @@ export function register(source: string, name: Official) {
   )
   const unsupported = new Error(
     "Expected export default defineConfig({ modules: [...] }) with explicit module calls. Register " +
-      name +
+      importedAs +
       "() manually in " +
       configPath +
       "."
@@ -79,7 +90,7 @@ export function register(source: string, name: Official) {
   const binding = existing?.importClause?.name?.text
   if (existing && (!binding || existing.importClause?.isTypeOnly))
     throw unsupported
-  const local = binding ?? name
+  const local = binding ?? importedAs
   if (
     binding &&
     modules.elements.some(
@@ -89,10 +100,10 @@ export function register(source: string, name: Official) {
     return source
   if (!binding) {
     function check(node: ts.Node) {
-      if (ts.isIdentifier(node) && node.text === name)
+      if (ts.isIdentifier(node) && node.text === importedAs)
         throw new Error(
           "The name " +
-            name +
+            importedAs +
             " is in use. Import " +
             pkg +
             " with a different default name and retry."

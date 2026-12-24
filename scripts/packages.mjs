@@ -26,6 +26,7 @@ export const packages = [
   "packages/modules/auth",
   "packages/modules/organizations",
   "packages/modules/billing",
+  "packages/modules/plan-limits",
   "packages/modules/admin",
   "packages/ui",
   "packages/admin-kit",

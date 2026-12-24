@@ -210,7 +210,7 @@ async function followTutorial(url) {
 
 /** Installs modules while the app runs, as the install guide does. */
 async function addModules() {
-  for (const name of ["organizations", "billing", "admin"]) {
+  for (const name of ["organizations", "billing", "plan-limits", "admin"]) {
     await cli("add", name)
     const first = read(config)
     await cli("add", name)
@@ -370,9 +370,9 @@ async function checkNewApp() {
   await run(app, "npm", "install", "-D", "@types/react")
   await cli("check")
   const report = JSON.parse(await cli("describe"))
-  assert.deepEqual(
-    report.modules.map((m) => m.id),
-    ["auth", "waitlist", "feedback", "organizations", "billing", "admin"]
+  assert.equal(
+    report.modules.map((m) => m.id).join(" "),
+    "auth waitlist feedback organizations billing plan-limits admin"
   )
   // The deploy guide's release, as a folder with production packages only. It
   // installs while the app is built and checked.
