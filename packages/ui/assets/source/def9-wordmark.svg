@@ -2,31 +2,31 @@
   <title id="def9-title">def9.</title>
   <defs>
     <linearGradient id="ring-shading" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#fff" stop-opacity=".365"/>
-      <stop offset=".29" stop-color="#fff" stop-opacity=".305"/>
-      <stop offset=".5" stop-color="#fff" stop-opacity=".24"/>
-      <stop offset=".82" stop-color="#fff" stop-opacity=".265"/>
-      <stop offset="1" stop-color="#fff" stop-opacity=".28"/>
+      <stop stop-color="#2563EB" stop-opacity=".365"/>
+      <stop offset=".29" stop-color="#2563EB" stop-opacity=".305"/>
+      <stop offset=".5" stop-color="#2563EB" stop-opacity=".24"/>
+      <stop offset=".82" stop-color="#2563EB" stop-opacity=".265"/>
+      <stop offset="1" stop-color="#2563EB" stop-opacity=".28"/>
     </linearGradient>
     <linearGradient id="horizontal" x1="0" x2="1" y1="0" y2="0">
-      <stop stop-color="#fff" stop-opacity=".67"/>
-      <stop offset=".5" stop-color="#fff" stop-opacity=".58"/>
-      <stop offset="1" stop-color="#fff" stop-opacity=".68"/>
+      <stop stop-color="#2563EB" stop-opacity=".67"/>
+      <stop offset=".5" stop-color="#2563EB" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#2563EB" stop-opacity=".68"/>
     </linearGradient>
     <linearGradient id="vertical" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#fff" stop-opacity=".67"/>
-      <stop offset=".48" stop-color="#fff" stop-opacity=".525"/>
-      <stop offset="1" stop-color="#fff" stop-opacity=".655"/>
+      <stop stop-color="#2563EB" stop-opacity=".67"/>
+      <stop offset=".48" stop-color="#2563EB" stop-opacity=".525"/>
+      <stop offset="1" stop-color="#2563EB" stop-opacity=".655"/>
     </linearGradient>
-    <linearGradient id="paper-white" x1=".2" y1=".19" x2=".41" y2=".97">
-      <stop stop-color="#fdfdfd"/>
-      <stop offset=".52" stop-color="#fefefe"/>
-      <stop offset=".8" stop-color="#fdfdfd"/>
-      <stop offset="1" stop-color="#fcfcfc"/>
+    <linearGradient id="def9-blue" x1=".2" y1=".19" x2=".41" y2=".97">
+      <stop stop-color="#2563EB"/>
+      <stop offset=".52" stop-color="#2664EC"/>
+      <stop offset=".8" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#2462EA"/>
     </linearGradient>
   </defs>
   <g id="def9-symbol" transform="translate(-144 -88)">
-  <g id="construction" fill="none" stroke="#fff">
+  <g id="construction" fill="none" stroke="#2563EB">
     <path id="perimeter" stroke="url(#ring-shading)" stroke-width="2.67" d="
       M648.5 146.9 Q656.40 146.72 664.3 146.9
       M676.8 147.6 Q684.67 148.22 692.5 149.2
@@ -131,7 +131,7 @@
       <rect x="372.72" y="762.24" width="36.04" height="36.25"/>
     </g>
   </g>
-  <path id="mark" fill="url(#paper-white)" fill-rule="evenodd" d="
+  <path id="mark" fill="url(#def9-blue)" fill-rule="evenodd" d="
     M651.7 208.15
     C813.55 208.15 944.7 338.95 944.7 500.28
     Q944.7 505.01 944.5 509.7 V816.55 L757.95 1003.61 H655.8 V792.31
@@ -145,7 +145,7 @@
     M677.85 789.77 H916.29 V808.69 L746.34 980.28 H677.85 Z"/>
   <path id="midline-highlight" d="M359 510.55H655.9" stroke="#000" stroke-opacity=".026" stroke-width=".8"/>
   </g>
-  <g id="def9-wordmark" transform="translate(1040 202) scale(5.25)" fill="#fdfdfd" fill-rule="evenodd">
+  <g id="def9-wordmark" transform="translate(1040 202) scale(5.25)" fill="#2563EB" fill-rule="evenodd">
     <path id="letter-d" d="M54.6 0 H75.7 V100 H55.1 V90.3
       C50.4 97.7 42.7 101.6 32.7 101.6 C13.5 101.6 0 86.4 0 62.8
       C0 39.2 13.5 24.1 32.7 24.1 C42.5 24.1 50.1 28 54.6 35 Z

@@ -1,32 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="202 145 908 908">
   <title>Logo with construction guides</title>
-  <style>@media (prefers-color-scheme: light) { svg { filter: invert(1) } }</style>
   <defs>
     <linearGradient id="ring-shading" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#fff" stop-opacity=".365"/>
-      <stop offset=".29" stop-color="#fff" stop-opacity=".305"/>
-      <stop offset=".5" stop-color="#fff" stop-opacity=".24"/>
-      <stop offset=".82" stop-color="#fff" stop-opacity=".265"/>
-      <stop offset="1" stop-color="#fff" stop-opacity=".28"/>
+      <stop stop-color="#2563EB" stop-opacity=".365"/>
+      <stop offset=".29" stop-color="#2563EB" stop-opacity=".305"/>
+      <stop offset=".5" stop-color="#2563EB" stop-opacity=".24"/>
+      <stop offset=".82" stop-color="#2563EB" stop-opacity=".265"/>
+      <stop offset="1" stop-color="#2563EB" stop-opacity=".28"/>
     </linearGradient>
     <linearGradient id="horizontal" x1="0" x2="1" y1="0" y2="0">
-      <stop stop-color="#fff" stop-opacity=".67"/>
-      <stop offset=".5" stop-color="#fff" stop-opacity=".58"/>
-      <stop offset="1" stop-color="#fff" stop-opacity=".68"/>
+      <stop stop-color="#2563EB" stop-opacity=".67"/>
+      <stop offset=".5" stop-color="#2563EB" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#2563EB" stop-opacity=".68"/>
     </linearGradient>
     <linearGradient id="vertical" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#fff" stop-opacity=".67"/>
-      <stop offset=".48" stop-color="#fff" stop-opacity=".525"/>
-      <stop offset="1" stop-color="#fff" stop-opacity=".655"/>
+      <stop stop-color="#2563EB" stop-opacity=".67"/>
+      <stop offset=".48" stop-color="#2563EB" stop-opacity=".525"/>
+      <stop offset="1" stop-color="#2563EB" stop-opacity=".655"/>
     </linearGradient>
     <linearGradient id="paper-white" x1=".2" y1=".19" x2=".41" y2=".97">
-      <stop stop-color="#fdfdfd"/>
-      <stop offset=".52" stop-color="#fefefe"/>
-      <stop offset=".8" stop-color="#fdfdfd"/>
-      <stop offset="1" stop-color="#fcfcfc"/>
+      <stop stop-color="#2563EB"/>
+      <stop offset=".52" stop-color="#2563EB"/>
+      <stop offset=".8" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#2563EB"/>
     </linearGradient>
   </defs>
-  <g id="construction" fill="none" stroke="#fff">
+  <g id="construction" fill="none" stroke="#2563EB">
     <path id="perimeter" stroke="url(#ring-shading)" stroke-width="2.67" d="
       M648.5 146.9 Q656.40 146.72 664.3 146.9
       M676.8 147.6 Q684.67 148.22 692.5 149.2

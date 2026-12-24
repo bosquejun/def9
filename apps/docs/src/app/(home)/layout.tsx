@@ -114,7 +114,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             width={2816}
             height={1024}
             loading="lazy"
-            className="footer-wordmark h-auto w-full invert select-none dark:invert-0"
+            className="footer-wordmark h-auto w-full select-none dark:brightness-0 dark:invert"
           />
         </div>
       </footer>
