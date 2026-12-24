@@ -119,6 +119,16 @@ export const plansSchema = z
 
 export type Plan = Readonly<z.output<typeof plansSchema>[number]>
 
+/**
+ * Your plans, checked where you write them, so they can live in a file of their
+ * own. Pass the result to `billing({ plans })`.
+ */
+export function definePlans(
+  plans: z.input<typeof plansSchema>
+): z.output<typeof plansSchema> {
+  return plansSchema.parse(plans)
+}
+
 /** Whether a subscription is good for its plan. A late payment gets some time. */
 export const givesPlan = (status: string) =>
   status === "trialing" || status === "active" || status === "past_due"

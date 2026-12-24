@@ -8,6 +8,7 @@ import { paymentProviderSchema } from "./provider.ts"
 import { stripe } from "./stripe/index.ts"
 
 export { billingEnv } from "./env.ts"
+export { definePlans } from "./plans.ts"
 
 const billingOptionsSchema = z
   .strictObject({

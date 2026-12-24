@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import billing from "@def9/billing"
+import billing, { definePlans } from "@def9/billing"
 import { formatMoney } from "@def9/billing/client"
 import { stripe } from "@def9/billing/stripe"
 import { defineConfig } from "@def9/core"
@@ -62,6 +62,18 @@ test("mistakes in the config stop the app before anyone pays", () => {
   ] as [Options | (() => unknown), RegExp][]) {
     assert.match(refusal(options), expected)
   }
+})
+
+test("definePlans checks the plans where they are written", () => {
+  const free = { id: "free", name: "Free" }
+  const written = definePlans([free])
+  assert.deepEqual(written, [{ ...free, features: [], limits: {} }])
+  // What it returns goes into the module unchanged.
+  assert.deepEqual(billing({ plans: written }).options?.plans, written)
+  assert.throws(
+    () => definePlans([free, { id: "other", name: "Other" }]),
+    /Only one plan can be free/
+  )
 })
 
 test("every kind of Stripe key that can take payments is accepted", () => {
