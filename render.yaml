@@ -1,0 +1,36 @@
+# A free remote preview of apps/sample on Render. In the dashboard choose
+# New > Blueprint and pick this repository.
+#
+# Free services have no lasting disk, so the database starts empty after every
+# deploy, restart or sleep (15 idle minutes). Only the demo feedback comes back.
+services:
+  - type: web
+    name: def9-sample
+    runtime: node
+    plan: free
+    buildCommand: bun install --frozen-lockfile && bunx turbo build --filter=@def9/sample
+    startCommand: cd apps/sample && node dist/seed.js && exec node dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: BUN_VERSION
+        value: "1.4.5"
+      - key: DEF9_HOST
+        value: 0.0.0.0
+      - key: DEF9_PORT
+        value: "10000"
+      # Believe forwarded headers only from Render's own proxy, on its private
+      # network, so callers can't fake their IP to get around rate limits.
+      - key: DEF9_TRUST_PROXY
+        value: loopback,linklocal,uniquelocal
+      # Render sets NODE_ENV=production, which would only check migrations.
+      # The database is new on each start, so apply them.
+      - key: DEF9_DATABASE_MIGRATIONS
+        value: apply
+      # Copy this from the dashboard to create the first admin.
+      - key: DEF9_AUTH_SETUP_TOKEN
+        generateValue: true
+      # The URL is public. Set "true" to let visitors register.
+      - key: DEF9_AUTH_ALLOW_SIGN_UP
+        value: "false"
