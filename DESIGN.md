@@ -232,7 +232,7 @@ This document is the source of truth for the visual design of Def9 across its ap
 Def9 should feel like a precision-engineered, native developer workspace, not a generic SaaS dashboard. Combine Linear-inspired application architecture with the visual language of architectural blueprints.
 
 - Dark mode is the default, including first visit. Allow an explicit light or system preference and persist the user's choice.
-- Blueprint Blue, black and white are the primary brand colors. Blue identifies the main action and current location. Graphite surfaces provide depth. Keep the logo and wordmark monochrome.
+- Blueprint Blue, black and white are the primary brand colors. Blue identifies the main action and current location. Graphite surfaces provide depth. The logo and wordmark are white on dark surfaces and blue on light ones.
 - Use subtle gradients to suggest ambient light on solid material, not decorative color transitions.
 - Prioritize workflows, readable information density, keyboard navigation and predictable interactions.
 - Prefer shadcn/ui primitives, Tailwind CSS, Hugeicons (`@hugeicons/core-free-icons`), Geist Sans and Geist Mono, with League Spartan for large display headings.
@@ -245,7 +245,7 @@ Use the approved Draft 9 icon: a quartered circular numeral-nine construction, s
 
 The wordmark is lowercase `def9.` with a Geist-inspired bold geometric treatment, tight optical kerning and a square period. Use approved artwork for the wordmark; ordinary Geist text is a fallback, not a replacement for finalized custom lettering.
 
-Use white artwork on dark surfaces and black artwork on light surfaces. Keep the mark monochromatic. Use `LogoWordmark` on admin sign-in and first-admin setup, `Logo` with drafting guides on other account screens and `LogoMark` in navigation. Navigation, favicons, and web app manifests crop the transparent margins around the artwork in `packages/ui/assets/source/logo-transparent.svg`. The favicon uses a square crop fitted to the artwork’s height. Run `node packages/ui/scripts/embed-logo.mjs` after changing the source to regenerate the embedded logos, the sample web icon and the docs footer's animated logo. The docs site's link preview and PNG icons come from `node apps/docs/scripts/images.ts`, which draws them from the same blocks, colors and artwork. Preserve the artwork's aspect ratio and keep its guides within the crop.
+Use white artwork on dark surfaces and Primary blue (`#2563EB`) artwork on light surfaces, and white on a blue background, as in the app icons. The source artwork is blue, and dark mode turns it white with `brightness(0) invert(1)`. The favicon stays blue, since a browser tab may be dark or light. Use `LogoWordmark` on admin sign-in and first-admin setup, `Logo` with drafting guides on other account screens and `LogoMark` in navigation. Navigation, favicons, and web app manifests crop the transparent margins around the artwork in `packages/ui/assets/source/logo-transparent.svg`. The favicon uses a square crop fitted to the artwork’s height. Run `node packages/ui/scripts/embed-logo.mjs` after changing the source to regenerate the embedded logos, the sample web icon and the docs footer's animated logo. The docs site's link preview and PNG icons come from `node apps/docs/scripts/images.ts`, which draws them from the same blocks, colors and artwork. Preserve the artwork's aspect ratio and keep its guides within the crop.
 
 ## 4. Color palette
 
@@ -262,7 +262,7 @@ Use white artwork on dark surfaces and black artwork on light surfaces. Keep the
 | Input             | `#343740`  | Control fill, at 30%                        |
 | Muted text        | `#9498A1`  | Secondary information                       |
 | Foreground        | `#F4F4F5`  | Primary text                                |
-| White             | `#FFFFFF`  | Brand artwork                               |
+| White             | `#FFFFFF`  | Artwork on dark and blue                    |
 | Blueprint         | `#3B82F6`  | Focus, charts, selection                    |
 | Blueprint hover   | `#60A5FA`  | Links and highlighted text                  |
 | Blueprint pressed | `#2563EB`  | Shading in technical drawings               |

@@ -2,8 +2,8 @@ import { logoSrc, markSrc, wordmarkSrc } from "@def9/ui/lib/logo"
 import { cn } from "@def9/ui/lib/utils"
 import type { ComponentProps } from "react"
 
-// The artwork is white, so light mode inverts it to black.
-const artwork = "w-auto shrink-0 select-none invert dark:invert-0"
+// The artwork is blue, and dark mode turns it white.
+const artwork = "w-auto shrink-0 select-none dark:brightness-0 dark:invert"
 
 type Props = Omit<ComponentProps<"img">, "src" | "alt">
 

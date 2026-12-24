@@ -167,7 +167,7 @@ body { width: 1200px; height: 630px; overflow: hidden; position: relative; backg
 .plate svg * { stroke-width: 1.5 }
 .guides { fill: none; stroke: var(--sidebar-foreground); stroke-dasharray: 5 8; opacity: .3 }
 .plate .around { fill: none; stroke: var(--blueprint-hover); stroke-width: 2.5 }
-.logo { position: absolute; left: 50px; top: 38px; height: 92px }
+.logo { position: absolute; left: 50px; top: 38px; height: 92px; filter: brightness(0) invert(1) }
 .text { position: absolute; left: 64px; bottom: 64px; width: 540px }
 h1 { font: 700 70px/.95 Spartan; letter-spacing: -.025em; white-space: nowrap }
 h1 span { display: block; color: var(--muted-foreground) }
@@ -182,7 +182,7 @@ const mark = read("assets/source/logo-transparent.svg").replace(
   'width="908" height="908" viewBox="202 145 908 908"'
 )
 
-/** The white mark on the site's dark background, since icons can't be clear. */
+/** The white mark on the brand blue, since app icons can't be clear. */
 const icons = [
   { file: "apple-touch-icon.png", size: 180, mark: 0.82 },
   { file: "icon-192.png", size: 192, mark: 0.82 },
@@ -201,14 +201,14 @@ image.onload = () => {
     const canvas = document.createElement("canvas")
     canvas.width = canvas.height = size
     const context = canvas.getContext("2d")
-    context.fillStyle = "#15171b"
+    context.fillStyle = "#2563eb"
     context.fillRect(0, 0, size, size)
     const inner = size * mark
     context.drawImage(image, (size - inner) / 2, (size - inner) / 2, inner, inner)
     return canvas.toDataURL("image/png").split(",")[1]
   }))
 }
-image.src = ${JSON.stringify(dataUrl("image/svg+xml", mark))}
+image.src = ${JSON.stringify(dataUrl("image/svg+xml", mark.replaceAll("#2563EB", "#fff")))}
 </script>`
 }
 

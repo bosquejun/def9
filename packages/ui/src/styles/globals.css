@@ -404,11 +404,10 @@
   aspect-ratio: 1;
   background: center / contain no-repeat
     url("../../assets/source/def9-loader.svg?inline");
-  filter: invert(1);
 }
 
 .dark .def9-loader-art {
-  filter: none;
+  filter: brightness(0) invert(1);
 }
 
 .def9-splash .def9-loader-art {
