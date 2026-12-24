@@ -12,6 +12,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { contract } from "../contract.ts"
+import { PasswordField } from "./password-field.tsx"
 import { Setup } from "./setup.tsx"
 
 export default function SignIn({ onSignedIn }: SignInProps) {
@@ -69,11 +70,10 @@ function SignInForm({
         </form.Field>
         <form.Field name="password">
           {(field) => (
-            <TextField
+            <PasswordField
               className="h-11"
               field={field}
               label="Password"
-              type="password"
               autoComplete="current-password"
             />
           )}

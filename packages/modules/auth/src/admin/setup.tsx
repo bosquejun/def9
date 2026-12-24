@@ -10,6 +10,7 @@ import { useForm } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
 
 import { contract } from "../contract.ts"
+import { PasswordField } from "./password-field.tsx"
 
 const setupInput = contract.operations.completeSetup.input.omit({ name: true })
 
@@ -76,11 +77,10 @@ export function Setup({
         </form.Field>
         <form.Field name="password">
           {(field) => (
-            <TextField
+            <PasswordField
               className="h-11"
               field={field}
               label="Password"
-              type="password"
               autoComplete="new-password"
             />
           )}
