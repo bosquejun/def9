@@ -193,7 +193,7 @@ try {
   await page.type(admin.email)
   await page.press("Tab")
   await page.type(admin.password)
-  await page.press("Tab")
+  await page.tabTo('button "Sign in"')
   await page.press("Enter")
   await page.until("the setup button", () =>
     page.run(() => /Create the first admin/.test(document.body.textContent))
