@@ -25,6 +25,7 @@ export {
   isError,
   type ContractErrors,
   type ExtensionDetails,
+  type GapDetails,
   type InputArguments,
   type OperationErrors,
   type OperationMeta,
@@ -37,12 +38,12 @@ export { defineContract, type Contract } from "./contract/contract.ts"
 export { defineEntity } from "./contract/entity.ts"
 export { event, type EventDefinition } from "./contract/events.ts"
 export {
-  extension,
-  type CallExtension,
-  type ExtensionContext,
-  type ExtensionImplementation,
-  type ExtensionPoint,
-} from "./contract/extensions.ts"
+  gap,
+  type CallGap,
+  type Gap,
+  type GapContext,
+  type GapImplementation,
+} from "./contract/gaps.ts"
 export {
   Def9Error,
   error,

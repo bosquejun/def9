@@ -7,7 +7,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Term | Meaning | Defined with |
 | --- | --- | --- |
 | Module | One installable part of an app, such as auth or the admin, described by its own contract | `defineModule` |
-| Contract | A module's single source of truth: schemas, config shape, permissions, operations, errors and extension points. It describes the module; the app configures it | `defineContract` |
+| Contract | A module's single source of truth: schemas, config shape, permissions, operations, errors and gaps. It describes the module; the app configures it | `defineContract` |
 | Operation | One named entry in a contract; becomes a route, a client method, a hook and an agent tool | `query`, `mutation`, `resource` |
 | Query | An operation that reads; served over GET | `query` |
 | Mutation | An operation that changes data; served over POST unless overridden | `mutation` |
@@ -20,7 +20,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Raw route | A Fetch handler for what an operation can't express: streams, uploads | `defineRawRoute` |
 | Model | A table, defined by a Zod schema plus storage options | `defineModel` |
 | Service | A module's business logic, reused by handlers, jobs and agents | `defineService` |
-| `use()` | How definitions reach each other inside one module, extension points included | built in |
+| `use()` | How definitions reach each other inside one module, gaps included | built in |
 | Lifetime | How long a service instance lives: `'context'` or `'module'` | `lifetime` on `defineService` |
 | Call context | One request, job run or script run; context services are created once per call context | `ctx` |
 | Migration | A numbered change applied to the application database | `Migration` with `up(db)` |
@@ -28,7 +28,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Grant | An app's decision that a role holds a permission; stored by the auth module | auth module |
 | Role | A named set of grants assigned to users; `system_admin` is built in and seeded with every permission as normal grants | auth module |
 | Policy | A resource's server-side ownership rules: a `scope` and per-row `can` checks | `defineResourcePolicy` |
-| Extension point | A place that a module or Def9 itself opens for the app or an extension to use. A gap that a module declares for the app to fill is one, and so is the moment before an operation | `extension`, `before` |
+| Gap | Something a module asks the app for because it can't know or do it alone, such as the name a new customer gets in Stripe. It has exactly one answer, from a binding or the module's default | `gap` |
 | Job | Background work a module queues from a service or runs on a schedule | `defineJob` |
 | Event | Something that happened in a module, which it announces for others to react to | `event`, `events.emit` |
 | Listener | The app's reaction to a module's event, run in the background | `on()` in config |
@@ -38,9 +38,10 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Term | Meaning | Defined with |
 | --- | --- | --- |
 | Extension | A module that adds to other modules from outside them, without changing their code | `adds` in `defineModule` |
+| Extension point | A place on every module where an extension can add something. The moment before an operation is the only one so far | `before` |
 | Addition | One named thing an extension puts in an extension point, which the app can turn off by that name | `adds` |
 | Link | An app-level relation between models of two modules, stored in its own table | `defineLink` |
-| Binding | The app's implementation of a module's extension point | `bind()` in config, `link.bind` |
+| Binding | What the app fills a module's gap with | `bind()` in config, `link.bind` |
 | `ctx.api()` | A module's public operations, called in-process during a request | built in |
 | `app.api()` | The same, outside a request, with an explicit actor | built in |
 | Session effect | A transport-neutral way for a handler to sign someone in or out; HTTP turns it into a cookie | `ctx.session.set()`, `ctx.session.clear()` |
@@ -78,7 +79,7 @@ Each `defineX` function is also available as `def9.x`: `def9.module`, `def9.cont
 - Say **extension** only for a module that adds to others, and **addition** for each thing it adds, never add-on or plugin.
 - Say **operation**, never endpoint or route, unless you mean the HTTP layer itself.
 - Say **link** for an app-level relation between modules, never join or association.
-- Say **extension point**, never hook. React owns "hook" in Def9.
+- Say **gap** for what a module asks the app for, and **extension point** for a place where an extension can add something, never hook. React owns "hook" in Def9.
 - Operation names are verbs: `getTop`, `submitVote`. Module IDs are kebab-case nouns: `feedback`, `billing`.
 - The core is **the core**, not the runtime, kernel or engine.
 - Write "Def9" in prose and `def9` in code and commands. Its packages are `@def9/*`.

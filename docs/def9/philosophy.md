@@ -20,7 +20,7 @@ Module authors can't forget security, because the core won't start without it: e
 
 ## 4. Explicit over magic
 
-No files loaded by naming convention, no implicit admin actor, no guessed renames in migrations, no silent fallbacks when an extension fails. If something happens, it's written down in code or config where people and agents can see it.
+No files loaded by naming convention, no implicit admin actor, no guessed renames in migrations, no silent fallbacks when a [binding](composition.md#gaps-and-bindings) fails. If something happens, it's written down in code or config where people and agents can see it.
 
 ## 5. Headless-first, UI optional
 

@@ -2,13 +2,13 @@ import { z } from "zod"
 
 import { tenantScopeSchema } from "../app/tenant.ts"
 import { entitySchema } from "./entity.ts"
-import { extensionPointsSchema } from "./extensions.ts"
 import { eventsSchema } from "./events.ts"
 import {
   getErrorDefinition,
   moduleErrorsSchema,
   type BuiltInOperationErrorCode,
 } from "./errors.ts"
+import { gapsSchema } from "./gaps.ts"
 import {
   mutationSchema,
   operationSchema,
@@ -72,10 +72,10 @@ const contractShapeSchema = z
       .describe(
         "Permissions from definePermissions() that operations in this module can require."
       ),
-    extensionPoints: extensionPointsSchema
+    gaps: gapsSchema
       .optional()
       .describe(
-        "Things the module asks the app for, declared with extension(). Services call them with use(), and the app fills them with bind()."
+        "Things the module asks the app for, declared with gap(). Services call them with use(), and the app fills them with bind()."
       ),
     events: eventsSchema
       .optional()
@@ -156,7 +156,7 @@ interface ContractOptions extends ContractDefinition {
   entity?: Contract["entity"]
   permissions?: Contract["permissions"]
   errors?: Contract["errors"]
-  extensionPoints?: Contract["extensionPoints"]
+  gaps?: Contract["gaps"]
   events?: Contract["events"]
   operations: ContractDefinition["operations"]
 }

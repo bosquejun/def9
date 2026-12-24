@@ -1,11 +1,4 @@
-import {
-  defineContract,
-  error,
-  event,
-  extension,
-  mutation,
-  query,
-} from "@def9/core"
+import { defineContract, error, event, gap, mutation, query } from "@def9/core"
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
@@ -85,8 +78,8 @@ export const account = defineContract({
         "People can't be sent back to this address, because the billing module's config doesn't list it.",
     }),
   },
-  extensionPoints: {
-    resolveCustomer: extension({
+  gaps: {
+    resolveCustomer: gap({
       input: z.object({
         id: customerId,
         type: z.enum(["user", "organization"]),

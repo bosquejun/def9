@@ -7,9 +7,10 @@ import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 import { fileURLToPath } from "node:url"
 
+import { bind } from "@def9/core"
 import { openTestDatabase } from "@def9/test-support"
 
-import { buyers, startOrders, type Moment } from "./support/orders.ts"
+import { buyers, orders, startOrders, type Moment } from "./support/orders.ts"
 
 function folder(t: TestContext) {
   const directory = mkdtempSync(join(tmpdir(), "def9-idempotency-"))
@@ -54,7 +55,7 @@ const age = (directory: string) =>
   behind(directory, (db) =>
     db.updateTable("def9_idempotency_keys").set({ startedAt: 0 }).execute()
   )
-const orders = (directory: string) =>
+const stored = (directory: string) =>
   behind(directory, async (db) =>
     (await db.selectFrom("orders").select("item").execute()).map(
       ({ item }) => item
@@ -78,7 +79,7 @@ test("requests at the same moment with one key run the operation once", async (t
     )
   )
   assert.deepEqual(first.runs(), ["book"])
-  assert.equal((await orders(directory)).length, 1)
+  assert.equal((await stored(directory)).length, 1)
 
   const original = answers.filter(
     ({ kind, replayed }) => kind === "success" && !replayed
@@ -126,11 +127,11 @@ for (const [moment, saved] of [
       })
     }
     assert.deepEqual(runs(), ["book"])
-    assert.equal((await orders(directory)).length, saved ? 1 : 0)
+    assert.equal((await stored(directory)).length, saved ? 1 : 0)
 
     // The caller has looked, and decides to order after all.
     assert.equal((await send("another")).kind, "success")
-    assert.equal((await orders(directory)).length, saved ? 2 : 1)
+    assert.equal((await stored(directory)).length, saved ? 2 : 1)
   })
 }
 
@@ -183,6 +184,26 @@ test("answers a repeat with the error the operation declared", async (t) => {
     replayed: true,
   })
   assert.deepEqual(runs(), ["sold out"])
+})
+
+test("a repeat gets the failure of a gap, since the operation ran", async (t) => {
+  const directory = folder(t)
+  let asked = 0
+  const { send, runs } = await start(t, directory, undefined, {
+    bindings: [
+      bind(orders.contract.gaps.ship, async () => {
+        asked++
+        throw new Error("The courier is closed")
+      }),
+    ],
+  })
+  const failed = await send("shipped")
+  assert.deepEqual(failed, { kind: "gap_failed", gap: "orders.ship" })
+  // The order is stored, so running the operation again would place another.
+  assert.deepEqual(await send("shipped"), { ...failed, replayed: true })
+  assert.equal(asked, 1)
+  assert.deepEqual(runs(), ["book"])
+  assert.deepEqual(await stored(directory), ["book"])
 })
 
 test("tells other input apart, but not the order of its fields", async (t) => {
@@ -245,7 +266,7 @@ test("an unexpected error leaves the outcome open, and says what was saved", asy
     })
   }
   assert.deepEqual(runs(), ["before", "during", "after"])
-  assert.deepEqual(await orders(directory), ["after"])
+  assert.deepEqual(await stored(directory), ["after"])
   // Callers without a key still get the error itself.
   await assert.rejects(send(undefined, { item: "before" }), failure)
 })

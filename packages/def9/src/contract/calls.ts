@@ -31,9 +31,15 @@ export type ValidationDetails = {
   issues: { code: string; path: (string | number)[]; message: string }[]
 }
 
+/** Details of `GAP_FAILED`: which gap it was. */
+export type GapDetails = {
+  /** The gap's full name, such as `billing.resolveCustomer`. */
+  gap: string
+}
+
 /** Details of `EXTENSION_REFUSED` and `EXTENSION_FAILED`: which extension it was. */
 export type ExtensionDetails = {
-  /** The full name of the addition or extension point, such as `plan-limits.memberLimit`. */
+  /** The addition's full name, such as `plan-limits.memberLimit`. */
   extension: string
 }
 
@@ -52,11 +58,13 @@ type DeclaredCodes<Definition> = Definition extends {
 type FrameworkDetails = {
   [Code in ReservedErrorCode]: Code extends "VALIDATION_FAILED"
     ? ValidationDetails
-    : Code extends "EXTENSION_REFUSED" | "EXTENSION_FAILED"
-      ? ExtensionDetails
-      : Code extends keyof typeof builtInOperationErrors
-        ? DefinitionDetails<(typeof builtInOperationErrors)[Code]>
-        : unknown
+    : Code extends "GAP_FAILED"
+      ? GapDetails
+      : Code extends "EXTENSION_REFUSED" | "EXTENSION_FAILED"
+        ? ExtensionDetails
+        : Code extends keyof typeof builtInOperationErrors
+          ? DefinitionDetails<(typeof builtInOperationErrors)[Code]>
+          : unknown
 }
 
 /** Every code a call can fail with, and the type of its details. */

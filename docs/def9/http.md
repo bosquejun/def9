@@ -49,7 +49,7 @@ The Scalar reference documents the framework responses automatically. All operat
 
 These codes are reserved. Module error codes can't reuse them.
 
-[The reference](../../apps/docs/content/docs/%28reference%29/http.mdx) lists every code with its status. `EXTENSION_FAILED` (500) is for a binding or default that threw, or returned the wrong shape, and for an [addition](composition.md#extensions) that threw. `EXTENSION_REFUSED` (403) is for an addition that refused, with its reason as the message. `details.extension` names the extension point or the addition, and OpenAPI documents each code only on operations that can answer with it.
+[The reference](../../apps/docs/content/docs/%28reference%29/http.mdx) lists every code with its status. `GAP_FAILED` (500) is for a [gap](composition.md#gaps-and-bindings) whose binding or default threw, or returned the wrong shape, and `details.gap` names it. `EXTENSION_FAILED` (500) is for an [addition](composition.md#extensions) that threw. `EXTENSION_REFUSED` (403) is for one that refused, with its reason as the message. For both, `details.extension` names the addition. OpenAPI documents each code only on operations that can answer with it.
 
 A body must be JSON nested at most 100 levels, or the request gets `400 INVALID_JSON`.
 

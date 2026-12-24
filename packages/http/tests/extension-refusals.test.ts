@@ -105,6 +105,7 @@ test("OpenAPI documents a refusal where an extension can give one", async () => 
   // A write can also be refused for its origin, with the same status.
   assert.match(responses[403].description, /EXTENSION_REFUSED/)
   assert.match(responses[500].description, /EXTENSION_FAILED/)
+  assert.doesNotMatch(responses[500].description, /GAP_FAILED/)
   const status = paths["/api/v1/seats/status"].get.responses
   assert.equal(status[403], undefined)
   assert.doesNotMatch(status[500].description, /EXTENSION/)

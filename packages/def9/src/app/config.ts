@@ -257,7 +257,7 @@ export const appConfigSchema = z
       .readonly()
       .optional()
       .describe(
-        "The app's implementations of module extension points, made with bind(). One binding per extension point."
+        "The app's implementations for the gaps in its modules, made with bind(). One binding per gap."
       ),
     setup: appSetupSchema
       .optional()

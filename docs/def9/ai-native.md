@@ -13,7 +13,7 @@ For the preview, coding agents can use `def9 describe` for JSON operation metada
 ## While developing
 
 - **One predictable pattern** (`define*(module, {...})`, verb names, the contract as the source of truth) gives coding agents little room to go wrong.
-- **Docs for agents:** the core ships the site's pages. The target is also for each module to ship an `AGENTS.md`, and the CLI generates an `llms.txt` describing modules, operations, models, links, extension points and slots.
+- **Docs for agents:** the core ships the site's pages. The target is also for each module to ship an `AGENTS.md`, and the CLI generates an `llms.txt` describing modules, operations, models, links, gaps and slots.
 - **Commands agents can drive:** `add`, `describe` (prints module and operation metadata as JSON), `check` (validates without running) and `migrate new` with non-interactive flags such as `--rename`.
-- **Structured errors**, such as "operation `getTop` has no handler" or `EXTENSION_FAILED` naming the link. At runtime, tool errors carry the same `code`, `message` and `details` as HTTP errors.
+- **Structured errors**, such as "operation `getTop` has no handler" or `GAP_FAILED` naming the gap. At runtime, tool errors carry the same `code`, `message` and `details` as HTTP errors.
 - **Self-correction:** `tsc` plus `def9 check` after every edit tells an agent exactly what broke.

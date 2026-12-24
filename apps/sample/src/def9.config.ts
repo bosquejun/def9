@@ -60,13 +60,10 @@ export default defineConfig({
   ],
   bindings: [
     // Receipts and invoices are for the organization, not for who pays.
-    bind(
-      billing.contract.extensionPoints.resolveCustomer,
-      async ({ user }, { api }) => {
-        const { data } = await api(organizations).getOrganization({})
-        return { name: data.name, email: user.email }
-      }
-    ),
+    bind(billing.contract.gaps.resolveCustomer, async ({ user }, { api }) => {
+      const { data } = await api(organizations).getOrganization({})
+      return { name: data.name, email: user.email }
+    }),
   ],
   listeners: [
     on(organizations.contract.events.organizationRemoved, {

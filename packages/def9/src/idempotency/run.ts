@@ -24,13 +24,15 @@ const hash = (value: unknown) =>
     .update(JSON.stringify(value, sortFields) ?? "")
     .digest("hex")
 
-/** Whether the handler gave this answer, so a repeat gets it too. */
+/**
+ * Whether the handler gave this answer, so a repeat gets it too. It never ran
+ * when an extension refused or failed.
+ */
 function isFinal(result: InvokeResult) {
   return (
     result.kind === "success" ||
     result.kind === "operation_error" ||
-    // One that failed before the operation didn't let it run.
-    (result.kind === "extension_failed" && !result.before)
+    result.kind === "gap_failed"
   )
 }
 

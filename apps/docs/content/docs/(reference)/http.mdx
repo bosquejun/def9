@@ -78,7 +78,7 @@ Content-Type: application/json
 { "item": "book" }
 ```
 
-A repeat gets the first answer, with the header `Idempotent-Replayed: true`. That's also so when the first answer was an error the operation declares, so use a new key to try again after one. An answer is kept for a day, unless the app changes that. A key belongs to one signed-in caller, organization and operation.
+A repeat gets the first answer, with the header `Idempotent-Replayed: true`. That's also so when the first answer was an error the operation declares, or [`GAP_FAILED`](#extensions-and-gaps), so use a new key to try again after one. An answer is kept for a day, unless the app changes that. A key belongs to one signed-in caller, organization and operation.
 
 | Code                        | Status | What happened                                                                                |
 | --------------------------- | ------ | -------------------------------------------------------------------------------------------- |
@@ -135,12 +135,15 @@ These come from Def9 itself, so a module can't define its own with the same name
 | `TENANT_REQUIRED`  | `400`  | The request needs a `Def9-Tenant` header                  |
 | `TENANT_NOT_FOUND` | `404`  | The organization doesn't exist, or the caller isn't in it |
 
-### Extensions
+### Extensions and gaps
 
-| Code                | Status | What happened                                                                                                              |
-| ------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `EXTENSION_REFUSED` | `403`  | [An extension](/docs/extensions) stopped the operation. The message says why, and `details.extension` names it.            |
-| `EXTENSION_FAILED`  | `500`  | An extension, or a function your config binds to a module, broke. `details.extension` names it, and the log has the cause. |
+| Code                | Status | What happened                                                                                                                               |
+| ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXTENSION_REFUSED` | `403`  | [An extension](/docs/extensions) stopped the operation. The message says why, and `details.extension` names it.                             |
+| `EXTENSION_FAILED`  | `500`  | An extension broke, so the operation didn't run. `details.extension` names it, and the log has the cause.                                   |
+| `GAP_FAILED`        | `500`  | The app couldn't supply something a module asked for. `details.gap` names it, such as `billing.resolveCustomer`, and the log has the cause. |
+
+A **gap** is something a module asks your app for, such as [the name on an organization's invoices](/docs/billing#with-organizations). Your config fills it with `bind()`.
 
 ### The request itself
 

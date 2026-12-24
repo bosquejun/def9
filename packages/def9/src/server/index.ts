@@ -1,8 +1,5 @@
 export { AppError } from "../contract/errors.ts"
-export {
-  ExtensionFailedError,
-  type ExtensionDefaults,
-} from "../contract/extensions.ts"
+export { GapFailedError, type GapDefaults } from "../contract/gaps.ts"
 export { createLogger, type Logger } from "../app/logger.ts"
 export { Page, page } from "../data/pagination.ts"
 export {

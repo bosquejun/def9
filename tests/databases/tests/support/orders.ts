@@ -9,6 +9,7 @@ import {
   defineModule,
   definePermissions,
   error,
+  gap,
   mutation,
   type AppConfig,
 } from "@def9/core"
@@ -41,6 +42,13 @@ export const orders = defineModule({
         kind: "conflict",
         message: "Sold out",
         details: z.object({ item: z.string() }),
+      }),
+    },
+    gaps: {
+      ship: gap({
+        description: "Sends the item once the order is stored.",
+        input: z.object({ item: z.string() }),
+        output: z.object({}),
       }),
     },
     operations: {
@@ -113,13 +121,14 @@ export async function startOrders(
   {
     extensions = [],
     ...settings
-  }: Pick<AppConfig, "idempotency"> & {
+  }: Pick<AppConfig, "bindings" | "idempotency"> & {
     extensions?: AppConfig["modules"]
   } = {}
 ) {
   const log = join(directory, "runs.log")
   const service = defineService(orders, {
-    setup: ({ model: access, transaction }) => ({
+    setup: ({ model: access, transaction, use }) => ({
+      ship: use(orders.contract.gaps.ship),
       place: (item: string) =>
         transaction(async () => {
           const order = await access(model).create({ item })
@@ -135,23 +144,28 @@ export async function startOrders(
       ...settings,
       modules: [people(), teams(), orders(), ...extensions],
     }),
-    defineHandlers(orders, {
-      async place({ use, input, error }) {
-        // Outside the database, so it also counts runs that saved nothing.
-        appendFileSync(log, `${input.item}\n`)
-        await at("before", input.item)
-        if (input.item === "sold out") throw error("SOLD_OUT", { item: "x" })
-        const order = await use(service).place(input.item)
-        await at("after", input.item)
-        return order
+    defineHandlers(
+      orders,
+      {
+        async place({ use, input, error }) {
+          // Outside the database, so it also counts runs that saved nothing.
+          appendFileSync(log, `${input.item}\n`)
+          await at("before", input.item)
+          if (input.item === "sold out") throw error("SOLD_OUT", { item: "x" })
+          const order = await use(service).place(input.item)
+          await use(service).ship({ item: input.item })
+          await at("after", input.item)
+          return order
+        },
+        reorder: ({ use, input }) => use(service).place(input.item),
+        preview: ({ use, input }) => use(service).place(input.item),
+        signIn({ session }) {
+          session.set("token", { expiresAt: new Date().toISOString() })
+          return {}
+        },
       },
-      reorder: ({ use, input }) => use(service).place(input.item),
-      preview: ({ use, input }) => use(service).place(input.item),
-      signIn({ session }) {
-        session.set("token", { expiresAt: new Date().toISOString() })
-        return {}
-      },
-    })
+      { gaps: { ship: async () => ({}) } }
+    )
   )
   await app.start()
   const runner = app.modules.find(({ id }) => id === "orders")

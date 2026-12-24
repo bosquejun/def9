@@ -65,11 +65,11 @@ export async function loadModuleHandlers(module: Module, load: HandlerSource) {
         .custom<Record<string, JobDefinition>>()
         .optional()
         .describe("The module's jobs, also validated during registration."),
-      extensions: z
+      gaps: z
         .unknown()
         .optional()
         .describe(
-          "The module's defaults for its extension points, also validated during registration."
+          "The module's defaults for its gaps, also validated during registration."
         ),
       adds: z
         .unknown()

@@ -49,7 +49,7 @@ import { runOnce } from "../idempotency/run.ts"
 import { createServiceResolver } from "./services.ts"
 import type { Binding } from "../app/bindings.ts"
 import { runSteps, type Step } from "./additions.ts"
-import { resolveExtensions } from "./extensions.ts"
+import { resolveGaps } from "./gaps.ts"
 import type { JobQueue, RegisteredJob } from "../jobs/queue.ts"
 import type { EventBus } from "./events.ts"
 import { parseJobs } from "./handlers.ts"
@@ -125,7 +125,7 @@ export function buildModuleRunner(
     rateLimiter.forModule(id),
     getDatabase,
     options,
-    resolveExtensions(module, groups, bindings),
+    resolveGaps(module, groups, bindings),
     getJobs,
     getEvents
   )
@@ -345,9 +345,9 @@ export function buildModuleRunner(
     logger,
     singularName: contract.naming?.singular ?? id,
     authEnabled: authProvider !== undefined,
-    /** Whether the module declares extension points, so its operations can answer EXTENSION_FAILED. */
-    hasExtensionPoints: Object.keys(contract.extensionPoints ?? {}).length > 0,
-    /** Whether an extension runs before the operation, so it can answer EXTENSION_REFUSED. */
+    /** Whether the module declares gaps, so its operations can answer GAP_FAILED. */
+    hasGaps: Object.keys(contract.gaps ?? {}).length > 0,
+    /** Whether an extension runs before the operation, so it can answer EXTENSION_REFUSED or EXTENSION_FAILED. */
     operationExtended(name: string) {
       return (getSteps?.(`${id}.${name}`) ?? []).length > 0
     },

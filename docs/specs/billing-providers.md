@@ -25,7 +25,7 @@ billing({
 | Environment               | `DEF9_BILLING_STRIPE_*` keep their names. They are Stripe's.                                                                                                                    |
 | Package                   | An entry of `@def9/billing`, so there is nothing more to install. The value is light. Stripe's library loads the first time billing calls it.                                   |
 
-It isn't an extension point, because those can only be called from context services, and billing reads customers in jobs.
+It isn't a gap, because those can only be called from context services, and billing reads customers in jobs.
 
 ## Who does what
 

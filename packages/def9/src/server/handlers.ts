@@ -4,7 +4,7 @@ import type { ResolvedTenant } from "../app/tenant.ts"
 import type { AuthProvider, AuthUser } from "../app/auth.ts"
 import type { Logger } from "../app/logger.ts"
 import type { ErrorDetails } from "../contract/errors.ts"
-import type { ExtensionDefaults } from "../contract/extensions.ts"
+import type { GapDefaults } from "../contract/gaps.ts"
 import { isJob, type JobDefinition } from "../jobs/definition.ts"
 import type { Page } from "../data/pagination.ts"
 import type { AppSetup, DatabaseProvider } from "../app/providers.ts"
@@ -139,24 +139,24 @@ export function parseHandlers(module: Module, handlers: unknown) {
   ])
 }
 
-/** Checks a module's extension point defaults: declared names and functions. */
-export function parseExtensionDefaults(module: Module, defaults: unknown) {
-  const points = module.contract.extensionPoints ?? {}
+/** Checks a module's defaults for its gaps: declared names and functions. */
+export function parseGapDefaults(module: Module, defaults: unknown) {
+  const gaps = module.contract.gaps ?? {}
   return z
     .record(
       z
         .string()
         .refine(
-          (name) => Object.hasOwn(points, name),
-          `Expected an extension point that ${module.id}'s contract declares`
+          (name) => Object.hasOwn(gaps, name),
+          `Expected a gap that ${module.id}'s contract declares`
         ),
       z.custom<(...args: never[]) => unknown>(
         (value) => typeof value === "function",
-        "Expected a function that implements the extension point"
+        "Expected a function that fills the gap"
       )
     )
     .describe(
-      "Implementations used when the app doesn't bind the extension point, keyed by its name."
+      "Implementations used when the app doesn't fill the gap, keyed by its name."
     )
     .parse(defaults ?? {})
 }
@@ -179,17 +179,17 @@ export function parseJobs(module: Module, jobs: unknown) {
 
 /**
  * Implements declared operations with handler input and return types inferred
- * from their Zod schemas. `options.extensions` supplies the module's defaults
- * for its extension points, used when the app doesn't bind them.
- * `options.jobs` registers the module's jobs, keyed by a name stored with each
- * queued run, so keep it stable. `options.adds` holds the code for what the
- * module adds to others, keyed by the names in its definition.
+ * from their Zod schemas. `options.gaps` supplies the module's defaults for
+ * its gaps, used when the app doesn't fill them. `options.jobs` registers the
+ * module's jobs, keyed by a name stored with each queued run, so keep it
+ * stable. `options.adds` holds the code for what the module adds to others,
+ * keyed by the names in its definition.
  */
 export function defineHandlers<const Definition extends Module>(
   module: Definition,
   handlers: Handlers<NoInfer<Definition>>,
   options: {
-    extensions?: ExtensionDefaults<NoInfer<Definition>>
+    gaps?: GapDefaults<NoInfer<Definition>>
     jobs?: Record<string, JobDefinition<NoInfer<Definition>, z.ZodType>>
     adds?: AdditionHandlers<NoInfer<Definition>>
   } = {}
@@ -198,13 +198,13 @@ export function defineHandlers<const Definition extends Module>(
   // This checks operation names, callability, and resource models. Each
   // operation's schemas establish its specific handler signature.
   parseHandlers(module, handlers)
-  parseExtensionDefaults(module, options.extensions)
+  parseGapDefaults(module, options.gaps)
   parseJobs(module, options.jobs)
   parseAdditionHandlers(module, options.adds)
   return {
     module,
     handlers: { ...handlers } as Handlers<Definition>,
-    ...(options.extensions ? { extensions: { ...options.extensions } } : {}),
+    ...(options.gaps ? { gaps: { ...options.gaps } } : {}),
     ...(options.jobs ? { jobs: { ...options.jobs } } : {}),
     ...(options.adds ? { adds: { ...options.adds } } : {}),
   }

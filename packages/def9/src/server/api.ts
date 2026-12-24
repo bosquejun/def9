@@ -53,12 +53,16 @@ export type InvokeResult = (
     }
   | { readonly kind: "rate_limited"; readonly retryAfterMs: number }
   | {
-      /** An extension's code threw, or returned what its output schema refused. */
+      /** The function that fills a gap threw, or returned what the gap's output schema refused. */
+      readonly kind: "gap_failed"
+      /** The gap's full name, such as `billing.resolveCustomer`. */
+      readonly gap: string
+    }
+  | {
+      /** An extension's code failed before the operation, which never ran. */
       readonly kind: "extension_failed"
-      /** The full name of the extension point or addition, such as `auth.sendEmail`. */
+      /** The addition's full name, such as `plan-limits.memberLimit`. */
       readonly extension: string
-      /** Set when it failed before the operation, which then never ran. */
-      readonly before?: true
     }
   | {
       /** An extension refused the operation, which never ran. */
@@ -242,6 +246,14 @@ function toError(
         kind: "rate_limited",
         message: "Too many requests. Try again later.",
         retryAfterSeconds: Math.max(Math.ceil(result.retryAfterMs / 1000), 1),
+        operation,
+      })
+    case "gap_failed":
+      return new Def9Error({
+        code: "GAP_FAILED",
+        kind: "internal",
+        message: "The app couldn't supply something the module asked for",
+        details: { gap: result.gap },
         operation,
       })
     case "extension_failed":
