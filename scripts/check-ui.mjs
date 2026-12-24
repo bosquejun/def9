@@ -37,10 +37,25 @@ const base = `http://127.0.0.1:${server.address().port}`
 
 assert.ok(names.length >= 15 && new Set(names).size === names.length)
 
+/**
+ * Opens a page and waits until React runs its controls. They come with the
+ * HTML, so a key pressed any sooner would do nothing.
+ */
+async function open(page, path, ready) {
+  await page.go(path, ready)
+  await page.until(`${path} to respond`, () =>
+    page.run(() =>
+      [...document.querySelectorAll("button, input")].every((control) =>
+        Object.keys(control).some((key) => key.startsWith("__reactProps$"))
+      )
+    )
+  )
+}
+
 /** Every control has a name and shows on screen when it has focus. */
 async function checkPreview(page, name, width) {
   await page.resize(width)
-  await page.go(`/preview/${name}`, "main > *")
+  await open(page, `/preview/${name}`, "main > *")
   const extra = await page.run(
     () => document.documentElement.scrollWidth - innerWidth
   )
@@ -59,21 +74,21 @@ const has = (page, text) =>
 
 /** Creates, renames, finds and deletes a record with only the keyboard. */
 async function useResources(page) {
-  await page.go("/preview/resources", "main > *")
+  await open(page, "/preview/resources", "main > *")
   await page.tabTo('button "New task"')
   await page.press("Enter")
   await page.tabTo('input "Title"')
   await page.type("Water the plants")
   await page.press("Enter")
   await page.until("the new task", () => has(page, "Water the plants"))
-  await page.go("/preview/resources", "main > *")
+  await open(page, "/preview/resources", "main > *")
   await page.tabTo('button "Review launch copy"')
   await page.press("Enter")
   await page.tabTo('input "Title"')
   await page.retype("Review the launch")
   await page.press("Enter")
   await page.until("the new title", () => has(page, "Review the launch"))
-  await page.go("/preview/resources", "main > *")
+  await open(page, "/preview/resources", "main > *")
   await page.tabTo('input "Find tasks"')
   await page.type("nothing like this")
   await page.until("the empty search", () => has(page, "No matches"))
@@ -88,7 +103,7 @@ async function useResources(page) {
 
 /** The preview's controls change the example and leave the docs page alone. */
 async function useControls(page) {
-  await page.go("/docs/ui/sheet", "iframe")
+  await open(page, "/docs/ui/sheet", "iframe")
   const frame = () =>
     page.run(() => {
       const { contentDocument: doc, clientWidth } =
@@ -129,7 +144,7 @@ async function useControls(page) {
 
 /** The CSS the theme builder offers gives a site the colors it previewed. */
 async function buildTheme(page) {
-  await page.go("/docs/ui/foundations")
+  await open(page, "/docs/ui/foundations")
   await page.tabTo('input "Button background"')
   await page.type("teal")
   await page.until("a refused color", () => has(page, "six-digit hex color"))
@@ -176,7 +191,7 @@ async function checkMotion(page) {
     ["skeleton", '[data-slot="skeleton"]', "::after", "def9-scan"],
     ["empty-state", ".def9-empty-plane", null, "def9-project"],
   ]) {
-    await page.go("/preview/" + name, target)
+    await open(page, "/preview/" + name, target)
     const { name: animation, reduced } = await page.run(
       (target, pseudo) => ({
         name: getComputedStyle(document.querySelector(target), pseudo)
