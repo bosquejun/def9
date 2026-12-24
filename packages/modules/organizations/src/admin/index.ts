@@ -9,16 +9,6 @@ import {
 import { contract, permissions } from "../contract.ts"
 
 const organizationsAdmin = defineAdmin(contract, {
-  nav: [
-    {
-      label: "All organizations",
-      requires: permissions.organizations.enter,
-      icon: Building06Icon,
-      to: "/all",
-      staffOnly: true,
-      inTenant: false,
-    },
-  ],
   pages: {
     "/all": () => import("./browse.tsx"),
     "/new": () => import("./create.tsx"),
@@ -57,6 +47,14 @@ const organizationsAdmin = defineAdmin(contract, {
   },
   search: {
     actions: [
+      // It has no sidebar item, as the switcher opens it, so search lists it.
+      {
+        label: "All organizations",
+        requires: permissions.organizations.enter,
+        icon: Building06Icon,
+        to: "/all",
+        staffOnly: true,
+      },
       {
         label: "New organization",
         keywords: ["create", "add", "team"],

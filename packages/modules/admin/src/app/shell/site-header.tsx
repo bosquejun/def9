@@ -20,8 +20,8 @@ import { TopBarWidgets } from "../modules/widgets.tsx"
 /**
  * The bar above the workspace: where the page is, and search. Its
  * breadcrumbs line up with the page's own left edge, and end with the page's
- * own title below a nav item's page. Modules add widgets after the breadcrumbs (topbar.start) and
- * before the search button (topbar.end).
+ * own title below a nav item's page, or where no nav item leads. Modules add
+ * widgets after the breadcrumbs (topbar.start) and before the search button (topbar.end).
  */
 export function SiteHeader({ pageTitle }: { pageTitle?: string }) {
   const { title } = useShell()
@@ -79,6 +79,16 @@ export function SiteHeader({ pageTitle }: { pageTitle?: string }) {
                   </BreadcrumbItem>
                 </>
               ) : null}
+            </>
+          ) : null}
+          {!current && pageTitle ? (
+            <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem className="min-w-0">
+                <BreadcrumbPage className="truncate">
+                  {pageTitle}
+                </BreadcrumbPage>
+              </BreadcrumbItem>
             </>
           ) : null}
         </BreadcrumbList>
