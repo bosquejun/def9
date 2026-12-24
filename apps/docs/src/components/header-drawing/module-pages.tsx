@@ -250,6 +250,52 @@ export function Plans() {
   )
 }
 
+/** Three people fill the plan's places, so the next one waits in front. */
+export function PlanLimits() {
+  const places = [
+    [0, -26],
+    [-36, -8],
+    [36, -8],
+  ] as const
+  return (
+    <Figure top={46} bottom={58}>
+      <Slab at={[0, -10]} width={76} height={76} depth={12} tone="accent" />
+      {places.map(([x, y], index) => (
+        <Slide key={x} from={[0, -18]} after={150 + index * 260}>
+          <Disc at={[x, y]} radius={15} depth={6} />
+          <Place at={[x, y]}>
+            <Flat>
+              <Icon
+                icon={UserIcon}
+                x={-8}
+                y={-8}
+                width={16}
+                height={16}
+                className="text-blueprint-hover"
+              />
+            </Flat>
+          </Place>
+        </Slide>
+      ))}
+      <Slide from={[26, 13]} after={1100}>
+        <Disc at={[38, 38]} radius={15} depth={6} />
+        <Place at={[38, 38]}>
+          <Flat>
+            <Icon
+              icon={UserIcon}
+              x={-8}
+              y={-8}
+              width={16}
+              height={16}
+              className="text-foreground"
+            />
+          </Flat>
+        </Place>
+      </Slide>
+    </Figure>
+  )
+}
+
 /** Payments happen on a card of Stripe's, and the module hears about them. */
 export function ConnectStripe() {
   return (

@@ -1,0 +1,83 @@
+---
+title: Plan limits
+description: Stop invites to an organization once its plan is full.
+seo:
+  title: "Limit team members by subscription plan"
+  description: "Hold the member limit of a subscription plan in a Def9 app. The plan-limits extension refuses invites once an organization is full."
+---
+
+Plan limits refuses new invites to an organization when its members and open invites fill its plan. It's an [extension](/docs/extensions) that connects [organizations](/docs/organizations) and [billing](/docs/billing), so the app needs both.
+
+## Install
+
+Add it after the other two:
+
+```bash
+npx def9 add organizations
+npx def9 add billing
+npx def9 add plan-limits
+```
+
+Then give every plan a `members` limit:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import billing from "@def9/billing"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import organizations from "@def9/organizations"
+import planLimits from "@def9/plan-limits"
+import { sqlite } from "@def9/sqlite"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [
+    auth(),
+    organizations(),
+    billing({
+      plans: [
+        { id: "free", name: "Free", limits: { members: 3 } },
+        {
+          id: "pro",
+          name: "Pro",
+          limits: { members: null },
+          prices: { month: "pro_monthly" },
+        },
+      ],
+    }),
+    planLimits(),
+  ],
+})
+```
+
+`null` means no limit. If no plan has the limit, every invite fails with `EXTENSION_FAILED`, and the log says what to add.
+
+## What people see
+
+Someone who invites one person too many gets `403 EXTENSION_REFUSED` with this message, which the admin shows in the invite form:
+
+> Your plan allows 3 members, and open invites count too.
+
+There's room again after a member leaves, an invite is revoked or expires, or the organization moves to a bigger plan.
+
+## Options
+
+| Option    | What it sets                                                     |
+| --------- | ---------------------------------------------------------------- |
+| `limit`   | The name your plans give the member limit. Defaults to `members` |
+| `message` | A function that gets the `limit` and returns what people read    |
+
+```ts
+planLimits({
+  limit: "seats",
+  message: ({ limit }) =>
+    `Your plan includes ${limit} seats. Upgrade to add more.`,
+})
+```
+
+## What it doesn't cover
+
+- **Two invites at the same moment** can both pass, so an organization can end up slightly over its limit.
+- **Moving to a smaller plan** doesn't remove members or cancel open invites. Whoever has an invite can still join.
+- **Your own limits**, such as projects, belong in your module. See how to [check a limit](/docs/billing/plans#check-a-limit).
