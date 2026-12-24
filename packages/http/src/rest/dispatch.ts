@@ -276,6 +276,10 @@ export function createDispatcher(
             "An extension the app configured failed",
             { extension: result.extension }
           )
+        case "extension_refused":
+          return fail(403, "EXTENSION_REFUSED", result.reason, {
+            extension: result.extension,
+          })
         case "operation_error":
           return fail(
             statusByErrorKind[result.errorKind],

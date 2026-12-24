@@ -31,6 +31,12 @@ export type ValidationDetails = {
   issues: { code: string; path: (string | number)[]; message: string }[]
 }
 
+/** Details of `EXTENSION_REFUSED` and `EXTENSION_FAILED`: which extension it was. */
+export type ExtensionDetails = {
+  /** The full name of the addition or extension point, such as `plan-limits.memberLimit`. */
+  extension: string
+}
+
 type DefinitionDetails<Definition> = Definition extends {
   details: infer Details extends z.ZodType
 }
@@ -46,9 +52,11 @@ type DeclaredCodes<Definition> = Definition extends {
 type FrameworkDetails = {
   [Code in ReservedErrorCode]: Code extends "VALIDATION_FAILED"
     ? ValidationDetails
-    : Code extends keyof typeof builtInOperationErrors
-      ? DefinitionDetails<(typeof builtInOperationErrors)[Code]>
-      : unknown
+    : Code extends "EXTENSION_REFUSED" | "EXTENSION_FAILED"
+      ? ExtensionDetails
+      : Code extends keyof typeof builtInOperationErrors
+        ? DefinitionDetails<(typeof builtInOperationErrors)[Code]>
+        : unknown
 }
 
 /** Every code a call can fail with, and the type of its details. */

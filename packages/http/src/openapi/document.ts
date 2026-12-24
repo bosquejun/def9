@@ -205,7 +205,20 @@ export function createOpenApiDocument(
     z.object({
       extension: z
         .string()
-        .describe("The extension point that failed, such as auth.sendEmail."),
+        .describe(
+          "The extension point or addition that failed, such as auth.sendEmail."
+        ),
+    })
+  )
+  const extensionRefused = describeError(
+    "ErrorEnvelope",
+    "EXTENSION_REFUSED",
+    403,
+    "An extension of the app refused, and the message says why",
+    z.object({
+      extension: z
+        .string()
+        .describe("What refused, such as plan-limits.memberLimit."),
     })
   )
 
@@ -248,6 +261,7 @@ export function createOpenApiDocument(
         rateLimited,
         canForbid,
         extensionPoints,
+        extended,
         tenant,
         item,
         created,
@@ -293,7 +307,8 @@ export function createOpenApiDocument(
       if (idempotent) {
         operationErrors.push(keyInvalid, keyReused, inProgress, outcomeUnknown)
       }
-      if (extensionPoints) operationErrors.push(extensionFailed)
+      if (extended) operationErrors.push(extensionRefused)
+      if (extensionPoints || extended) operationErrors.push(extensionFailed)
       for (const [code, error] of errors ?? []) {
         if (code === "RATE_LIMITED") continue
         operationErrors.push(

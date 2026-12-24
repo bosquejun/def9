@@ -4,7 +4,7 @@ import { join } from "node:path"
 import type { TestContext } from "node:test"
 
 import auth, { basic, bearer, session } from "@def9/auth"
-import { defineConfig, defineLogger } from "@def9/core"
+import { defineConfig, defineLogger, type AppConfig } from "@def9/core"
 import { createApp } from "@def9/core/server"
 import { fastify } from "@def9/fastify"
 import { responseEnvelopeSchema } from "@def9/http"
@@ -36,7 +36,7 @@ type CallOptions = {
  * Starts a real app on its own port and database, and creates its admin.
  * Turn limits off to send more requests than the rate limits allow, or setup
  * off to create the admin in the test. Turn tenants on to make the app
- * multi-tenant.
+ * multi-tenant. The extensions are installed next to its modules.
  */
 export async function startServer(
   t: TestContext,
@@ -44,7 +44,13 @@ export async function startServer(
     limits = true,
     setup = true,
     tenants = false,
-  }: { limits?: boolean; setup?: boolean; tenants?: boolean } = {}
+    extensions = [],
+  }: {
+    limits?: boolean
+    setup?: boolean
+    tenants?: boolean
+    extensions?: AppConfig["modules"]
+  } = {}
 ) {
   const directory = mkdtempSync(join(tmpdir(), "def9-security-"))
   const logs: string[] = []
@@ -70,6 +76,7 @@ export async function startServer(
         notes(),
         ...(tenants ? [organizations()] : []),
         payments.module,
+        ...extensions,
       ],
     }),
     noteHandlers

@@ -15,6 +15,7 @@
     "contracts",
     "models",
     "handlers",
+    "extensions",
     "---Security---",
     "authentication",
     "permissions",

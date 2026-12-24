@@ -290,6 +290,9 @@ function createServiceScope(
   return use
 }
 
+/** Gives each call its own services, and shares the module-lifetime ones. */
+export type ServiceResolver = ReturnType<typeof createServiceResolver>
+
 export function createServiceResolver(
   module: Module,
   logger: Logger,

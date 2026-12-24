@@ -29,6 +29,33 @@
         ],
         "createdAt": "2026-12-22T06:50:31.386Z",
         "reason": "DESIGN.md: local alias for the declared League Spartan Variable, embedded to draw the image"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": [
+          "apps/docs/src/app/global.css"
+        ],
+        "createdAt": "2026-12-23T12:53:37.450Z",
+        "reason": "DESIGN.md: Geist is the declared interface font"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "geist fallback",
+        "files": [
+          "apps/docs/src/app/global.css"
+        ],
+        "createdAt": "2026-12-23T12:53:37.473Z",
+        "reason": "DESIGN.md: local Arial, resized to stand in for the declared Geist Variable while it loads"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "league spartan fallback",
+        "files": [
+          "apps/docs/src/app/global.css"
+        ],
+        "createdAt": "2026-12-23T12:53:37.500Z",
+        "reason": "DESIGN.md: local Arial Bold, resized to stand in for the declared League Spartan Variable while it loads"
       }
     ]
   }

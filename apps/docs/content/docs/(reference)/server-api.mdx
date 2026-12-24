@@ -13,10 +13,10 @@ Use this entry point in server code that implements a contract or runs the app.
 | Function | Purpose |
 | --- | --- |
 | `createApp` | Assemble the app from its [configuration](/docs/configuration) |
-| `defineHandlers` | Implement operations declared by a contract |
+| `defineHandlers` | Implement operations declared by a contract, and what an [extension](/docs/extensions) adds |
 | `defineService` | Share server logic between operations |
 | `defineJob` | Define [background work](/docs/jobs-and-events) |
-| `findMissingHandlers` | List operations that no handler implements |
+| `findMissingHandlers` | List operations and additions that nothing implements |
 | `pendingMigrations` | List unapplied migrations |
 | `databaseDrift` | Inspect supported differences between the model and database |
 | `applyPendingMigrations` | Run unapplied migrations |

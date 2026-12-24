@@ -182,6 +182,7 @@ export type HandlerRegistration = {
   handlers: unknown
   extensions?: unknown
   jobs?: unknown
+  adds?: unknown
 }
 
 export type AppSetup<Provider extends DatabaseProvider | undefined> =

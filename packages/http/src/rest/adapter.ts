@@ -84,6 +84,8 @@ export function createRestAdapter(
                 ? runner.operationTenant(name)
                 : undefined,
               extensionPoints: runner.hasExtensionPoints,
+              // Whether an installed extension runs before the operation.
+              extended: runner.operationExtended(name),
               item,
               created: createsRecord(table, pathname, method),
             }

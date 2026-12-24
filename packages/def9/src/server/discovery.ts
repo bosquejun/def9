@@ -4,10 +4,12 @@ import { pathToFileURL } from "node:url"
 
 import { z } from "zod"
 
+import { enabledAdditions } from "../app/additions.ts"
 import { unwrapModule, type AppConfig } from "../app/config.ts"
 import { listOperations } from "../contract/listing.ts"
 import type { Module } from "../contract/module.ts"
 import type { JobDefinition } from "../jobs/definition.ts"
+import { parseAdditionHandlers } from "./additions.ts"
 import { parseHandlers } from "./handlers.ts"
 
 /** Imports the code that default-exports a module's handlers. */
@@ -69,6 +71,12 @@ export async function loadModuleHandlers(module: Module, load: HandlerSource) {
         .describe(
           "The module's defaults for its extension points, also validated during registration."
         ),
+      adds: z
+        .unknown()
+        .optional()
+        .describe(
+          "The code for what the module adds to others, also validated during registration."
+        ),
     })
     .describe("Default export of a module's server handler code.")
   try {
@@ -86,7 +94,8 @@ export async function loadModuleHandlers(module: Module, load: HandlerSource) {
 
 /**
  * Lists the operations that no handler implements, such as `waitlist.list`,
- * without starting the app. It loads handlers the way startup does, but never
+ * and the additions without code, such as `plan-limits.adds.memberLimit`. It
+ * loads handlers the way startup does, without starting the app, and never
  * runs a `setup` hook. A module that only a hook or a custom server entry can
  * supply handlers for is left to startup.
  */
@@ -104,15 +113,18 @@ export async function findMissingHandlers(
     const module = unwrapModule(entry)
     const load = findHandlerSources(process.cwd(), [module]).get(module)
     if (!load && (config.setup || options.customEntry)) continue
-    const handlers = load
-      ? parseHandlers(module, (await loadModuleHandlers(module, load)).handlers)
-      : []
+    const loaded = load ? await loadModuleHandlers(module, load) : undefined
+    const handlers = loaded ? parseHandlers(module, loaded.handlers) : []
     // A resource's one entry implements all of its operations, such as items.list.
     const implemented = new Set(handlers.map(([name]) => name))
     for (const name of listOperations(module.id, module.contract)
       .operationNames) {
       if (!implemented.has(name.split(".")[0]!))
         missing.push(`${module.id}.${name}`)
+    }
+    const adds = parseAdditionHandlers(module, loaded?.adds)
+    for (const [name] of enabledAdditions(entry)) {
+      if (!Object.hasOwn(adds, name)) missing.push(`${module.id}.adds.${name}`)
     }
   }
   return missing

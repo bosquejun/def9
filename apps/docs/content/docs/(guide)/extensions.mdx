@@ -1,0 +1,138 @@
+---
+title: Extensions
+description: Add a rule to an installed module without changing its code.
+seo:
+  title: "Extend an installed module without forking it"
+  description: "Write a Def9 extension that runs before another module's operation and can refuse it, such as to hold the member limit of a subscription plan."
+---
+
+An **extension** is a [module](/docs/modules) that adds to other modules. It can run your code before one of their operations, and refuse it. The other modules don't change, so you can still update them.
+
+This page builds one that keeps a team from inviting more people than its plan allows. It uses [organizations](/docs/organizations) and [billing](/docs/billing).
+
+## Say what it adds
+
+```ts title="src/modules/plan-limits/index.ts"
+import billing from "@def9/billing"
+import { before, defineContract, defineModule } from "@def9/core"
+import organizations from "@def9/organizations"
+
+const planLimits = defineModule({
+  id: "plan-limits",
+  contract: defineContract({ operations: {} }),
+  adds: { memberLimit: before(organizations, "createInvite") },
+  needs: [billing],
+  server: () => import("./server/handlers.ts"),
+})
+export default planLimits
+```
+
+- **`adds`** gives each addition a name and a place. `before()` takes a module and the name of its operation. One extension can add to several modules.
+- **`needs`** lists the modules it only calls. Any module can use it, not just an extension.
+- **`contract`** is empty, because this extension has no operations of its own. It could have some, and tables and screens too, like any module.
+
+The app doesn't start when a module or operation named here is missing, and [`def9 check`](/docs/cli/check) says which one.
+
+## Write the code
+
+The code goes in `defineHandlers()`, under the same name:
+
+```ts title="src/modules/plan-limits/server/handlers.ts"
+import billing from "@def9/billing"
+import { defineHandlers } from "@def9/core/server"
+import organizations from "@def9/organizations"
+
+import planLimits from "../index.ts"
+
+export default defineHandlers(
+  planLimits,
+  {},
+  {
+    adds: {
+      async memberLimit({ api, refuse }) {
+        const { data: account } = await api(billing).getAccount({})
+        const { members = 0 } = account.limits
+        if (members === null) return // This plan has no limit.
+
+        const joined = await api(organizations).listMembers({})
+        const invited = await api(organizations).listInvites({})
+        if (joined.data.length + invited.data.length >= members) {
+          throw refuse(`Your plan allows ${members} members.`)
+        }
+      },
+    },
+  }
+)
+```
+
+It counts open invites too, because people join with one later, and nothing checks the limit then. If no plan sets `members`, the limit is `0`, so you notice when you forget it.
+
+Def9 checks the caller, their permission and the input first. Your code only runs for a call that passed, and gets:
+
+- **`input`**, a copy of what the operation is about to get.
+- **`authUser`**, **`actor`** and **`tenant`**: who's calling, and in which organization.
+- **`api`**, to [call other modules](/docs/handlers#call-another-module) as the same caller. It can't do more than they can.
+- **`use`** and **`logger`**: your extension's own [services](/docs/handlers#services), and the log.
+- **`refuse(reason)`**, which stops the operation. Without it, the operation goes on once your code is done.
+
+## Install it
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import billing from "@def9/billing"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import organizations from "@def9/organizations"
+import { sqlite } from "@def9/sqlite"
+
+import planLimits from "./modules/plan-limits/index.ts"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [
+    auth(),
+    organizations(),
+    billing({
+      plans: [
+        { id: "free", name: "Free", limits: { members: 3 } },
+        {
+          id: "pro",
+          name: "Pro",
+          limits: { members: null },
+          prices: { month: "pro_monthly" },
+        },
+      ],
+    }),
+    planLimits(),
+  ],
+})
+```
+
+An extension can go anywhere in the list. [`def9 describe`](/docs/cli/describe) shows what each one adds.
+
+To turn one addition off and keep the rest, name it where you install the extension:
+
+```ts
+{ ...planLimits(), adds: { memberLimit: false } }
+```
+
+## What the caller gets
+
+A refused call fails with `EXTENSION_REFUSED` and status `403`. Your reason is the message, which the admin shows where the person made the call. In your own pages, [check for the code](/docs/client/error-handling):
+
+```ts
+if (isError(error, api.organizations.createInvite, "EXTENSION_REFUSED")) {
+  console.log(error.message) // Your plan allows 3 members.
+  console.log(error.details.extension) // plan-limits.memberLimit
+}
+```
+
+## Before you rely on one
+
+- **Write the reason for whoever reads it.** Your code runs before the operation looks anything up, so don't mention a record the caller may not be allowed to see.
+- **If your code breaks, the operation doesn't run.** The caller gets `EXTENSION_FAILED`, without the cause. The log has that.
+- **It covers every caller:** people, API keys, jobs and other modules. Only the calls your code makes itself don't start it again.
+- **A limit isn't exact.** Two calls at the same moment are both checked before either is stored, so both can pass.
+- **The first refusal counts.** When several extensions run before one operation, they go in the order of your config.
+- **To share an extension as a package**, list the modules it imports in `peerDependencies`. The app doesn't start with two copies of a module, because the extension would add to the one nobody uses.

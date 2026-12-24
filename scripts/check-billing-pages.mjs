@@ -1,5 +1,6 @@
 // Compile what the site's billing pages show in the packed app: the plans, the
 // config for an app with organizations, and a billing page of the app's own.
+// The Extensions page adds to that app, so its extension is checked here too.
 import assert from "node:assert/strict"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -64,4 +65,25 @@ export function followBilling(root, manifest, command) {
   write(config, pageFiles("billing").get(config))
   command("check")
   assert.deepEqual(modules(), ["auth", "organizations", "billing"])
+
+  const extension = pageFiles("extensions")
+  assert.deepEqual([...extension.keys()].sort(), [
+    config,
+    "src/modules/plan-limits/index.ts",
+    "src/modules/plan-limits/server/handlers.ts",
+  ])
+  for (const [file, source] of extension) write(file, source)
+  command("check")
+  const { needs, adds } = JSON.parse(command("describe")).modules.find(
+    ({ id }) => id === "plan-limits"
+  )
+  assert.deepEqual(needs, ["billing"])
+  assert.deepEqual(adds, [
+    {
+      name: "memberLimit",
+      kind: "before",
+      target: "organizations.createInvite",
+      enabled: true,
+    },
+  ])
 }

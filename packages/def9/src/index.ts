@@ -20,9 +20,11 @@ export {
   type EnvDefinition,
   type EnvIssue,
 } from "./app/env.ts"
+export { before, type Addition } from "./contract/additions.ts"
 export {
   isError,
   type ContractErrors,
+  type ExtensionDetails,
   type InputArguments,
   type OperationErrors,
   type OperationMeta,

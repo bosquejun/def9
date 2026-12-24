@@ -14,6 +14,15 @@ const reportSchema = z.object({
       id: z.string(),
       admin: z.boolean(),
       migrations: z.boolean(),
+      needs: z.array(z.string()),
+      adds: z.array(
+        z.object({
+          name: z.string(),
+          kind: z.string(),
+          target: z.string(),
+          enabled: z.boolean(),
+        })
+      ),
       operations: z.array(
         z.object({
           name: z.string(),
@@ -47,7 +56,20 @@ const modules = defineConfig(config).modules.map(entry => {
       paginated: op.paginate === true,
     }
   })
-  return { id: module.id, admin: !!module.admin, migrations: entry.migrations !== "app" && !!module.migrations, operations }
+  const adds = Object.entries(module.adds ?? {}).map(([name, addition]) => ({
+    name,
+    kind: addition.kind,
+    target: addition.module.id + "." + addition.operation,
+    enabled: entry.adds?.[name] !== false,
+  }))
+  return {
+    id: module.id,
+    admin: !!module.admin,
+    migrations: entry.migrations !== "app" && !!module.migrations,
+    needs: (module.needs ?? []).map(({ id }) => id),
+    adds,
+    operations,
+  }
 })
 ${mode === "check" ? requireHandlers() : ""}
 process.send({version: 1, modules})

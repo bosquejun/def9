@@ -48,6 +48,7 @@ import {
 import { runOnce } from "../idempotency/run.ts"
 import { createServiceResolver } from "./services.ts"
 import type { Binding } from "../app/bindings.ts"
+import { runSteps, type Step } from "./additions.ts"
 import { resolveExtensions } from "./extensions.ts"
 import type { JobQueue, RegisteredJob } from "../jobs/queue.ts"
 import type { EventBus } from "./events.ts"
@@ -74,23 +75,46 @@ export function createModuleRunner<const Definition extends Module>(
   module: Definition,
   ...groups: HandlerGroup<NoInfer<Definition>>[]
 ) {
-  return buildModuleRunner(module, groups, createLogger())
+  return buildModuleRunner(module, groups, { logger: createLogger() })
 }
 
-function buildModuleRunner(
+/** What a runner gets from its app. One that runs on its own needs only a logger. */
+export type RunnerParts = {
+  logger: Logger
+  getDatabase?: () => DatabaseConnection | undefined
+  auth?: AuthProvider
+  tenant?: TenantProvider
+  /** The module's parsed install options. */
+  options?: unknown
+  /** The runners of every installed module, this one included. */
+  getRunners?: () => readonly object[]
+  /** What installed modules add before an operation, by its full name. */
+  getSteps?: (operation: string) => readonly Step[] | undefined
+  rateLimiter?: RateLimiter
+  bindings?: readonly Binding[]
+  getJobs?: () => JobQueue | undefined
+  getEvents?: () => EventBus | undefined
+  /** How long the answer to a request with an idempotency key is kept. */
+  keepAnswersMs?: number
+}
+
+export function buildModuleRunner(
   module: Module,
   groups: readonly HandlerRegistration[],
-  appLogger: Logger,
-  getDatabase?: () => DatabaseConnection | undefined,
-  authProvider?: AuthProvider,
-  options: unknown = parseModuleOptions(module),
-  getRunners?: () => readonly object[],
-  rateLimiter: RateLimiter = createRateLimiter({ logger: appLogger }),
-  bindings: readonly Binding[] = [],
-  getJobs?: () => JobQueue | undefined,
-  getEvents?: () => EventBus | undefined,
-  tenantProvider?: TenantProvider,
-  keepAnswersMs = windowMs(defaultKeepFor)
+  {
+    logger: appLogger,
+    getDatabase,
+    auth: authProvider,
+    tenant: tenantProvider,
+    options = parseModuleOptions(module),
+    getRunners,
+    getSteps,
+    rateLimiter = createRateLimiter({ logger: appLogger }),
+    bindings,
+    getJobs,
+    getEvents,
+    keepAnswersMs = windowMs(defaultKeepFor),
+  }: RunnerParts
 ) {
   const { id, contract } = moduleSchema.parse(module)
   const logger = appLogger.child({ moduleId: id })
@@ -247,7 +271,7 @@ function buildModuleRunner(
     const api: UseApi = (target) =>
       createModuleApi(target, getRunners?.() ?? [runner], nested, change)
 
-    const run = () =>
+    const answer = () =>
       runHandler(
         { name: fullName, definition, errors, logger: operationLogger },
         () =>
@@ -277,6 +301,17 @@ function buildModuleRunner(
               new AppError(code, code, details),
           })
       )
+    const steps = getSteps?.(fullName)
+    // A repeat that gets a stored answer comes no further than runOnce(), so
+    // no extension can refuse it any more.
+    const run = steps
+      ? async () =>
+          (await runSteps(
+            steps,
+            { input: parsed.data, context: nested, tenant },
+            operationLogger
+          )) ?? answer()
+      : answer
     if (idempotencyKey === undefined) {
       const result = await run()
       return result.kind === "success" ? { ...result, ...effect() } : result
@@ -312,6 +347,10 @@ function buildModuleRunner(
     authEnabled: authProvider !== undefined,
     /** Whether the module declares extension points, so its operations can answer EXTENSION_FAILED. */
     hasExtensionPoints: Object.keys(contract.extensionPoints ?? {}).length > 0,
+    /** Whether an extension runs before the operation, so it can answer EXTENSION_REFUSED. */
+    operationExtended(name: string) {
+      return (getSteps?.(`${id}.${name}`) ?? []).length > 0
+    },
     /** Whether the operation can answer FORBIDDEN, by permission or by policy. */
     operationCanForbid(name: string) {
       const operation = operations.get(name)
@@ -421,73 +460,12 @@ function buildModuleRunner(
 
   registerRunner(runner, {
     module,
-    services: createServiceContext.module,
+    services: createServiceContext,
     jobs,
     execute,
   })
   return runner
 }
 
-/** The module-lifetime service scope of a runner that assembleModules built. */
-export function moduleServices(runner: object) {
-  return internalsOf(runner).services
-}
-
-/** The jobs every runner registered. */
-export function registeredJobs(runners: readonly object[]) {
-  return runners.flatMap((runner) => internalsOf(runner).jobs)
-}
-
 export type ModuleRunner = ReturnType<typeof createModuleRunner>
 export type ModuleSetup = AppSetup<DatabaseProvider | undefined>
-
-export function assembleModules(
-  configuredModules: readonly Module[],
-  groups: readonly HandlerRegistration[],
-  getDatabase: (module: Module) => DatabaseConnection | undefined,
-  logger: Logger,
-  auth?: AuthProvider,
-  getOptions: (module: Module) => unknown = parseModuleOptions,
-  rateLimiter: RateLimiter = createRateLimiter({ logger }),
-  bindings: readonly Binding[] = [],
-  getJobs?: () => JobQueue | undefined,
-  getEvents?: () => EventBus | undefined,
-  tenant?: TenantProvider,
-  keepAnswersMs?: number
-) {
-  const registrations = new Map<Module, HandlerRegistration[]>()
-  for (const module of configuredModules) {
-    registrations.set(module, [])
-  }
-
-  for (const group of groups) {
-    const moduleGroups = registrations.get(group.module)
-    if (!moduleGroups) {
-      throw new Error(
-        `Module ${group.module.id} is missing from the app config`
-      )
-    }
-    moduleGroups.push(group)
-  }
-
-  const runners: readonly ModuleRunner[] = Object.freeze(
-    Array.from(registrations, ([module, moduleGroups]) =>
-      buildModuleRunner(
-        module,
-        moduleGroups,
-        logger,
-        () => getDatabase(module),
-        auth,
-        getOptions(module),
-        () => runners,
-        rateLimiter,
-        bindings,
-        getJobs,
-        getEvents,
-        tenant,
-        keepAnswersMs
-      )
-    )
-  )
-  return runners
-}

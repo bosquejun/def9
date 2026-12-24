@@ -6,11 +6,13 @@ import {
   PuzzlePlaceholder,
 } from "@def9/ui/components/block"
 import { Icon } from "@def9/ui/components/icon"
+import { cn } from "@def9/ui/lib/utils"
 import { File01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons"
 
 import { moduleIcons, moduleShapes } from "@/lib/modules"
 
 import styles from "./modules.module.css"
+import motion from "./motion.module.css"
 import {
   Disc,
   Figure,
@@ -191,6 +193,55 @@ export function LockIn() {
           </g>
         ))}
       </Place>
+    </Figure>
+  )
+}
+
+/** The extension comes down in front of a module, stops a call and says why. */
+export function Extension() {
+  return (
+    <Figure top={40} bottom={54}>
+      <Place at={[30, -14]} scale={0.6}>
+        <Block
+          icon={moduleIcons.organizations}
+          shape={moduleShapes.organizations}
+        />
+      </Place>
+      <Slide from={[0, -24]} after={200}>
+        <Place at={[-7, -11]}>
+          <Slab width={52} height={5} depth={30} tone="accent" />
+          {/* The side that faces the call, drawn upright. */}
+          <g transform="translate(-28.5 -11.75) matrix(1 .5 0 1 0 0)">
+            {[32, 20].map((width, index) => (
+              <rect
+                key={width}
+                x={8}
+                y={9 + index * 8}
+                width={width}
+                height={4}
+                className={cn("fill-blueprint-foreground", motion.write)}
+                style={{ animationDelay: `${1600 + index * 200}ms` }}
+              />
+            ))}
+          </g>
+        </Place>
+      </Slide>
+      <path
+        d="M-70 50.5L-27 29"
+        fill="none"
+        pathLength={1}
+        className={cn("stroke-sidebar-foreground", motion.trace)}
+        // The same motion as the call, so the line stays right behind it.
+        style={{
+          animationDelay: "750ms",
+          animationDuration: "950ms",
+          animationTimingFunction: "var(--settle)",
+        }}
+        {...line}
+      />
+      <Slide from={[-43, 21.5]} after={750}>
+        <Disc at={[-27, 24]} radius={10} depth={5} />
+      </Slide>
     </Figure>
   )
 }

@@ -58,6 +58,31 @@ test("reports bad input, rate limits and server errors", async (t) => {
   assert.doesNotMatch(broken.message, /internal detail/)
 })
 
+test("a refusal by an extension keeps its reason, and names the extension", async () => {
+  const { lend } = answering(() =>
+    Response.json(
+      {
+        data: null,
+        error: {
+          code: "EXTENSION_REFUSED",
+          message: "Your plan allows 3 loans.",
+          details: { extension: "plan-limits.loanLimit" },
+          requestId: "req_1",
+        },
+        meta: null,
+      },
+      { status: 403 }
+    )
+  )
+  const error: unknown = await failure(lend({ id: "free" }))
+  // Every operation can be refused, so no contract declares the code.
+  assert.ok(isError(error, lend, "EXTENSION_REFUSED"))
+  const extension: string = error.details.extension
+  assert.equal(extension, "plan-limits.loanLimit")
+  assert.equal(error.message, "Your plan allows 3 loans.")
+  assert.equal(error.kind, "forbidden")
+})
+
 test("reports an unreachable server and answers that aren't Def9's", async () => {
   const cause = new TypeError("fetch failed")
   const offline = await failure(

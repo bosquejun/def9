@@ -135,6 +135,13 @@ These come from Def9 itself, so a module can't define its own with the same name
 | `TENANT_REQUIRED`  | `400`  | The request needs a `Def9-Tenant` header                  |
 | `TENANT_NOT_FOUND` | `404`  | The organization doesn't exist, or the caller isn't in it |
 
+### Extensions
+
+| Code                | Status | What happened                                                                                                              |
+| ------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `EXTENSION_REFUSED` | `403`  | [An extension](/docs/extensions) stopped the operation. The message says why, and `details.extension` names it.            |
+| `EXTENSION_FAILED`  | `500`  | An extension, or a function your config binds to a module, broke. `details.extension` names it, and the log has the cause. |
+
 ### The request itself
 
 | Code                     | Status | What happened                                                                                  |

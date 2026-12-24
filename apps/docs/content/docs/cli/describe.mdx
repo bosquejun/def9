@@ -22,4 +22,6 @@ The CLI compiles the project and reads `dist/def9.config.js`. It writes JSON to 
 
 Read `version` before consuming the document. Version `1` contains a `modules` array. Each entry has an `id`, admin and migration metadata, and an `operations` array.
 
+`needs` lists the modules this one can't work without. `adds` lists what an [extension](/docs/extensions) adds to others: its `name`, the `target` operation, and whether it's `enabled` in this app.
+
 For each operation, inspect `name`, `kind`, `auth` and `paginated`. Optional fields include `feature`, `description` and `tenant`. Compare builds to spot changes to the API your [client](/docs/client) calls.

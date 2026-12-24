@@ -18,11 +18,11 @@ def9 check
 
 Use this after changing a contract, handler or module registration. The CLI runs `build:source` and loads `dist/def9.config.js`.
 
-It also loads each module's handlers and names every operation that has none:
+It also loads each module's handlers and names every operation that has none, and everything an [extension](/docs/extensions) adds without code:
 
 ```text
 Missing handler for waitlist.list
-Implement every operation of the contract in the module's defineHandlers().
+Implement every operation of the contract, and everything in adds, in the module's defineHandlers().
 ```
 
 If a `setup` hook or your own `src/server.ts` supplies a module's handlers, Def9 checks them when the app starts instead.

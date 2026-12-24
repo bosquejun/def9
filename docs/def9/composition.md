@@ -1,6 +1,6 @@
 # Composition
 
-Modules stand alone. They never import each other, call each other's services or read each other's tables. The **app** is the only place that knows which modules are installed, so it's the only place that connects them.
+Most modules stand alone. The **app** is the only place that knows which modules are installed, so it connects them. A module that needs another one says so in its definition, as [an extension](#extensions) does. No module ever calls another one's services or reads its tables.
 
 ## Links
 
@@ -112,6 +112,32 @@ export default defineConfig({
 
 Rule of thumb: if the module can't finish without the answer, it's an extension point. If it's only telling the world, it's an event.
 
+## Extensions
+
+An extension is a module that adds to other modules from outside them. `adds` in `defineModule()` gives each addition a name and a place, and `defineHandlers()` holds its code under the same name. See [Extensions](../../apps/docs/content/docs/%28guide%29/extensions.mdx) for usage, and [the ticket](../../.scratch/extensions/issues/04-declaration.md) that settled how one is declared.
+
+`before(module, operation)` is the only place so far. Its rules below are a first version: [which places are open](../../.scratch/extensions/issues/05-open-places.md) and [what an extension may do there](../../.scratch/extensions/issues/06-operations.md) aren't decided yet.
+
+### Rules
+
+- **It can only refuse.** The input it gets is a copy, and what it returns is ignored.
+- **It runs last.** Access, tenant, permission and input are checked first, so nobody learns more from it than from the operation. Resource policies look at the record, so they come after it.
+- **It runs for every caller:** requests, `api()` calls between modules, jobs and listeners.
+- **It acts as the caller,** in their tenant. Its `api` has the same actor, so an extension never widens anyone's access.
+- **It doesn't start itself again.** A call it makes, also through other modules, skips this one addition and no other.
+- **`refuse(reason)` is final.** It holds even when the code forgets to throw it, or catches it. The caller gets `EXTENSION_REFUSED`, of kind `forbidden`, with the reason as its message.
+- **It fails closed.** When it throws, the operation doesn't run. The caller gets `EXTENSION_FAILED`, and the error goes to the log.
+- **An `Idempotency-Key` stays unused** when an addition refuses or fails, so the caller can try again with it. A repeat of an answered request gets the stored answer, whatever an extension would say now.
+- **Several run in config order,** and the first refusal wins.
+- **It isn't part of a transaction.** Two calls at the same moment can both pass a count.
+
+### What the app checks
+
+- **Every place and every module in `needs` must be installed.** `defineConfig()` checks that, not the import, so an app can turn off an addition that doesn't fit: `{ ...planLimits(), adds: { memberLimit: false } }`.
+- **Another copy of a module counts as missing,** and the message tells the two apart.
+- **Migrations** of the modules it adds to run first, also when the addition is turned off.
+- **`needs` isn't in the module's static type.** Otherwise a package's declarations would copy the whole contract of each module it calls.
+
 ## Events and listeners
 
 A module **announces** what happened with an event. The app decides who reacts, with a **listener**. The module never knows who listens, and listeners never change what the operation returns.
@@ -158,7 +184,7 @@ await app.api(auth).asSystem('seed').createRole(role)
 Handlers and context services receive `api` in their context. Module services outlive any one request and have no actor, so they don't. These docs write `ctx.api()` for this function. Start the app before using `app.api()`.
 
 - **Results** are `{ data, meta }`. `meta.pagination` is present for paginated queries, and `meta` is `null` otherwise.
-- **Failures throw a `Def9Error`**, exported from `@def9/core`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN` or `RATE_LIMITED`. [`isError()`](client.md#failures) types the details.
+- **Failures throw a `Def9Error`**, exported from `@def9/core`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN`, `RATE_LIMITED`, `EXTENSION_REFUSED` or `EXTENSION_FAILED`. [`isError()`](client.md#failures) types the details.
 - **A nested failure is not the outer operation's error.** If a handler or service lets a `Def9Error` escape, the REST adapter answers `500 INTERNAL`. Catch it and throw one of your own declared errors to tell the caller more.
 - **Nested calls keep the request:** the actor, the request ID in logs, the session token, and any session change the called operation makes. Calls through `app.api()` have no transport, so a session change there has no effect on a cookie.
 - **Only installed modules can be called.** Passing another module to `app.api()` is a type error, and both forms throw at runtime.
