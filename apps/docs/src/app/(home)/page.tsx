@@ -9,6 +9,7 @@ import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { AgentButton } from "@/components/home/agent-button"
 import { Installer } from "@/components/home/installer"
 import { ModuleLayers } from "@/components/home/module-layers"
 import { JsonLd } from "@/components/json-ld"
@@ -94,10 +95,16 @@ function Hero({ facts }: { facts: ModuleFacts }) {
               not a boilerplate you maintain.
             </p>
           </div>
-          <Link href="/docs/install" className={buttonVariants({ size: "lg" })}>
-            Get started
-            <Icon icon={ArrowRight01Icon} data-icon="inline-end" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-space-medium">
+            <Link
+              href="/docs/install"
+              className={buttonVariants({ size: "lg" })}
+            >
+              Get started
+              <Icon icon={ArrowRight01Icon} data-icon="inline-end" />
+            </Link>
+            <AgentButton />
+          </div>
         </div>
         <Installer facts={facts} />
       </div>
