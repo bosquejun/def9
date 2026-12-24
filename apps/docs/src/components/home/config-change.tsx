@@ -20,10 +20,14 @@ export function ConfigChange({
   return (
     <div className="installer-config min-w-0 overflow-hidden rounded-lg border bg-card">
       <p className="border-b bg-surface-inset px-space-medium py-space-medium font-mono text-[0.8125rem] text-foreground">
-        <span aria-hidden className="text-muted-foreground">
+        <span aria-hidden className="text-blueprint-hover">
           ${" "}
         </span>
-        {last ? `npx def9 add ${last}` : "npx @def9/cli create my-app"}
+        {last ? "npx " : "npx @"}
+        <span className="text-blueprint-hover">def9</span>
+        {last ? " " : "/cli "}
+        <span className="text-blueprint-hover">{last ? "add" : "create"}</span>
+        {` ${last ?? "my-app"}`}
       </p>
       <p className="px-space-medium pt-space-medium pb-space-small text-sm text-muted-foreground">
         {last ? "Changes" : "Writes"}{" "}
