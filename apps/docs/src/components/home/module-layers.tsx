@@ -35,7 +35,8 @@ const layersOf = (line: string) =>
 
 /**
  * Sets the code like the config in the hero: names and values in the text
- * color, the grammar around them in gray. Blue is left for the marked lines.
+ * color, the grammar around them in gray. Function names are blue, like the
+ * verb of a command elsewhere on the page.
  */
 const graphite = {
   name: "Graphite",
@@ -46,6 +47,7 @@ const graphite = {
     text: "foreground",
     syntax: {
       keyword: "muted-foreground",
+      function: "blueprint-hover",
       operator: "muted-foreground",
       punctuation: "muted-foreground",
     },
