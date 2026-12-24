@@ -159,11 +159,49 @@ export default function DoneTasks() {
 
 - **`useModule(contract)`** gives you `api`, the [typed client](/docs/client), and `q`, its TanStack Query options.
 - **`AdminPage`** draws the title and lays out the page. A page is 64rem wide and centered. Pass `width="narrow"` for a form, `width="full"` for a table that needs the whole workspace, `aside` for a second column, or `actions` for buttons beside the title.
-- **Loading and failures need no code.** The admin shows a placeholder while a page waits for `useSuspenseQuery`, and a message with a retry if it fails.
+- **Loading and failures need no code.** The admin shows its logo while a page waits for `useSuspenseQuery`, and a message with a retry if it fails. To show the page's shape instead, [add a skeleton](#show-a-skeleton-while-data-loads).
 - **A path such as `/$id`** has a part that changes. Read it with `useModuleParams<"id">()`.
 - **`nav`** adds a sidebar link. Items with the same `group` sit together, even from different modules.
 
 A page of yours replaces a generated one at the same path. Register `"/$id"` to write the detail page yourself and keep the generated list.
+
+### Show a skeleton while data loads
+
+Wrap the page in a `Suspense` whose fallback is an `AdminPageSkeleton`. It takes the same title and layout as `AdminPage`, so nothing moves when the data arrives:
+
+```tsx
+import { AdminPageSkeleton } from "@def9/admin-kit"
+import { SkeletonText } from "@def9/ui/components/skeleton"
+import { Suspense } from "react"
+
+export default function DoneTasksPage() {
+  return (
+    <Suspense fallback={<DoneTasksSkeleton />}>
+      <DoneTasks />
+    </Suspense>
+  )
+}
+
+function DoneTasksSkeleton() {
+  return (
+    <AdminPageSkeleton
+      title="Done"
+      description="Tasks you finished, newest first."
+      label="Loading tasks…"
+    >
+      <ul className="divide-y border-y text-sm">
+        {["w-40", "w-56", "w-32"].map((width) => (
+          <li key={width} className="py-space-small">
+            <SkeletonText className={width} />
+          </li>
+        ))}
+      </ul>
+    </AdminPageSkeleton>
+  )
+}
+```
+
+Leave `title` out when it's part of the data, such as a record's name. Screen readers hear `label` and skip the shapes.
 
 ## Add a widget
 

@@ -1,24 +1,75 @@
-import { AdminPage, ModuleLink, useModule } from "@def9/admin-kit"
+import {
+  AdminPage,
+  AdminPageSkeleton,
+  ModuleLink,
+  useModule,
+} from "@def9/admin-kit"
 import { buttonVariants } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
+import { SkeletonText } from "@def9/ui/components/skeleton"
 import {
   Alert02Icon,
   CreditCardIcon,
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons"
 import { usePrefetchQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { Suspense, type ReactNode } from "react"
 
 import { formatMoney } from "../client/index.ts"
 import { contract } from "../contract.ts"
-import { attention, type Overview } from "./attention.ts"
+import { attention, type Overview as OverviewData } from "./attention.ts"
 import { CustomerTable } from "./customer-table.tsx"
 import { formatCount } from "./format.ts"
 import { Facts, linkStyle, TestMode } from "./parts.tsx"
+import { CustomerTableSkeleton } from "./skeletons.tsx"
 import { subscriptionStatuses } from "./status.tsx"
 
 /** What needs work, who joined lately, and how billing is going. */
 export default function BillingOverview() {
+  return (
+    <Suspense fallback={<OverviewSkeleton />}>
+      <Overview />
+    </Suspense>
+  )
+}
+
+const title = "Billing overview"
+
+function OverviewSkeleton() {
+  const count = <SkeletonText className="w-6" />
+  return (
+    <AdminPageSkeleton
+      title={title}
+      label="Loading billing…"
+      aside={
+        <>
+          <Revenue monthly={<SkeletonText className="w-16" />} />
+          <Facts
+            title="Subscriptions"
+            facts={[
+              { label: "Active", value: count },
+              { label: "Trial", value: count },
+            ]}
+          />
+        </>
+      }
+    >
+      <section className="grid gap-space-medium">
+        <h2 className="text-sm font-semibold">Needs attention</h2>
+        <p className="text-sm">
+          <SkeletonText className="w-64 sm:w-96" />
+        </p>
+      </section>
+      <section className="grid gap-space-medium">
+        <h2 className="text-sm font-semibold">Newest customers</h2>
+        <CustomerTableSkeleton />
+      </section>
+    </AdminPageSkeleton>
+  )
+}
+
+function Overview() {
   const { q } = useModule(contract)
   const queries = {
     overview: q.getOverview.queryOptions({}),
@@ -35,7 +86,7 @@ export default function BillingOverview() {
 
   if (setup.key === "missing" && !customers.data.length) {
     return (
-      <AdminPage title="Billing overview">
+      <AdminPage title={title}>
         <EmptyState
           layout="page"
           icon={CreditCardIcon}
@@ -67,7 +118,7 @@ export default function BillingOverview() {
   const problems = attention(overview, setup)
   return (
     <AdminPage
-      title="Billing overview"
+      title={title}
       actions={<TestMode on={overview.testMode} />}
       aside={<Figures overview={overview} />}
     >
@@ -138,7 +189,22 @@ export default function BillingOverview() {
   )
 }
 
-function Figures({ overview }: { overview: Overview }) {
+function Revenue({ monthly }: { monthly: ReactNode }) {
+  return (
+    <div className="grid gap-space-small">
+      <Facts
+        title="Revenue"
+        facts={[{ label: "Each month", value: monthly }]}
+      />
+      <p className="text-xs/5 text-pretty text-muted-foreground">
+        From active and past due subscriptions. A yearly price counts for a
+        twelfth. Trials, discounts and tax are left out.
+      </p>
+    </div>
+  )
+}
+
+function Figures({ overview }: { overview: OverviewData }) {
   const { revenue, subscriptions, ending, plans } = overview
   const statuses = subscriptionStatuses.flatMap(({ value, label }) => {
     if (value === "canceled") return []
@@ -150,27 +216,17 @@ function Figures({ overview }: { overview: Overview }) {
   })
   return (
     <>
-      <div className="grid gap-space-small">
-        <Facts
-          title="Revenue"
-          facts={[
-            {
-              label: "Each month",
-              value: revenue.length
-                ? revenue.map(({ currency, monthly }) => (
-                    <span key={currency} className="block">
-                      {formatMoney({ amount: monthly, currency })}
-                    </span>
-                  ))
-                : "None yet",
-            },
-          ]}
-        />
-        <p className="text-xs/5 text-pretty text-muted-foreground">
-          From active and past due subscriptions. A yearly price counts for a
-          twelfth. Trials, discounts and tax are left out.
-        </p>
-      </div>
+      <Revenue
+        monthly={
+          revenue.length
+            ? revenue.map(({ currency, monthly }) => (
+                <span key={currency} className="block">
+                  {formatMoney({ amount: monthly, currency })}
+                </span>
+              ))
+            : "None yet"
+        }
+      />
       <Facts
         title="Subscriptions"
         facts={[

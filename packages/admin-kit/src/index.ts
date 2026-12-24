@@ -26,7 +26,7 @@ export {
   type SearchActionRun,
   type SearchRow,
 } from "./search.ts"
-export { AdminPage } from "./page.tsx"
+export { AdminPage, AdminPageSkeleton } from "./page.tsx"
 export { PageTabs, type PageTab } from "./page-tabs.tsx"
 export { submitErrors } from "./submit.ts"
 export { TextField } from "./text-field.tsx"

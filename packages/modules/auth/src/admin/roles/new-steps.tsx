@@ -3,12 +3,12 @@ import { Button } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { cn } from "@def9/ui/lib/utils"
 import { Tick02Icon } from "@hugeicons/core-free-icons"
-import { Fragment } from "react"
+import { Fragment, type ReactNode } from "react"
 
 import { initials } from "./format.ts"
 import { PersonPicker, type Member } from "./members.tsx"
 
-export type Step = { label: string; summary: string }
+export type Step = { label: string; summary: ReactNode }
 
 /**
  * Where the visitor is in creating a role. A step already reached opens

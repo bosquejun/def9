@@ -30,26 +30,7 @@ export function CustomerTable({
   return (
     <Table>
       <TableCaption className="sr-only">{caption}</TableCaption>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead>Customer</TableHead>
-          <TableHead className="hidden sm:table-cell">Plan</TableHead>
-          <TableHead>Status</TableHead>
-          {details ? (
-            <>
-              <TableHead className="hidden text-right md:table-cell">
-                Price
-              </TableHead>
-              <TableHead className="hidden text-right lg:table-cell">
-                Next
-              </TableHead>
-            </>
-          ) : null}
-          <TableHead className="hidden text-right sm:table-cell">
-            Added
-          </TableHead>
-        </TableRow>
-      </TableHeader>
+      <CustomerColumns details={details} />
       <TableBody>
         {customers.map((customer) => (
           <CustomerRow
@@ -60,6 +41,30 @@ export function CustomerTable({
         ))}
       </TableBody>
     </Table>
+  )
+}
+
+/** The table's columns, which its skeleton shares. */
+export function CustomerColumns({ details }: { details: boolean }) {
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead>Customer</TableHead>
+        <TableHead className="hidden sm:table-cell">Plan</TableHead>
+        <TableHead>Status</TableHead>
+        {details ? (
+          <>
+            <TableHead className="hidden text-right md:table-cell">
+              Price
+            </TableHead>
+            <TableHead className="hidden text-right lg:table-cell">
+              Next
+            </TableHead>
+          </>
+        ) : null}
+        <TableHead className="hidden text-right sm:table-cell">Added</TableHead>
+      </TableRow>
+    </TableHeader>
   )
 }
 

@@ -97,7 +97,10 @@ const appRoute = createRoute({
 const feedbackRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
-  loader: ({ context }) => context.queryClient.ensureQueryData(memberships),
+  // Not awaited, so the page can show its own skeleton while it loads.
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(memberships)
+  },
   component: lazyRouteComponent(
     () => import("@/routes/feedback.tsx"),
     "FeedbackPage"

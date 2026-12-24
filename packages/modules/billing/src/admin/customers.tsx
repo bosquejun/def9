@@ -2,7 +2,7 @@ import { AdminPage, useModule, useModuleSearch } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import { Input } from "@def9/ui/components/input"
-import { Loader } from "@def9/ui/components/loader"
+import { SkeletonGroup } from "@def9/ui/components/skeleton"
 import { cn } from "@def9/ui/lib/utils"
 import { Search01Icon, UserMultiple02Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
@@ -20,6 +20,7 @@ import {
   StatusFilter,
   useProviderName,
 } from "./parts.tsx"
+import { CustomerTableSkeleton } from "./skeletons.tsx"
 import { subscriptionStatuses } from "./status.tsx"
 
 /** The provider's states, and the one that only this app's config knows. */
@@ -52,7 +53,13 @@ export default function Customers() {
           onChange={(status) => void change({ status })}
         />
       </div>
-      <Suspense fallback={<Loader label="Loading customers…" />}>
+      <Suspense
+        fallback={
+          <SkeletonGroup label="Loading customers…">
+            <CustomerTableSkeleton details />
+          </SkeletonGroup>
+        }
+      >
         <Results
           state={chosen?.value}
           search={search}

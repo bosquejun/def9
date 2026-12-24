@@ -1,5 +1,6 @@
 import {
   AdminPage,
+  AdminPageSkeleton,
   ConfirmDialog,
   useModule,
   useModuleParams,
@@ -14,7 +15,7 @@ import {
 import { Button, buttonVariants } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
-import { Loader } from "@def9/ui/components/loader"
+import { SkeletonButton, SkeletonText } from "@def9/ui/components/skeleton"
 import {
   Table,
   TableBody,
@@ -42,12 +43,57 @@ import { formatCount, formatDate, formatDateTime, priceText } from "./format.ts"
 import { CustomerInvoices } from "./invoices.tsx"
 import { AlertFailure, Facts, Failure, Section, TestMode } from "./parts.tsx"
 import { PlanHeading } from "./plan-heading.tsx"
+import {
+  InvoicesSkeleton,
+  InvoiceTableSkeleton,
+  PlanHeadingSkeleton,
+} from "./skeletons.tsx"
 import { whyAtOnce } from "./status.tsx"
 
 type Detail = z.output<typeof CustomerDetail>
 
 /** One customer: what they pay for, what they paid, and how to help them. */
 export default function CustomerPage() {
+  return (
+    <Suspense fallback={<CustomerSkeleton />}>
+      <OneCustomer />
+    </Suspense>
+  )
+}
+
+const back = { to: "/customers", label: "Customers" }
+
+function CustomerSkeleton() {
+  const manage = usePermission(contract, permissions.customers.manage)
+  return (
+    <AdminPageSkeleton
+      back={back}
+      label="Loading the customer…"
+      actions={
+        <div className="flex flex-wrap items-center gap-space-small">
+          {manage ? <SkeletonButton /> : null}
+          <SkeletonButton className="w-32" />
+        </div>
+      }
+      aside={
+        <Facts
+          title="Details"
+          facts={["Plan now", "Email", "Type", "Added", "ID"].map((label) => ({
+            label,
+            value: <SkeletonText className="w-28" />,
+          }))}
+        />
+      }
+    >
+      <PlanHeadingSkeleton />
+      <Part title="Invoices">
+        <InvoiceTableSkeleton />
+      </Part>
+    </AdminPageSkeleton>
+  )
+}
+
+function OneCustomer() {
   const { id } = useModuleParams<"id">()
   const { q } = useModule(contract)
   const { data: customer } = useSuspenseQuery(
@@ -63,7 +109,7 @@ export default function CustomerPage() {
 
   return (
     <AdminPage
-      back={{ to: "/customers", label: "Customers" }}
+      back={back}
       title={name ?? email ?? id}
       actions={
         <div className="flex flex-wrap items-center gap-space-small">
@@ -115,7 +161,7 @@ export default function CustomerPage() {
         </EmptyState>
       )}
       <Part title="Invoices">
-        <Suspense fallback={<Loader label="Loading invoices…" />}>
+        <Suspense fallback={<InvoicesSkeleton />}>
           <CustomerInvoices
             customerId={id}
             empty={

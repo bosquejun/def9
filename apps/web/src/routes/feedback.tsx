@@ -1,6 +1,5 @@
 import { Button } from "@def9/ui/components/button"
 import { FormMessage } from "@def9/ui/components/form-message"
-import { PageLoader } from "@def9/ui/components/loader"
 import {
   Select,
   SelectContent,
@@ -8,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@def9/ui/components/select"
+import { SkeletonButton, SkeletonGroup } from "@def9/ui/components/skeleton"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense, useState } from "react"
@@ -15,9 +15,33 @@ import { Suspense, useState } from "react"
 import { TextField } from "@/components/text-field.tsx"
 import { api, memberships, q } from "@/lib/api.ts"
 import { submitErrors } from "@/lib/submit.ts"
-import { FeedbackBoard } from "./feedback-board.tsx"
+import { BoardSkeleton, FeedbackBoard } from "./feedback-board.tsx"
 
 export function FeedbackPage() {
+  return (
+    <div className="grid gap-space-large">
+      <h1 className="text-2xl font-semibold tracking-tight">Feedback</h1>
+      <Suspense fallback={<BoardsSkeleton />}>
+        <Boards />
+      </Suspense>
+    </div>
+  )
+}
+
+/** The page of someone in one organization, whose board opens by itself. */
+function BoardsSkeleton() {
+  return (
+    <SkeletonGroup label="Loading your organizations…">
+      <div className="flex flex-wrap items-center gap-space-medium">
+        <SkeletonButton className="flex-1" />
+        <SkeletonButton className="w-34" />
+      </div>
+      <BoardSkeleton />
+    </SkeletonGroup>
+  )
+}
+
+function Boards() {
   const { data } = useSuspenseQuery(memberships)
   const [chosen, choose] = useState<string | undefined>(() =>
     data.length === 1 ? data[0]?.id : undefined
@@ -27,8 +51,7 @@ export function FeedbackPage() {
   const items = data.map(({ id, name }) => ({ value: id, label: name }))
   const showForm = creating || !data.length
   return (
-    <div className="grid gap-space-large">
-      <h1 className="text-2xl font-semibold tracking-tight">Feedback</h1>
+    <>
       {showForm ? (
         <NewOrganization
           onCreated={(id) => {
@@ -63,7 +86,14 @@ export function FeedbackPage() {
             </Button>
           </div>
           {selected ? (
-            <Suspense key={selected.id} fallback={<PageLoader />}>
+            <Suspense
+              key={selected.id}
+              fallback={
+                <SkeletonGroup label="Loading feedback…">
+                  <BoardSkeleton />
+                </SkeletonGroup>
+              }
+            >
               <FeedbackBoard tenant={selected.id} />
             </Suspense>
           ) : (
@@ -73,7 +103,7 @@ export function FeedbackPage() {
           )}
         </>
       )}
-    </div>
+    </>
   )
 }
 

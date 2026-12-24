@@ -15,7 +15,7 @@ export type GuideStep = {
   value: string
   title: string
   /** Where the step stands, in a word or two, such as "To do". */
-  status: string
+  status: ReactNode
   /** How the step's marker looks. Say the same in `status`. */
   state?: "idle" | "current" | "done" | "problem"
   content: ReactNode

@@ -62,15 +62,7 @@ export function RoleMembers({ roleId }: { roleId: string }) {
       </div>
       {members.length ? (
         <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Person</TableHead>
-              <TableHead className="hidden w-40 sm:table-cell">Given</TableHead>
-              <TableHead className="w-28">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+          <RoleMembersHeader />
           <TableBody>
             {members.map((member) => {
               const label = member.name ?? member.email
@@ -146,6 +138,21 @@ export function RoleMembers({ roleId }: { roleId: string }) {
         </Button>
       ) : null}
     </div>
+  )
+}
+
+/** The table's columns, which its skeleton shares. */
+export function RoleMembersHeader() {
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead>Person</TableHead>
+        <TableHead className="hidden w-40 sm:table-cell">Given</TableHead>
+        <TableHead className="w-28">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   )
 }
 

@@ -6,17 +6,18 @@ import type {
 import type { Contract, Resource, ResourceOperationName } from "@def9/core"
 import { Button } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
+import { SkeletonButton, SkeletonText } from "@def9/ui/components/skeleton"
 import {
   useMutation,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query"
-import { useContext, useState } from "react"
+import { Suspense, useContext, useState } from "react"
 
 import { ConfirmDialog } from "./confirm-dialog.tsx"
 import { GrantsContext, useModule, useTenant } from "./context.ts"
 import type { ResourcePage } from "./define-admin.ts"
-import { AdminPage } from "./page.tsx"
+import { AdminPage, AdminPageSkeleton } from "./page.tsx"
 import { useModuleNavigate, useModuleParams } from "./navigation.tsx"
 import { permitted, resourcePath, type ResourceView } from "./resource.ts"
 import { caption, display, writable, type Row } from "./resource-fields.ts"
@@ -130,6 +131,35 @@ export function createResourcePage(
       </AdminPage>
     )
   }
+  function ListSkeleton() {
+    const { can } = useResource()
+    const add =
+      can("create") && writable(resource.operations.create!.input) ? (
+        <SkeletonButton className="w-25" />
+      ) : null
+    return (
+      <AdminPageSkeleton label="Loading records…" title={label} actions={add}>
+        <ul className="divide-y border-y">
+          {["w-40", "w-56", "w-32", "w-48", "w-36"].map((width) => (
+            <li
+              key={width}
+              className="flex flex-wrap items-center justify-between gap-space-medium py-space-medium"
+            >
+              <div className="grid min-w-0 gap-space-xsmall">
+                <span className="text-sm">
+                  <SkeletonText className={width} />
+                </span>
+                <span className="text-xs">
+                  <SkeletonText className="w-44" />
+                </span>
+              </div>
+              {can("get") && <SkeletonButton size="sm" className="w-12" />}
+            </li>
+          ))}
+        </ul>
+      </AdminPageSkeleton>
+    )
+  }
   function Editor({ row, close }: { row?: Row; close: () => void }) {
     const { queries } = useResource()
     const action = row ? "update" : "create"
@@ -204,6 +234,32 @@ export function createResourcePage(
       </AdminPage>
     )
   }
+  function DetailSkeleton() {
+    const { can } = useResource()
+    return (
+      <AdminPageSkeleton label="Loading the record…" width="narrow" back={back}>
+        <dl className="divide-y text-sm">
+          {names.map((name) => (
+            <div
+              key={name}
+              className="grid gap-space-small py-space-medium sm:grid-cols-3"
+            >
+              <dt className="text-muted-foreground">{caption(name)}</dt>
+              <dd className="sm:col-span-2">
+                <SkeletonText className="w-48" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap gap-space-small">
+          {can("update") && writable(resource.operations.update!.input) && (
+            <SkeletonButton className="w-13" />
+          )}
+          {can("remove") && <SkeletonButton className="w-17" />}
+        </div>
+      </AdminPageSkeleton>
+    )
+  }
   return function ResourceScreen() {
     const navigate = useModuleNavigate()
     const { id } = useModuleParams<"id">()
@@ -221,7 +277,16 @@ export function createResourcePage(
       )
     }
     if (view === "create") return <Editor close={close} />
-    if (view === "get") return <Detail id={id} close={close} />
-    return <List />
+    if (view === "get")
+      return (
+        <Suspense fallback={<DetailSkeleton />}>
+          <Detail id={id} close={close} />
+        </Suspense>
+      )
+    return (
+      <Suspense fallback={<ListSkeleton />}>
+        <List />
+      </Suspense>
+    )
   }
 }

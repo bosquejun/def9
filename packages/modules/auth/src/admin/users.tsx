@@ -1,7 +1,12 @@
 import { ConfirmDialog, useModule, usePermission } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
+import {
+  SkeletonButton,
+  SkeletonGroup,
+  SkeletonText,
+} from "@def9/ui/components/skeleton"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import { contract, permissions } from "../contract.ts"
 
 export function UserDetails({ id }: { id: string }) {
@@ -9,9 +14,34 @@ export function UserDetails({ id }: { id: string }) {
   const reset = usePermission(contract, permissions.users.update)
   return (
     <>
-      {roles && <Assignments id={id} />}
+      {roles && (
+        <Suspense fallback={<AssignmentsSkeleton />}>
+          <Assignments id={id} />
+        </Suspense>
+      )}
       {reset && <Reset id={id} />}
     </>
+  )
+}
+
+function AssignmentsSkeleton() {
+  return (
+    <SkeletonGroup label="Loading roles…">
+      <section className="grid gap-space-small">
+        <h2 className="text-sm font-medium">Global roles</h2>
+        <ul className="divide-y border-y">
+          {["w-28", "w-20", "w-24"].map((width) => (
+            <li
+              key={width}
+              className="flex items-center justify-between gap-space-medium py-space-small text-sm"
+            >
+              <SkeletonText className={width} />
+              <SkeletonButton size="sm" className="w-14" />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </SkeletonGroup>
   )
 }
 

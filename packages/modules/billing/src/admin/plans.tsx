@@ -1,5 +1,6 @@
 import {
   AdminPage,
+  AdminPageSkeleton,
   ModuleLink,
   useModule,
   usePermission,
@@ -13,13 +14,16 @@ import {
 import { Badge } from "@def9/ui/components/badge"
 import { Button, buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
+import { SkeletonButton, SkeletonText } from "@def9/ui/components/skeleton"
 import { RefreshIcon } from "@hugeicons/core-free-icons"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
+import { Suspense, type ReactNode } from "react"
 
 import { contract, permissions } from "../contract.ts"
 import type { Setup } from "./attention.ts"
 import { formatCount, formatDateTime, priceText } from "./format.ts"
 import { Failure, Section, TestMode, useProviderName } from "./parts.tsx"
+import { SkeletonBadge } from "./skeletons.tsx"
 
 type Plan = Setup["plans"][number]
 type Price = Plan["prices"][number]
@@ -102,6 +106,73 @@ function Unread({
 
 /** The plans in the config, next to what the provider says about their prices. */
 export default function Plans() {
+  return (
+    <Suspense fallback={<PlansSkeleton />}>
+      <PlanList />
+    </Suspense>
+  )
+}
+
+const description = (provider: ReactNode) => (
+  <>
+    What people can subscribe to. Plans live in your config, and their amounts
+    in {provider}.
+  </>
+)
+
+function PlansSkeleton() {
+  const manage = usePermission(contract, permissions.customers.manage)
+  return (
+    <AdminPageSkeleton
+      title="Plans"
+      description={description(<SkeletonText className="w-10" />)}
+      label="Loading plans…"
+      actions={manage ? <SkeletonButton className="w-32" /> : null}
+    >
+      {["w-12", "w-10", "w-16"].map((width) => (
+        <Section
+          key={width}
+          title={<SkeletonText className={width} />}
+          description={
+            <>
+              <span className="block text-xs/5">
+                <SkeletonText className={width} />
+              </span>
+              <SkeletonText className="w-48" />
+            </>
+          }
+        >
+          <div className="grid w-full gap-space-medium text-[0.8125rem]">
+            <ul className="divide-y border-y">
+              {["Monthly", "Yearly"].map((period) => (
+                <li
+                  key={period}
+                  className="flex items-start justify-between gap-space-medium py-space-small"
+                >
+                  <p className="flex min-w-0 gap-x-space-medium">
+                    <span className="w-14">{period}</span>
+                    <span>
+                      <SkeletonText className="w-28" />
+                    </span>
+                  </p>
+                  <p className="flex shrink-0 items-center gap-space-medium">
+                    <SkeletonText className="w-20" />
+                    <SkeletonBadge />
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p>
+              <SkeletonText className="w-72" />
+            </p>
+          </div>
+        </Section>
+      ))}
+    </AdminPageSkeleton>
+  )
+}
+
+function PlanList() {
   const { q } = useModule(contract)
   const { data: setup } = useSuspenseQuery(q.getSetup.queryOptions({}))
   const manage = usePermission(contract, permissions.customers.manage)
@@ -112,7 +183,7 @@ export default function Plans() {
   return (
     <AdminPage
       title="Plans"
-      description={`What people can subscribe to. Plans live in your config, and their amounts in ${provider}.`}
+      description={description(provider)}
       actions={
         <div className="flex flex-wrap items-center gap-space-small">
           <TestMode on={setup.testMode} />

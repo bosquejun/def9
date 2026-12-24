@@ -31,7 +31,7 @@ Use [Def9 UI](ui.md) for components shared with standalone React websites, inclu
 - **Bind it to a const before exporting it.** TypeScript 6.0 doesn't rewrite an `import()` inside an `export default` expression.
 - **Pages** are default-exported components, and each loads when it's first opened.
   The admin shows the shared Def9 loader inside the workspace while a page loads.
-  For a nested Suspense boundary in your own page, use `Loader` from `@def9/ui/components/loader` as its fallback.
+  That's for the code. For the data, put a `Suspense` in the page with a skeleton of it as the fallback: `AdminPageSkeleton` when the whole page waits, or `SkeletonGroup` around the part that does.
 - **Widgets** show outside the module's own pages, in one of these slots:
   - `home`: the admin's first page, in a two-column grid.
   - `topbar.start`: the top bar, right after the breadcrumbs.
@@ -156,7 +156,8 @@ To match the rest of the admin:
 
 - **Spacing** uses tokens such as `gap-space-medium` and `p-space-large`. [DESIGN.md](../../DESIGN.md#9-spacing-and-geometry) says when to use each.
 - **Lists** use the `Table` from `@def9/ui`, with numbers and dates aligned right. A short list in a widget can be plain rows.
-- **Loading and failures** need no code: a page or widget that suspends gets a placeholder, and one that throws gets a message with a retry. A record that doesn't exist gets no retry.
+- **Loading** has two steps. The logo shows while a page's code loads, and a skeleton of the page while its data does. Build the skeleton from the page's own parts, such as its table columns, with `SkeletonText` and `SkeletonButton` where the data goes, so nothing moves when it arrives. A page or widget without one keeps the logo until its data is there.
+- **Failures** need no code: a page or widget that throws gets a message with a retry. A record that doesn't exist gets no retry.
 - **Form errors** for the whole form go in `FormMessage` from `@def9/ui`, and those of one field show under its `TextField`.
 
 ## Search

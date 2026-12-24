@@ -4,7 +4,6 @@ import {
   useModule,
   useModuleParams,
 } from "@def9/admin-kit"
-import { Loader } from "@def9/ui/components/loader"
 import {
   CheckListIcon,
   Settings02Icon,
@@ -22,6 +21,19 @@ import { systemAdminRole } from "../../roles.ts"
 import { RoleDetails } from "./details.tsx"
 import { RoleMembers } from "./members.tsx"
 import { PermissionEditor } from "./permissions.tsx"
+import { RoleMembersSkeleton, RoleSkeleton } from "./skeletons.tsx"
+
+const back = { to: "/roles", label: "Roles" }
+
+const tabs = {
+  permissions: {
+    value: "permissions",
+    label: "Permissions",
+    icon: CheckListIcon,
+  },
+  people: { value: "people", label: "People", icon: UserMultiple02Icon },
+  general: { value: "general", label: "General", icon: Settings02Icon },
+}
 
 /**
  * One role, in tabs across the full width: the permissions it grants, who
@@ -29,6 +41,16 @@ import { PermissionEditor } from "./permissions.tsx"
  * count, so who a change reaches is known from the Permissions tab too.
  */
 export default function RoleSettings() {
+  return (
+    <Suspense
+      fallback={<RoleSkeleton back={back} tabs={Object.values(tabs)} />}
+    >
+      <Role />
+    </Suspense>
+  )
+}
+
+function Role() {
   const { id } = useModuleParams<"id">()
   const { q } = useModule(contract)
   const queries = {
@@ -51,7 +73,7 @@ export default function RoleSettings() {
 
   return (
     <AdminPage
-      back={{ to: "/roles", label: "Roles" }}
+      back={back}
       title={role.name}
       description={
         builtIn
@@ -67,10 +89,8 @@ export default function RoleSettings() {
         width="narrow"
         tabs={[
           {
-            value: "permissions",
-            label: "Permissions",
+            ...tabs.permissions,
             meta: granted.permissions.length,
-            icon: CheckListIcon,
             content: (
               <PermissionEditor
                 key={role.id}
@@ -82,23 +102,19 @@ export default function RoleSettings() {
             ),
           },
           {
-            value: "people",
-            label: "People",
+            ...tabs.people,
             meta:
               people === undefined
                 ? undefined
                 : `${people}${members.hasNextPage ? "+" : ""}`,
-            icon: UserMultiple02Icon,
             content: (
-              <Suspense fallback={<Loader label="Loading people…" />}>
+              <Suspense fallback={<RoleMembersSkeleton />}>
                 <RoleMembers roleId={role.id} />
               </Suspense>
             ),
           },
           {
-            value: "general",
-            label: "General",
-            icon: Settings02Icon,
+            ...tabs.general,
             content: <RoleDetails role={role} builtIn={builtIn} />,
           },
         ]}

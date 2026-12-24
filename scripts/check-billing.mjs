@@ -16,6 +16,12 @@ const silent = (page, text) =>
     page.run((text) => !document.body.innerText.includes(text), text)
   )
 
+/** Waits for a page's data, since its heading can show before that. */
+const loaded = (page) =>
+  page.until("the page to load", () =>
+    page.run(() => !document.querySelector("main [role=status]"))
+  )
+
 /** Presses a button on one of the stand-in's pages. */
 async function onStripe(page, heading, button) {
   await says(page, heading)
@@ -202,6 +208,7 @@ const operatorTasks = {
     stripe.store.emit("customer.subscription.updated", subscription)
     await page.until("the event to fail", async () => {
       await page.go("/admin/billing/connection?status=failed")
+      await loaded(page)
       await delay(500)
       return page.run(() => document.body.innerText.includes("Try again"))
     })
@@ -242,9 +249,7 @@ async function checkControls(page, path) {
   for (const width of [1280, 390, 320]) {
     await page.resize(width)
     await page.go(path)
-    await page.until("the page to load", () =>
-      page.run(() => !document.querySelector("main [role=status]"))
-    )
+    await loaded(page)
     await fits(page, `${path} at ${width}px`)
     for (let steps = 0; steps < 80; steps++) {
       await page.press("Tab")
