@@ -182,33 +182,44 @@ const mark = read("assets/source/logo-transparent.svg").replace(
   'width="908" height="908" viewBox="202 145 908 908"'
 )
 
-/** The white mark on the brand blue, since app icons can't be clear. */
+/**
+ * App icons are the white mark on the brand blue, since they can't be clear.
+ * The favicon can, so it keeps the blue mark, like favicon.svg.
+ */
 const icons = [
   { file: "apple-touch-icon.png", size: 180, mark: 0.82 },
   { file: "icon-192.png", size: 192, mark: 0.82 },
   { file: "icon-512.png", size: 512, mark: 0.82 },
   // Android may crop this one to a circle.
   { file: "icon-maskable-512.png", size: 512, mark: 0.62 },
-  { file: "favicon.ico", size: 48, mark: 0.92 },
+  { file: "favicon.ico", size: 48, mark: 1, clear: true },
 ]
 
 /** A page that draws every icon and leaves them as base64 in its text. */
 function iconPage() {
   return `<!doctype html><pre></pre><script>
-const image = new Image()
-image.onload = () => {
-  document.querySelector("pre").textContent = JSON.stringify(${JSON.stringify(icons)}.map(({ size, mark }) => {
+const load = (src) => new Promise((done) => {
+  const image = new Image()
+  image.onload = () => done(image)
+  image.src = src
+})
+Promise.all([
+  load(${JSON.stringify(dataUrl("image/svg+xml", mark.replaceAll("#2563EB", "#fff")))}),
+  load(${JSON.stringify(dataUrl("image/svg+xml", mark))}),
+]).then(([white, blue]) => {
+  document.querySelector("pre").textContent = JSON.stringify(${JSON.stringify(icons)}.map(({ size, mark, clear }) => {
     const canvas = document.createElement("canvas")
     canvas.width = canvas.height = size
     const context = canvas.getContext("2d")
-    context.fillStyle = "#2563eb"
-    context.fillRect(0, 0, size, size)
+    if (!clear) {
+      context.fillStyle = "#2563eb"
+      context.fillRect(0, 0, size, size)
+    }
     const inner = size * mark
-    context.drawImage(image, (size - inner) / 2, (size - inner) / 2, inner, inner)
+    context.drawImage(clear ? blue : white, (size - inner) / 2, (size - inner) / 2, inner, inner)
     return canvas.toDataURL("image/png").split(",")[1]
   }))
-}
-image.src = ${JSON.stringify(dataUrl("image/svg+xml", mark.replaceAll("#2563EB", "#fff")))}
+})
 </script>`
 }
 
