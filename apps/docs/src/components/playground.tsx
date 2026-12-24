@@ -80,6 +80,18 @@ function Tool({
   )
 }
 
+/**
+ * The preview's own frame holds the code, so the block drops its own. Long
+ * lines wrap and are numbered, so none of the example hides off to the side.
+ */
+const codePanel = cn(
+  "min-w-0 overflow-auto [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0 [&_figure]:shadow-none",
+  "[&_figure>div:last-child]:max-h-none [&_pre]:w-full [&_pre]:min-w-0 [&_pre_code]:[counter-reset:line]",
+  "[&_.line]:relative [&_.line]:block [&_.line]:pl-space-xxlarge! [&_.line]:wrap-anywhere [&_.line]:whitespace-pre-wrap",
+  "[&_.line]:before:absolute [&_.line]:before:left-0 [&_.line]:before:w-6 [&_.line]:before:text-right",
+  "[&_.line]:before:text-muted-foreground [&_.line]:before:content-[counter(line)] [&_.line]:before:[counter-increment:line]"
+)
+
 /** Whole screens need more room than one component. */
 const isTemplate = (name: PreviewName) =>
   (templateNames as readonly string[]).includes(name)
@@ -238,7 +250,7 @@ export function Playground({
             style={{ width: widths[width] }}
           />
         </TabsContent>
-        <TabsContent value="code" className="min-w-0 overflow-auto">
+        <TabsContent value="code" className={codePanel}>
           {children}
         </TabsContent>
       </Tabs>
