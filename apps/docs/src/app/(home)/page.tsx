@@ -197,7 +197,7 @@ function Modules() {
 function Boilerplate() {
   return (
     <section className="border-t">
-      <div className="landing-width landing-section">
+      <div className="landing-width landing-section grid items-center gap-space-xxlarge lg:grid-cols-2">
         <div className="flex max-w-[65ch] flex-col items-start gap-space-medium">
           <h2 className={heading}>Why not a boilerplate?</h2>
           <p className="text-pretty text-muted-foreground">
@@ -208,6 +208,23 @@ function Boilerplate() {
           <Link href="/docs/compare-saas-boilerplates" className={textLink}>
             Compare Def9 with a boilerplate
           </Link>
+        </div>
+        <div className="min-w-0 overflow-hidden rounded-lg border bg-card">
+          <p className="border-b px-space-large py-space-medium font-mono text-[0.8125rem]">
+            <span className="text-blueprint-hover">$ </span>npx def9{" "}
+            <span className="text-blueprint-hover">upgrade</span>
+          </p>
+          <ol className="divide-y text-sm">
+            <li className="px-space-large py-space-medium">
+              Every Def9 package moves to one version. There’s nothing to merge.
+            </li>
+            <li className="px-space-large py-space-medium text-muted-foreground">
+              Then check that the app compiles.
+            </li>
+            <li className="px-space-large py-space-medium text-muted-foreground">
+              Apply any new migrations.
+            </li>
+          </ol>
         </div>
       </div>
     </section>
