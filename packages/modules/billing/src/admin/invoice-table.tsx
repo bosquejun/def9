@@ -40,22 +40,7 @@ export function InvoiceTable({
   return (
     <Table>
       <TableCaption className="sr-only">{caption}</TableCaption>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead>Invoice</TableHead>
-          {customers ? (
-            <TableHead className="hidden sm:table-cell">Customer</TableHead>
-          ) : null}
-          <TableHead className="hidden sm:table-cell">Status</TableHead>
-          <TableHead className="hidden text-right sm:table-cell">
-            Date
-          </TableHead>
-          <TableHead className="text-right">Total</TableHead>
-          <TableHead className="sm:w-28">
-            <span className="sr-only">Actions</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
+      <InvoiceColumns customers={customers} />
       <TableBody>
         {invoices.map((invoice) => {
           const { id, number, customer, issuedAt } = invoice
@@ -109,6 +94,26 @@ export function InvoiceTable({
         })}
       </TableBody>
     </Table>
+  )
+}
+
+/** The table's columns, which its skeleton shares. */
+export function InvoiceColumns({ customers }: { customers: boolean }) {
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead>Invoice</TableHead>
+        {customers ? (
+          <TableHead className="hidden sm:table-cell">Customer</TableHead>
+        ) : null}
+        <TableHead className="hidden sm:table-cell">Status</TableHead>
+        <TableHead className="hidden text-right sm:table-cell">Date</TableHead>
+        <TableHead className="text-right">Total</TableHead>
+        <TableHead className="sm:w-28">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   )
 }
 

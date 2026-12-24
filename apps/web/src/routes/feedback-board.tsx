@@ -1,6 +1,11 @@
 import { Button } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { FormMessage } from "@def9/ui/components/form-message"
+import {
+  SkeletonButton,
+  SkeletonField,
+  SkeletonText,
+} from "@def9/ui/components/skeleton"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query"
 
@@ -9,6 +14,39 @@ import { board } from "@/lib/api.ts"
 import { submitErrors } from "@/lib/submit.ts"
 
 type Board = ReturnType<typeof board>
+
+const question = "What should we improve?"
+
+export function BoardSkeleton() {
+  return (
+    <div className="grid gap-space-xlarge">
+      <div className="grid gap-space-medium">
+        <SkeletonField label={question} />
+        <SkeletonButton className="w-26" />
+      </div>
+      <ul className="divide-y border-y">
+        {["w-56", "w-40", "w-64", "w-48", "w-52"].map((width) => (
+          <li
+            key={width}
+            className="flex items-baseline gap-space-medium py-space-medium"
+          >
+            <div className="grid min-w-0 flex-1 gap-space-xsmall">
+              <span className="text-sm">
+                <SkeletonText className={width} />
+              </span>
+              <span className="text-xs">
+                <SkeletonText className="w-20" />
+              </span>
+            </div>
+            <span className="text-sm">
+              <SkeletonText className="w-12" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export function FeedbackBoard({ tenant }: { tenant: string }) {
   const current = board(tenant)
@@ -43,11 +81,7 @@ function CreateFeedback({ current }: { current: Board }) {
     >
       <form.Field name="title">
         {(field) => (
-          <TextField
-            field={field}
-            label="What should we improve?"
-            autoComplete="off"
-          />
+          <TextField field={field} label={question} autoComplete="off" />
         )}
       </form.Field>
       <form.Subscribe selector={(state) => state.errorMap.onSubmit}>

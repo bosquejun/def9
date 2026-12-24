@@ -9,14 +9,72 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
+import {
+  SkeletonButton,
+  SkeletonGroup,
+  SkeletonText,
+} from "@def9/ui/components/skeleton"
 import { Building06Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
+import { Suspense } from "react"
 
 import { contract } from "../contract.ts"
 import { formatDate } from "./format.ts"
 
 /** Every organization in the app, for staff, each with a way into it. */
 export default function AllOrganizations() {
+  return (
+    <AdminPage
+      title="All organizations"
+      description="Open one to support its members. You act there with your own roles, and appear in none of its lists."
+    >
+      <Suspense fallback={<OrganizationsSkeleton />}>
+        <Organizations />
+      </Suspense>
+    </AdminPage>
+  )
+}
+
+function Columns() {
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead>Name</TableHead>
+        <TableHead className="hidden w-40 sm:table-cell">Created</TableHead>
+        <TableHead className="w-28">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  )
+}
+
+function OrganizationsSkeleton() {
+  return (
+    <SkeletonGroup label="Loading organizations…">
+      <Table>
+        <Columns />
+        <TableBody>
+          {["w-32", "w-44", "w-28", "w-40", "w-36"].map((width) => (
+            <TableRow key={width}>
+              <TableCell>
+                <SkeletonText className={width} />
+              </TableCell>
+              <TableCell className="hidden sm:table-cell">
+                <SkeletonText className="w-20" />
+              </TableCell>
+              <TableCell className="text-right">
+                <SkeletonButton size="sm" className="w-12" />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </SkeletonGroup>
+  )
+}
+
+function Organizations() {
   const { q } = useModule(contract)
   const { open, id: openId } = useTenant()
   const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
@@ -26,23 +84,10 @@ export default function AllOrganizations() {
   const organizations = data.pages.flatMap((page) => page.data)
 
   return (
-    <AdminPage
-      title="All organizations"
-      description="Open one to support its members. You act there with your own roles, and appear in none of its lists."
-    >
+    <>
       {organizations.length ? (
         <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Name</TableHead>
-              <TableHead className="hidden w-40 sm:table-cell">
-                Created
-              </TableHead>
-              <TableHead className="w-28">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+          <Columns />
           <TableBody>
             {organizations.map((organization) => {
               const isOpen =
@@ -94,6 +139,6 @@ export default function AllOrganizations() {
           {isFetchingNextPage ? "Loading…" : "Show more"}
         </Button>
       ) : null}
-    </AdminPage>
+    </>
   )
 }

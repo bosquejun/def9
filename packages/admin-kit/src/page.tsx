@@ -1,5 +1,6 @@
 import { cn } from "@def9/ui/lib/utils"
 import { Icon } from "@def9/ui/components/icon"
+import { SkeletonGroup, SkeletonText } from "@def9/ui/components/skeleton"
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
 import { useContext, useEffect, type ReactNode } from "react"
 
@@ -48,7 +49,67 @@ type PageProps = {
  * nav item's own, such as /$id or /new, passes `back` for a link above its
  * title, and its title also ends the breadcrumbs.
  */
-export function AdminPage({
+export function AdminPage(props: PageProps) {
+  return <PageFrame {...props} />
+}
+
+/**
+ * An `AdminPage` whose data is on its way, for the `fallback` of the
+ * `Suspense` around it. Pass what the page will pass, with skeletons where the
+ * data goes, so nothing moves when it arrives. Leave `title` out when it's
+ * part of the data, such as a record's name.
+ */
+export function AdminPageSkeleton({
+  label = "Loading…",
+  title,
+  actions,
+  aside,
+  children,
+  ...page
+}: {
+  /** Tells screen readers what is loading, such as "Loading members…". */
+  label?: string
+  title?: string
+  description?: ReactNode
+  actions?: ReactNode
+  back?: Back
+  width?: "default" | "narrow" | "full"
+  aside?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <PageFrame
+      {...page}
+      title={title}
+      actions={actions ? <Hidden>{actions}</Hidden> : null}
+      aside={aside === undefined ? undefined : <Hidden>{aside}</Hidden>}
+    >
+      <SkeletonGroup label={label}>{children}</SkeletonGroup>
+    </PageFrame>
+  )
+}
+
+/** More shapes of a page that already says it's loading. */
+function Hidden({ children }: { children: ReactNode }) {
+  return (
+    <div aria-hidden="true" inert className="contents">
+      {children}
+    </div>
+  )
+}
+
+type FrameProps = {
+  /** Unknown while the record it names loads. */
+  title: string | undefined
+  description?: ReactNode
+  actions?: ReactNode
+  back?: Back
+  width?: "default" | "narrow" | "full"
+  aside?: ReactNode
+  children: ReactNode
+}
+
+function PageFrame({
   title,
   description,
   actions,
@@ -56,7 +117,7 @@ export function AdminPage({
   width = "default",
   aside,
   children,
-}: PageProps) {
+}: FrameProps) {
   const report = useContext(PageTitleContext)
   useEffect(() => {
     report?.(title)
@@ -100,12 +161,7 @@ function PageHeader({
   description,
   actions,
   back,
-}: {
-  title: string
-  description?: ReactNode
-  actions?: ReactNode
-  back?: Back
-}) {
+}: Pick<FrameProps, "title" | "description" | "actions" | "back">) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-space-medium">
       <div className="grid min-w-0 gap-space-xsmall">
@@ -119,9 +175,15 @@ function PageHeader({
             {back.label}
           </ModuleLink>
         ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
-          {title}
-        </h1>
+        {title === undefined ? (
+          <div className="text-2xl">
+            <SkeletonText className="w-56" />
+          </div>
+        ) : (
+          <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
+            {title}
+          </h1>
+        )}
         {description ? (
           <p className="max-w-prose text-sm text-pretty text-muted-foreground">
             {description}

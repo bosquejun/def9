@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@def9/ui/components/select"
+import { SkeletonButton, SkeletonGroup } from "@def9/ui/components/skeleton"
 import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
@@ -34,25 +35,33 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query"
-import { useEffect, useId, useRef, useState } from "react"
+import { Suspense, useEffect, useId, useRef, useState } from "react"
 
 import { contract, permissions } from "../../contract.ts"
 import { sortRoles } from "./access.ts"
 import type { Member } from "./members.tsx"
+import { nameField, newRolePage } from "./new-page.ts"
 import { PeopleStep, Stepper } from "./new-steps.tsx"
 import { PermissionChecklist } from "./permission-checklist.tsx"
 import { toggled } from "./permissions.tsx"
+import { NewRoleSkeleton } from "./skeletons.tsx"
 
 /**
  * Names a role, chooses its permissions and optionally assigns it to people. Nothing is saved until the last step's Create role, which makes the
  * role, sets its permissions, gives it to each person, then opens it.
  */
 export default function NewRole() {
+  return (
+    <Suspense fallback={<NewRoleSkeleton />}>
+      <RoleSteps />
+    </Suspense>
+  )
+}
+
+function RoleSteps() {
   const { api, q } = useModule(contract)
   const canListUsers = usePermission(contract, permissions.users.list)
-  const steps = canListUsers
-    ? ["Name", "Permissions", "People"]
-    : ["Name", "Permissions"]
+  const { steps, ...page } = newRolePage(canListUsers)
   const navigate = useModuleNavigate()
   const { data: installed } = useSuspenseQuery(
     q.listPermissions.queryOptions({})
@@ -141,15 +150,7 @@ export default function NewRole() {
   const last = step === steps.length - 1
 
   return (
-    <AdminPage
-      back={{ to: "/roles", label: "Roles" }}
-      title="New role"
-      description={
-        canListUsers
-          ? "Name the role, choose what it grants and who gets it. Nothing is saved until you create it."
-          : "Name the role and choose its permissions."
-      }
-    >
+    <AdminPage {...page}>
       <form.Subscribe selector={(state) => state.values.name.trim()}>
         {(name) => {
           const summaries = [
@@ -190,11 +191,10 @@ export default function NewRole() {
                     {(field) => (
                       <TextField
                         field={field}
-                        label="Name"
+                        {...nameField}
                         autoFocus
                         autoComplete="off"
                         placeholder="editor"
-                        hint="Name it for what it lets people do. You can rename it later."
                       />
                     )}
                   </form.Field>
@@ -318,28 +318,18 @@ export default function NewRole() {
   )
 }
 
+type CopyProps = {
+  known: ReadonlySet<string>
+  onCopy: (permissions: ReadonlySet<string>) => void
+}
+
 /**
  * Fills the checklist with what another role grants from installed modules,
  * replacing what's checked. It's a one-time copy: later changes to either
  * role don't reach the other.
  */
-function CopyFrom({
-  known,
-  onCopy,
-}: {
-  known: ReadonlySet<string>
-  onCopy: (permissions: ReadonlySet<string>) => void
-}) {
+function CopyFrom(props: CopyProps) {
   const id = useId()
-  const { q } = useModule(contract)
-  const client = useQueryClient()
-  const { data: roles } = useSuspenseQuery(
-    q.roles.list.queryOptions({ limit: 100 })
-  )
-  const options = sortRoles(roles.data).map((role) => ({
-    value: role.id,
-    label: role.name,
-  }))
   return (
     <Alert variant="info">
       <Icon icon={Copy01Icon} />
@@ -351,33 +341,58 @@ function CopyFrom({
             to either role stay apart.
           </AlertDescription>
         </div>
-        <Select
-          items={options}
-          value={null}
-          onValueChange={(next) => {
-            if (!next) return
-            void client
-              .fetchQuery(
-                q.getRolePermissions.queryOptions({ id: String(next) })
-              )
-              .then(({ permissions }) =>
-                onCopy(new Set(permissions.filter((name) => known.has(name))))
-              )
-              .catch(() => {})
-          }}
+        <Suspense
+          fallback={
+            <SkeletonGroup label="Loading roles…">
+              <SkeletonButton className="w-44" />
+            </SkeletonGroup>
+          }
         >
-          <SelectTrigger aria-labelledby={id} className="w-44">
-            <SelectValue placeholder="Copy from a role…" />
-          </SelectTrigger>
-          <SelectContent>
-            {options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <RoleToCopy {...props} labelledBy={id} />
+        </Suspense>
       </div>
     </Alert>
+  )
+}
+
+function RoleToCopy({
+  known,
+  onCopy,
+  labelledBy,
+}: CopyProps & { labelledBy: string }) {
+  const { q } = useModule(contract)
+  const client = useQueryClient()
+  const { data: roles } = useSuspenseQuery(
+    q.roles.list.queryOptions({ limit: 100 })
+  )
+  const options = sortRoles(roles.data).map((role) => ({
+    value: role.id,
+    label: role.name,
+  }))
+  return (
+    <Select
+      items={options}
+      value={null}
+      onValueChange={(next) => {
+        if (!next) return
+        void client
+          .fetchQuery(q.getRolePermissions.queryOptions({ id: String(next) }))
+          .then(({ permissions }) =>
+            onCopy(new Set(permissions.filter((name) => known.has(name))))
+          )
+          .catch(() => {})
+      }}
+    >
+      <SelectTrigger aria-labelledby={labelledBy} className="w-44">
+        <SelectValue placeholder="Copy from a role…" />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }

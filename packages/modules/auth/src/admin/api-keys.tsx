@@ -1,5 +1,6 @@
 import {
   AdminPage,
+  AdminPageSkeleton,
   ConfirmDialog,
   useModule,
   usePermission,
@@ -8,6 +9,11 @@ import { Button } from "@def9/ui/components/button"
 import { Checkbox } from "@def9/ui/components/checkbox"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { LabelledInput } from "@def9/ui/components/labelled-input"
+import {
+  SkeletonButton,
+  SkeletonGroup,
+  SkeletonText,
+} from "@def9/ui/components/skeleton"
 import { ShieldKeyIcon } from "@hugeicons/core-free-icons"
 import {
   useMutation,
@@ -15,10 +21,56 @@ import {
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query"
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import { contract, permissions } from "../contract.ts"
 
+const page = {
+  title: "API keys",
+  description:
+    "Give programs access through their own roles. Revoking a key stops its access immediately.",
+}
+
 export default function ApiKeys() {
+  return (
+    <Suspense fallback={<KeysSkeleton />}>
+      <Keys />
+    </Suspense>
+  )
+}
+
+const row =
+  "flex flex-wrap items-center justify-between gap-space-medium border-b py-space-medium"
+
+function KeysSkeleton() {
+  return (
+    <AdminPageSkeleton
+      {...page}
+      label="Loading API keys…"
+      actions={<SkeletonButton />}
+    >
+      <ul className="divide-y">
+        {["w-32", "w-44", "w-36", "w-28"].map((width) => (
+          <li key={width} className={row}>
+            <div className="grid min-w-0 gap-space-xsmall text-sm">
+              <span>
+                <SkeletonText className={width} />
+              </span>
+              <span className="text-xs">
+                <SkeletonText className="w-48" />
+              </span>
+              <span>
+                <SkeletonText className="w-56" />
+              </span>
+            </div>
+            <SkeletonButton size="sm" className="w-15" />
+          </li>
+        ))}
+      </ul>
+    </AdminPageSkeleton>
+  )
+}
+
+function Keys() {
   const { q } = useModule(contract)
   const [creating, start] = useState(false)
   const list = useSuspenseInfiniteQuery(
@@ -29,8 +81,7 @@ export default function ApiKeys() {
   const create = <Button onClick={() => start(true)}>New API key</Button>
   return (
     <AdminPage
-      title="API keys"
-      description="Give programs access through their own roles. Revoking a key stops its access immediately."
+      {...page}
       // An empty page has the button in the middle instead.
       actions={!creating && keys.length > 0 && create}
     >
@@ -47,10 +98,7 @@ export default function ApiKeys() {
       )}
       <ul className="divide-y empty:hidden">
         {keys.map((key) => (
-          <li
-            key={key.id}
-            className="flex flex-wrap items-center justify-between gap-space-medium border-b py-space-medium"
-          >
+          <li key={key.id} className={row}>
             <div className="grid min-w-0 gap-space-xsmall text-sm">
               <span className="font-medium wrap-anywhere">{key.name}</span>
               <span className="font-mono text-xs break-all text-muted-foreground">
@@ -113,6 +161,25 @@ function RoleChoices() {
         Without roles the key has no permissions.
       </p>
     </fieldset>
+  )
+}
+
+function RoleChoicesSkeleton() {
+  return (
+    <SkeletonGroup label="Loading roles…">
+      <div className="grid gap-space-small text-sm">
+        <p className="mb-space-small font-medium">Roles</p>
+        {["w-28", "w-20", "w-24"].map((width) => (
+          <p key={width} className="flex items-center gap-space-small">
+            <SkeletonText className="size-4" />
+            <SkeletonText className={width} />
+          </p>
+        ))}
+        <p className="text-muted-foreground">
+          Without roles the key has no permissions.
+        </p>
+      </div>
+    </SkeletonGroup>
   )
 }
 
@@ -189,7 +256,9 @@ function CreateKey({ close }: { close: () => void }) {
         hint="Leave blank to use the app limit."
       />
       {choose ? (
-        <RoleChoices />
+        <Suspense fallback={<RoleChoicesSkeleton />}>
+          <RoleChoices />
+        </Suspense>
       ) : (
         <p className="text-sm text-muted-foreground">
           You can create a key without roles. Ask a role manager to issue a key

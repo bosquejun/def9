@@ -7,17 +7,38 @@ import {
   PlusSignIcon,
 } from "@hugeicons/core-free-icons"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Suspense } from "react"
 
 import { contract } from "../../contract.ts"
 import { sortRoles, useRoleGrants } from "./access.ts"
 import { RoleMatrix } from "./matrix.tsx"
 import { RoleTable } from "./role-table.tsx"
+import { RolesSkeleton } from "./skeletons.tsx"
+
+const page = {
+  title: "Roles",
+  description:
+    "A role is a set of permissions. People get everything their roles grant.",
+}
+
+const tabs = {
+  list: { value: "list", label: "All roles", icon: LeftToRightListBulletIcon },
+  compare: { value: "compare", label: "Compare", icon: GridTableIcon },
+}
 
 /**
  * The roles people can hold, listed or compared side by side, and the way to
  * add one.
  */
 export default function RolesSettings() {
+  return (
+    <Suspense fallback={<RolesSkeleton {...page} tabs={Object.values(tabs)} />}>
+      <Roles />
+    </Suspense>
+  )
+}
+
+function Roles() {
   const { q } = useModule(contract)
   const { data: list } = useSuspenseQuery(
     q.roles.list.queryOptions({ limit: 100 })
@@ -30,8 +51,7 @@ export default function RolesSettings() {
 
   return (
     <AdminPage
-      title="Roles"
-      description="A role is a set of permissions. People get everything their roles grant."
+      {...page}
       actions={
         <ModuleLink to="/roles/new" className={buttonVariants()}>
           <Icon icon={PlusSignIcon} data-icon="inline-start" />
@@ -44,9 +64,7 @@ export default function RolesSettings() {
         orientation="horizontal"
         tabs={[
           {
-            value: "list",
-            label: "All roles",
-            icon: LeftToRightListBulletIcon,
+            ...tabs.list,
             content: (
               <>
                 <RoleTable
@@ -65,9 +83,7 @@ export default function RolesSettings() {
             ),
           },
           {
-            value: "compare",
-            label: "Compare",
-            icon: GridTableIcon,
+            ...tabs.compare,
             content: (
               <RoleMatrix roles={roles} grants={grants} installed={installed} />
             ),

@@ -9,13 +9,64 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
+import { SkeletonGroup, SkeletonText } from "@def9/ui/components/skeleton"
 import { Message01Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
+import { Suspense } from "react"
 
 import { contract } from "../contract.ts"
 import { formatCount, formatDate } from "./format.ts"
 
 export default function FeedbackList() {
+  return (
+    <AdminPage title="Feedback" description="Most votes first.">
+      <Suspense fallback={<RequestsSkeleton />}>
+        <Requests />
+      </Suspense>
+    </AdminPage>
+  )
+}
+
+function Columns() {
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead>Title</TableHead>
+        <TableHead className="w-24 text-right">Votes</TableHead>
+        <TableHead className="hidden w-36 text-right sm:table-cell">
+          Added
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  )
+}
+
+function RequestsSkeleton() {
+  return (
+    <SkeletonGroup label="Loading feedback…">
+      <Table>
+        <Columns />
+        <TableBody>
+          {["w-56", "w-72", "w-48", "w-64", "w-40", "w-80"].map((width) => (
+            <TableRow key={width}>
+              <TableCell>
+                <SkeletonText className={width} />
+              </TableCell>
+              <TableCell className="text-right">
+                <SkeletonText className="w-8" />
+              </TableCell>
+              <TableCell className="hidden text-right sm:table-cell">
+                <SkeletonText className="w-20" />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </SkeletonGroup>
+  )
+}
+
+function Requests() {
   const { q } = useModule(contract)
   const { data, hasNextPage, fetchNextPage, isFetchingNextPage, error } =
     useSuspenseInfiniteQuery(
@@ -24,18 +75,10 @@ export default function FeedbackList() {
   const items = data.pages.flatMap((page) => page.data)
 
   return (
-    <AdminPage title="Feedback" description="Most votes first.">
+    <>
       {items.length ? (
         <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Title</TableHead>
-              <TableHead className="w-24 text-right">Votes</TableHead>
-              <TableHead className="hidden w-36 text-right sm:table-cell">
-                Added
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+          <Columns />
           <TableBody>
             {items.map(({ id, title, votes, createdAt }) => (
               <TableRow key={id}>
@@ -82,6 +125,6 @@ export default function FeedbackList() {
           {isFetchingNextPage ? "Loading…" : "Load more"}
         </Button>
       ) : null}
-    </AdminPage>
+    </>
   )
 }

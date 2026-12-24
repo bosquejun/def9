@@ -3,7 +3,11 @@ import { Badge } from "@def9/ui/components/badge"
 import { Button } from "@def9/ui/components/button"
 import { FormMessage } from "@def9/ui/components/form-message"
 import { Icon } from "@def9/ui/components/icon"
-import { Skeleton } from "@def9/ui/components/skeleton"
+import {
+  SkeletonButton,
+  SkeletonGroup,
+  SkeletonText,
+} from "@def9/ui/components/skeleton"
 import { ComputerIcon, SmartPhone01Icon } from "@hugeicons/core-free-icons"
 import { useMutation, useQuery } from "@tanstack/react-query"
 
@@ -45,9 +49,9 @@ export default function SessionsSettings() {
       <div className="grid gap-space-medium">
         <FormMessage error={error?.message} />
         {isPending ? (
-          <Skeleton className="h-32 w-full" />
+          <SessionsSkeleton />
         ) : (
-          <ul className="divide-y divide-border rounded-md border border-border">
+          <ul className={list}>
             {data?.map((session) => (
               <SessionRow key={session.id} session={session} />
             ))}
@@ -55,6 +59,33 @@ export default function SessionsSettings() {
         )}
       </div>
     </AdminPage>
+  )
+}
+
+const list = "divide-y divide-border rounded-md border border-border"
+const row = "flex items-center gap-space-medium p-space-medium"
+
+/** This browser comes first, without a button to sign it out. */
+function SessionsSkeleton() {
+  return (
+    <SkeletonGroup label="Loading sessions…">
+      <ul className={list}>
+        {["w-40", "w-36", "w-44"].map((width, index) => (
+          <li key={width} className={row}>
+            <SkeletonText className="size-5 shrink-0" />
+            <div className="grid min-w-0 flex-1 gap-space-xsmall">
+              <p>
+                <SkeletonText className={width} />
+              </p>
+              <p className="truncate text-xs">
+                <SkeletonText className="w-64" />
+              </p>
+            </div>
+            {index ? <SkeletonButton size="sm" className="w-17" /> : null}
+          </li>
+        ))}
+      </ul>
+    </SkeletonGroup>
   )
 }
 
@@ -78,7 +109,7 @@ function SessionRow({ session }: { session: Session }) {
   ].filter(Boolean)
 
   return (
-    <li className="flex items-center gap-space-medium p-space-medium">
+    <li className={row}>
       <Icon
         icon={device.mobile ? SmartPhone01Icon : ComputerIcon}
         className="size-5 shrink-0 text-muted-foreground"

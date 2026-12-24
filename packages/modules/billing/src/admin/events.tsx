@@ -56,20 +56,7 @@ export function Events({ status }: { status: Status | undefined }) {
     <div className="grid gap-space-medium">
       <Table>
         <TableCaption className="sr-only">{provider}’s events</TableCaption>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead>Event</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="hidden text-right sm:table-cell">
-              Received
-            </TableHead>
-            {retries ? (
-              <TableHead className="w-24">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            ) : null}
-          </TableRow>
-        </TableHeader>
+        <EventColumns retries={retries} />
         <TableBody>
           {events.map((event) => {
             const failure =
@@ -127,6 +114,26 @@ export function Events({ status }: { status: Status | undefined }) {
       </Table>
       <ShowMore list={list} />
     </div>
+  )
+}
+
+/** The table's columns, which its skeleton shares. */
+export function EventColumns({ retries }: { retries: boolean }) {
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead>Event</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead className="hidden text-right sm:table-cell">
+          Received
+        </TableHead>
+        {retries ? (
+          <TableHead className="w-24">
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        ) : null}
+      </TableRow>
+    </TableHeader>
   )
 }
 

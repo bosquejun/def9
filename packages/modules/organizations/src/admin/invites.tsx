@@ -14,6 +14,11 @@ import {
 import { Button } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
+import {
+  SkeletonButton,
+  SkeletonGroup,
+  SkeletonText,
+} from "@def9/ui/components/skeleton"
 import { Label } from "@def9/ui/components/label"
 import {
   Table,
@@ -29,7 +34,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
-import { useId, useState } from "react"
+import { Suspense, useId, useState } from "react"
 
 import { contract } from "../contract.ts"
 import { formatDate } from "./format.ts"
@@ -41,31 +46,80 @@ import { useRoles, type Roles } from "./roles.ts"
  * and send. The table lists the ones nobody has used yet.
  */
 export default function Invites() {
+  return (
+    <AdminPage
+      title="Invites"
+      description="Each link lets one person join with the role you pick. It stops working once used, when it expires, or if its creator can no longer invite people with that role."
+    >
+      <Suspense fallback={<InvitesSkeleton />}>
+        <OpenInvites />
+      </Suspense>
+    </AdminPage>
+  )
+}
+
+function Columns() {
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead>Role</TableHead>
+        <TableHead className="hidden w-40 sm:table-cell">Created</TableHead>
+        <TableHead className="w-40">Expires</TableHead>
+        <TableHead className="w-28">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  )
+}
+
+function InvitesSkeleton() {
+  return (
+    <SkeletonGroup label="Loading invites…">
+      <div className="flex flex-wrap items-end gap-space-small">
+        <div className="grid gap-space-xsmall">
+          <Label>Role</Label>
+          <SkeletonButton className="w-64" />
+        </div>
+        <SkeletonButton className="w-36" />
+      </div>
+      <Table>
+        <Columns />
+        <TableBody>
+          {["w-24", "w-32", "w-20"].map((width) => (
+            <TableRow key={width}>
+              <TableCell>
+                <SkeletonText className={width} />
+              </TableCell>
+              <TableCell className="hidden sm:table-cell">
+                <SkeletonText className="w-20" />
+              </TableCell>
+              <TableCell>
+                <SkeletonText className="w-20" />
+              </TableCell>
+              <TableCell className="text-right">
+                <SkeletonButton size="sm" className="w-15" />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </SkeletonGroup>
+  )
+}
+
+function OpenInvites() {
   const { q } = useModule(contract)
   const { data: invites } = useSuspenseQuery(q.listInvites.queryOptions({}))
   const roles = useRoles(invites.map(({ roleId }) => roleId))
   const revoke = useMutation(q.revokeInvite.mutationOptions())
 
   return (
-    <AdminPage
-      title="Invites"
-      description="Each link lets one person join with the role you pick. It stops working once used, when it expires, or if its creator can no longer invite people with that role."
-    >
+    <>
       <NewInvite roles={roles} />
       {invites.length ? (
         <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Role</TableHead>
-              <TableHead className="hidden w-40 sm:table-cell">
-                Created
-              </TableHead>
-              <TableHead className="w-40">Expires</TableHead>
-              <TableHead className="w-28">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+          <Columns />
           <TableBody>
             {invites.map((invite) => (
               <TableRow key={invite.id}>
@@ -109,7 +163,7 @@ export default function Invites() {
           Pick a role and create a link. It shows here until someone uses it.
         </EmptyState>
       )}
-    </AdminPage>
+    </>
   )
 }
 

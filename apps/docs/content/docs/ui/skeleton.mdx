@@ -38,6 +38,13 @@ export default function Example() {
 
 Match each placeholder to the final row, including the avatar and status. Give the group a single loading message with `role="status"`. Each shape is hidden from screen readers by default.
 
+The same file has shapes for common parts:
+
+- **`SkeletonText`** stands in for words, on a line as tall as the text around it. Set its width.
+- **`SkeletonButton`** is as tall as a button of the same `size`.
+- **`SkeletonField`** stands in for a text input whose `label` you already know.
+- **`SkeletonGroup`** goes around the shapes. It announces its `label` once, and hides everything inside from screen readers and the keyboard.
+
 The blue sweep stops when the user prefers reduced motion. For a page without a predictable layout, use [Loader](/docs/ui/loading) instead.
 
 [Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

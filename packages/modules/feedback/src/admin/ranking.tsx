@@ -7,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
+import { SkeletonText } from "@def9/ui/components/skeleton"
 import { useSuspenseQuery } from "@tanstack/react-query"
 
 import { contract } from "../contract.ts"
@@ -48,6 +49,47 @@ export function useRanking(id: string) {
   return { summary, nearby, ranked: index >= 0 }
 }
 
+function Columns() {
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead className="w-16 text-right">Rank</TableHead>
+        <TableHead>Title</TableHead>
+        <TableHead className="w-24 text-right">Votes</TableHead>
+      </TableRow>
+    </TableHeader>
+  )
+}
+
+/** The ranking with its request in the middle of the ones around it. */
+export function RankingSkeleton() {
+  return (
+    <div className="grid gap-space-small">
+      <p>
+        <SkeletonText className="w-72" />
+      </p>
+      <Table>
+        <Columns />
+        <TableBody>
+          {["w-56", "w-40", "w-64", "w-48", "w-52"].map((width) => (
+            <TableRow key={width}>
+              <TableCell className="text-right">
+                <SkeletonText className="w-4" />
+              </TableCell>
+              <TableCell>
+                <SkeletonText className={width} />
+              </TableCell>
+              <TableCell className="text-right">
+                <SkeletonText className="w-8" />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
 export function Ranking({ ranking }: { ranking: FeedbackRanking }) {
   if (!ranking.ranked) {
     return (
@@ -63,13 +105,7 @@ export function Ranking({ ranking }: { ranking: FeedbackRanking }) {
         {ranking.summary} by votes, with the requests around it.
       </p>
       <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="w-16 text-right">Rank</TableHead>
-            <TableHead>Title</TableHead>
-            <TableHead className="w-24 text-right">Votes</TableHead>
-          </TableRow>
-        </TableHeader>
+        <Columns />
         <TableBody>
           {ranking.nearby.map(({ id, title, votes, rank, current }) => (
             <TableRow

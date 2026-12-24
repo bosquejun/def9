@@ -34,16 +34,7 @@ export function RoleTable({
 }) {
   return (
     <Table>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead className="w-2/5">Role</TableHead>
-          <TableHead className="w-1/4">Members</TableHead>
-          <TableHead>Permissions</TableHead>
-          <TableHead className="hidden w-32 text-right md:table-cell">
-            Added
-          </TableHead>
-        </TableRow>
-      </TableHeader>
+      <RoleTableHeader />
       <TableBody>
         {roles.map((role) => {
           const granted = grants.get(role.id) ?? new Set<string>()
@@ -88,6 +79,22 @@ export function RoleTable({
         })}
       </TableBody>
     </Table>
+  )
+}
+
+/** The table's columns, which its skeleton shares. */
+export function RoleTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead className="w-2/5">Role</TableHead>
+        <TableHead className="w-1/4">Members</TableHead>
+        <TableHead>Permissions</TableHead>
+        <TableHead className="hidden w-32 text-right md:table-cell">
+          Added
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   )
 }
 

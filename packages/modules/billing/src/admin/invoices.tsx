@@ -1,6 +1,5 @@
 import { AdminPage, useModule, useModuleSearch } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
-import { Loader } from "@def9/ui/components/loader"
 import { cn } from "@def9/ui/lib/utils"
 import { Invoice01Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
@@ -17,6 +16,7 @@ import {
   ShowMore,
   StatusFilter,
 } from "./parts.tsx"
+import { InvoicesSkeleton } from "./skeletons.tsx"
 import { invoiceStatuses } from "./status.tsx"
 
 type Status = (typeof invoiceStatuses)[number]["value"]
@@ -38,7 +38,7 @@ export default function AllInvoices() {
           onChange={(status) => void change({ status })}
         />
       </div>
-      <Suspense fallback={<Loader label="Loading invoices…" />}>
+      <Suspense fallback={<InvoicesSkeleton customers />}>
         <CustomerInvoices
           status={chosen?.value}
           empty={
