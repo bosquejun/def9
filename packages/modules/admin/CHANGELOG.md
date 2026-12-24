@@ -1,5 +1,16 @@
 # @def9/admin
 
+## 0.2.1
+
+### Patch Changes
+
+- 2321cfb: The Def9 logo, wordmark and loader are now blue in light mode, where they were black, and stay white in dark mode. Favicons are blue.
+- Updated dependencies [2321cfb]
+  - @def9/ui@0.2.1
+  - @def9/admin-kit@0.2.1
+  - @def9/client@0.2.1
+  - @def9/core@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@def9/postgres",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Store a Def9 app's data in Postgres, with migrations and durable jobs",
   "keywords": [
     "typescript",

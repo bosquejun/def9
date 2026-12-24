@@ -1,5 +1,14 @@
 # @def9/billing
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [2321cfb]
+  - @def9/ui@0.2.1
+  - @def9/admin-kit@0.2.1
+  - @def9/core@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@def9/admin-kit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Build admin screens for a Def9 module",
   "keywords": [
     "typescript",
