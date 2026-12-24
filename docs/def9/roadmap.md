@@ -26,14 +26,14 @@ The [decision map](../../.scratch/preview/map.md) has every scope decision for t
 
 - [Idempotent mutations](../specs/idempotency.md) have shipped. A caller that loses a response can send the same request again without running it twice.
 
-- **With email, once a provider is chosen:** auth's `sendEmail` extension point, an email module (Resend), email verification and self-service password reset.
+- **With email, once a provider is chosen:** auth's `sendEmail` gap, an email module (Resend), email verification and self-service password reset.
 
 - **Links:** `link.bind()` with `onMissing`, link widgets in admin, and the link startup checks. Billing shipped without them.
 
 - Auth strategies: generic OIDC (Auth0, Okta, Keycloak, Cognito), presets for Clerk and Better Auth, Auth.js once a Next.js integration exists. They first need [a link from an outside account to a Def9 user](auth.md#later)
 - `@def9/docs` preset: `DocsLayout`, MDX content models, search. This tests whether the core is really generic.
 - Express and Next.js server adapters, and a Next.js client integration
-- Cascading deletes across links, built on events, chained extension points, workflows (only if a module needs them)
+- Cascading deletes across links, built on events, gaps that several bindings fill in turn, workflows (only if a module needs them)
 
 ### Modules after v0.1
 
@@ -73,7 +73,7 @@ Email waits until we choose a provider. Until then, the work below avoids it: in
 
 | Module | What it covers | Needs first |
 | --- | --- | --- |
-| `email` | A transport contract with provider and console adapters, templates and a log of what was sent | Extension points, `bind()` and a chosen provider |
+| `email` | A transport contract with provider and console adapters, templates and a log of what was sent | Gaps, `bind()` and a chosen provider |
 | `auth`, email features | Email verification, self-service password reset, magic links | `email` |
 | Email delivery elsewhere | Org invites and notifications sent by email | `email` |
 

@@ -19,7 +19,7 @@ export const combinedContractOptionsSchema = z.strictObject({
       "Combine at least one contract"
     )
     .describe(
-      "Contracts from defineContract(), one per feature. The key names the feature and groups its operations in the API reference. A feature's api.baseSegment routes its operations outside the module's own base. Each operation name appears once. An error, permission, extension point or event may repeat with the same definition."
+      "Contracts from defineContract(), one per feature. The key names the feature and groups its operations in the API reference. A feature's api.baseSegment routes its operations outside the module's own base. Each operation name appears once. An error, permission, gap or event may repeat with the same definition."
     ),
 })
 
@@ -71,7 +71,7 @@ export type CombinedContract<Options extends { contracts: unknown }> = Omit<
 > & {
   errors: Flat<Merge<Options["contracts"], "errors">>
   permissions: Flat<Merge<Options["contracts"], "permissions">>
-  extensionPoints: Flat<Merge<Options["contracts"], "extensionPoints">>
+  gaps: Flat<Merge<Options["contracts"], "gaps">>
   events: Flat<Merge<Options["contracts"], "events">>
   operations: Flat<Merge<Options["contracts"], "operations">>
   features: {
@@ -139,7 +139,7 @@ export function combineContracts<const Options extends CombinedContractOptions>(
   const { contracts, ...shared } = combinedContractOptionsSchema.parse(options)
   const errors: NonNullable<Contract["errors"]> = {}
   const permissions: Permissions = {}
-  const extensionPoints: NonNullable<Contract["extensionPoints"]> = {}
+  const gaps: NonNullable<Contract["gaps"]> = {}
   const events: NonNullable<Contract["events"]> = {}
   const operations: Contract["operations"] = {}
   const features: NonNullable<Contract["features"]> = {}
@@ -150,18 +150,14 @@ export function combineContracts<const Options extends CombinedContractOptions>(
     }
     mergeDefinitions("error ", errors, contract.errors)
     mergePermissions(permissions, contract.permissions)
-    for (const [name, point] of Object.entries(
-      contract.extensionPoints ?? {}
-    )) {
-      const existing = Object.hasOwn(extensionPoints, name)
-        ? extensionPoints[name]
-        : undefined
-      if (existing && existing !== point) {
+    for (const [name, gap] of Object.entries(contract.gaps ?? {})) {
+      const existing = Object.hasOwn(gaps, name) ? gaps[name] : undefined
+      if (existing && existing !== gap) {
         throw new Error(
-          `Combined contracts define extension point ${name} differently. Share one extension() between them.`
+          `Combined contracts define gap ${name} differently. Share one gap() between them.`
         )
       }
-      extensionPoints[name] = point
+      gaps[name] = gap
     }
     for (const [name, entry] of Object.entries(contract.events ?? {})) {
       if (Object.hasOwn(events, name) && events[name] !== entry) {
@@ -182,7 +178,7 @@ export function combineContracts<const Options extends CombinedContractOptions>(
     ...shared,
     errors,
     permissions,
-    extensionPoints,
+    gaps,
     events,
     operations,
     features,

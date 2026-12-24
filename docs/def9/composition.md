@@ -45,19 +45,19 @@ What comes back is shaped by the target operation's `output` schema, never raw r
 
 When the admin is installed and both modules have screens, a link adds a widget on each side: a user's page shows their customer and the customer's page links back. Both use each module's `get` operation and the model's `display` field.
 
-## Extension points and bindings
+## Gaps and bindings
 
-A module that can't finish its job without something from outside declares a gap: an **extension point**. The app fills it with a **binding**. If the app doesn't, the module's default runs.
+A module that can't finish its job without something from outside declares a **gap**. The app fills it with a **binding**. If the app doesn't, the module's default runs. Only the app can fill a gap, never [an extension](#extensions).
 
 The planned first case is auth's email: password reset needs mail sent, but auth can't depend on an email module. Auth declares `sendEmail` once an email provider is chosen.
 
 ```ts
 // contract.ts: the module declares the shape
-import { defineContract, extension } from "@def9/core"
+import { defineContract, gap } from "@def9/core"
 
 export const contract = defineContract({
-  extensionPoints: {
-    sendEmail: extension({
+  gaps: {
+    sendEmail: gap({
       description: "Sends one email.",
       input: z.object({ to: z.string(), subject: z.string(), body: z.string() }),
       output: z.void(),
@@ -68,21 +68,21 @@ export const contract = defineContract({
 
 // server/services.ts: a context service calls it through use()
 const mail = defineService(auth, {
-  setup: ({ use }) => ({ send: use(auth.contract.extensionPoints.sendEmail) }),
+  setup: ({ use }) => ({ send: use(auth.contract.gaps.sendEmail) }),
 })
 
-// server/handlers.ts: the module's default, used when nothing binds it
+// server/handlers.ts: the module's default, used when the app doesn't fill it
 export default defineHandlers(auth, handlers, {
-  extensions: { sendEmail: printToConsole },
+  gaps: { sendEmail: printToConsole },
 })
 
-// def9.config.ts: the app binds it
+// def9.config.ts: the app fills it
 import { bind, defineConfig } from "@def9/core"
 
 export default defineConfig({
   modules: [auth(), email()],
   bindings: [
-    bind(auth.contract.extensionPoints.sendEmail, async (input, { api }) => {
+    bind(auth.contract.gaps.sendEmail, async (input, { api }) => {
       await api(email).send({ to: input.to, subject: input.subject, html: input.body })
     }),
   ],
@@ -91,18 +91,19 @@ export default defineConfig({
 
 ### Rules
 
-- **Only context services call extension points**, through `use()`. Handlers call services and never touch extension points. Module services can't either, because they have no caller for the binding to act as. Both fail at type-check and at runtime.
-- **Side effects come after the commit.** Commit the database work first, then call an extension point that sends, charges or notifies. If it fails, what's left behind (an unused reset token) must be harmless.
-- **Bindings are always async.** They receive the validated input, and a context with the calling operation's `api` and `logger`. Def9 validates their output against the extension point's `output` schema before the module sees it.
-- **One binding per extension point.** Two fail when the config is defined, and so does a binding for a module that isn't installed.
-- **Every extension point needs a binding or a default.** One with neither stops the app at startup, naming the extension point.
-- **When a binding or default throws**, or returns what the output schema refuses, the operation fails with `500 EXTENSION_FAILED`, whose `details.extension` names the extension point, such as `auth.sendEmail`. The error itself goes to the log, never to the caller. Def9 never falls back to the default. A service that can carry on without it can catch `ExtensionFailedError` from `@def9/core/server`.
+- **Only context services call gaps**, through `use()`. Handlers call services and never touch gaps. Module services can't either, because they have no caller for the binding to act as. Both fail at type-check and at runtime.
+- **Side effects come after the commit.** Commit the database work first, then call a gap that sends, charges or notifies. If it fails, what's left behind (an unused reset token) must be harmless.
+- **Bindings are always async.** They receive the validated input, and a context with the calling operation's `api` and `logger`. Def9 validates their output against the gap's `output` schema before the module sees it.
+- **One binding per gap.** Two fail when the config is defined, and so does a binding for a module that isn't installed.
+- **Every gap needs a binding or a default.** One with neither stops the app at startup, naming the gap.
+- **When a binding or default throws**, or returns what the output schema refuses, the operation fails with `500 GAP_FAILED`, whose `details.gap` names the gap, such as `auth.sendEmail`. The error itself goes to the log, never to the caller. Def9 never falls back to the default. A service that can carry on without it can catch `GapFailedError` from `@def9/core/server`.
+- **A repeat with the same `Idempotency-Key`** gets that failure again, because the operation ran.
 - **Bad input from the module** fails as `500 INTERNAL`, because it's a bug in the module, not in the binding.
-- **Add extension points only when a real module needs one.**
+- **Add gaps only when a real module needs one.**
 
-### Extension points, events and workflows
+### Gaps, events and workflows
 
-| | Extension point | Event | Workflow (maybe, much later) |
+| | Gap | Event | Workflow (maybe, much later) |
 | --- | --- | --- | --- |
 | What it is | The module **asks** the app for one thing | The module **announces** something happened | Several ordered steps with saved state |
 | Listeners | Exactly one, or the default | Zero to many | One process |
@@ -110,7 +111,7 @@ export default defineConfig({
 | On failure | The operation fails | The operation still succeeds; listeners retry | Resumes, or undoes earlier steps |
 | Example | `auth.sendEmail` | `auth.userSignedUp` | checkout: reserve stock, charge, create order |
 
-Rule of thumb: if the module can't finish without the answer, it's an extension point. If it's only telling the world, it's an event.
+Rule of thumb: if the module can't finish without the answer, it's a gap. If it's only telling the world, it's an event.
 
 ## Extensions
 
@@ -158,7 +159,7 @@ See [Background jobs and events](../../apps/docs/content/docs/%28guide%29/jobs-a
 
 ### Binding through a link (with links)
 
-When links exist, a link can fill an extension point too. Today the app binds billing's `resolveCustomer` with a function. A link could do it instead:
+When links exist, a link can fill a gap too. Today the app binds billing's `resolveCustomer` with a function. A link could do it instead:
 
 ```ts
 userCustomer.bind(billing.resolveCustomer, async ({ authUser, link }) =>
@@ -184,7 +185,7 @@ await app.api(auth).asSystem('seed').createRole(role)
 Handlers and context services receive `api` in their context. Module services outlive any one request and have no actor, so they don't. These docs write `ctx.api()` for this function. Start the app before using `app.api()`.
 
 - **Results** are `{ data, meta }`. `meta.pagination` is present for paginated queries, and `meta` is `null` otherwise.
-- **Failures throw a `Def9Error`**, exported from `@def9/core`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN`, `RATE_LIMITED`, `EXTENSION_REFUSED` or `EXTENSION_FAILED`. [`isError()`](client.md#failures) types the details.
+- **Failures throw a `Def9Error`**, exported from `@def9/core`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN`, `RATE_LIMITED`, `GAP_FAILED`, `EXTENSION_REFUSED` or `EXTENSION_FAILED`. [`isError()`](client.md#failures) types the details.
 - **A nested failure is not the outer operation's error.** If a handler or service lets a `Def9Error` escape, the REST adapter answers `500 INTERNAL`. Catch it and throw one of your own declared errors to tell the caller more.
 - **Nested calls keep the request:** the actor, the request ID in logs, the session token, and any session change the called operation makes. Calls through `app.api()` have no transport, so a session change there has no effect on a cookie.
 - **Only installed modules can be called.** Passing another module to `app.api()` is a type error, and both forms throw at runtime.

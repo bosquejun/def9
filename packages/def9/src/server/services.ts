@@ -15,12 +15,12 @@ import type { Logger } from "../app/logger.ts"
 import type { ServiceRateLimit } from "../rate-limit/limiter.ts"
 import type { UseApi } from "./api.ts"
 import {
-  isExtensionPoint,
-  type CallExtension,
-  type ContractExtensionPoints,
-  type ExtensionPoint,
-} from "../contract/extensions.ts"
-import { callExtension, type ResolvedExtension } from "./extensions.ts"
+  isGap,
+  type CallGap,
+  type ContractGaps,
+  type Gap,
+} from "../contract/gaps.ts"
+import { callGap, type ResolvedGap } from "./gaps.ts"
 import type { JobDefinition } from "../jobs/definition.ts"
 import type { EnqueueOptions, JobQueue } from "../jobs/queue.ts"
 import type { ContractEvents, EventDefinition } from "../contract/events.ts"
@@ -94,14 +94,13 @@ type ServiceError<Definition extends Module> = <
   ...details: ErrorDetails<Definition["contract"]["errors"], Code>
 ) => AppError
 
-/** Calls one of the module's own extension points from a context service. */
-export type UseExtension<Definition extends Module> = <
-  Point extends
-    ContractExtensionPoints<Definition>[keyof ContractExtensionPoints<Definition>] &
-      ExtensionPoint,
+/** Calls one of the module's own gaps from a context service. */
+export type UseGap<Definition extends Module> = <
+  Declared extends ContractGaps<Definition>[keyof ContractGaps<Definition>] &
+    Gap,
 >(
-  point: Point
-) => CallExtension<Point>
+  gap: Declared
+) => CallGap<Declared>
 
 type ServiceContext<
   Definition extends Module,
@@ -138,10 +137,10 @@ type ServiceContext<
       tenant: Tenant | undefined
       /**
        * Gets another service of the module, or a function that calls one of
-       * the module's extension points. Call extension points that send,
-       * charge or notify after the transaction that they follow.
+       * the module's gaps. Call gaps that send, charge or notify after the
+       * transaction that they follow.
        */
-      use: UseService<Definition, Lifetime> & UseExtension<Definition>
+      use: UseService<Definition, Lifetime> & UseGap<Definition>
       /** Calls another installed module's operations as the current operation's actor. */
       api: UseApi
     })
@@ -207,7 +206,7 @@ export function defineService(
   return Object.freeze({ ...serviceSchema.parse(options), module })
 }
 
-type Extensions = ReadonlyMap<ExtensionPoint, ResolvedExtension>
+type Gaps = ReadonlyMap<Gap, ResolvedGap>
 
 function createServiceScope(
   module: Module,
@@ -216,42 +215,40 @@ function createServiceScope(
     api?: UseApi
     tenant?: Tenant
   },
-  extensions: Extensions,
+  gaps: Gaps,
   useModule?: UseService<Module>
 ): UseService<Module> {
   type Definition = ServiceDefinition<Module, ServiceLifetime, ServiceInstance>
   const instances = new Map<Definition, ServiceInstance>()
   const resolving = new Set<Definition>()
 
-  function extensionCaller(point: ExtensionPoint) {
-    const resolved = extensions.get(point)
+  function gapCaller(gap: Gap) {
+    const resolved = gaps.get(gap)
     if (!resolved) {
-      throw new Error(
-        `Module ${module.id} can only call its own extension points`
-      )
+      throw new Error(`Module ${module.id} can only call its own gaps`)
     }
     const { api } = context
     if (lifetime === "module" || !api) {
       throw new Error(
-        `A module service cannot call extension point ${resolved.name}. Call it from a context service.`
+        `A module service cannot call gap ${resolved.name}. Call it from a context service.`
       )
     }
     return (input: unknown) =>
-      callExtension(point, resolved, input, { api, logger: context.logger })
+      callGap(gap, resolved, input, { api, logger: context.logger })
   }
 
-  /** What services receive: their own services and extension points. */
-  function useInService(service: Definition | ExtensionPoint) {
-    return isExtensionPoint(service) ? extensionCaller(service) : use(service)
+  /** What services receive: their own services and gaps. */
+  function useInService(service: Definition | Gap) {
+    return isGap(service) ? gapCaller(service) : use(service)
   }
 
   /** What handlers and other callers receive: services only. */
   function use<Instance extends ServiceInstance>(
     service: ServiceDefinition<Module, ServiceLifetime, Instance>
   ): Instance {
-    if (isExtensionPoint(service)) {
+    if (isGap(service)) {
       throw new Error(
-        `Only services call extension points. Call it from a service of ${module.id}.`
+        `Only services call gaps. Call it from a service of ${module.id}.`
       )
     }
     if (service.module !== module) {
@@ -299,7 +296,7 @@ export function createServiceResolver(
   rateLimit: ServiceRateLimit,
   getDatabase?: () => DatabaseConnection | undefined,
   options?: unknown,
-  extensions: Extensions = new Map(),
+  gaps: Gaps = new Map(),
   getJobs: () => JobQueue | undefined = () => undefined,
   getEvents: () => EventBus | undefined = () => undefined
 ) {
@@ -336,7 +333,7 @@ export function createServiceResolver(
       return new PublicAppError(code, message, details)
     },
   }
-  const useModule = createServiceScope(module, "module", context, extensions)
+  const useModule = createServiceScope(module, "module", context, gaps)
   return Object.assign(
     (logger: Logger, api: UseApi, tenant?: Tenant) =>
       createServiceScope(
@@ -354,7 +351,7 @@ export function createServiceResolver(
             }),
           model: createModelAccess(module, getDatabase, tenant?.id),
         },
-        extensions,
+        gaps,
         useModule
       ),
     { module: useModule }

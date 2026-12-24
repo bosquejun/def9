@@ -60,13 +60,10 @@ export default defineConfig({
   modules: [auth(), organizations(), billing()],
   jobs: { store: sqliteJobs() },
   bindings: [
-    bind(
-      billing.contract.extensionPoints.resolveCustomer,
-      async ({ user }, { api }) => {
-        const { data } = await api(organizations).getOrganization({})
-        return { name: data.name, email: user.email }
-      }
-    ),
+    bind(billing.contract.gaps.resolveCustomer, async ({ user }, { api }) => {
+      const { data } = await api(organizations).getOrganization({})
+      return { name: data.name, email: user.email }
+    }),
   ],
   listeners: [
     on(organizations.contract.events.organizationRemoved, {
@@ -78,6 +75,8 @@ export default defineConfig({
   ],
 })
 ```
+
+The name is a **gap**: something a module asks your app for. `bind()` fills it.
 
 **Don't leave out the listener.** Without it, Stripe keeps charging for an organization that no longer exists. `sqliteJobs()` [keeps it from getting lost](/docs/jobs-and-events#keep-jobs-when-the-app-restarts) if the app stops at the wrong moment.
 

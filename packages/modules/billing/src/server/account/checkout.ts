@@ -1,6 +1,6 @@
 import {
   defineService,
-  ExtensionFailedError,
+  GapFailedError,
   UniqueConflictError,
 } from "@def9/core/server"
 
@@ -15,7 +15,7 @@ import { providerService } from "../provider.ts"
 import type { Payer } from "./payer.ts"
 import { withOutcome } from "./return-address.ts"
 
-const { resolveCustomer } = billing.contract.extensionPoints
+const { resolveCustomer } = billing.contract.gaps
 
 /** The same customer, now that the provider is known to have it. */
 function withId<Customer extends { providerCustomerId: string | null }>(
@@ -40,7 +40,7 @@ export const checkoutService = defineService(billing, {
       try {
         return await use(resolveCustomer)({ id, type, user })
       } catch (error) {
-        if (!(error instanceof ExtensionFailedError)) throw error
+        if (!(error instanceof GapFailedError)) throw error
         logger.warn(`A customer has no name in ${provider.name}`, {
           customer: id,
           err: error,

@@ -20,7 +20,7 @@ Stripe is the only one that ships, and the interface isn't exported yet. `tests/
 
 ## Who pays
 
-The customer is the tenant when an app has a tenant provider, and otherwise the person. The module reads `tenant` and never imports the organizations module. The `resolveCustomer` extension point supplies a name and an email for the provider. The app removes a customer when its organization goes, with a listener. [Links](composition.md#links) may replace the binding later.
+The customer is the tenant when an app has a tenant provider, and otherwise the person. The module reads `tenant` and never imports the organizations module. Through the `resolveCustomer` [gap](composition.md#gaps-and-bindings), the app supplies a name and an email for the provider. The app removes a customer when its organization goes, with a listener. [Links](composition.md#links) may replace the binding later.
 
 ## From an event to a plan
 

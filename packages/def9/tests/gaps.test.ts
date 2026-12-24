@@ -8,7 +8,8 @@ import {
   defineContract,
   defineLogger,
   Def9Error,
-  extension,
+  gap,
+  isError,
   query,
 } from "@def9/core"
 import {
@@ -40,17 +41,9 @@ function appWith(
   )
 }
 
-function failsWithExtension(failure: unknown) {
-  assert.ok(failure instanceof Def9Error)
-  assert.equal(failure.code, "EXTENSION_FAILED")
-  assert.equal(failure.kind, "internal")
-  assert.deepEqual(failure.details, { extension: "notes.notify" })
-  return true
-}
-
-test("a service calls the module's default until the app binds the extension point", async () => {
+test("a service calls the module's default until the app fills the gap", async () => {
   const unbound = appWith({
-    defaults: { extensions: { notify: delivered("default") } },
+    defaults: { gaps: { notify: delivered("default") } },
   })
   await unbound.start()
   const send = unbound.api(notes).asSystem("test").send
@@ -58,7 +51,7 @@ test("a service calls the module's default until the app binds the extension poi
 
   const calls: unknown[] = []
   const bound = appWith({
-    defaults: { extensions: { notify: delivered("default") } },
+    defaults: { gaps: { notify: delivered("default") } },
     bindings: [
       bind(notify, async (input, { api, logger }) => {
         calls.push(input)
@@ -75,7 +68,7 @@ test("a service calls the module's default until the app binds the extension poi
   assert.deepEqual(calls, [{ to: "ada" }])
 })
 
-test("a binding that throws or returns the wrong shape fails as EXTENSION_FAILED", async () => {
+test("a binding that throws or returns the wrong shape fails as GAP_FAILED", async () => {
   for (const implementation of [
     async () => {
       throw new Error("mail server down")
@@ -85,16 +78,22 @@ test("a binding that throws or returns the wrong shape fails as EXTENSION_FAILED
     // The second case breaks the output type on purpose, to test the runtime check.
     const app = appWith({ bindings: [bind(notify, implementation as never)] })
     await app.start()
-    await assert.rejects(
-      app.api(notes).asSystem("test").send({ to: "ada" }),
-      failsWithExtension
-    )
+    const { send } = app.api(notes).asSystem("test")
+    await assert.rejects(send({ to: "ada" }), (failure: unknown) => {
+      assert.ok(failure instanceof Def9Error)
+      assert.ok(isError(failure, send, "GAP_FAILED"))
+      assert.equal(failure.kind, "internal")
+      // Tells a client which gap it was.
+      const details: { gap: string } = failure.details
+      assert.deepEqual(details, { gap: "notes.notify" })
+      return true
+    })
   }
 
   const runner = createModuleRunner(
     notes,
     notesHandlers({
-      extensions: {
+      gaps: {
         notify: async () => {
           throw new Error("no default either")
         },
@@ -102,23 +101,23 @@ test("a binding that throws or returns the wrong shape fails as EXTENSION_FAILED
     })
   )
   assert.deepEqual(await runner.invoke("send", { to: "ada" }), {
-    kind: "extension_failed",
-    extension: "notes.notify",
+    kind: "gap_failed",
+    gap: "notes.notify",
   })
 })
 
-test("bad input from the module fails as an internal error, not EXTENSION_FAILED", async () => {
+test("bad input from the module fails as an internal error, not GAP_FAILED", async () => {
   const runner = createModuleRunner(
     notes,
-    notesHandlers({ extensions: { notify: delivered("x") } })
+    notesHandlers({ gaps: { notify: delivered("x") } })
   )
   await assert.rejects(runner.invoke("send", { to: "" }), ZodError)
 })
 
-test("startup stops when an extension point has no binding and no default", async () => {
+test("startup stops when a gap has no binding and no default", async () => {
   await assert.rejects(
     async () => appWith().start(),
-    /Extension point notes\.notify has no binding and no default/
+    /Gap notes\.notify has no binding and no default\. .*bind\(notes\.contract\.gaps\.notify, /
   )
 })
 
@@ -139,11 +138,11 @@ test("the config refuses bindings for missing modules and repeated bindings", ()
       }),
     /notes\.notify has more than one binding/
   )
-  // @ts-expect-error bind() takes an extension point from a contract.
+  // @ts-expect-error bind() takes a gap from a contract.
   assert.throws(() => bind({}, delivered("x")), ZodError)
 })
 
-test("only context services call extension points", async () => {
+test("only context services call gaps", async () => {
   const fromModuleService = defineService(notes, {
     lifetime: "module",
     setup: ({
@@ -158,13 +157,13 @@ test("only context services call extension points", async () => {
       defineHandlers(
         notes,
         {
-          // @ts-expect-error Handlers call services, never extension points.
+          // @ts-expect-error Handlers call services, never gaps.
           send: ({ use }) => use(notify)({ to: "ada" }),
           ping: () => ({ ok: true }),
         },
-        { extensions: { notify: delivered("x") } }
+        { gaps: { notify: delivered("x") } }
       ),
-      /Only services call extension points/,
+      /Only services call gaps/,
     ],
     [
       defineHandlers(
@@ -173,9 +172,9 @@ test("only context services call extension points", async () => {
           send: ({ use }) => use(fromModuleService).deliver({ to: "ada" }),
           ping: () => ({ ok: true }),
         },
-        { extensions: { notify: delivered("x") } }
+        { gaps: { notify: delivered("x") } }
       ),
-      /module service cannot call extension point notes\.notify/,
+      /module service cannot call gap notes\.notify/,
     ],
   ] as const
   for (const [handlers, expected] of cases) {
@@ -184,53 +183,53 @@ test("only context services call extension points", async () => {
   }
 })
 
-test("defaults must name declared extension points", () => {
+test("defaults must name declared gaps", () => {
   assert.throws(
     () =>
       defineHandlers(
         notes,
         { send: () => ({ id: "x" }), ping: () => ({ ok: true }) },
-        // @ts-expect-error The contract declares no extension point called other.
-        { extensions: { other: delivered("x") } }
+        // @ts-expect-error The contract declares no gap called other.
+        { gaps: { other: delivered("x") } }
       ),
-    /Expected an extension point that notes's contract declares/
+    /Expected a gap that notes's contract declares/
   )
 })
 
-test("combineContracts merges extension points and refuses two with one name", () => {
+test("combineContracts merges gaps and refuses two with one name", () => {
   const combined = combineContracts({
     contracts: {
       a: defineContract({
-        extensionPoints: { notify },
+        gaps: { notify },
         operations: { getTop },
       }),
-      b: defineContract({ extensionPoints: { notify }, operations: {} }),
+      b: defineContract({ gaps: { notify }, operations: {} }),
     },
   })
-  assert.equal(combined.extensionPoints.notify, notify)
+  assert.equal(combined.gaps.notify, notify)
 
-  const other = extension({ input: z.object({}), output: z.void() })
+  const other = gap({ input: z.object({}), output: z.void() })
   assert.throws(
     () =>
       combineContracts({
         contracts: {
           a: defineContract({
-            extensionPoints: { notify },
+            gaps: { notify },
             operations: { getTop },
           }),
           b: defineContract({
-            extensionPoints: { notify: other },
+            gaps: { notify: other },
             operations: {},
           }),
         },
       }),
-    /define extension point notify differently/
+    /define gap notify differently/
   )
   assert.throws(
     () =>
       defineContract({
-        // @ts-expect-error An extension point comes from extension().
-        extensionPoints: { notify: { input: z.object({}) } },
+        // @ts-expect-error A gap comes from gap().
+        gaps: { notify: { input: z.object({}) } },
         operations: { top: query({ ...getTop }) },
       }),
     ZodError

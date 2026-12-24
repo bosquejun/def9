@@ -7,7 +7,7 @@ import {
   PublicAppError,
   type ErrorDefinition,
 } from "../contract/errors.ts"
-import { ExtensionFailedError } from "../contract/extensions.ts"
+import { GapFailedError } from "../contract/gaps.ts"
 import type { Operation } from "../contract/operations.ts"
 import { Page } from "../data/pagination.ts"
 import { RateLimitError } from "../rate-limit/rules.ts"
@@ -50,12 +50,9 @@ async function readFailure(
 ): Promise<InvokeResult> {
   if (failure instanceof PolicyDenied) return { kind: "forbidden" }
   if (failure instanceof RateLimitError) return rateLimited(failure)
-  if (failure instanceof ExtensionFailedError) {
-    logger.error(failure.message, {
-      extension: failure.extension,
-      err: failure.cause,
-    })
-    return { kind: "extension_failed", extension: failure.extension }
+  if (failure instanceof GapFailedError) {
+    logger.error(failure.message, { gap: failure.gap, err: failure.cause })
+    return { kind: "gap_failed", gap: failure.gap }
   }
   if (!(failure instanceof AppError)) throw failure
   const error = errors.get(failure.code)

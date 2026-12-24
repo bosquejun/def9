@@ -15,7 +15,7 @@ Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth
 ## How a module fits together
 
 ```
-contract.ts  schemas, config shape, operations, errors, extension points: the single source of truth
+contract.ts  schemas, config shape, operations, errors, gaps: the single source of truth
 index.ts     default module definition: ID and contract
 server/      models, services, handlers
 client/      pages, nav, widgets (optional)
@@ -25,7 +25,7 @@ From the contract, the core derives HTTP routes, validation, a typed client, Tan
 
 ## Modules stand alone
 
-Billing doesn't know auth exists. When an app wants them connected, it binds billing's `resolveCustomer` extension point. A module that does need another one, as an extension does, says so in its definition. See [composition.md](composition.md).
+Billing doesn't know auth exists. When an app wants them connected, it fills billing's `resolveCustomer` gap. A module that does need another one, as an extension does, says so in its definition. See [composition.md](composition.md).
 
 ## Landscape
 

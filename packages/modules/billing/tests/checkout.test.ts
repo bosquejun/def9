@@ -6,7 +6,7 @@ import { bind } from "@def9/core"
 
 import { plans, startBilling } from "./support/app.ts"
 
-const { resolveCustomer } = billing.contract.extensionPoints
+const { resolveCustomer } = billing.contract.gaps
 
 const month = (plan: string) => ({ plan, interval: "month" })
 

@@ -29,7 +29,7 @@ export const plans = definePlans([
 
 // Receipts and invoices are for the organization, not for who pays.
 export const billingCustomer = bind(
-  billing.contract.extensionPoints.resolveCustomer,
+  billing.contract.gaps.resolveCustomer,
   async ({ user }, { api }) => {
     const { data } = await api(organizations).getOrganization({})
     return { name: data.name, email: user.email }

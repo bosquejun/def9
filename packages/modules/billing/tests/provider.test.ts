@@ -9,7 +9,7 @@ import { bind } from "@def9/core"
 import { plans, startBilling } from "./support/app.ts"
 import { startTill } from "./support/till.ts"
 
-const { resolveCustomer } = billing.contract.extensionPoints
+const { resolveCustomer } = billing.contract.gaps
 const [free, pro, team] = plans
 
 /** An app that takes payments with something other than Stripe. */

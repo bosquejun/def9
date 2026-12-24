@@ -213,7 +213,7 @@ export async function runSteps(
         extension: name,
         err,
       })
-      return { kind: "extension_failed", extension: name, before: true }
+      return { kind: "extension_failed", extension: name }
     }
   }
   return undefined

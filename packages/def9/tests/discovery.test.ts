@@ -11,7 +11,7 @@ import {
   defineContract,
   defineEntity,
   defineModule,
-  extension,
+  gap,
   query,
   resource,
 } from "@def9/core"
@@ -184,9 +184,9 @@ test("a module's server loader brings its jobs", async (t) => {
   assert.equal(runs, 1)
 })
 
-test("a module's server loader brings its defaults for extension points", async (t) => {
+test("a module's server loader brings its defaults for gaps", async (t) => {
   await useAppRoot(t)
-  const send = extension({
+  const send = gap({
     description: "Delivers a message",
     input: z.object({ to: z.string() }),
     output: z.object({ via: z.string() }),
@@ -194,7 +194,7 @@ test("a module's server loader brings its defaults for extension points", async 
   const mail = defineModule({
     id: "mail",
     contract: defineContract({
-      extensionPoints: { send },
+      gaps: { send },
       operations: {
         hello: query({
           auth: "public",
@@ -211,7 +211,7 @@ test("a module's server loader brings its defaults for extension points", async 
   const mailHandlers = defineHandlers(
     mail,
     { hello: ({ use }) => use(sender).hello() },
-    { extensions: { send: async () => ({ via: "default" }) } }
+    { gaps: { send: async () => ({ via: "default" }) } }
   )
   for (const [bindings, via] of [
     [undefined, "default"],

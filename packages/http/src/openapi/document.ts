@@ -197,6 +197,19 @@ export function createOpenApiDocument(
     500,
     "Internal server error"
   )
+  const gapFailed = describeError(
+    "ErrorEnvelope",
+    "GAP_FAILED",
+    500,
+    "The app couldn't supply something the module asked for",
+    z.object({
+      gap: z
+        .string()
+        .describe(
+          "What the module asked for, such as billing.resolveCustomer."
+        ),
+    })
+  )
   const extensionFailed = describeError(
     "ErrorEnvelope",
     "EXTENSION_FAILED",
@@ -205,9 +218,7 @@ export function createOpenApiDocument(
     z.object({
       extension: z
         .string()
-        .describe(
-          "The extension point or addition that failed, such as auth.sendEmail."
-        ),
+        .describe("What failed, such as plan-limits.memberLimit."),
     })
   )
   const extensionRefused = describeError(
@@ -260,7 +271,7 @@ export function createOpenApiDocument(
         errors,
         rateLimited,
         canForbid,
-        extensionPoints,
+        gaps,
         extended,
         tenant,
         item,
@@ -307,8 +318,8 @@ export function createOpenApiDocument(
       if (idempotent) {
         operationErrors.push(keyInvalid, keyReused, inProgress, outcomeUnknown)
       }
-      if (extended) operationErrors.push(extensionRefused)
-      if (extensionPoints || extended) operationErrors.push(extensionFailed)
+      if (gaps) operationErrors.push(gapFailed)
+      if (extended) operationErrors.push(extensionRefused, extensionFailed)
       for (const [code, error] of errors ?? []) {
         if (code === "RATE_LIMITED") continue
         operationErrors.push(

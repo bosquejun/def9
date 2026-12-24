@@ -6,7 +6,7 @@ import { bind } from "@def9/core"
 
 import { appUrl, startBilling } from "./support/app.ts"
 
-const { resolveCustomer } = billing.contract.extensionPoints
+const { resolveCustomer } = billing.contract.gaps
 const month = { plan: "pro", interval: "month" }
 
 test("the app can say what a customer is called in Stripe", async (t) => {

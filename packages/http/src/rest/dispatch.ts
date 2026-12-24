@@ -269,6 +269,13 @@ export function createDispatcher(
               message,
             })),
           })
+        case "gap_failed":
+          return fail(
+            500,
+            "GAP_FAILED",
+            "The app couldn't supply something the module asked for",
+            { gap: result.gap }
+          )
         case "extension_failed":
           return fail(
             500,

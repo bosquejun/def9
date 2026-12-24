@@ -23,7 +23,7 @@ Named exports (`defineModule`, `defineModel`, ...) stay available for people who
 
 ```
 feedback/
-  contract.ts      schemas, config shape, operations, errors, extension points; imports only Zod and the SDK
+  contract.ts      schemas, config shape, operations, errors, gaps; imports only Zod and the SDK
   index.ts         default module definition with ID and contract
   server/          handlers.ts default-exports defineHandlers; models and services
   admin/           index.ts default-exports defineAdmin; pages and widgets (optional)
@@ -69,8 +69,8 @@ The core refuses to start when:
 - any operation that isn't `auth: 'public'` runs without an auth provider (operations default to `'authenticated'`)
 - a module's `server` loader fails, or returns handlers for a different module instance
 - a link points at a module that isn't installed, or at a model without `get` and `getMany`
-- an extension point has more than one binding, or neither a binding nor a default
-- a binding fills an extension point of a module that isn't installed
+- a gap has more than one binding, or neither a binding nor a default
+- a binding fills a gap in a module that isn't installed
 - a module that another one adds to or needs isn't installed, or is there as another copy
 - an addition goes before an operation that its module doesn't have, or has no code
 - a migration is pending in production, unless the app applies them at startup

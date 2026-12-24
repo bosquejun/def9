@@ -83,7 +83,8 @@ export function createRestAdapter(
               tenant: runner.tenantEnabled
                 ? runner.operationTenant(name)
                 : undefined,
-              extensionPoints: runner.hasExtensionPoints,
+              // Whether the module asks the app for something.
+              gaps: runner.hasGaps,
               // Whether an installed extension runs before the operation.
               extended: runner.operationExtended(name),
               item,

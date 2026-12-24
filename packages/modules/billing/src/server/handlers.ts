@@ -104,7 +104,7 @@ const handlers: ReturnType<typeof defineHandlers<typeof billing>> =
     },
     {
       jobs: { process: processJob, catchUp: catchUpJob },
-      extensions: {
+      gaps: {
         async resolveCustomer({ type, user }) {
           const { data: email = null } = z.email().safeParse(user.email)
           // An organization isn't called after the person who happened to pay.

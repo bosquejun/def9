@@ -180,7 +180,7 @@ export type FrameworkProvider = z.infer<typeof frameworkProviderSchema>
 export type HandlerRegistration = {
   module: Module
   handlers: unknown
-  extensions?: unknown
+  gaps?: unknown
   jobs?: unknown
   adds?: unknown
 }
