@@ -3,30 +3,25 @@ import { AppError, defineService } from "@def9/core/server"
 import billing from "../../index.ts"
 import { limitsOf, type Interval, type Plan } from "../../plans.ts"
 import { stateService } from "../state.ts"
-import { stripeService } from "../stripe/service.ts"
+import { providerService } from "../provider.ts"
 import {
   catalogSchema,
   emptyCatalog,
-  isPriceId,
   pricesOf,
   problemOf,
-  toStoredPrice,
   type Catalog,
 } from "./catalog.ts"
 
-/** How long to leave Stripe alone after it didn't answer. */
+/** How long to leave the provider alone after it didn't answer. */
 const retryAfterMs = 30_000
-/** Stripe looks up this many keys at a time. */
-const keysPerRequest = 10
 
-/** The configured plans, with the prices Stripe has for them. */
+/** The configured plans, with the prices the provider has for them. */
 export const plansService = defineService(billing, {
   lifetime: "module",
   setup: ({ options, use, logger }) => {
     const { plans } = options
-    const stripe = use(stripeService)
+    const provider = use(providerService)
     const state = use(stateService)
-    const name = stripe.live ? "prices.live" : "prices.test"
     const references = plans.flatMap(({ prices }) =>
       Object.values(prices ?? {})
     )
@@ -34,42 +29,17 @@ export const plansService = defineService(billing, {
     let failedAt = -Infinity
     let latest: { catalog: Catalog; at: number } | undefined
 
-    async function readFromStripe(): Promise<Catalog> {
-      const keys = references.filter((reference) => !isPriceId(reference))
-      const chunks = Array.from(
-        { length: Math.ceil(keys.length / keysPerRequest) },
-        (_, index) =>
-          keys.slice(index * keysPerRequest, (index + 1) * keysPerRequest)
-      )
-      const [byKey, byId] = await Promise.all([
-        Promise.all(
-          chunks.map((lookup_keys) =>
-            stripe.call((api) => api.prices.list({ lookup_keys, limit: 100 }))
-          )
-        ),
-        Promise.all(
-          references
-            .filter(isPriceId)
-            .map((id) => stripe.find((api) => api.prices.retrieve(id)))
-        ),
-      ])
-      const found = [...byKey.flatMap(({ data }) => data), ...byId]
-      const prices = Object.fromEntries(
-        references.map((reference) => {
-          const price = found.find(
-            (price) =>
-              price?.id === reference || price?.lookup_key === reference
-          )
-          return [reference, price ? toStoredPrice(price) : null]
-        })
+    async function readPrices(): Promise<Catalog> {
+      const prices = await provider.call((client) =>
+        client.readPrices(references)
       )
       return { readAt: new Date().toISOString(), prices }
     }
 
     async function refresh() {
       try {
-        const catalog = await readFromStripe()
-        await state.write(name, catalog)
+        const catalog = await readPrices()
+        await state.write("prices", catalog)
         const priced = pricesOf(plans, catalog)
         for (const entry of priced) {
           const problem = problemOf(entry, priced)
@@ -91,7 +61,7 @@ export const plansService = defineService(billing, {
       }
     }
 
-    /** Reads the prices from Stripe, once for everyone who asks meanwhile. */
+    /** Reads the prices again, once for everyone who asks meanwhile. */
     function refreshOnce() {
       reading ??= refresh().finally(() => {
         reading = undefined
@@ -100,17 +70,17 @@ export const plansService = defineService(billing, {
     }
 
     /**
-     * The stored prices. Asks Stripe only when the config has one that was
-     * never read, and does without while Stripe doesn't answer.
+     * The stored prices. Asks the provider only when the config has one that was
+     * never read, and does without while the provider doesn't answer.
      */
     async function read() {
       const startedAt = performance.now()
-      const stored = (await state.read(name, catalogSchema)) ?? emptyCatalog
+      const stored = (await state.read("prices", catalogSchema)) ?? emptyCatalog
       const complete = references.every((reference) =>
         Object.hasOwn(stored.prices, reference)
       )
       const waiting = performance.now() - failedAt < retryAfterMs
-      if (complete || !stripe.ready || waiting) return stored
+      if (complete || !provider.ready || waiting) return stored
       // Someone else's answer was stored after this read had begun.
       if (latest && latest.at >= startedAt) return latest.catalog
       try {
@@ -173,7 +143,7 @@ export const plansService = defineService(billing, {
         }
       },
 
-      /** The Stripe price of a plan, if it can be bought for that period. */
+      /** The price of a plan, if it can be bought for that period. */
       async priceFor(planId: string, interval: Interval) {
         const catalog = await read()
         const priced = pricesOf(plans, catalog)
@@ -185,8 +155,8 @@ export const plansService = defineService(billing, {
         return { plan: entry.plan, priceId: entry.price.priceId }
       },
 
-      /** Every product that can be bought, with its prices, for Stripe's portal. */
-      async products() {
+      /** Every product that can be bought, with its prices, for a page that switches plans. */
+      async offers() {
         const catalog = await read()
         const priced = pricesOf(plans, catalog)
         const products = new Map<string, string[]>()

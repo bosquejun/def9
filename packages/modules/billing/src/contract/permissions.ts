@@ -17,7 +17,7 @@ export const permissions = definePermissions({
     manage: {
       label: "Manage",
       description:
-        "Cancel any customer's subscription and read it from Stripe again. App-wide only",
+        "Cancel any customer's subscription and read it from the payment provider again. App-wide only",
     },
   },
 })

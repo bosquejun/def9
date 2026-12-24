@@ -5,6 +5,7 @@ import type { TestContext } from "node:test"
 
 import auth, { bearer, session } from "@def9/auth"
 import billing from "@def9/billing"
+import { stripe as payWithStripe } from "@def9/billing/stripe"
 import {
   defineConfig,
   defineLogger,
@@ -82,6 +83,7 @@ type Settings = {
   /** Whether organizations pay, rather than people. */
   teams?: boolean
   options?: BillingOptions
+  stripeOptions?: Parameters<typeof payWithStripe>[0]
   listeners?: Listener[]
   bindings?: Binding[]
   stripe?: FakeStripe
@@ -116,13 +118,13 @@ export async function startBilling(t: TestContext, settings: Settings = {}) {
       billing({
         plans,
         appUrl,
-        ...options,
-        stripe: {
+        provider: payWithStripe({
           secretKey: stripe.key,
           webhookSecret: stripeWebhookSecret,
           apiUrl: stripe.url,
-          ...options?.stripe,
-        },
+          ...settings.stripeOptions,
+        }),
+        ...options,
       }),
     ],
     listeners,
@@ -179,7 +181,7 @@ export async function startBilling(t: TestContext, settings: Settings = {}) {
 
   /** Sends a request to the webhook, as Stripe does. */
   function send(body: string, signature?: string) {
-    return call("/billing/webhooks/stripe", {
+    return call("/billing/webhooks/payments", {
       method: "POST",
       body,
       headers: signature ? { "stripe-signature": signature } : {},

@@ -4,13 +4,10 @@ import { z } from "zod"
 export const intervals = ["month", "year"] as const
 export type Interval = (typeof intervals)[number]
 
-/** Stripe's customer portal lets people switch between at most this many products. */
-const maxPaidPlans = 10
-
 const text = (max: number) => z.string().trim().min(1).max(max)
 
 const priceReference = text(200).describe(
-  "A lookup key, or a price ID such as price_1Nx…. A lookup key can name a test price and a live one, so the config stays the same for both."
+  "What the provider calls the price. For Stripe that's a lookup key, or a price ID such as price_1Nx…. A lookup key can name a test price and a live one, so the config stays the same for both."
 )
 
 const limitName = z
@@ -51,7 +48,7 @@ const planSchema = z
       )
       .optional()
       .describe(
-        "The plan's prices in Stripe. The one plan without prices is what everyone else is on."
+        "The plan's prices at the provider. The one plan without prices is what everyone else is on."
       ),
     trialDays: z
       .int()
@@ -114,10 +111,6 @@ function planIssues(plans: readonly PlanInput[]) {
 export const plansSchema = z
   .array(planSchema)
   .min(1, "List at least one plan")
-  .refine(
-    (plans) => plans.filter(({ prices }) => prices).length <= maxPaidPlans,
-    `List at most ${maxPaidPlans} plans with prices, which is what Stripe's customer portal can offer.`
-  )
   .superRefine((plans, context) => {
     for (const issue of planIssues(plans)) {
       context.addIssue({ code: "custom", ...issue })

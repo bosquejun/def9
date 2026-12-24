@@ -58,7 +58,7 @@ test("operators find customers and see what they are subscribed to", async (t) =
   for (const search of [
     "Grace@Example.test",
     grace.id,
-    detail.stripeCustomerId,
+    detail.providerCustomerId,
   ]) {
     const query = `?search=${encodeURIComponent(search)}`
     assert.deepEqual(await names(query), ["Grace"], search)
@@ -90,7 +90,7 @@ test("operators see a customer's whole history", async (t) => {
   assert.equal(data.plan.id, "team")
   assert.deepEqual(data.limits, { projects: null })
   assert.equal(data.testMode, true)
-  assert.equal(data.stripeCustomerId, second.customer)
+  assert.equal(data.providerCustomerId, second.customer)
   assert.ok(data.syncedAt)
   type Past = { id: string; plan: { id: string }; status: string }
   assert.deepEqual(

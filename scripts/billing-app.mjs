@@ -52,7 +52,7 @@ function forwardEvents(stripe, base) {
   const sending = new Set()
   stripe.store.listeners.add((event) => {
     const { body, signature } = stripe.deliver(event)
-    const sent = fetch(`${base}/api/v1/billing/webhooks/stripe`, {
+    const sent = fetch(`${base}/api/v1/billing/webhooks/payments`, {
       method: "POST",
       headers: {
         "content-type": "application/json",

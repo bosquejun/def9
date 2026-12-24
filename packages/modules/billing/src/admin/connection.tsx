@@ -1,7 +1,8 @@
 import { StepGuide, type GuideStep } from "@def9/ui/components/step-guide"
 
 import type { Setup } from "./attention.ts"
-import { useConnectionSteps, type Step } from "./connection-steps.tsx"
+import { useConnectionSteps } from "./connection-steps.tsx"
+import type { Step } from "./steps.tsx"
 
 /** How the guide shows each state. */
 const states: Record<Step["state"], Pick<GuideStep, "status" | "state">> = {
@@ -51,7 +52,7 @@ function Heading({ steps }: { steps: Step[] }) {
 }
 
 /**
- * What connects the app to Stripe, in the order to set it up. The first step
+ * What connects the app to the provider, in the order to set it up. The first step
  * that needs someone is open.
  */
 export function Connection({ setup }: { setup: Setup }) {

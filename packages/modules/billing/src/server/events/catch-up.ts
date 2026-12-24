@@ -2,21 +2,20 @@ import { defineJob, defineService } from "@def9/core/server"
 import { z } from "zod"
 
 import billing from "../../index.ts"
-import { stripeEvents } from "../../stripe-events.ts"
 import { eventsModel } from "../models.ts"
 import { plansService } from "../plans/service.ts"
 import { stateService } from "../state.ts"
-import { stripeService } from "../stripe/service.ts"
+import { providerService } from "../provider.ts"
 import { inboxService } from "./inbox.ts"
 import { processJob } from "./jobs.ts"
 
 const minute = 60_000
 const day = 24 * 60 * minute
-/** Stripe forgets events after 30 days, so there is no use in keeping them. */
+/** Long enough to look into a problem. Stripe forgets events by then too. */
 const keepMs = 30 * day
 /** An event may still be on its way for this long. */
 const onItsWayMs = 5 * minute
-/** Stripe lists events by the second, and not always in order. */
+/** Providers list events by the second, and not always in order. */
 const overlapMs = 60 * minute
 const rowsAtOnce = 200
 
@@ -27,36 +26,33 @@ const catchUpService = defineService(billing, {
   lifetime: "module",
   setup: ({ model, use, jobs, logger }) => {
     const events = model(eventsModel)
-    const stripe = use(stripeService)
+    const provider = use(providerService)
     const state = use(stateService)
     const plans = use(plansService)
     const inbox = use(inboxService)
-    const name = stripe.live ? "events.live" : "events.test"
 
-    /** Asks Stripe what happened, in case it couldn't reach the app. */
+    /** Asks the provider what happened, in case it couldn't reach the app. */
     async function findMissed() {
       const until = Date.now() - onItsWayMs
-      const cursor = await state.read(name, cursorSchema)
-      const seconds = (time: number) => Math.floor(time / 1000)
+      const cursor = await state.read("events", cursorSchema)
       let missed = 0
       // The first time, there is nothing it could have missed yet.
       if (cursor) {
         const from = Date.parse(cursor.until) - overlapMs
-        await stripe.call(async (api) => {
-          const listed = api.events.list({
-            types: [...stripeEvents],
-            created: { gte: seconds(from), lt: seconds(until) },
-            limit: 100,
+        await provider.call(async (client) => {
+          const listed = client.listEvents({
+            from: new Date(from),
+            until: new Date(until),
           })
           for await (const event of listed) {
             if (await inbox.accept(event, "catch_up")) missed += 1
           }
         })
       }
-      await state.write(name, { until: new Date(until).toISOString() })
+      await state.write("events", { until: new Date(until).toISOString() })
       if (missed) {
         logger.warn(
-          "Stripe had events that never reached the app. Check the webhook endpoint in Stripe.",
+          `${provider.name} had events that never reached the app. Check the webhook endpoint there.`,
           { missed }
         )
       }
@@ -68,20 +64,17 @@ const catchUpService = defineService(billing, {
       const waiting = new Set<string | null>()
       for (const status of ["pending", "failed"] as const) {
         const rows = await events.findMany({
-          select: ["stripeCustomerId", "updatedAt"],
-          where: [
-            ["live", stripe.live],
-            ["status", status],
-          ],
+          select: ["providerCustomerId", "updatedAt"],
+          where: [...provider.owned, ["status", status]],
           orderBy: [["createdAt", "asc"]],
           limit: rowsAtOnce,
         })
-        for (const { stripeCustomerId, updatedAt } of rows) {
-          if (updatedAt < before) waiting.add(stripeCustomerId)
+        for (const { providerCustomerId, updatedAt } of rows) {
+          if (updatedAt < before) waiting.add(providerCustomerId)
         }
       }
-      for (const stripeCustomerId of waiting) {
-        await jobs.enqueue(processJob, { stripeCustomerId })
+      for (const providerCustomerId of waiting) {
+        await jobs.enqueue(processJob, { providerCustomerId })
       }
     }
 
@@ -102,7 +95,7 @@ const catchUpService = defineService(billing, {
     return {
       async run() {
         await removeOld()
-        if (!stripe.ready) return
+        if (!provider.ready) return
         await retryWaiting()
         await plans.refresh()
         await findMissed()
@@ -111,7 +104,7 @@ const catchUpService = defineService(billing, {
   },
 })
 
-/** Runs a few minutes past the hour, when Stripe is less busy. */
+/** Runs a few minutes past the hour, when providers are less busy. */
 export const catchUpJob = defineJob(billing, {
   schedule: "17 * * * *",
   attempts: 3,

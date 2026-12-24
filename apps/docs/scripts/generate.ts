@@ -23,7 +23,7 @@ import { appConfigSchema } from "../../../packages/def9/dist/app/config.js"
 
 // The core keeps its own declaration internal, as billing does its events.
 import { databaseEnv } from "../../../packages/def9/dist/app/env.js"
-import { stripeEvents } from "../../../packages/modules/billing/dist/stripe-events.js"
+import { stripeEvents } from "../../../packages/modules/billing/dist/stripe/events.js"
 import { packages } from "../../../scripts/packages.mjs"
 import { githubUrl } from "../src/lib/shared.ts"
 import { buildRegistry } from "../../../packages/registry/build.ts"

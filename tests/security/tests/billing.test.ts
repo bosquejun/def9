@@ -189,7 +189,7 @@ test("only Stripe can say what happened, and only its own records count", async 
       ...values,
     })
   const send = (raw: string, signature?: string) =>
-    server.call("POST", `${base}/webhooks/stripe`, {
+    server.call("POST", `${base}/webhooks/payments`, {
       raw,
       headers: signature === undefined ? {} : { "stripe-signature": signature },
     })
@@ -302,7 +302,7 @@ test("Stripe's keys, and links that open someone's billing, are never kept", asy
   )
   assert.deepEqual(
     responses.slice(-2).map(({ code }) => code),
-    ["STRIPE_UNAVAILABLE", "STRIPE_UNAVAILABLE"]
+    ["PROVIDER_UNAVAILABLE", "PROVIDER_UNAVAILABLE"]
   )
 
   const secrets = [stripe.key, "whsec_"]

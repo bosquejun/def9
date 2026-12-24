@@ -4,11 +4,19 @@ import { intervals } from "../plans.ts"
 
 const timestamp = z.iso.datetime()
 
+/** Who takes the payments, to name to people. */
+export const Provider = z
+  .object({
+    id: z.string().describe("Such as stripe."),
+    name: z.string().describe("What people see, such as Stripe."),
+  })
+  .describe("Who takes the payments.")
+
 export const Interval = z
   .enum(intervals)
   .describe("How often the subscription is paid.")
 
-/** An amount as Stripe counts it. `formatMoney()` in the client entry shows it. */
+/** An amount in the smallest unit. `formatMoney()` in the client entry shows it. */
 const amount = z
   .int()
   .describe(
@@ -77,7 +85,7 @@ export const subscriptionStatuses = [
 export const SubscriptionStatus = z
   .enum(subscriptionStatuses)
   .describe(
-    "As Stripe reports it. The plan applies while it is trialing, active or past_due."
+    "As the provider reports it. The plan applies while it is trialing, active or past_due."
   )
 
 export const Subscription = z.object({
@@ -115,7 +123,7 @@ const PaymentDue = z.object({
   currency,
   nextAttemptAt: timestamp
     .nullable()
-    .describe("When Stripe tries again by itself, if it will."),
+    .describe("When the provider tries again by itself, if it will."),
 })
 
 /** What the caller's organization, or the caller, is subscribed to. */
@@ -154,10 +162,13 @@ export const Account = z.object({
     ),
   canPay: z
     .boolean()
-    .describe("Whether the app takes payments, which needs a Stripe key."),
+    .describe(
+      "Whether the app takes payments, which needs a key for the provider."
+    ),
   testMode: z
     .boolean()
-    .describe("Whether payments are only tests, made with a Stripe test key."),
+    .describe("Whether payments are only tests, made with a test key."),
+  provider: Provider,
 })
 
 export const InvoiceStatus = z.enum(["open", "paid", "void", "uncollectible"])
@@ -174,19 +185,31 @@ export const Invoice = z.object({
   paidAt: timestamp.nullable(),
   nextAttemptAt: timestamp
     .nullable()
-    .describe("When Stripe tries a failed payment again, if it will."),
+    .describe("When the provider tries a failed payment again, if it will."),
   attempts: z.int().describe("How often a payment was tried."),
 })
 
-/** An invoice with Stripe's links to it. They expire, so ask when someone clicks. */
+/** An invoice with the provider's links to it. They expire, so ask when someone clicks. */
 export const InvoiceWithLinks = Invoice.extend({
-  url: z.url().nullable().describe("Stripe's page to view or pay the invoice."),
+  url: z
+    .url()
+    .nullable()
+    .describe("The provider's page to view or pay the invoice."),
   pdf: z.url().nullable().describe("The invoice as a PDF."),
 })
 
-/** A Stripe page to send the person to. */
-export const StripePage = z.object({
+/** A page of the provider to send the person to. */
+export const ProviderPage = z.object({
   url: z.url().describe("Send the person here. It works for a short time."),
+})
+
+export const PlanChange = z.object({
+  url: z
+    .url()
+    .nullable()
+    .describe(
+      "Send the person here to confirm the switch. Null when it is done already."
+    ),
 })
 
 export const returnTo = z
@@ -195,7 +218,7 @@ export const returnTo = z
   .max(2000)
   .optional()
   .describe(
-    "Where Stripe sends the person back to: a path of your app, such as /settings/billing, or a full address. Defaults to the app's address from the config."
+    "Where the person comes back to: a path of your app, such as /settings/billing, or a full address. Defaults to the app's address from the config."
   )
 
 /** A customer in the operator's list. */
@@ -230,10 +253,20 @@ export const CustomerDetail = Customer.extend({
       })
     )
     .describe("Every subscription, the latest first."),
-  stripeCustomerId: z.string().nullable(),
+  provider: Provider,
+  providerCustomerId: z
+    .string()
+    .nullable()
+    .describe(
+      "The provider's ID for the customer. Null for one it no longer has."
+    ),
+  providerUrl: z
+    .url()
+    .nullable()
+    .describe("The customer's page in the provider's dashboard."),
   syncedAt: timestamp
     .nullable()
-    .describe("When this was last read from Stripe."),
+    .describe("When this was last read from the provider."),
   testMode: z.boolean(),
 })
 

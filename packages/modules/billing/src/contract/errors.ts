@@ -6,7 +6,7 @@ export const sharedErrors = {
     kind: "unavailable",
     message: "This app can't take payments yet.",
   }),
-  STRIPE_UNAVAILABLE: error({
+  PROVIDER_UNAVAILABLE: error({
     kind: "unavailable",
     message: "The payment service didn't answer as expected. Try again soon.",
   }),

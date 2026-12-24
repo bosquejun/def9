@@ -1,18 +1,15 @@
 import { defineService } from "@def9/core/server"
-import type Stripe from "stripe"
 
 import billing from "../../index.ts"
 import type { Plan } from "../../plans.ts"
+import { isOpen, isPaidUp } from "../../provider.ts"
 import { customersModel, invoicesModel, subscriptionsModel } from "../models.ts"
 import { planName } from "../plans/catalog.ts"
-import { stripeService } from "../stripe/service.ts"
+import { providerService } from "../provider.ts"
 import { intervalOf } from "./news.ts"
 import {
   invoiceFields,
-  isOpen,
-  isPaidUp,
   subscriptionFields,
-  toSubscriptionRow,
   type SubscriptionRow,
 } from "./rows.ts"
 import { syncService } from "./sync.ts"
@@ -21,7 +18,7 @@ export const customerFields = [
   "id",
   "ownerId",
   "type",
-  "stripeCustomerId",
+  "providerCustomerId",
   "name",
   "email",
   "subscriptionId",
@@ -49,14 +46,14 @@ export function describeSubscription(
   }
 }
 
-/** Our copies of customers in the current mode, and what Stripe can do to them. */
+/** Our copies of customers in the current mode, and what the provider can do to them. */
 export const customerStore = defineService(billing, {
   lifetime: "module",
   setup: ({ model, use }) => {
     const customers = model(customersModel)
     const subscriptions = model(subscriptionsModel)
     const invoices = model(invoicesModel)
-    const stripe = use(stripeService)
+    const provider = use(providerService)
     const { sync } = use(syncService)
     type Customer = NonNullable<Awaited<ReturnType<typeof find>>>
 
@@ -64,10 +61,7 @@ export const customerStore = defineService(billing, {
     async function find(ownerId: string) {
       const rows = await customers.findMany({
         select: customerFields,
-        where: [
-          ["ownerId", ownerId],
-          ["live", stripe.live],
-        ],
+        where: [["ownerId", ownerId], ...provider.owned],
         limit: 1,
       })
       return rows.at(0)
@@ -81,38 +75,19 @@ export const customerStore = defineService(billing, {
       })
     }
 
-    /** The subscription as Stripe has it now, unless it ended. */
-    async function openInStripe(
-      customer: Customer
-    ): Promise<Stripe.Subscription | null> {
-      const { subscriptionId } = customer
+    /** The subscription as the provider has it now, unless it ended. */
+    async function openSubscription({ subscriptionId }: Customer) {
       if (!subscriptionId) return null
-      const found = await stripe.find((api) =>
-        api.subscriptions.retrieve(subscriptionId)
+      const found = await provider.call((client) =>
+        client.readSubscription(subscriptionId)
       )
-      return found && isOpen(toSubscriptionRow(found)) ? found : null
-    }
-
-    /** Closes payment pages someone may have open, so nobody pays there later. */
-    async function closePages(stripeCustomerId: string) {
-      const pages = await stripe.find((api) =>
-        api.checkout.sessions.list({
-          customer: stripeCustomerId,
-          status: "open",
-          limit: 100,
-        })
-      )
-      await Promise.all(
-        (pages?.data ?? []).map(({ id }) =>
-          stripe.call((api) => api.checkout.sessions.expire(id))
-        )
-      )
+      return found && isOpen(found) ? found : null
     }
 
     return {
       find,
       subscriptionOf,
-      openInStripe,
+      openSubscription,
 
       /** Every subscription a customer had, in no particular order. */
       subscriptionsOf(customer: Customer) {
@@ -141,19 +116,17 @@ export const customerStore = defineService(billing, {
         return { invoiceId, amountDue, currency, nextAttemptAt }
       },
 
-      /** One of a customer's invoices, with fresh links from Stripe. */
+      /** One of a customer's invoices, with fresh links. */
       async invoiceOf(customer: { id: string }, id: string) {
         const invoice = await invoices.findById(id, {
           select: invoiceFields,
           where: ["customerId", customer.id],
         })
         if (!invoice) return null
-        const found = await stripe.find((api) => api.invoices.retrieve(id))
-        return {
-          ...invoice,
-          url: found?.hosted_invoice_url ?? null,
-          pdf: found?.invoice_pdf ?? null,
-        }
+        const links = await provider.call((client) =>
+          client.readInvoiceLinks(id)
+        )
+        return { ...invoice, ...(links ?? { url: null, pdf: null }) }
       },
 
       /**
@@ -162,48 +135,24 @@ export const customerStore = defineService(billing, {
        * they left. False when there is nothing to end.
        */
       async cancel(customer: Customer, when: "period_end" | "now") {
-        const { stripeCustomerId } = customer
-        if (!stripeCustomerId) return false
-        if (when === "now") await closePages(stripeCustomerId)
-        const found = await stripe.find((api) =>
-          // Without a status, Stripe lists the ones that haven't ended.
-          api.subscriptions.list({ customer: stripeCustomerId, limit: 100 })
-        )
-        const open = (found?.data ?? []).filter((subscription) =>
-          isOpen(toSubscriptionRow(subscription))
-        )
-        await Promise.all(
-          open.map((subscription) => {
-            const { id } = subscription
-            const row = toSubscriptionRow(subscription)
-            if (when === "now" || !isPaidUp(row)) {
-              return stripe.find((api) => api.subscriptions.cancel(id))
-            }
-            // It may be set to end already, even sooner than its period.
-            if (row.endsAt) return
-            return stripe.find((api) =>
-              api.subscriptions.update(id, { cancel_at_period_end: true })
-            )
-          })
+        const { providerCustomerId: customerId } = customer
+        if (!customerId) return false
+        const payer = { id: customer.ownerId, type: customer.type }
+        const canceled = await provider.call((client) =>
+          client.cancel({ customerId, payer, when })
         )
         await sync(customer.id)
-        return open.length > 0
+        return canceled
       },
 
       /** Keeps a subscription that was set to end. False when it ended. */
       async resume(customer: Customer) {
-        const found = await openInStripe(customer)
-        if (found?.cancel_at_period_end) {
-          await stripe.call((api) =>
-            api.subscriptions.update(found.id, { cancel_at_period_end: false })
-          )
-        } else if (found?.cancel_at) {
-          await stripe.call((api) =>
-            api.subscriptions.update(found.id, { cancel_at: "" })
-          )
-        }
+        const { subscriptionId } = customer
+        const resumed =
+          subscriptionId !== null &&
+          (await provider.call((client) => client.resume(subscriptionId)))
         await sync(customer.id)
-        return found !== null
+        return resumed
       },
     }
   },

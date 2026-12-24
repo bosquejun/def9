@@ -9,7 +9,7 @@ import { contract } from "../../contract.ts"
 import type { Account, Plan } from "../../contract/schemas.ts"
 import { formatDate, priceText } from "../format.ts"
 import { Failure } from "../parts.tsx"
-import { thisPage, type StripePages } from "./stripe-page.ts"
+import { thisPage, type ProviderPages } from "./provider-page.ts"
 
 type Current = z.output<typeof Account>
 type Offer = z.output<typeof Plan>
@@ -25,11 +25,11 @@ const periods: { value: Interval; label: string; adverb: string }[] = [
 export function PlanChoice({
   account,
   plans,
-  stripe,
+  pages,
 }: {
   account: Current
   plans: Offer[]
-  stripe: StripePages
+  pages: ProviderPages
 }) {
   const { subscription, canPay } = account
   const [interval, setInterval] = useState<Interval>(
@@ -57,7 +57,7 @@ export function PlanChoice({
           </h2>
           {canPay ? (
             <p className="max-w-prose text-pretty text-muted-foreground">
-              {hint(subscription)}
+              {hint(subscription, pages.provider)}
             </p>
           ) : null}
         </div>
@@ -106,11 +106,11 @@ export function PlanChoice({
                 plan={plan}
                 price={priceOf(plan)}
                 primary={plan === first}
-                stripe={stripe}
+                pages={pages}
               />
             </div>
             <div className="col-span-full empty:hidden">
-              <Failure message={stripe.problem(requestName(plan))} />
+              <Failure message={pages.problem(requestName(plan))} />
             </div>
           </li>
         ))}
@@ -122,9 +122,9 @@ export function PlanChoice({
 /** A plan can have any ID, so it can't be mistaken for another button. */
 const requestName = ({ id }: Offer) => `plan:${id}`
 
-function hint(subscription: Current["subscription"]) {
+function hint(subscription: Current["subscription"], provider: string) {
   if (!subscription) {
-    return "You pay on Stripe’s page, and you can cancel at any time."
+    return `You pay on ${provider}’s page, and you can cancel at any time.`
   }
   if (subscription.endsAt) return "Keep your plan first to switch to another."
   if (subscription.status === "paused") {
@@ -133,7 +133,7 @@ function hint(subscription: Current["subscription"]) {
   if (!canSwitch(subscription)) {
     return "You can switch once the payment that’s due has gone through."
   }
-  return "Stripe shows what a switch costs before you confirm it."
+  return `${provider} shows what a switch costs before you confirm it.`
 }
 
 /** What a plan's row says while the subscription to it doesn't give it. */
@@ -181,13 +181,13 @@ function PlanAction({
   plan,
   price,
   primary,
-  stripe: { open, opening },
+  pages: { open, opening, provider },
 }: {
   account: Current
   plan: Offer
   price: Price | undefined
   primary: boolean
-  stripe: StripePages
+  pages: ProviderPages
 }) {
   const { api } = useModule(contract)
   const note = (text: string) => (
@@ -235,10 +235,11 @@ function PlanAction({
           name: requested,
           ask: () =>
             subscription ? api.changePlan(request) : api.startCheckout(request),
+          done: subscription ? `You switched to ${plan.name}` : undefined,
         })
       }
     >
-      {opening === requested ? "Opening Stripe…" : label}
+      {opening === requested ? `Opening ${provider}…` : label}
     </Button>
   )
 }

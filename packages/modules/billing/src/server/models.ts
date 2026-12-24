@@ -3,6 +3,10 @@ import { z } from "zod"
 
 import { subscriptionStatuses } from "../contract/schemas.ts"
 import billing from "../index.ts"
+import {
+  providerInvoiceSchema,
+  providerSubscriptionSchema,
+} from "../provider.ts"
 
 const timestamp = z.iso.datetime()
 const entity = {
@@ -10,9 +14,11 @@ const entity = {
   createdAt: timestamp,
   updatedAt: timestamp,
 }
+/** Whose row it is: the provider's ID, and whether real money moves. */
+const owner = { provider: z.string(), live: z.boolean() }
 
 /**
- * Who pays. Stripe keeps test and live customers apart, so someone has a row
+ * Who pays. Providers keep test and live customers apart, so someone has a row
  * for each, and switching keys never overwrites a live one.
  */
 export const customersModel = defineModel(billing, {
@@ -23,8 +29,9 @@ export const customersModel = defineModel(billing, {
     // The organization's or the person's own ID.
     ownerId: z.string(),
     type: z.enum(["user", "organization"]),
-    live: z.boolean(),
-    stripeCustomerId: z.string().nullable(),
+    ...owner,
+    // The provider's ID. Payers share one if it has one per email address.
+    providerCustomerId: z.string().nullable(),
     name: z.string().nullable(),
     // In lowercase, so it can be found.
     email: z.string().nullable(),
@@ -37,75 +44,55 @@ export const customersModel = defineModel(billing, {
     version: z.int(),
     syncedAt: timestamp.nullable(),
   }),
-  unique: [["ownerId", "live"], "stripeCustomerId"],
-  indexes: ["status", "productId", "email", "createdAt"],
+  unique: [["ownerId", "provider", "live"]],
+  indexes: ["providerCustomerId", "status", "productId", "email", "createdAt"],
   search: ["name", "email"],
 })
 
-/** Copies of Stripe's subscriptions. The ID is Stripe's. */
+/** Copies of the provider's subscriptions, with its IDs. */
 export const subscriptionsModel = defineModel(billing, {
   name: "subscriptions",
   primaryKey: { column: "id" },
   schema: z.object({
     ...entity,
-    live: z.boolean(),
+    ...owner,
     customerId: z.string(),
-    status: z.enum(subscriptionStatuses),
-    priceId: z.string().nullable(),
-    productId: z.string().nullable(),
-    interval: z.string().nullable(),
-    intervalCount: z.int(),
-    amount: z.int().nullable(),
-    currency: z.string(),
-    startedAt: timestamp,
-    trialEndsAt: timestamp.nullable(),
-    periodEndsAt: timestamp.nullable(),
-    endsAt: timestamp.nullable(),
-    endedAt: timestamp.nullable(),
+    ...providerSubscriptionSchema.shape,
   }),
   foreignKeys: { customerId: fk(customersModel, { onDelete: "cascade" }) },
   indexes: ["customerId", "status"],
 })
 
-/** Copies of Stripe's invoices, without the links, which expire. */
+/** Copies of the provider's invoices, without the links, which expire. */
 export const invoicesModel = defineModel(billing, {
   name: "invoices",
   primaryKey: { column: "id" },
   schema: z.object({
     ...entity,
-    live: z.boolean(),
+    ...owner,
     customerId: z.string(),
-    number: z.string().nullable(),
-    status: z.enum(["open", "paid", "void", "uncollectible"]),
-    total: z.int(),
-    amountDue: z.int(),
-    currency: z.string(),
-    issuedAt: timestamp,
-    dueAt: timestamp.nullable(),
-    paidAt: timestamp.nullable(),
-    nextAttemptAt: timestamp.nullable(),
-    attempts: z.int(),
+    ...providerInvoiceSchema.shape,
   }),
   foreignKeys: { customerId: fk(customersModel, { onDelete: "cascade" }) },
   indexes: ["customerId", "status", "issuedAt"],
 })
 
-/** Which Stripe events arrived and whether they were handled, without their contents. */
+/** Which events arrived and whether they were handled, without their contents. */
 export const eventsModel = defineModel(billing, {
   name: "events",
   primaryKey: { column: "id" },
   schema: z.object({
     ...entity,
-    live: z.boolean(),
+    ...owner,
     type: z.string(),
     // Null for an event about prices, which belongs to nobody.
-    stripeCustomerId: z.string().nullable(),
+    providerCustomerId: z.string().nullable(),
     status: z.enum(["pending", "done", "failed"]),
     source: z.enum(["webhook", "catch_up"]),
     problem: z.string().nullable(),
     occurredAt: timestamp,
   }),
-  indexes: ["status", "source", "stripeCustomerId", "createdAt"],
+  indexes: ["status", "source", "providerCustomerId", "createdAt"],
 })
 
 /** Single facts the module keeps, by name, such as the prices it last read. */

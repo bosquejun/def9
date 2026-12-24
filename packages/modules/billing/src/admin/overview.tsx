@@ -31,6 +31,8 @@ export default function BillingOverview() {
   const { data: setup } = useSuspenseQuery(queries.setup)
   const { data: customers } = useSuspenseQuery(queries.customers)
 
+  const provider = setup.provider.name
+
   if (setup.key === "missing" && !customers.data.length) {
     return (
       <AdminPage title="Billing overview">
@@ -41,10 +43,10 @@ export default function BillingOverview() {
           actions={
             <>
               <ModuleLink
-                to="/stripe"
+                to="/connection"
                 className={buttonVariants({ size: "lg" })}
               >
-                Connect Stripe
+                Connect {provider}
               </ModuleLink>
               <ModuleLink
                 to="/plans"
@@ -55,8 +57,8 @@ export default function BillingOverview() {
             </>
           }
         >
-          Connect a Stripe account to sell the plans in your config. A test key
-          is enough to try it.
+          Connect a {provider} account to sell the plans in your config. A test
+          key is enough to try it.
         </EmptyState>
       </AdminPage>
     )

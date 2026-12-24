@@ -8,17 +8,18 @@ import { Connection } from "./connection.tsx"
 import { Events, eventStatuses } from "./events.tsx"
 import { StatusFilter, TestMode } from "./parts.tsx"
 
-/** Whether the app and Stripe can hear each other, and what Stripe sent. */
-export default function StripeConnection() {
+/** Whether the app and the provider can hear each other, and what it sent. */
+export default function ConnectionPage() {
   const { q } = useModule(contract)
   const { data: setup } = useSuspenseQuery(q.getSetup.queryOptions({}))
   const [{ status }, change] = useModuleSearch<"status">()
+  const provider = setup.provider.name
   const chosen = eventStatuses.find(({ value }) => value === status)
 
   return (
     <AdminPage
-      title="Stripe"
-      description="Stripe takes the payments and keeps the prices. Its keys are environment variables, so they never show here."
+      title={provider}
+      description={`${provider} takes the payments and keeps the prices. Its keys are environment variables, so they never show here.`}
       actions={<TestMode on={setup.testMode} />}
     >
       <Connection setup={setup} />
@@ -29,7 +30,7 @@ export default function StripeConnection() {
               Events
             </h2>
             <p className="text-sm text-pretty text-muted-foreground">
-              What Stripe said in the last 30 days, the newest first.
+              What {provider} said in the last 30 days, the newest first.
             </p>
           </div>
           <StatusFilter

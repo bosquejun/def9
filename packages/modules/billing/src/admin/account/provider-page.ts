@@ -10,25 +10,32 @@ type Request = {
   /** Names the button that asked, so only that one says how it goes. */
   name: string
   ask: () => Promise<{ data: { url: string | null } }>
+  /** What to say when it was done at once, without a page to open. */
+  done?: string
 }
 
-/** Where Stripe sends people back to: this page, without its search. */
+/** Where people come back to: this page, without its search. */
 export const thisPage = () => window.location.origin + window.location.pathname
 
 /**
- * Opens one of Stripe's pages in this tab. Its address only arrives after the
+ * Opens one of the provider's pages in this tab. Its address only arrives after the
  * click, and browsers block a new tab that opens that late.
  */
-export function useStripePage() {
+export function useProviderPage() {
   const { id } = useModule(contract)
   const client = useQueryClient()
   const page = useMutation({
-    async mutationFn({ ask }: Request) {
+    async mutationFn({ ask, done }: Request) {
       const { data } = await ask()
-      if (data.url) return data.url
-      throw new Error("Stripe no longer has a page for this.")
+      if (data.url || done) return data.url
+      throw new Error("There is no page for this any more.")
     },
-    onSuccess: (url) => window.location.assign(url),
+    onSuccess(url, { done }) {
+      if (url) return window.location.assign(url)
+      toast.success(done)
+      page.reset()
+      void client.invalidateQueries({ queryKey: [id] })
+    },
   })
   const { reset } = page
   useEffect(() => {
@@ -54,18 +61,21 @@ export function useStripePage() {
   }
 }
 
-export type StripePages = ReturnType<typeof useStripePage>
+export type ProviderPages = ReturnType<typeof useProviderPage> & {
+  /** Whose pages they are, such as Stripe. */
+  provider: string
+}
 
 const parameter = "billing"
 const readOutcome = () =>
   new URLSearchParams(window.location.search).get(parameter)
 
 /**
- * Greets someone who comes back from Stripe. Its events may still be on their
- * way, so this reads the subscription from Stripe first. True until that's
+ * Greets someone who comes back from the provider. Its events may still be on their
+ * way, so this reads the subscription from there first. True until that's
  * done, when the page would still show what they had before.
  */
-export function useReturnFromStripe() {
+export function useReturnToBilling() {
   const { api, q } = useModule(contract)
   const { mutateAsync: refresh } = useMutation(
     q.refreshAccount.mutationOptions()
@@ -113,7 +123,7 @@ export function useReturnFromStripe() {
 }
 
 function tellToWait() {
-  toast.info("Stripe is still working on the payment", {
+  toast.info("The payment is still on its way", {
     description: "Reload this page in a minute to see your plan.",
   })
 }

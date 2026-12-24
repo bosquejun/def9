@@ -1,9 +1,9 @@
 import type { ServiceEvents } from "@def9/core/server"
-import type Stripe from "stripe"
 import type { z } from "zod"
 
 import billing, { type BillingOptions } from "../../index.ts"
 import { intervals } from "../../plans.ts"
+import type { ProviderCustomer } from "../../provider.ts"
 import { planPaidFor, type Catalog } from "../plans/catalog.ts"
 import { isRunning, type InvoiceRow, type SubscriptionRow } from "./rows.ts"
 
@@ -84,8 +84,7 @@ export function subscriptionNews(
 export function invoiceNews(
   customer: Customer,
   before: ReadonlyMap<string, InvoiceRow>,
-  after: readonly InvoiceRow[],
-  billed: readonly Stripe.Invoice[],
+  after: ProviderCustomer["invoices"],
   subscription: SubscriptionRow | undefined
 ): News[] {
   // A bank transfer takes days, and its invoice is open and tried meanwhile.
@@ -95,7 +94,7 @@ export function invoiceNews(
     const earlier = before.get(row.id)
     const { id: invoiceId, currency } = row
     if (row.status === "paid" && earlier?.status !== "paid") {
-      const amount = billed.find(({ id }) => id === invoiceId)?.amount_paid ?? 0
+      const amount = row.amountPaid
       // A trial starts with an invoice for nothing.
       if (amount <= 0) return []
       const payload = { ...customer, invoiceId, amount, currency }

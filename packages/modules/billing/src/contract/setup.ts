@@ -10,11 +10,11 @@ import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
 import { permissions } from "./permissions.ts"
-import { Interval, Plan } from "./schemas.ts"
+import { Interval, Plan, Provider } from "./schemas.ts"
 
 const timestamp = z.iso.datetime()
 
-/** What is wrong with a price in the config, compared with Stripe. */
+/** What is wrong with a price in the config, compared with the provider. */
 export const PriceProblem = z
   .enum([
     "missing",
@@ -24,40 +24,42 @@ export const PriceProblem = z
     "shared_product",
   ])
   .describe(
-    "missing: Stripe has no such price. inactive: it is archived there. wrong_interval: it isn't paid once a month or once a year, as the config says. not_fixed: it has tiers, metered usage or an amount people choose. shared_product: another plan's price belongs to the same Stripe product, so a switch between them can't be told apart."
+    "missing: the provider has no such price. inactive: it is archived there. wrong_interval: it isn't paid once a month or once a year, as the config says. not_fixed: it has tiers, metered usage or an amount people choose. shared_product: another plan's price belongs to the same product, so a switch between them can't be told apart."
   )
 
 const ConfiguredPrice = z.object({
   interval: Interval,
-  reference: z.string().describe("The lookup key or price ID in the config."),
+  reference: z.string().describe("What the config calls the price."),
   priceId: z.string().nullable(),
   amount: z.int().nullable(),
   currency: z.string().nullable(),
   problem: PriceProblem.nullable(),
 })
 
-export const StripeEvent = z.object({
+export const ProviderEvent = z.object({
   id: z.string(),
-  type: z.string().describe("Stripe's name for it, such as invoice.paid."),
+  type: z
+    .string()
+    .describe("The provider's name for it, such as invoice.paid."),
   status: z
     .enum(["pending", "done", "failed"])
     .describe("A failed event is tried again every hour."),
   source: z
     .enum(["webhook", "catch_up"])
     .describe(
-      "webhook: Stripe sent it. catch_up: it never arrived, and the hourly check found it."
+      "webhook: the provider sent it. catch_up: it never arrived, and the hourly check found it."
     ),
   problem: z.string().nullable().describe("Why handling it failed."),
   occurredAt: timestamp,
   createdAt: timestamp.describe("When the app got it."),
 })
 
-/** How billing is connected to Stripe, and what Stripe sends. */
+/** How billing is connected to the provider, and what it sends. */
 export const setup = defineContract({
   permissions,
   errors: {
     BILLING_NOT_SET_UP: sharedErrors.BILLING_NOT_SET_UP,
-    STRIPE_UNAVAILABLE: sharedErrors.STRIPE_UNAVAILABLE,
+    PROVIDER_UNAVAILABLE: sharedErrors.PROVIDER_UNAVAILABLE,
     EVENT_NOT_FOUND: error({
       kind: "not_found",
       message: "No event has this ID.",
@@ -67,10 +69,10 @@ export const setup = defineContract({
       message:
         "The signature doesn't match. Check that the signing secret belongs to this webhook endpoint.",
     }),
-    SNAPSHOT_REQUIRED: error({
+    EVENT_NOT_READABLE: error({
       kind: "bad_request",
       message:
-        "This event is thin, so it lacks what billing reads. In Stripe, add an endpoint with Snapshot as its payload format instead.",
+        "The provider sent this event in a format billing can't read. Change the format in the endpoint's settings.",
     }),
     WRONG_MODE: error({
       kind: "bad_request",
@@ -84,19 +86,18 @@ export const setup = defineContract({
       auth: permissions.customers.read,
       label: "Get Mode",
       description:
-        "Whether the app takes payments, and whether they are only tests. It doesn't ask Stripe, so it's quick.",
+        "Whether the app takes payments, and whether they are only tests. It doesn't ask the provider, so it's quick.",
       input: z.object({}),
       output: z.object({
         canPay: z
           .boolean()
           .describe(
-            "Whether the app takes payments, which needs a Stripe key."
+            "Whether the app takes payments, which needs a key for the provider."
           ),
         testMode: z
           .boolean()
-          .describe(
-            "Whether payments are only tests, made with a Stripe test key."
-          ),
+          .describe("Whether payments are only tests, made with a test key."),
+        provider: Provider,
       }),
     }),
     getSetup: query({
@@ -104,12 +105,13 @@ export const setup = defineContract({
       auth: permissions.customers.read,
       label: "Get Setup",
       description:
-        "Whether the Stripe key works, whether events arrive, and each plan's prices with their problems.",
+        "Whether the key works, whether events arrive, and each plan's prices with their problems.",
       input: z.object({}),
       output: z.object({
+        provider: Provider,
         key: z
           .enum(["missing", "working", "refused", "unreachable"])
-          .describe("What Stripe says about the key at the moment."),
+          .describe("What the provider says about the key at the moment."),
         testMode: z.boolean(),
         webhook: z.object({
           secret: z.boolean().describe("Whether the signing secret is set."),
@@ -134,41 +136,43 @@ export const setup = defineContract({
       auth: permissions.customers.manage,
       label: "Refresh Plans",
       description:
-        "Reads the plans' prices from Stripe now, instead of within the hour.",
+        "Reads the plans' prices from the provider now, instead of within the hour.",
       input: z.object({}),
       output: successOutput,
-      errors: ["BILLING_NOT_SET_UP", "STRIPE_UNAVAILABLE"],
+      errors: ["BILLING_NOT_SET_UP", "PROVIDER_UNAVAILABLE"],
     }),
     listEvents: query({
       path: "/events",
       auth: permissions.customers.read,
       paginate: true,
       label: "List Events",
-      description: "What Stripe sent in the last 30 days, the newest first.",
+      description:
+        "What the provider sent in the last 30 days, the newest first.",
       input: z.object({
-        status: StripeEvent.shape.status.optional(),
+        status: ProviderEvent.shape.status.optional(),
       }),
-      output: z.array(StripeEvent),
+      output: z.array(ProviderEvent),
     }),
     retryEvent: mutation({
       path: "/events/retry/{id}",
       auth: permissions.customers.manage,
       label: "Retry Event",
-      description: "Handles a Stripe event again now.",
+      description: "Handles an event again now.",
       input: z.object({ id: z.string().min(1).max(255) }),
       output: successOutput,
       errors: ["EVENT_NOT_FOUND"],
     }),
-    receiveStripeEvent: webhook({
-      path: "/webhooks/stripe",
+    receiveEvent: webhook({
+      path: "/webhooks/payments",
+      // What the provider signs with. Another one adds its own header here.
       headers: ["stripe-signature"],
-      label: "Receive Stripe Event",
+      label: "Receive Event",
       description:
-        "Where Stripe sends its events. It refuses a request that Stripe didn't sign.",
+        "Where the payment provider sends its events. It refuses a request that the provider didn't sign.",
       errors: [
         "BILLING_NOT_SET_UP",
         "INVALID_SIGNATURE",
-        "SNAPSHOT_REQUIRED",
+        "EVENT_NOT_READABLE",
         "WRONG_MODE",
       ],
     }),

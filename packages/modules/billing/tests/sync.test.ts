@@ -105,7 +105,7 @@ test("the key of another account never takes a plan from someone who pays", asyn
   assert.ok(known)
   stripe.store.customers.delete(customer)
   const refresh = () => app.post("/billing/account/refresh", {}, { as: ada })
-  assert.equal((await refresh()).body.error.code, "STRIPE_UNAVAILABLE")
+  assert.equal((await refresh()).body.error.code, "PROVIDER_UNAVAILABLE")
   assert.equal((await app.account({ as: ada })).plan.id, "pro")
   assert.ok(
     app.logs.some(
@@ -153,7 +153,7 @@ test("a test key never touches live customers, nor the other way round", async (
   const keyless = await startBilling(t, {
     stripe: real,
     directory: app.directory,
-    options: { stripe: { secretKey: undefined } },
+    stripeOptions: { secretKey: undefined },
   })
   const kept = await keyless.account({ as: await signIn(keyless, "Ada") })
   assert.equal(kept.plan.id, "pro")

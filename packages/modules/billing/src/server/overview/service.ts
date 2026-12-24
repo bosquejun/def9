@@ -6,7 +6,7 @@ import { openStatuses, subscriptionFields } from "../customers/rows.ts"
 import { eventsModel, subscriptionsModel } from "../models.ts"
 import { planPaidFor } from "../plans/catalog.ts"
 import { plansService } from "../plans/service.ts"
-import { stripeService } from "../stripe/service.ts"
+import { providerService } from "../provider.ts"
 
 const rowsAtOnce = 500
 const mostFailedEvents = 100
@@ -17,7 +17,7 @@ export const overviewService = defineService(billing, {
   setup: ({ model, use, options }) => {
     const subscriptions = model(subscriptionsModel)
     const events = model(eventsModel)
-    const stripe = use(stripeService)
+    const provider = use(providerService)
     const plans = use(plansService)
 
     /** Every subscription that hasn't ended, a batch at a time. */
@@ -26,10 +26,7 @@ export const overviewService = defineService(billing, {
       for (;;) {
         const rows = await subscriptions.findMany({
           select: subscriptionFields,
-          where: [
-            ["live", stripe.live],
-            ["status", openStatuses],
-          ],
+          where: [...provider.owned, ["status", openStatuses]],
           orderBy: [["id", "asc"]],
           limit: rowsAtOnce,
           after,
@@ -70,16 +67,13 @@ export const overviewService = defineService(billing, {
         }
         const failed = await events.findMany({
           select: ["id"],
-          where: [
-            ["live", stripe.live],
-            ["status", "failed"],
-          ],
+          where: [...provider.owned, ["status", "failed"]],
           limit: mostFailedEvents,
         })
         const paid = options.plans.filter(({ prices }) => prices)
         return {
-          canPay: stripe.ready,
-          testMode: stripe.ready && !stripe.live,
+          canPay: provider.ready,
+          testMode: provider.ready && !provider.live,
           revenue: [...revenue]
             .map(([currency, amount]) => ({
               currency,

@@ -15,7 +15,7 @@ const webhookOptionsSchema = z.strictObject({
 })
 
 interface WebhookOptions {
-  /** Endpoint path under the module base URL, such as "/webhooks/stripe". */
+  /** Endpoint path under the module base URL, such as "/webhooks/payments". */
   path?: string
   /** Request headers the handler needs, in lowercase, such as the sender's signature. */
   headers: readonly [string, ...string[]]

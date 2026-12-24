@@ -1,20 +1,17 @@
 import { defineService } from "@def9/core/server"
-import type Stripe from "stripe"
 
 import billing from "../../index.ts"
+import { isOpen } from "../../provider.ts"
 import { customersModel, invoicesModel, subscriptionsModel } from "../models.ts"
 import { plansService } from "../plans/service.ts"
-import { stripeService } from "../stripe/service.ts"
+import { providerService } from "../provider.ts"
 import { inTurns } from "../turns.ts"
 import { invoiceNews, subscriptionNews } from "./news.ts"
 import {
   bySubscription,
   invoiceFields,
-  isOpen,
   isRunning,
   subscriptionFields,
-  toInvoiceRow,
-  toSubscriptionRow,
   type InvoiceRow,
   type SubscriptionRow,
 } from "./rows.ts"
@@ -26,23 +23,12 @@ const customerFields = [
   "id",
   "ownerId",
   "type",
+  "provider",
   "live",
-  "stripeCustomerId",
+  "providerCustomerId",
   "subscriptionId",
   "version",
 ] as const
-
-/** Everything Stripe has about a customer now. */
-type Remote =
-  | {
-      customer: Stripe.Customer
-      subscriptions: SubscriptionRow[]
-      invoices: Stripe.Invoice[]
-    }
-  /** Someone deleted the customer in Stripe, which ends every subscription. */
-  | "deleted"
-  /** Stripe never had such a customer in this account. */
-  | "unknown"
 
 type Table<Row> = {
   create(row: Row): Promise<unknown>
@@ -73,7 +59,7 @@ const byId = <Row extends { id: string }>(rows: readonly Row[]) =>
   new Map(rows.map((row) => [row.id, row]))
 
 /**
- * Copies one customer from Stripe. It always reads everything Stripe has now,
+ * Copies one customer from the provider. It always reads everything it has now,
  * so it doesn't matter in which order events arrive, or how often.
  */
 export const syncService = defineService(billing, {
@@ -90,25 +76,8 @@ export const syncService = defineService(billing, {
     const customers = model(customersModel)
     const subscriptions = model(subscriptionsModel)
     const invoices = model(invoicesModel)
-    const stripe = use(stripeService)
+    const provider = use(providerService)
     const catalogs = use(plansService)
-
-    async function read(id: string): Promise<Remote> {
-      const customer = await stripe.find((api) => api.customers.retrieve(id))
-      if (!customer) return "unknown"
-      if (customer.deleted) return "deleted"
-      const [found, billed] = await Promise.all([
-        stripe.call((api) =>
-          api.subscriptions.list({ customer: id, status: "all", limit: 100 })
-        ),
-        stripe.call((api) => api.invoices.list({ customer: id, limit: 100 })),
-      ])
-      return {
-        customer,
-        subscriptions: found.data.map(toSubscriptionRow),
-        invoices: billed.data,
-      }
-    }
 
     async function storedFor(customerId: string) {
       const where = ["customerId", customerId] as const
@@ -124,11 +93,18 @@ export const syncService = defineService(billing, {
     /** Syncs once. False when another instance stored something meanwhile. */
     async function attempt(id: string) {
       const customer = await customers.findById(id, { select: customerFields })
-      if (!customer?.stripeCustomerId || customer.live !== stripe.live) {
+      if (!customer?.providerCustomerId) return true
+      const { providerCustomerId, live, version } = customer
+      const { owner } = provider
+      if (customer.provider !== owner.provider || live !== owner.live) {
         return true
       }
-      const { stripeCustomerId, live, version } = customer
-      const remote = await read(stripeCustomerId)
+      const remote = await provider.call((client) =>
+        client.readCustomer({
+          customerId: providerCustomerId,
+          payer: { id: customer.ownerId, type: customer.type },
+        })
+      )
       const catalog = await catalogs.read()
 
       const news = await transaction(async () => {
@@ -138,12 +114,15 @@ export const syncService = defineService(billing, {
         )
         if (remote === "unknown" && live && isRunning(before)) {
           // More likely the key of another account than a customer who left.
-          logger.error("Stripe doesn't know a customer with a subscription", {
-            customer: customer.ownerId,
-            stripeCustomerId,
-          })
+          logger.error(
+            `${provider.name} doesn't know a customer with a subscription`,
+            {
+              customer: customer.ownerId,
+              providerCustomerId,
+            }
+          )
           throw appError(
-            "STRIPE_UNAVAILABLE",
+            "PROVIDER_UNAVAILABLE",
             "The payment service didn't answer as expected. Try again soon."
           )
         }
@@ -160,10 +139,10 @@ export const syncService = defineService(billing, {
         const after = [...rows].sort(bySubscription).at(0)
         const details = found
           ? {
-              name: found.customer.name ?? null,
-              email: found.customer.email?.toLowerCase() ?? null,
+              name: found.name,
+              email: found.email?.toLowerCase() ?? null,
             }
-          : { stripeCustomerId: null }
+          : { providerCustomerId: null }
         const saved = await customers.update(
           id,
           {
@@ -179,11 +158,8 @@ export const syncService = defineService(billing, {
         if (!saved) return null
 
         const billed = found?.invoices ?? []
-        const invoiceRows = billed
-          .map(toInvoiceRow)
-          .filter((row) => row !== null)
         const earlier = byId(stored.invoices)
-        const owned = { customerId: id, live }
+        const owned = { customerId: id, ...owner }
         await store<SubscriptionRow>(
           {
             create: (row) => subscriptions.create({ ...row, ...owned }),
@@ -198,7 +174,7 @@ export const syncService = defineService(billing, {
             update: (key, values) => invoices.update(key, values),
           },
           earlier,
-          invoiceRows
+          billed.map(({ amountPaid: _, ...row }) => row)
         )
         const who = {
           customerId: customer.ownerId,
@@ -206,7 +182,7 @@ export const syncService = defineService(billing, {
         }
         return [
           ...subscriptionNews(who, before, after, { plans, catalog }),
-          ...invoiceNews(who, earlier, invoiceRows, billed, after),
+          ...invoiceNews(who, earlier, billed, after),
         ]
       })
       if (!news) return false
@@ -219,7 +195,7 @@ export const syncService = defineService(billing, {
       sync: inTurns(async (id) => {
         for (let count = 0; count < tries; count++) {
           // Another instance of the app stored an answer that came before or
-          // after this one. Only asking Stripe again tells what is the latest.
+          // after this one. Only asking the provider again tells what is the latest.
           if (await attempt(id)) return
         }
         throw new Error("Other changes to this customer kept getting ahead")

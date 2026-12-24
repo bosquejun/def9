@@ -17,7 +17,7 @@ export {
   Subscription,
   subscriptionStatuses,
 } from "./contract/schemas.ts"
-export { PriceProblem, StripeEvent } from "./contract/setup.ts"
+export { PriceProblem, ProviderEvent } from "./contract/setup.ts"
 
 /** The module's public contract, combined from one contract per feature. */
 export const contract = combineContracts({

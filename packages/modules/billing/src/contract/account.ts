@@ -17,17 +17,18 @@ import {
   Invoice,
   InvoiceWithLinks,
   Plan,
+  PlanChange,
   planId,
+  ProviderPage,
   returnTo,
-  StripePage,
 } from "./schemas.ts"
 
 const hourly = (max: number) => ({ max, window: "1h", by: "caller" }) as const
 
-/** What every operation that sends someone to Stripe can answer. */
+/** What every operation that sends someone to the provider can answer. */
 const pageErrors = [
   "BILLING_NOT_SET_UP",
-  "STRIPE_UNAVAILABLE",
+  "PROVIDER_UNAVAILABLE",
   "MANAGE_REQUIRED",
   "SIGN_IN_REQUIRED",
   "RETURN_NOT_ALLOWED",
@@ -35,7 +36,7 @@ const pageErrors = [
 
 const changeErrors = [
   "BILLING_NOT_SET_UP",
-  "STRIPE_UNAVAILABLE",
+  "PROVIDER_UNAVAILABLE",
   "MANAGE_REQUIRED",
   "SIGN_IN_REQUIRED",
   "NO_SUBSCRIPTION",
@@ -56,7 +57,7 @@ export const account = defineContract({
   permissions,
   errors: {
     BILLING_NOT_SET_UP: sharedErrors.BILLING_NOT_SET_UP,
-    STRIPE_UNAVAILABLE: sharedErrors.STRIPE_UNAVAILABLE,
+    PROVIDER_UNAVAILABLE: sharedErrors.PROVIDER_UNAVAILABLE,
     MANAGE_REQUIRED: sharedErrors.MANAGE_REQUIRED,
     SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
     NO_SUBSCRIPTION: sharedErrors.NO_SUBSCRIPTION,
@@ -81,7 +82,7 @@ export const account = defineContract({
     RETURN_NOT_ALLOWED: error({
       kind: "bad_request",
       message:
-        "Stripe can't send people back to this address, because the billing module's config doesn't list it.",
+        "People can't be sent back to this address, because the billing module's config doesn't list it.",
     }),
   },
   extensionPoints: {
@@ -102,7 +103,7 @@ export const account = defineContract({
         email: z.email().nullable(),
       }),
       description:
-        "The name and email address a new customer has in Stripe, where receipts and invoices use them. Defaults to the person who subscribes, without a name for an organization.",
+        "The name and email address a new customer has at the payment provider, where receipts and invoices use them. Defaults to the person who subscribes, without a name for an organization.",
     }),
   },
   events: {
@@ -146,7 +147,7 @@ export const account = defineContract({
         nextAttemptAt: z.iso
           .datetime()
           .nullable()
-          .describe("When Stripe tries again, if it will."),
+          .describe("When the provider tries again, if it will."),
       }),
       description: "A payment for a subscription failed.",
     }),
@@ -175,10 +176,10 @@ export const account = defineContract({
       tenant: "required",
       label: "Refresh Account",
       description:
-        "Reads the subscription from Stripe again. Call it when someone comes back from a Stripe page, so they see the change at once.",
+        "Reads the subscription from the payment provider again. Call it when someone comes back from one of its pages, so they see the change at once.",
       input: z.object({}),
       output: Account,
-      errors: ["STRIPE_UNAVAILABLE", "MANAGE_REQUIRED", "SIGN_IN_REQUIRED"],
+      errors: ["PROVIDER_UNAVAILABLE", "MANAGE_REQUIRED", "SIGN_IN_REQUIRED"],
       rateLimit: hourly(60),
     }),
     startCheckout: mutation({
@@ -187,13 +188,13 @@ export const account = defineContract({
       idempotent: true,
       label: "Start Checkout",
       description:
-        "Opens a Stripe page to subscribe to a plan. In an organization it takes the billing:subscription.manage permission.",
+        "Opens a payment page to subscribe to a plan. In an organization it takes the billing:subscription.manage permission.",
       input: z.object({
         plan: planId,
         interval: Interval,
         returnTo,
       }),
-      output: StripePage,
+      output: ProviderPage,
       errors: [...pageErrors, "PLAN_NOT_AVAILABLE", "ALREADY_SUBSCRIBED"],
       rateLimit: hourly(60),
     }),
@@ -202,13 +203,13 @@ export const account = defineContract({
       tenant: "required",
       label: "Change Plan",
       description:
-        "Opens a Stripe page that shows what switching to another plan costs and asks to confirm it. In an organization it takes the billing:subscription.manage permission.",
+        "Switches to another plan. The answer has the address of a page that shows what it costs and asks to confirm it, or null when the switch is done. In an organization it takes the billing:subscription.manage permission.",
       input: z.object({
         plan: planId,
         interval: Interval,
         returnTo,
       }),
-      output: StripePage,
+      output: PlanChange,
       errors: [
         ...pageErrors,
         "PLAN_NOT_AVAILABLE",
@@ -245,7 +246,7 @@ export const account = defineContract({
       tenant: "required",
       label: "Open Portal",
       description:
-        "Opens Stripe's page to change the payment method or billing details. In an organization it takes the billing:subscription.manage permission.",
+        "Opens the provider's page to change the payment method or billing details. In an organization it takes the billing:subscription.manage permission.",
       input: z.object({
         page: z
           .enum(["home", "payment_method"])
@@ -253,7 +254,7 @@ export const account = defineContract({
           .describe("Which page to open. Defaults to home."),
         returnTo,
       }),
-      output: StripePage,
+      output: ProviderPage,
       errors: [...pageErrors, "NO_SUBSCRIPTION"],
       rateLimit: hourly(60),
     }),
@@ -278,7 +279,7 @@ export const account = defineContract({
       errors: [
         "INVOICE_NOT_FOUND",
         "BILLING_NOT_SET_UP",
-        "STRIPE_UNAVAILABLE",
+        "PROVIDER_UNAVAILABLE",
         "MANAGE_REQUIRED",
         "SIGN_IN_REQUIRED",
       ],
