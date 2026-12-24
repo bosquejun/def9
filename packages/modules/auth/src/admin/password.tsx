@@ -1,4 +1,4 @@
-import { AdminPage, submitErrors, TextField, useModule } from "@def9/admin-kit"
+import { AdminPage, submitErrors, useModule } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { FormMessage } from "@def9/ui/components/form-message"
 import { useForm } from "@tanstack/react-form"
@@ -6,6 +6,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { contract } from "../contract.ts"
+import { PasswordField } from "./password-field.tsx"
 
 /** A settings page where the signed-in person replaces their password. */
 export default function PasswordSettings() {
@@ -46,20 +47,18 @@ export default function PasswordSettings() {
       >
         <form.Field name="currentPassword">
           {(field) => (
-            <TextField
+            <PasswordField
               field={field}
               label="Current password"
-              type="password"
               autoComplete="current-password"
             />
           )}
         </form.Field>
         <form.Field name="newPassword">
           {(field) => (
-            <TextField
+            <PasswordField
               field={field}
               label="New password"
-              type="password"
               autoComplete="new-password"
             />
           )}
