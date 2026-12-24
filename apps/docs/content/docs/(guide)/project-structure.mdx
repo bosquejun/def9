@@ -12,6 +12,9 @@ A new app is small. Most of it is your config and the modules you write.
   <Folder name="my-app" defaultOpen>
     <Folder name="src" defaultOpen>
       <File name="def9.config.ts" />
+      <Folder name="config" defaultOpen>
+        <File name="billing.ts" />
+      </Folder>
       <Folder name="modules" defaultOpen>
         <Folder name="waitlist" defaultOpen>
           <File name="contract.ts" />
@@ -30,7 +33,7 @@ A new app is small. Most of it is your config and the modules you write.
   </Folder>
 </Files>
 
-`src/modules` isn't there until you write a module. The one shown is from [the tutorial](/docs/waitlist).
+A new app has neither `src/config` nor `src/modules`. You make `config` when [the config gets long](#keep-the-config-short), and `modules` when you write a module. The one shown is from [the tutorial](/docs/waitlist).
 
 ## The config
 
@@ -50,6 +53,16 @@ export default defineConfig({
 ```
 
 You install a module by calling it in `modules`, and pass its options to that call. To uninstall it, remove the call.
+
+## Keep the config short
+
+Everything can stay in the config. When it gets long, move values into `src/config` and import them. This is a habit to follow if it helps: Def9 doesn't load the folder by itself.
+
+- **Move out** long data and functions, such as [billing plans](/docs/billing/plans#keep-plans-in-their-own-file), [listeners](/docs/events) and the functions you `bind()` to a module.
+- **Keep in the config** each module's call, such as `billing({ plans })`, so it still shows everything you have installed.
+- **Name a file after what its code does.** A listener that cancels a subscription when an organization is removed goes in `billing.ts`.
+
+Code for your own modules stays in `src/modules`.
 
 ## A module
 

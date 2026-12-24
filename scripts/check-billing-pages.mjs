@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
-import { pageFiles } from "./docs-pages.mjs"
+import { codeBlocks, pageFiles } from "./docs-pages.mjs"
 
 const config = "src/def9.config.ts"
 
@@ -34,11 +34,16 @@ export function followBilling(root, manifest, command) {
   command("add", "billing")
   const added = read(config)
 
-  const plans = pageFiles("billing/plans")
-  assert.deepEqual([...plans.keys()], [config])
+  // The page writes the config twice: with the plans in it, then importing them.
+  const plansFile = "src/config/billing.ts"
+  const blocks = codeBlocks("billing/plans").filter(({ file }) => file)
+  assert.deepEqual(
+    blocks.map(({ file }) => file),
+    [config, plansFile, config]
+  )
+  const [inline, plans, split] = blocks.map(({ code }) => code)
   // Only what the page is about may differ from the reader's own config.
-  const withoutPlans = plans
-    .get(config)
+  const withoutPlans = inline
     .replace(/billing\(\{[^]*?\n {4}\}\)/, "billing()")
     .replace(
       /modules: \[\s+auth\(\),\s+billing\(\),\s+\]/,
@@ -49,7 +54,11 @@ export function followBilling(root, manifest, command) {
     sortImports(added),
     "The plans page shows another config"
   )
-  write(config, plans.get(config))
+  write(config, inline)
+  assert.deepEqual(modules(), ["auth", "billing"])
+  write(plansFile, plans)
+  write(config, split)
+  command("check")
   assert.deepEqual(modules(), ["auth", "billing"])
 
   // The page of the app's own needs JSX and the browser, as its guide says.
