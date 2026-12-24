@@ -100,7 +100,7 @@ const customerTasks = {
     await silent(page, "Team ends on")
     assert.ok(await page.focused(), "Focus went nowhere after keeping")
   },
-  async "pay a late invoice"(page, { late, stripe }) {
+  async "pay a late invoice"(page, { late, stripe, settled }) {
     await page.go(settings(late))
     await says(page, "Your last payment failed")
     await page.tabTo('button "Pay $49"')
@@ -115,6 +115,9 @@ const customerTasks = {
     await page.press("Enter")
     await onStripe(page, "Stand-in invoice", "Pay")
     await says(page, "This invoice is paid")
+    // The billing page is read once on the way back, so the app must have
+    // heard about the payment by then.
+    await settled()
     // Stripe's page has no way back, so people use the browser's.
     await page.run(() => history.go(-2))
     await silent(page, "Your last payment failed")
@@ -278,7 +281,8 @@ async function usedBy(person, tasks, pagesOf) {
     )
     for (const [name, task] of Object.entries(tasks)) {
       try {
-        await task(page, { ...customers, stripe: app.stripe })
+        const { stripe, settled } = app
+        await task(page, { ...customers, stripe, settled })
       } catch (error) {
         throw new Error(`${person.email} couldn't ${name}`, { cause: error })
       }
