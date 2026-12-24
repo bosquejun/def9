@@ -10,5 +10,5 @@ Today an app connects modules in its config with `bind()` and `on()`, and [links
 
 - [The sample's config](../../../apps/sample/src/def9.config.ts) joins billing and organizations with one `bind()` and one `on()`. Would one extension do that better, and would Def9 publish it?
 - If two ways stay, when does an app use which? The philosophy asks for [one pattern everywhere](../../../docs/def9/philosophy.md#9-predictable-for-people-and-agents).
-- If the app and an extension both fill the same extension point, which one wins?
+- Only the app can fill [a gap](05-open-places.md), which is the new name for what `extension()` declares. If [06](06-operations.md) lets an extension fill one too, which wins when both do?
 - What changes for an app that uses `bind()` and `on()` today?

@@ -116,7 +116,7 @@ Rule of thumb: if the module can't finish without the answer, it's an extension 
 
 An extension is a module that adds to other modules from outside them. `adds` in `defineModule()` gives each addition a name and a place, and `defineHandlers()` holds its code under the same name. See [Extensions](../../apps/docs/content/docs/%28guide%29/extensions.mdx) for usage, and [the ticket](../../.scratch/extensions/issues/04-declaration.md) that settled how one is declared.
 
-`before(module, operation)` is the only place so far. Its rules below are a first version: [which places are open](../../.scratch/extensions/issues/05-open-places.md) and [what an extension may do there](../../.scratch/extensions/issues/06-operations.md) aren't decided yet.
+`before(module, operation)` is the only place so far. [More places are decided](../../.scratch/extensions/issues/05-open-places.md) but not built. The rules below are a first version, because [what an extension may do there](../../.scratch/extensions/issues/06-operations.md) isn't decided yet.
 
 ### Rules
 

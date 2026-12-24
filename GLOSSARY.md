@@ -9,8 +9,8 @@ One installable part of an app, such as auth or the admin, described by its own 
 _Avoid_: plugin, extension (for one that adds to no other Module), package, feature (as a name for the part itself)
 
 **Extension point**:
-A place that a **Module** or Def9 itself opens for the app or an **Extension** to use.
-_Avoid_: hook
+A place on every **Module** where an **Extension** can add something: around an operation, or on the page of a **Record** in the admin.
+_Avoid_: hook, slot (which is a place in the admin's own frame)
 
 **Extension**:
 A **Module** that adds to other Modules from outside them, without changing their code.
@@ -19,6 +19,10 @@ _Avoid_: add-on, plugin
 **Addition**:
 One named thing that an **Extension** puts in an **Extension point**, which the app can turn off by that name.
 _Avoid_: part, contribution, add-on
+
+**Gap**:
+Something a **Module** asks the app for because it can't know or do it alone, such as the name a new customer gets in Stripe. It has exactly one answer.
+_Avoid_: extension point, hook, port
 
 ## Access
 
