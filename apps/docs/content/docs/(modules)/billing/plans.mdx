@@ -48,15 +48,52 @@ export default defineConfig({
 
 People see them in this order.
 
-| Field                             | What it sets                                                                            |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| `id`                              | What your code and the API call the plan. Don't change it once people are on it.         |
-| `name`, `description`, `features` | What people read about it                                                               |
-| `limits`                          | How much it includes, under names you choose. `null` means no limit.                    |
-| `prices`                          | Its [prices in Stripe](#add-the-prices-in-stripe), for a month, a year or both          |
-| `trialDays`                       | How many days are free before the first payment                                         |
+| Field                             | What it sets                                                                     |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `id`                              | What your code and the API call the plan. Don't change it once people are on it. |
+| `name`, `description`, `features` | What people read about it                                                        |
+| `limits`                          | How much it includes, under names you choose. `null` means no limit.             |
+| `prices`                          | Its [prices in Stripe](#add-the-prices-in-stripe), for a month, a year or both   |
+| `trialDays`                       | How many days are free before the first payment                                  |
 
 One plan can leave out `prices`. That's the free plan, which everyone is on who doesn't pay. If a plan has a limit, every other plan needs that limit too, so nobody gets more than you meant because of a gap.
+
+## Keep plans in their own file
+
+As your plans grow, move them out of the config, into [`src/config`](/docs/project-structure#keep-the-config-short). Wrap them in `definePlans()`, which checks them where you write them, so your editor completes each field and points at the mistake:
+
+```ts title="src/config/billing.ts"
+import { definePlans } from "@def9/billing"
+
+export const plans = definePlans([
+  { id: "free", name: "Free", limits: { projects: 1 } },
+  {
+    id: "pro",
+    name: "Pro",
+    limits: { projects: 10 },
+    prices: { month: "pro_monthly", year: "pro_yearly" },
+    trialDays: 14,
+  },
+])
+```
+
+Then pass them to `billing()`:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import billing from "@def9/billing"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+
+import { plans } from "./config/billing.ts"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), billing({ plans })],
+})
+```
 
 ## Add the prices in Stripe
 
