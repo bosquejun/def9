@@ -95,4 +95,14 @@ export function followBilling(root, manifest, command) {
       enabled: true,
     },
   ])
+
+  // The page for the packaged extension shows a whole config too.
+  write(config, pageFiles("plan-limits").get(config))
+  command("check")
+  assert.deepEqual(modules(), [
+    "auth",
+    "organizations",
+    "billing",
+    "plan-limits",
+  ])
 }

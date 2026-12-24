@@ -6,9 +6,9 @@ import { test } from "node:test"
 import { before, defineContract, defineModule, Def9Error } from "@def9/core"
 import { defineHandlers } from "@def9/core/server"
 import organizations from "@def9/organizations"
+import planLimits from "@def9/plan-limits"
 
 import { base, startOrganization } from "./support/organization.ts"
-import { planLimits } from "./support/plan-limits.ts"
 
 const invites = `${base}/current/invites`
 const manageMembers = "organizations:members.manage"
@@ -41,7 +41,11 @@ test("a plan's member limit holds for everyone who may invite", async (t) => {
     const { status, code, message } = await invite(inside(headers))
     assert.deepEqual(
       [status, code, message],
-      [403, "EXTENSION_REFUSED", "Your plan allows 3 members."],
+      [
+        403,
+        "EXTENSION_REFUSED",
+        "Your plan allows 3 members, and open invites count too.",
+      ],
       who
     )
   }
@@ -65,7 +69,7 @@ test("a plan's member limit holds for everyone who may invite", async (t) => {
   assert.equal((await invite(manager.headers)).status, 200)
   assert.equal(
     (await invite(manager.headers)).message,
-    "Your plan allows 4 members."
+    "Your plan allows 4 members, and open invites count too."
   )
 })
 
