@@ -1,5 +1,16 @@
 # @def9/client
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [71d79b2]
+- Updated dependencies [78c9bd7]
+- Updated dependencies [41936c4]
+- Updated dependencies [1821b6d]
+  - @def9/core@0.2.0
+  - @def9/http@0.2.0
+
 ## 0.1.7
 
 ### Patch Changes

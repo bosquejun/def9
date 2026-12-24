@@ -1,6 +1,6 @@
 {
   "name": "@def9/fastify",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "description": "Serve a Def9 app with Fastify",
   "keywords": [
     "typescript",

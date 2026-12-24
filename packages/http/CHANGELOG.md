@@ -1,5 +1,57 @@
 # @def9/http
 
+## 0.2.0
+
+### Minor Changes
+
+- 78c9bd7: What you fill with `bind()` is now called a **gap**: something a module asks your app for, such as the name billing puts on an organization's invoices. It used to be called an extension point, but [an extension](https://def9.dev/docs/extensions) is now a module that adds to others. The old names are gone, so your app may need changes.
+
+  **If you use `bind()` with billing**, pass it `billing.contract.gaps.resolveCustomer` instead of `billing.contract.extensionPoints.resolveCustomer`. `bind()` and `bindings` stay the same.
+
+  **If a module of your own uses `extension()`**, rename these:
+
+  | Before                                                    | Now                                     |
+  | --------------------------------------------------------- | --------------------------------------- |
+  | `extension()`                                             | `gap()`                                 |
+  | `extensionPoints` in `defineContract()`                   | `gaps`                                  |
+  | `extensions` in `defineHandlers()`                        | `gaps`                                  |
+  | `ExtensionFailedError`, which has the name in `extension` | `GapFailedError`, which has it in `gap` |
+  | `ExtensionPoint`                                          | `Gap`                                   |
+  | `ExtensionContext`                                        | `GapContext`                            |
+  | `ExtensionImplementation`                                 | `GapImplementation`                     |
+  | `ExtensionDefaults`                                       | `GapDefaults`                           |
+  | `CallExtension`                                           | `CallGap`                               |
+
+  **If you check for the error `EXTENSION_FAILED`**, check for `GAP_FAILED` instead. An operation fails with it when the function you bound, or the module's default, throws or returns the wrong shape. `details.gap` names it, such as `billing.resolveCustomer`. `EXTENSION_FAILED` now only means that an extension broke.
+
+  **If you wrote your own transport**, handle the new `gap_failed` result of `invoke()`. A module's runner has `hasGaps` instead of `hasExtensionPoints`.
+
+### Patch Changes
+
+- 71d79b2: Write extensions: modules that add to other modules. An extension can run your code before another module's operation and refuse it, such as to hold the member limit of a plan:
+
+  ```ts
+  const planLimits = defineModule({
+    id: "plan-limits",
+    contract: defineContract({ operations: {} }),
+    adds: { memberLimit: before(organizations, "createInvite") },
+    needs: [billing],
+    server: () => import("./server/handlers.ts"),
+  })
+  ```
+
+  The caller of a refused operation gets `403 EXTENSION_REFUSED` with your reason. An app installs an extension like any module, and turns one addition off with `{ ...planLimits(), adds: { memberLimit: false } }`. See [Extensions](https://def9.dev/docs/extensions).
+
+  Any module can now list the modules it calls in `needs`, and the app doesn't start without them. `def9 describe` shows `needs` and `adds` for each module, and `def9 check` names additions without code. When code calls another copy of an installed module, the error says so instead of calling the module missing.
+
+  **If you wrote your own transport**, handle the new `extension_refused` result of `invoke()`.
+
+- Updated dependencies [71d79b2]
+- Updated dependencies [78c9bd7]
+- Updated dependencies [41936c4]
+- Updated dependencies [1821b6d]
+  - @def9/core@0.2.0
+
 ## 0.1.7
 
 ### Patch Changes

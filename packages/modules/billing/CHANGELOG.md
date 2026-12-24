@@ -1,5 +1,73 @@
 # @def9/billing
 
+## 0.2.0
+
+### Minor Changes
+
+- 78c9bd7: What you fill with `bind()` is now called a **gap**: something a module asks your app for, such as the name billing puts on an organization's invoices. It used to be called an extension point, but [an extension](https://def9.dev/docs/extensions) is now a module that adds to others. The old names are gone, so your app may need changes.
+
+  **If you use `bind()` with billing**, pass it `billing.contract.gaps.resolveCustomer` instead of `billing.contract.extensionPoints.resolveCustomer`. `bind()` and `bindings` stay the same.
+
+  **If a module of your own uses `extension()`**, rename these:
+
+  | Before                                                    | Now                                     |
+  | --------------------------------------------------------- | --------------------------------------- |
+  | `extension()`                                             | `gap()`                                 |
+  | `extensionPoints` in `defineContract()`                   | `gaps`                                  |
+  | `extensions` in `defineHandlers()`                        | `gaps`                                  |
+  | `ExtensionFailedError`, which has the name in `extension` | `GapFailedError`, which has it in `gap` |
+  | `ExtensionPoint`                                          | `Gap`                                   |
+  | `ExtensionContext`                                        | `GapContext`                            |
+  | `ExtensionImplementation`                                 | `GapImplementation`                     |
+  | `ExtensionDefaults`                                       | `GapDefaults`                           |
+  | `CallExtension`                                           | `CallGap`                               |
+
+  **If you check for the error `EXTENSION_FAILED`**, check for `GAP_FAILED` instead. An operation fails with it when the function you bound, or the module's default, throws or returns the wrong shape. `details.gap` names it, such as `billing.resolveCustomer`. `EXTENSION_FAILED` now only means that an extension broke.
+
+  **If you wrote your own transport**, handle the new `gap_failed` result of `invoke()`. A module's runner has `hasGaps` instead of `hasExtensionPoints`.
+
+### Patch Changes
+
+- 14f8e73: Keep your plans in a file of their own with `definePlans()`. It checks them where you write them, so your editor completes each field and points at a mistake, and you pass the result to `billing({ plans })`. Plans written directly in `billing()` work as before.
+- 0a2022d: Fix a rare case where clicking to subscribe twice at once made two customers in
+  Stripe, each with its own payment page.
+- 41936c4: Search the admin from one dialog, opened with ⌘K or Ctrl+K. It finds pages, actions and records. Modules add their own with `search` in `defineAdmin()`, and nav items take `keywords`.
+
+  Models and resources can declare `search`, the text fields `findMany({ search })` looks in, ignoring case and accents. Auth, organizations, billing and feedback now do, so their list operations take a `search` input. Billing's matches part of a name or email.
+
+  Each of those modules adds a migration, and Def9 fills the new column for existing rows when the app starts. **If your app owns a module's tables** (`migrations: "app"`), add a nullable `searchText` text column to them in a migration of your own. A database adapter of your own must handle the `contains` and `missing` read options.
+
+- 5b2cdd7: Admin pages now show a skeleton of their own layout while their data loads, and the logo only while their code does. To do the same in your screens, use `AdminPageSkeleton` from `@def9/admin-kit`, and `SkeletonText`, `SkeletonButton`, `SkeletonField` and `SkeletonGroup` from `@def9/ui/components/skeleton`.
+- 2f7d35d: Billing is no longer tied to Stripe. Stripe is still the only provider, and
+  `billing()` uses it as before, but its settings and some names have moved:
+
+  - **Config:** pass Stripe's settings to `stripe()` from `@def9/billing/stripe`,
+    as in `billing({ provider: stripe({ automaticTax: true }) })`. This replaces
+    the `stripe` option, `checkout.automaticTax` and `checkout.taxIds`. The
+    environment variables stay the same.
+  - **Webhook:** change the address of your endpoint in Stripe to
+    `/api/v1/billing/webhooks/payments`. Until you do, the app learns about
+    changes once an hour.
+  - **Admin:** the Stripe screen is now called Connection.
+  - **API:** `receiveStripeEvent` is now `receiveEvent`, the error
+    `STRIPE_UNAVAILABLE` is `PROVIDER_UNAVAILABLE`, `SNAPSHOT_REQUIRED` is
+    `EVENT_NOT_READABLE`, and a customer's `stripeCustomerId` is
+    `providerCustomerId`. The address that `changePlan` returns can be `null`.
+
+  What is stored about customers, subscriptions and invoices moves to the new
+  tables when the app starts.
+
+- Updated dependencies [6cd0c13]
+- Updated dependencies [71d79b2]
+- Updated dependencies [6e61c22]
+- Updated dependencies [78c9bd7]
+- Updated dependencies [41936c4]
+- Updated dependencies [5b2cdd7]
+- Updated dependencies [1821b6d]
+  - @def9/ui@0.2.0
+  - @def9/core@0.2.0
+  - @def9/admin-kit@0.2.0
+
 ## 0.1.7
 
 ### Patch Changes

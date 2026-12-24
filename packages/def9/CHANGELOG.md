@@ -1,5 +1,61 @@
 # @def9/core
 
+## 0.2.0
+
+### Minor Changes
+
+- 78c9bd7: What you fill with `bind()` is now called a **gap**: something a module asks your app for, such as the name billing puts on an organization's invoices. It used to be called an extension point, but [an extension](https://def9.dev/docs/extensions) is now a module that adds to others. The old names are gone, so your app may need changes.
+
+  **If you use `bind()` with billing**, pass it `billing.contract.gaps.resolveCustomer` instead of `billing.contract.extensionPoints.resolveCustomer`. `bind()` and `bindings` stay the same.
+
+  **If a module of your own uses `extension()`**, rename these:
+
+  | Before                                                    | Now                                     |
+  | --------------------------------------------------------- | --------------------------------------- |
+  | `extension()`                                             | `gap()`                                 |
+  | `extensionPoints` in `defineContract()`                   | `gaps`                                  |
+  | `extensions` in `defineHandlers()`                        | `gaps`                                  |
+  | `ExtensionFailedError`, which has the name in `extension` | `GapFailedError`, which has it in `gap` |
+  | `ExtensionPoint`                                          | `Gap`                                   |
+  | `ExtensionContext`                                        | `GapContext`                            |
+  | `ExtensionImplementation`                                 | `GapImplementation`                     |
+  | `ExtensionDefaults`                                       | `GapDefaults`                           |
+  | `CallExtension`                                           | `CallGap`                               |
+
+  **If you check for the error `EXTENSION_FAILED`**, check for `GAP_FAILED` instead. An operation fails with it when the function you bound, or the module's default, throws or returns the wrong shape. `details.gap` names it, such as `billing.resolveCustomer`. `EXTENSION_FAILED` now only means that an extension broke.
+
+  **If you wrote your own transport**, handle the new `gap_failed` result of `invoke()`. A module's runner has `hasGaps` instead of `hasExtensionPoints`.
+
+### Patch Changes
+
+- 71d79b2: Write extensions: modules that add to other modules. An extension can run your code before another module's operation and refuse it, such as to hold the member limit of a plan:
+
+  ```ts
+  const planLimits = defineModule({
+    id: "plan-limits",
+    contract: defineContract({ operations: {} }),
+    adds: { memberLimit: before(organizations, "createInvite") },
+    needs: [billing],
+    server: () => import("./server/handlers.ts"),
+  })
+  ```
+
+  The caller of a refused operation gets `403 EXTENSION_REFUSED` with your reason. An app installs an extension like any module, and turns one addition off with `{ ...planLimits(), adds: { memberLimit: false } }`. See [Extensions](https://def9.dev/docs/extensions).
+
+  Any module can now list the modules it calls in `needs`, and the app doesn't start without them. `def9 describe` shows `needs` and `adds` for each module, and `def9 check` names additions without code. When code calls another copy of an installed module, the error says so instead of calling the module missing.
+
+  **If you wrote your own transport**, handle the new `extension_refused` result of `invoke()`.
+
+- 41936c4: Search the admin from one dialog, opened with ⌘K or Ctrl+K. It finds pages, actions and records. Modules add their own with `search` in `defineAdmin()`, and nav items take `keywords`.
+
+  Models and resources can declare `search`, the text fields `findMany({ search })` looks in, ignoring case and accents. Auth, organizations, billing and feedback now do, so their list operations take a `search` input. Billing's matches part of a name or email.
+
+  Each of those modules adds a migration, and Def9 fills the new column for existing rows when the app starts. **If your app owns a module's tables** (`migrations: "app"`), add a nullable `searchText` text column to them in a migration of your own. A database adapter of your own must handle the `contains` and `missing` read options.
+
+- 1821b6d: Organizations have a `slug` made from their name, such as `acme-inc`. The admin's address now reads `/admin/o/acme-inc/`, and the `Def9-Tenant` header takes the slug or the ID, so older links keep working. A migration gives existing organizations a slug at startup.
+
+  A tenant provider may now resolve what the caller named to a different tenant ID.
+
 ## 0.1.7
 
 No changes in this release.

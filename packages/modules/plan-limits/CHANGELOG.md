@@ -1,0 +1,22 @@
+# @def9/plan-limits
+
+## 0.2.0
+
+### Patch Changes
+
+- e4e1d20: Hold a plan's member limit with `@def9/plan-limits`, the first extension you can install. It refuses new invites to an organization once its members and open invites fill its billing plan.
+
+  Install it with `npx def9 add plan-limits`, and give every plan a `members` limit. You can use another name for the limit and write your own message. See [Plan limits](https://def9.dev/docs/plan-limits).
+
+- Updated dependencies [71d79b2]
+- Updated dependencies [14f8e73]
+- Updated dependencies [78c9bd7]
+- Updated dependencies [0a2022d]
+- Updated dependencies [41936c4]
+- Updated dependencies [e6f48ca]
+- Updated dependencies [5b2cdd7]
+- Updated dependencies [1821b6d]
+- Updated dependencies [2f7d35d]
+  - @def9/core@0.2.0
+  - @def9/billing@0.2.0
+  - @def9/organizations@0.2.0

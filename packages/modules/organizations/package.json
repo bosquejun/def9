@@ -1,6 +1,6 @@
 {
   "name": "@def9/organizations",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "description": "Organizations, members and invitations for Def9 apps, with data kept apart for each one",
   "keywords": [
     "typescript",
