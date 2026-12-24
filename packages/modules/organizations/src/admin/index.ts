@@ -71,9 +71,9 @@ const organizationsAdmin = defineAdmin(contract, {
         staffOnly: true,
         inTenant: false,
         // Choosing one opens it, where its own records can be searched.
-        row: (organization: { id: string; name: string }) => ({
+        row: (organization: { slug: string; name: string }) => ({
           title: organization.name,
-          tenant: organization.id,
+          tenant: organization.slug,
         }),
       },
     ],
