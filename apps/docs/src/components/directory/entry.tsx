@@ -7,6 +7,7 @@ import { links } from "@/components/home/text"
 import { directoryRoute } from "@/lib/shared"
 
 import { Command } from "./command.tsx"
+import { ShortDownloads } from "./downloads.tsx"
 import { ExtensionDrawing, ModuleDrawing, PlaceDrawing } from "./drawing.tsx"
 import { entryParts, parts, textOf } from "./parts.ts"
 import { TypeBadge } from "./tags.tsx"
@@ -48,16 +49,20 @@ export function DirectoryEntry({
             <ModuleDrawing id={id} />
           )}
         </div>
-        <div className="min-w-0">
-          <h2 className={title}>
-            {/* The whole card leads to the package's page in the directory. */}
-            <Link
-              href={`${directoryRoute}/${id}`}
-              className="after:absolute after:inset-0"
-            >
-              {name}
-            </Link>
-          </h2>
+        <div className="min-w-0 flex-1">
+          {/* The count goes under a name that leaves it no room. */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-space-small">
+            <h2 className={title}>
+              {/* The whole card leads to the package's page in the directory. */}
+              <Link
+                href={`${directoryRoute}/${id}`}
+                className="after:absolute after:inset-0"
+              >
+                {name}
+              </Link>
+            </h2>
+            <ShortDownloads id={id} />
+          </div>
           <p
             className={cn(
               small,
