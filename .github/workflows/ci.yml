@@ -56,6 +56,8 @@ jobs:
         run: node scripts/check-keyboard.mjs
       - name: Buy, change and pay for a plan in the admin
         run: node scripts/check-billing.mjs
+      - name: Sign in to the admin with Google and GitHub
+        run: node scripts/check-sign-in.mjs
       - name: Use the UI previews on the docs site
         run: node scripts/check-ui.mjs
       - name: Verify packed modules and the authoring tutorial

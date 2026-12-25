@@ -12,7 +12,13 @@ import { createSessionToken, hashToken } from "../secrets.ts"
 /** Where a request came from, recorded when it starts a session. */
 export type Client = { ip?: string; userAgent?: string }
 
+/** Who made a request, and the token in their browser's cookie. */
+export type Caller = { authUser: AuthUser | null; token: string | undefined }
+
 const sessionId = idSchema("ses")
+
+/** How long a sign-in counts as recent, for changing how someone signs in. */
+const recentMinutes = 15
 
 /** How stale lastSeenAt may get before a request updates it. */
 const lastSeenStepMs = 5 * 60_000
@@ -35,8 +41,14 @@ export const sessionsService = defineService(auth, {
     }
 
     return {
-      /** Whether the app installed session(). */
-      enabled: strategy !== undefined,
+      /** Refuses when the app didn't install session(). */
+      requireEnabled() {
+        if (strategy) return
+        throw appError(
+          "SESSIONS_DISABLED",
+          "Cookie sessions are turned off for this app. Use an API key or Basic credentials."
+        )
+      },
 
       /** Shapes the session that getSession and every sign-in return. */
       describe(authUser: AuthUser) {
@@ -79,6 +91,34 @@ export const sessionsService = defineService(auth, {
           })
         }
         return users.findAuthUser(session.userId)
+      },
+
+      /**
+       * Refuses unless the caller signed in on this session minutes ago. A
+       * session that someone else got hold of can't add a way to sign in, which
+       * would outlast it.
+       */
+      async requireRecent({ authUser, token }: Caller, extraMinutes = 0) {
+        const [session] = token
+          ? await sessions.findMany({
+              select: ["userId", "createdAt"],
+              where: ["tokenHash", hashToken(token)],
+              limit: 1,
+            })
+          : []
+        const oldest = Date.now() - (recentMinutes + extraMinutes) * 60_000
+        if (
+          !token ||
+          !authUser ||
+          session?.userId !== authUser.id ||
+          !(Date.parse(session.createdAt) > oldest)
+        ) {
+          throw appError(
+            "RECENT_SIGN_IN_REQUIRED",
+            `Sign in again first. This takes a sign-in from the last ${recentMinutes} minutes.`
+          )
+        }
+        return { authUser, token }
       },
 
       /** The user's unexpired sessions, most recently used first. */

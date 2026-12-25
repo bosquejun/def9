@@ -1,6 +1,6 @@
 import type { TestContext } from "node:test"
 
-import auth, { bearer, session } from "@def9/auth"
+import auth, { bearer, session, type AuthOptions } from "@def9/auth"
 import { contract as authContract } from "@def9/auth/contract"
 import { createClient } from "@def9/client"
 import {
@@ -162,7 +162,13 @@ const setupToken = "setup-token-for-the-client-tests-only"
  */
 export async function startLibrary(
   t: TestContext,
-  through: (address: string) => Promise<string> = async (address) => address
+  {
+    through = async (address) => address,
+    signInWith,
+  }: {
+    through?: (address: string) => Promise<string>
+    signInWith?: AuthOptions["signInWith"]
+  } = {}
 ) {
   const app = createApp(
     defineConfig({
@@ -170,7 +176,7 @@ export async function startLibrary(
       database: testDatabase(),
       logger: defineLogger({ write() {} }),
       modules: [
-        auth({ strategies: [session(), bearer()], setupToken }),
+        auth({ strategies: [session(), bearer()], signInWith, setupToken }),
         library(),
       ],
     }),

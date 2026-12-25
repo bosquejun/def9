@@ -6,6 +6,7 @@ import { useMutation } from "@tanstack/react-query"
 import { getRouteApi, Link, useRouter } from "@tanstack/react-router"
 
 import { AccountPage } from "@/components/account-page.tsx"
+import { ProviderButtons } from "@/components/provider-buttons.tsx"
 import { TextField } from "@/components/text-field.tsx"
 import { api, session } from "@/lib/api.ts"
 import { submitErrors } from "@/lib/submit.ts"
@@ -72,6 +73,7 @@ export function SignInPage() {
           )}
         </form.Subscribe>
       </form>
+      <ProviderButtons goingTo={redirect} />
       {needsSetup ? (
         <p className="text-sm">
           <Link

@@ -26,7 +26,7 @@ export default function SessionsSettings() {
     <AdminPage
       title="Sessions"
       width="narrow"
-      description="Where you're signed in. Sign out a device you don't recognize, then change your password."
+      description="Where you're signed in. Sign out a device you don't recognize, then check your sign-in methods."
       actions={
         others ? (
           <ConfirmDialog
@@ -38,7 +38,7 @@ export default function SessionsSettings() {
                 ? "Sign out the other session?"
                 : `Sign out ${others} other sessions?`
             }
-            description="Those devices are signed out at once and need the password to sign in again. This browser stays signed in."
+            description="Those devices are signed out at once and have to sign in again. This browser stays signed in."
             confirmLabel="Sign out"
             pendingLabel="Signing out…"
             onConfirm={() => revokeOthers.mutateAsync({})}
@@ -135,7 +135,7 @@ function SessionRow({ session }: { session: Session }) {
             </Button>
           }
           title={`Sign out ${device.name}?`}
-          description="That device is signed out at once and needs the password to sign in again."
+          description="That device is signed out at once and has to sign in again."
           confirmLabel="Sign out"
           pendingLabel="Signing out…"
           onConfirm={() => revoke.mutateAsync({ id: session.id })}

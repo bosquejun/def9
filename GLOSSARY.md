@@ -26,6 +26,14 @@ _Avoid_: extension point, hook, port
 
 ## Access
 
+**Sign-in provider**:
+A service whose accounts people can sign in with, such as Google.
+_Avoid_: social login, connection
+
+**Identity**:
+The link from a user to their account at a **Sign-in provider**. A user can have several.
+_Avoid_: linked account, social account
+
 **Permission**:
 A named right a module declares, such as moderating items, that an operation can require.
 _Avoid_: scope, privilege, capability

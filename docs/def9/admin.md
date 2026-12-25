@@ -115,7 +115,7 @@ A record people configure, like a role, puts its work in tabs, with name, facts 
 
 Settings has its own sidebar, opened from **Settings** at the bottom of the main one, above the account. It starts with the admin's own **Appearance** page, then lists every module's settings pages in the order modules are installed. **Back** returns to the page settings was opened from.
 
-Auth adds **Password** and **Sessions** for the signed-in account. Staff with the relevant permissions also get the following pages.
+Auth adds **Sign-in methods** and **Sessions** for the signed-in account. Sign-in methods has the password, and the accounts people [connect](auth.md#google-and-github) at Google and GitHub. Staff with the relevant permissions also get the following pages.
 
 - **Users** lists accounts. Open one to inspect it, edit the name, remove it, assign or remove global roles, or issue a one-time password reset token. Email is read-only. Accounts are created through setup or sign-up.
 - **API keys** lists key IDs, names, expiration dates and roles. With `bearer()` enabled, create a key and copy the secret before closing the form. The role picker requires permission to manage roles. A key without roles has no permissions. Confirm revocation to withdraw the key immediately. See [API keys](auth.md#api-keys).
@@ -128,8 +128,8 @@ A module adds pages there with `settings`, shaped like its own `pages` and `nav`
 ```ts
 const authAdmin = defineAdmin(contract, {
   settings: {
-    nav: { label: "Password", icon: LockPasswordIcon, to: "/password" },
-    pages: { "/password": () => import("./password.tsx") }, // /admin/settings/auth/password
+    nav: { label: "Sessions", icon: ComputerPhoneSyncIcon, to: "/sessions" },
+    pages: { "/sessions": () => import("./sessions.tsx") }, // /admin/settings/auth/sessions
   },
 })
 ```
@@ -213,9 +213,12 @@ defineAdmin(contract, {
   account: {
     signIn: () => import("./sign-in.tsx"), // gets onSignedIn
     menu: () => import("./account-menu.tsx"), // gets onSignedOut
+    pages: { "/return": () => import("./providers/return.tsx") }, // /admin/auth/return
   },
 })
 ```
+
+Anyone can open `account.pages`, signed in or not. They show in the sign-in screen's layout, without the admin's shell. Auth has one, where people come back to from [Google or GitHub](auth.md#google-and-github). A path can't be in `pages` too.
 
 `@def9/auth` has both, and its sign-in screen also creates the first admin. If the module that provides auth has no `admin` loader, the build stops, because nobody could sign in.
 

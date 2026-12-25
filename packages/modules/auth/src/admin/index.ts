@@ -28,9 +28,10 @@ const authAdmin = defineAdmin(contract, {
   settings: {
     nav: [
       {
-        label: "Password",
+        label: "Sign-in methods",
         icon: LockPasswordIcon,
-        to: "/password",
+        to: "/sign-in-methods",
+        keywords: ["password", "connected accounts", "google", "github"],
         group: "Personal",
       },
       {
@@ -60,7 +61,7 @@ const authAdmin = defineAdmin(contract, {
     ],
     pages: {
       "/api-keys": () => import("./api-keys.tsx"),
-      "/password": () => import("./password.tsx"),
+      "/sign-in-methods": () => import("./sign-in-methods.tsx"),
       "/sessions": () => import("./sessions.tsx"),
       "/roles": () => import("./roles/list.tsx"),
       "/roles/new": () => import("./roles/new.tsx"),
@@ -88,6 +89,7 @@ const authAdmin = defineAdmin(contract, {
   account: {
     signIn: () => import("./sign-in.tsx"),
     menu: () => import("./account-menu.tsx"),
+    pages: { "/return": () => import("./providers/return.tsx") },
   },
 })
 

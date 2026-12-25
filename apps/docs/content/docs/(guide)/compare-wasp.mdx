@@ -20,7 +20,7 @@ Neither has reached version 1.0. Def9 is in preview, and Wasp is in beta: in Oct
 | Where the app is described | [A contract for each module][contracts]  | [One spec, `main.wasp.ts`][wasp-spec]                                |
 | Frontend                   | [Any, through a typed client][client]    | [React][wasp-docs]                                                   |
 | Database in production     | [SQLite][deploy] or [Postgres][postgres] | [PostgreSQL][wasp-db]                                                |
-| Sign-in                    | [Email and password][auth]               | [Email, Google, GitHub and more][wasp-auth]                          |
+| Sign-in                    | Password, [Google, GitHub][providers]    | [Email, Google, GitHub and more][wasp-auth]                          |
 | Ready-made sign-in pages   | Only for the admin                       | [Yes][wasp-auth-ui]                                                  |
 | Teams                      | [Yes][organizations]                     | Not in [its docs][wasp-docs]                                         |
 | Roles                      | [Yes][permissions]                       | [Not yet][wasp-roles]                                                |
@@ -57,7 +57,7 @@ Def9 starts on SQLite in both, so there's no database server to run. You can swi
 ## When Wasp is the better choice
 
 - You want **pages and server in one framework**, and you like React.
-- You need **sign-in with Google or GitHub, or email** now. Def9 has [neither yet][roadmap].
+- You need **to send email** now. Def9 [can't yet][roadmap].
 - You want **to deploy with one command**.
 - You want **to start from a whole SaaS app**, with pages for your customers. [Open SaaS][os-readme] is free and built with Wasp.
 
@@ -89,7 +89,6 @@ Def9 starts on SQLite in both, so there's no database server to run. You can swi
 </Cards>
 
 [admin]: /docs/admin
-[auth]: /docs/auth#ways-to-sign-in
 [billing]: /docs/billing
 [client]: /docs/client
 [contracts]: /docs/contracts
@@ -99,6 +98,7 @@ Def9 starts on SQLite in both, so there's no database server to run. You can swi
 [modules]: /docs/modules
 [organizations]: /docs/organizations
 [permissions]: /docs/permissions
+[providers]: /docs/auth/google-and-github
 [roadmap]: /docs/roadmap
 [os-admin]: https://docs.opensaas.sh/general/admin-dashboard/
 [os-readme]: https://github.com/wasp-lang/open-saas#readme

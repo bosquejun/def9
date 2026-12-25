@@ -1,0 +1,184 @@
+---
+title: Google and GitHub
+description: Let people sign in with an account they already have.
+seo:
+  title: "Google and GitHub OAuth login for TypeScript apps"
+  description: "Add sign-in with Google and GitHub to a Def9 app: register it with both, set the keys, then use the admin's buttons or a React page of your own."
+---
+
+People can use their Google or GitHub account instead of a password, which is also called social sign-in. The first time, they get an account in your app.
+
+In [the admin](/docs/admin), the buttons appear once you've turned this on, registered your app and set its keys. On a frontend of your own, you also [add the buttons and one page](#build-your-own-page).
+
+## Turn it on
+
+```ts title="src/def9.config.ts"
+import auth, { github, google } from "@def9/auth"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth({ signInWith: [google(), github()] })],
+})
+```
+
+The buttons come in this order. Leave out the one you don't want.
+
+## Register your app
+
+Google and GitHub only sign people in to apps they know. Both ask for your **return address**, the page people come back to. In the admin, that's:
+
+| Where you run it   | Return address                              |
+| ------------------ | ------------------------------------------- |
+| With `npm run dev` | `http://localhost:39491/admin/auth/return`  |
+| On a server        | `https://app.example.com/admin/auth/return` |
+
+### At Google
+
+1. Open [Clients](https://console.developers.google.com/auth/clients) in Google's console and choose a project, or create one. If Google asks who your app is for, **External** lets in anyone with a Google account.
+2. Create a client, with **Web application** as its type.
+3. Add your return addresses under **Authorized redirect URIs**.
+4. Copy the client ID and the client secret. Google shows the secret only once.
+
+### At GitHub
+
+1. Open [OAuth apps](https://github.com/settings/developers) in your settings and create one.
+2. Enter your app's address as the **Homepage URL**, and your return addresses as the **Authorization callback URL**. An app can have up to ten.
+3. Register it, then create a client secret. Copy that and the client ID.
+
+## Set the keys
+
+Put them in `.env`, next to `package.json`, and restart the app:
+
+```bash title=".env"
+DEF9_AUTH_GOOGLE_CLIENT_ID=REPLACE_ME
+DEF9_AUTH_GOOGLE_CLIENT_SECRET=REPLACE_ME
+DEF9_AUTH_GITHUB_CLIENT_ID=REPLACE_ME
+DEF9_AUTH_GITHUB_CLIENT_SECRET=REPLACE_ME
+```
+
+Keep the secrets out of your code and out of the browser.
+
+A service without its keys has no button, and the app's log says what to set. So you can add one now and the other later.
+
+The admin's sign-in page now has the buttons. People connect an account to the one they have, or remove it, under **Sign-in methods** in Settings.
+
+## Who gets which account
+
+Def9 knows people by their account at Google or GitHub, not by their email address.
+
+- **Someone new** gets an account with their name and email address from there. Google or GitHub must have checked that address. If you set `signUp: false`, nobody new gets in.
+- **Someone who has an account here** signs in to it first, then connects the other one. If they start with the button and their email address is taken, they're told to do that.
+- **Connecting an account** takes a sign-in from the last 15 minutes. So does setting a first password.
+- **The last way to sign in** can't be removed, so nobody locks themselves out.
+- **[Resetting a password](/docs/auth#passwords)** disconnects these accounts, in case someone else connected one. The person can connect theirs again.
+
+<Callout title="Why the same email address isn't enough">
+  Def9 doesn't check email addresses yet, so someone could have signed up with
+  an address that isn't theirs. If the address were enough, its real owner would
+  end up in an account that someone else can open.
+</Callout>
+
+Def9 asks for a name and an email address, and keeps no access to anyone's Google or GitHub account. The sign-in itself is a normal [session](/docs/auth#sessions), so this needs `session()`, which is on by default.
+
+## Build your own page
+
+This uses React and the [query options](/docs/client/tanstack-query) `q` and `session`. The same calls work [anywhere else](/docs/client).
+
+`startProviderSignIn` answers with the address of Google's or GitHub's page, so send the person there:
+
+```tsx title="src/web/provider-buttons.tsx"
+import { useMutation, useQuery } from "@tanstack/react-query"
+
+import { q } from "./query.ts"
+
+export function ProviderButtons() {
+  const providers = useQuery(q.auth.listSignInProviders.queryOptions())
+  const start = useMutation({
+    ...q.auth.startProviderSignIn.mutationOptions({ invalidate: false }),
+    onSuccess: ({ url }) => window.location.assign(url),
+  })
+
+  return (
+    <>
+      {providers.data?.map(({ id, name }) => (
+        <button
+          key={id}
+          disabled={start.isPending}
+          onClick={() =>
+            start.mutate({
+              provider: id,
+              returnTo: `${window.location.origin}/sign-in/return`,
+            })
+          }
+        >
+          Continue with {name}
+        </button>
+      ))}
+      {start.error && <p role="alert">{start.error.message}</p>}
+    </>
+  )
+}
+```
+
+Then make the page at `/sign-in/return`, and [register its address](#register-your-app) too, such as `http://localhost:5173/sign-in/return`. People come back to it with a `state` and a `code`, which sign them in:
+
+```tsx title="src/web/sign-in-return.tsx"
+import { useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
+
+import { session } from "./query.ts"
+
+export function SignInReturn() {
+  const queryClient = useQueryClient()
+  const [problem, setProblem] = useState("")
+
+  useEffect(() => {
+    // Not from your router, which may turn a code of digits into a number.
+    const answer = new URLSearchParams(window.location.search)
+    const state = answer.get("state")
+    const code = answer.get("code")
+    if (!state || !code) {
+      setProblem("You didn't finish signing in.")
+      return
+    }
+    session.finishProviderSignIn(queryClient, { state, code }).then(
+      () => window.location.replace("/"),
+      (error: Error) => setProblem(error.message)
+    )
+  }, [queryClient])
+
+  if (!problem) return <p>Signing you in…</p>
+  return (
+    <>
+      <p role="alert">{problem}</p>
+      <button onClick={() => window.location.replace("/sign-in")}>
+        Try again
+      </button>
+    </>
+  )
+}
+```
+
+Someone who changes their mind also comes back here, without a `code`.
+
+### Let people manage it
+
+| To show                 | Use                                                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| How someone can sign in | `getSignInMethods()`                                                                                       |
+| A way to connect        | `connectIdentity({ provider, returnTo })`. It works like `startProviderSignIn`, with the same return page. |
+| A way to disconnect     | `removeIdentity({ id })`, with an ID from `getSignInMethods()`                                             |
+| A first password        | `setPassword({ password })`                                                                                |
+
+If a sign-in is too old for one of these, the answer is `RECENT_SIGN_IN_REQUIRED`. Ask the person to sign out and in again.
+
+## If it doesn't work
+
+- **Google or GitHub refuses the address.** Register exactly what the browser shows, with `http` or `https`, the port and the path. Google can take a few hours to use a change.
+- **The sign-in "took too long, was finished already or began in another browser".** People have ten minutes. You also see this if you start on `localhost` and come back to `127.0.0.1`, because browsers treat those as two sites, or in Safari without [one more setting](/docs/auth#sessions).
+- **A button is missing.** Look for its name in the app's log, which says what to set.
+- **GitHub refuses a sign-in now and then, on your own page.** A code can have only digits. Some routers read that as a number and lose its end, and TanStack Router with a `basepath` even changes the page's address. Give it [a parser](https://tanstack.com/router/latest/docs/framework/react/guide/custom-search-param-serialization) that leaves text alone.

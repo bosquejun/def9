@@ -2,6 +2,7 @@ import { defineHandlers } from "@def9/core/server"
 
 import auth from "../index.ts"
 import { userHandlers } from "./users/handlers.ts"
+import { identityHandlers } from "./identities/handlers.ts"
 import { passwordHandlers } from "./passwords/handlers.ts"
 import { roleHandlers } from "./roles/handlers.ts"
 import { sessionHandlers } from "./sessions/handlers.ts"
@@ -13,6 +14,7 @@ const handlers: AuthHandlerGroup = defineHandlers(auth, {
   ...setupHandlers,
   ...userHandlers,
   ...sessionHandlers,
+  ...identityHandlers,
   ...passwordHandlers,
   ...apiKeyHandlers,
   ...roleHandlers,

@@ -1,5 +1,5 @@
 import admin from "@def9/admin"
-import auth, { bearer, session } from "@def9/auth"
+import auth, { bearer, github, google, session } from "@def9/auth"
 import billing from "@def9/billing"
 import { stripe } from "@def9/billing/stripe"
 import { fastify } from "@def9/fastify"
@@ -27,9 +27,16 @@ const env = defineEnv({
     .describe(
       "Where a stand-in for Stripe listens. scripts/try-billing.mjs sets it."
     ),
+  DEF9_SAMPLE_SIGN_IN_URL: z
+    .url()
+    .optional()
+    .describe(
+      "Where a stand-in for Google and GitHub listens. scripts/try-sign-in.mjs sets it."
+    ),
 })
 
 const usesPostgres = env.values().DEF9_POSTGRES_URL !== undefined
+const signIn = { url: env.values().DEF9_SAMPLE_SIGN_IN_URL }
 
 export default defineConfig({
   env,
@@ -38,7 +45,11 @@ export default defineConfig({
   ...(usesPostgres && { jobs: { store: postgresJobs() } }),
   // Cookie sessions for browsers, plus API keys from POST /api/v1/auth/api-keys.
   modules: [
-    auth({ strategies: [session(), bearer()] }),
+    auth({
+      strategies: [session(), bearer()],
+      // Their buttons appear once their client IDs and secrets are set.
+      signInWith: [google(signIn), github(signIn)],
+    }),
     // Makes the app multi-tenant: each organization gets its own feedback.
     organizations(),
     // The original sample already owns the feedback table and its ledger.

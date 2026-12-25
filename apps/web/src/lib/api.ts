@@ -14,6 +14,9 @@ export const q = createQueryOptions(api)
 /** Options for the signed-in user, and for signing in and out. */
 export const session = createSessionOptions(q.auth)
 
+/** Where people can sign in from besides the form, such as Google. */
+export const signInProviders = q.auth.listSignInProviders.queryOptions()
+
 export const memberships = q.organizations.listOrganizations.queryOptions()
 
 /** Bind reads and writes to the same board for its entire lifetime. */

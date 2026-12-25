@@ -80,7 +80,7 @@ const settingsSchema = z
       .record(pagePath, load())
       .default({})
       .describe(
-        "Settings pages by path under the module's own, such as /password for /admin/settings/auth/password."
+        "Settings pages by path under the module's own, such as /sessions for /admin/settings/auth/sessions."
       ),
     nav: navItems.describe("Where the pages appear in the settings sidebar."),
   })
@@ -145,6 +145,12 @@ export const adminSchema = z
         menu: load<AccountMenuProps>().describe(
           "Shows who is signed in, and lets them sign out."
         ),
+        pages: z
+          .record(pagePath, load())
+          .default({})
+          .describe(
+            "Pages anyone can open, signed in or not, by path under the module's own. They look like the sign-in screen. Auth has /return, where people come back to from Google."
+          ),
       })
       .optional()
       .describe("How people sign in. The module that provides auth sets it."),
@@ -260,6 +266,12 @@ export function defineAdmin<const Definition extends Contract>(
         return { default: createResourcePage(contract, resource, config, view) }
       }
     }
+  }
+  for (const path of Object.keys(parsed.account?.pages ?? {})) {
+    if (Object.hasOwn(parsed.pages, path))
+      throw new Error(
+        `${path} can't be in both pages and account.pages, which anyone can open`
+      )
   }
   addResourceEntries(contract, parsed)
   parsed.search.records = parsed.search.records.map((source) =>

@@ -1,10 +1,10 @@
 ---
 title: Auth
-description: Accounts, sessions, passwords, roles, permissions and API keys.
+description: Accounts, sign-in with Google and GitHub, roles, permissions and API keys.
 icon: auth
 seo:
   title: "Auth for TypeScript apps: users, roles, API keys"
-  description: "Add accounts, cookie sessions, passwords, roles, permissions and API keys to a TypeScript app with Def9's auth module, @def9/auth."
+  description: "Add accounts, sign-in with a password, Google or GitHub, roles, permissions and API keys to a TypeScript app with Def9's auth module."
 ---
 
 `@def9/auth` manages who can use your app and what they may do. Every [new app](/docs/install) has it. In a project without it:
@@ -29,16 +29,17 @@ auth({
 })
 ```
 
-| Option                | Default              | What it sets                                                       |
-| --------------------- | -------------------- | ------------------------------------------------------------------ |
-| `strategies`          | `[session()]`        | [How people and programs sign in](#ways-to-sign-in)                |
-| `signUp`              | `true`               | Whether anyone can create an account                               |
-| `passwords.minLength` | `10`                 | The shortest new password, from 8 to 128. Older ones keep working. |
-| `signInLimits`        | see [below](#limits) | How many wrong passwords are allowed                               |
-| `pepper`              | none                 | [A secret mixed into password hashes](#pepper)                     |
-| `setupToken`          | made and logged      | The token that creates the first admin, at least 32 characters     |
-| `hasPermission`       | none                 | Your own permission check, in place of roles                       |
-| `provider`            | none                 | Your own sign-in system, in place of everything here               |
+| Option                | Default              | What it sets                                                          |
+| --------------------- | -------------------- | --------------------------------------------------------------------- |
+| `signInWith`          | `[]`                 | [Google and GitHub](/docs/auth/google-and-github), next to a password |
+| `strategies`          | `[session()]`        | [How people and programs sign in](#ways-to-sign-in)                   |
+| `signUp`              | `true`               | Whether anyone can create an account                                  |
+| `passwords.minLength` | `10`                 | The shortest new password, from 8 to 128. Older ones keep working.    |
+| `signInLimits`        | see [below](#limits) | How many wrong passwords are allowed                                  |
+| `pepper`              | none                 | [A secret mixed into password hashes](#pepper)                        |
+| `setupToken`          | made and logged      | The token that creates the first admin, at least 32 characters        |
+| `hasPermission`       | none                 | Your own permission check, in place of roles                          |
+| `provider`            | none                 | Your own sign-in system, in place of everything here                  |
 
 Most of these also have [an environment variable](/docs/environment#auth).
 
@@ -58,11 +59,13 @@ Def9 tries each strategy in the order you list them:
 | `bearer()`  | Programs             | An [API key](#api-keys) in the `Authorization` header                  |
 | `basic()`   | Quick internal tools | An email and password with every request. Prefer API keys for scripts. |
 
+With `session()`, people sign in with an email and a password. They can also use [their Google or GitHub account](/docs/auth/google-and-github), once you turn that on.
+
 To accept tokens from a sign-in service you already use, check them in `bearer({ verify })`. It gets the token and returns the user, or `null`.
 
 ## Sessions
 
-<include>../../generated/auth/sessions.mdx</include>
+<include>../../../generated/auth/sessions.mdx</include>
 
 The cookie can't be read by scripts, and is sent only over HTTPS. Chrome and Firefox make an exception for `http://localhost`. Safari doesn't, so set `DEF9_SECURE_COOKIES=false` while you develop in it, and never in production.
 
@@ -70,9 +73,13 @@ The cookie can't be read by scripts, and is sent only over HTTPS. Chrome and Fir
 
 ## Passwords
 
-<include>../../generated/auth/passwords.mdx</include>
+<include>../../../generated/auth/passwords.mdx</include>
+
+Someone who signed up with Google or GitHub has no password until they set one, with `setPassword`.
 
 There's no email yet, so an admin starts a password reset: create a token, give it to the person, and have them send it with a new password. Your app needs a page for that last step. To reset someone's password, you need every permission they have.
+
+A reset ends all their sessions and disconnects [Google and GitHub](/docs/auth/google-and-github), so only the new password works. They can connect those again afterward.
 
 If the only admin forgets their password, issue the token from code on the server:
 
@@ -112,9 +119,15 @@ auth({
 
 A pepper from `DEF9_AUTH_PEPPER` has the ID `1`, unless you set `DEF9_AUTH_PEPPER_ID`. Losing a pepper locks out everyone whose password uses it.
 
+## Google and GitHub
+
+<include>../../../generated/auth/identities.mdx</include>
+
+[Turn on Google and GitHub](/docs/auth/google-and-github) shows how to set them up, and how to use these on a page of your own.
+
 ## Users
 
-<include>../../generated/auth/users.mdx</include>
+<include>../../../generated/auth/users.mdx</include>
 
 To remove someone, you need every permission they have. The last admin can't be removed.
 
@@ -124,7 +137,7 @@ For anything more about a person, such as a photo or preferences, make a module 
 
 A role is a set of [permissions](/docs/permissions). People hold any number of roles.
 
-<include>../../generated/auth/roles.mdx</include>
+<include>../../../generated/auth/roles.mdx</include>
 
 Whoever holds `auth:roles.manage` can give themselves every other permission, so treat it as full access.
 
@@ -138,7 +151,7 @@ An API key lets a program call your app. Turn keys on by adding `bearer()` to `s
 Authorization: Bearer def9_…
 ```
 
-<include>../../generated/auth/apiKeys.mdx</include>
+<include>../../../generated/auth/apiKeys.mdx</include>
 
 - **A key has its own roles.** It isn't a stand-in for whoever made it, and it keeps working after they leave. Without a role, it can only call operations that need no permission.
 - **You can't give a key more access than you have.**
@@ -147,14 +160,14 @@ Authorization: Bearer def9_…
 
 ## First admin
 
-<include>../../generated/auth/setup.mdx</include>
+<include>../../../generated/auth/setup.mdx</include>
 
 ## Permissions
 
-<include>../../generated/auth/permissions.mdx</include>
+<include>../../../generated/auth/permissions.mdx</include>
 
 ## Errors
 
-<include>../../generated/auth/errors.mdx</include>
+<include>../../../generated/auth/errors.mdx</include>
 
 These come on top of [the ones every operation can return](/docs/http#error-codes). The [kind](/docs/http#error-kinds) sets the HTTP status.

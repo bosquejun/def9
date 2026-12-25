@@ -3,6 +3,9 @@ import { z } from "zod"
 
 import { pepperSchema } from "./pepper.ts"
 
+/** Part of the app's registration at a sign-in provider. */
+const clientSetting = z.string().trim().min(1).optional()
+
 /**
  * Environment variables the auth module reads. Values set in `auth({ ... })`
  * win over them. They live on the module, never in the public contract.
@@ -18,7 +21,7 @@ export const authEnv = defineEnv({
     ),
   DEF9_AUTH_ALLOW_SIGN_UP: envBoolean
     .optional()
-    .describe("Whether signUp creates accounts. Defaults to true."),
+    .describe("Whether visitors can create an account. Defaults to true."),
   DEF9_AUTH_SESSION_TTL_DAYS: envInt({ min: 1, max: 400 })
     .optional()
     .describe(
@@ -30,6 +33,18 @@ export const authEnv = defineEnv({
   DEF9_AUTH_PASSWORD_MIN_LENGTH: envInt({ min: 8, max: 128 })
     .optional()
     .describe("Shortest password signUp accepts. Defaults to 10."),
+  DEF9_AUTH_GOOGLE_CLIENT_ID: clientSetting.describe(
+    "Client ID of your Google OAuth client, for google(). Without it, nobody can sign in with Google."
+  ),
+  DEF9_AUTH_GOOGLE_CLIENT_SECRET: clientSetting
+    .meta({ secret: true })
+    .describe("Client secret of your Google OAuth client, for google()."),
+  DEF9_AUTH_GITHUB_CLIENT_ID: clientSetting.describe(
+    "Client ID of your GitHub OAuth app, for github(). Without it, nobody can sign in with GitHub."
+  ),
+  DEF9_AUTH_GITHUB_CLIENT_SECRET: clientSetting
+    .meta({ secret: true })
+    .describe("Client secret of your GitHub OAuth app, for github()."),
   DEF9_AUTH_PEPPER: pepperSchema.shape.secret
     .optional()
     .meta({ secret: true })

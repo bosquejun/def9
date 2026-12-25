@@ -2,7 +2,7 @@
 
 `@def9/auth` is the first official module and lives in `packages/modules/auth`. Its auth provider implements the core's `AuthProvider` interface. The provider delegates credential resolution to a strategy and permission checks to the app's grant lookup.
 
-This page describes v0.1: password accounts with no email and no UI. Sections after [What ships today](#what-ships-today) describe the rest of the v0.1 design. See [Later](#later) for what comes after it.
+This page describes v0.1: password accounts with no email and no UI. The admin's screens and [sign-in with Google and GitHub](#google-and-github) came after it. Sections after [What ships today](#what-ships-today) describe the rest of the v0.1 design. See [Later](#later) for what comes after it.
 
 ## What ships today
 
@@ -38,12 +38,12 @@ API keys are not JWTs. They are opaque random strings with a `def9_` prefix, so 
 
 Each operation needs the strategy that uses what it creates:
 
-- **Without `session()`**, `signUp` creates the account without signing in, and `signIn` returns `403 SESSIONS_DISABLED`, even for a wrong password.
+- **Without `session()`**, `signUp` creates the account without signing in, and `signIn` returns `403 SESSIONS_DISABLED`, even for a wrong password. Signing in with Google or GitHub does too.
 - **Without `bearer()`**, `createApiKey` returns `403 API_KEYS_DISABLED`, so nobody holds a key the app won't accept. `auth({ provider })` replaces the strategies with any `AuthProvider`.
 
 ### Other options
 
-The [Auth page](../../apps/docs/content/docs/%28modules%29/auth.mdx) lists them. Each setting except `hasPermission` can also come from an [environment variable](../../apps/docs/content/docs/%28reference%29/environment.mdx). A value in the config wins. `hasPermission` also turns off [first-admin setup](#first-start-system-admin-setup), and `asSystem()` calls pass it the user ID `system`.
+The [Auth page](../../apps/docs/content/docs/%28modules%29/auth/index.mdx) lists them. Each setting except `hasPermission` can also come from an [environment variable](../../apps/docs/content/docs/%28reference%29/environment.mdx). A value in the config wins. `hasPermission` also turns off [first-admin setup](#first-start-system-admin-setup), and `asSystem()` calls pass it the user ID `system`.
 
 ### Sign-in limits
 
@@ -55,13 +55,13 @@ Wrong passwords are limited three ways. `signIn` and `basic()` share the counts.
 - **Keep `email` high.** Reaching it refuses the owner too. Someone blocked by the first two limits can't add to it, so it takes several addresses to reach.
 - **`basic()` checks the password on every request**, so more than 10 simultaneous requests for one email can be refused. Use API keys for scripts.
 
-`signUp` allows 20 requests an hour from one IP address. `completeSetup` and `resetPassword` allow 10 in 15 minutes. Change these with [`security.rateLimit.operations`](security.md#in-the-app). `changePassword` allows 10 wrong passwords in 15 minutes for each user.
+`signUp` allows 20 requests an hour from one IP address. `completeSetup` and `resetPassword` allow 10 in 15 minutes. Change these with [`security.rateLimit.operations`](security.md#in-the-app). `changePassword` allows 10 wrong passwords in 15 minutes for each user, `setPassword` 10 requests an hour, and `finishProviderSignIn` 50 failed tries in 15 minutes from one IP address.
 
 Limits by IP address need the real address, so set [`trustProxy`](security.md#behind-a-proxy) behind a proxy.
 
 ### Operations
 
-The [Auth page](../../apps/docs/content/docs/%28modules%29/auth.mdx) lists every operation, permission and error, from the contract.
+The [Auth page](../../apps/docs/content/docs/%28modules%29/auth/index.mdx) lists every operation, permission and error, from the contract.
 
 Emails are compared in lowercase. `roles` holds the names of the user's roles. A user without a name has `name: null`. Until the first system admin exists, `signUp` and `signIn` return `403 SETUP_REQUIRED`.
 
@@ -90,7 +90,7 @@ const { data } = await app
 - **It has the permissions of its roles and no others.** The roles are the same ones users hold. Without any, a key reaches public operations and those that only need a signed-in caller. Changing what a role grants applies to its keys on their next request. To give a key other roles, create a new one.
 - **Nobody can create a key with more access than they have.** The creator needs every permission the roles grant, or `auth:roles.manage`. With your own `hasPermission`, Def9 can't compare permissions and skips this check, and your function receives the key's ID.
 - **Handlers see a service.** `actor` is `{ kind: 'service', id }`, and `authUser` is `{ id, principal: 'service', name, roles }` with a `key_` ID. Records a key creates through `ownedBy` belong to the key, so don't point an owner column at `auth__users` with a foreign key if keys may write to it.
-- **It can't act on accounts or keys.** `getSession`, `signOut`, the session operations, `changePassword`, `createResetToken` and the key operations answer `SIGN_IN_REQUIRED`, whatever the key's roles. A stolen key therefore can't replace itself, and revoking it ends the access. The exception is a key with `auth:roles.manage`, which can make any account an admin, so avoid giving it to one.
+- **It can't act on accounts or keys.** `getSession`, `signOut`, the session operations, `changePassword`, `setPassword`, the operations for connected accounts, `createResetToken` and the key operations answer `SIGN_IN_REQUIRED`, whatever the key's roles. A stolen key therefore can't replace itself, and revoking it ends the access. The exception is a key with `auth:roles.manage`, which can make any account an admin, so avoid giving it to one.
 - **It outlives its creator.** Removing a user leaves the keys they made. `listApiKeys` shows who created each.
 
 Migration `0006_app_api_keys` deletes keys made before they had roles of their own. Create new ones.
@@ -106,23 +106,53 @@ There's no email yet, so an admin starts each reset:
 - **A reset can't raise anyone's access.** Whoever holds the token can take over the account, so the issuer must hold every permission the user has, or `auth:roles.manage`. This is checked when the token is issued and again when it is used.
 - **With your own `hasPermission`**, Def9 can't compare permissions. Anyone you grant `auth:users.update` can then reset any user's password, admins included.
 - **A token works once.** Only its digest is stored. Issuing another replaces it, and changing the password withdraws it.
+- **A reset disconnects Google and GitHub too.** Whoever got into the account may have connected one of their own, which would still open it after the new password. The reset signs its owner in, so they can connect theirs again at once. Changing a password keeps them, because the admin lists them on the same page.
 - **API keys aren't affected.** If an account that could manage keys may be compromised, check `listApiKeys` for keys it created and revoke them.
 - **If the only system admin forgets their password**, server code can issue the token: `app.api(auth).asSystem("recover admin").createResetToken({ userId })`.
 
 See the [password reset tests](../../packages/modules/auth/tests/password-resets.test.ts).
 
+### Google and GitHub
+
+`auth({ signInWith: [google(), github()] })` lets people sign in with an account they have there. The [docs page](../../apps/docs/content/docs/%28modules%29/auth/google-and-github.mdx) shows how to set it up. A provider without its client ID and secret is hidden, and the module warns about it on startup. With only one of the two, the app doesn't start.
+
+1. `startProviderSignIn` takes a provider and `returnTo`, a page of the app, and answers with the provider's address for the browser to open.
+2. The person agrees there, and the provider sends them to `returnTo` with a `state` and a `code`.
+3. That page passes both to `finishProviderSignIn`. The server exchanges the code for who they are, finds or creates the user, and starts a normal session.
+
+`connectIdentity` starts the same trip for someone who is signed in, and adds the account to theirs.
+
+**The app's own page finishes the sign-in**, because the core has no raw routes, so no operation can answer with a redirect. With raw routes, the provider could return to the API, which would send people on to the app. That would save each frontend its return page, and only one address would have to be registered.
+
+**Nothing is stored for a visitor.** `state` holds the provider, `returnTo` and an end time 10 minutes away, signed with the random token in the browser's session cookie. A visitor's browser gets a token of its own for this, which opens nothing. The PKCE verifier and Google's nonce come from the same token, so a code that leaks is worth nothing elsewhere. Another browser can't finish the sign-in, which also keeps an attacker from signing someone in to the attacker's account.
+
+**An email address never decides whose account it is.** Def9 doesn't check the addresses people sign up with. If a matching address were enough, someone could sign up with a victim's address and a password, wait until the victim continues with Google, and share the account from then on. So the first sign-in with a taken address answers `EMAIL_TAKEN`, and the owner connects the two after signing in. From then on, only the provider's own user ID counts, so a changed address changes nothing.
+
+- **Creating an account** needs an address the provider has checked. `signUp: false` refuses new people, and still lets everyone in who is connected.
+- **Connecting an account and setting a first password** need a sign-in from the last 15 minutes, because both leave a lasting way in for whoever finds a browser open. Removing one doesn't. While someone is at the provider they get 10 minutes more. Their session is checked again once the provider has answered, because a password reset may have ended it by then.
+- **The last way to sign in can't be removed.** Accounts at a provider the app no longer has don't count as one.
+- **Def9 keeps the provider's user ID and the address last seen there**, and no tokens, so there's nothing to steal that opens the account at Google or GitHub.
+- **Requests to a provider** go only to its own addresses, never follow a redirect and stop after 10 seconds. The log gets the status and the short error code of a refusal, never the rest of the answer.
+
+A code can be all digits, and a router that reads it as a number shortens it. The admin's router keeps such text whole, and all of the stand-in's GitHub codes are digits, so the checks would notice.
+
+Setting `url` on a provider points it at a stand-in on the same machine. `node scripts/try-sign-in.mjs` runs the sample with one, and `bun run check:sign-in` uses it to click through the admin. The definition of a provider isn't exported yet. It should first prove itself with a third one, such as generic OIDC.
+
+See the tests for [the rules](../../packages/modules/auth/tests/identities.test.ts), [the return](../../packages/modules/auth/tests/provider-return.test.ts), [providers that fail](../../packages/modules/auth/tests/provider-faults.test.ts) and [attacks over HTTP](../../tests/security/tests/provider-sign-in.test.ts).
+
 ### Users, profiles and identities
 
-- **`User`** is the stored sign-in record: an email, a name and a password hash, with roles linked to it.
+- **`User`** is the stored sign-in record: an email, a name and a password hash, with roles linked to it. Someone who only signs in with Google or GitHub has no hash.
 - **`authUser`** is the caller making the current request, in handlers and policies: a signed-in user, or a service with `principal: 'service'`, such as an [API key](#api-keys). A custom lookup can return any caller.
 - **A profile** (avatar, bio, preferences) belongs in its own module, with its own table linked by user ID. Give it a base path other than `/users`, which the auth module serves.
-- **Identities** are the planned links from a user to other ways of signing in, such as Google. They have [no table yet](#later).
+- **Identities** link a user to the accounts they sign in with elsewhere, at [Google or GitHub](#google-and-github).
 
 ### Storage
 
 ```
 auth__users     id (usr_), email (unique), name?, passwordHash?, createdAt, updatedAt
 auth__sessions  id (ses_), tokenHash = sha256(token) (unique), userId → users (cascade), ip?, userAgent?, lastSeenAt, expiresAt, createdAt
+auth__identities  id (idn_), userId → users (cascade), provider, providerUserId (unique with provider), email?, createdAt
 auth__api_keys  id (key_), name, createdBy, keyHash (unique), expiresAt, createdAt
 auth__api_key_roles     id = keyId:roleId, keyId → api_keys (cascade), roleId → roles (cascade), createdAt
 auth__roles     id (rol_), name (unique), createdAt, updatedAt
@@ -265,6 +295,7 @@ A permission passes only if one of the user's roles has a grant row for it. This
 
 - **With email, once a provider is chosen:** auth declares a `sendEmail` [gap](composition.md#gaps-and-bindings), and the app fills it with the email module. That enables email verification (`requireEmailVerification`, a `verify` token purpose) and self-service password reset (`requestPasswordReset`, which always answers OK so it never reveals whether an account exists). Requiring verification without a bound `sendEmail` stops the app at startup.
 - **Agent tokens:** opaque, hashed, scoped tokens for MCP.
-- **Strategies:** a generic OIDC strategy (Auth0, Okta, Keycloak, Cognito), presets for Clerk and Better Auth, and Auth.js once a Next.js integration exists. `bearer({ verify })` already accepts tokens from another service, but Def9 doesn't link that person to a stored user. They can hold a role in an [organization](organizations.md), but not an app-wide one. These strategies first need an `identities` table for that link: `userId → users (cascade)`, `provider` and `providerUserId`, unique on the last two.
-- **UI:** sign-up and reset pages, and admin screens for users. The admin already has sign-in, a password page, a sessions page, and [role screens](admin.md#settings-pages) that also give roles to people.
-- **More:** magic links and two-factor authentication.
+- **More providers:** generic OIDC (Auth0, Okta, Keycloak, Cognito) as another entry in `signInWith`.
+- **Strategies:** presets for Clerk and Better Auth, and Auth.js once a Next.js integration exists. `bearer({ verify })` already accepts tokens from another service, but Def9 doesn't link that person to a stored user. They can hold a role in an [organization](organizations.md), but not an app-wide one. The `identities` table can hold that link.
+- **UI:** sign-up and reset pages. The admin already has sign-in, pages for sign-in methods and sessions, and [screens for users and roles](admin.md#settings-pages).
+- **More:** passkeys, two-factor authentication and, with email, magic links.
