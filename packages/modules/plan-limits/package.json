@@ -3,6 +3,7 @@
   "version": "0.2.1",
   "description": "Holds the member limit of a billing plan in Def9 apps, by refusing invites once an organization is full",
   "keywords": [
+    "def9-module",
     "typescript",
     "saas",
     "nodejs",
