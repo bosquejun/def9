@@ -13,6 +13,14 @@ import { fileURLToPath } from "node:url"
 
 const site = fileURLToPath(new URL("../apps/docs/out/", import.meta.url))
 
+/** A page's file in the core. The site has the directory beside its docs. */
+function fileFor(route) {
+  if (route === "/docs") return "index.md"
+  if (route === "/directory") return "directory.md"
+  if (route.startsWith("/docs/")) return `${route.slice("/docs/".length)}.md`
+  throw new Error(`Name the file that the core has for ${route}.`)
+}
+
 export function writeCoreDocs({ cwd, manifest: { version } }) {
   const target = join(cwd, "docs")
   rmSync(target, { recursive: true, force: true })
@@ -26,9 +34,8 @@ export function writeCoreDocs({ cwd, manifest: { version } }) {
     .slice(index.indexOf("\n## "))
     .replace(/\]\((https?:\/\/[^)\s]+\.md)\)/g, (_, address) => {
       const { pathname } = new URL(address)
-      const name = pathname.replace(/^.*?\/docs(?=[/.])/, "").slice(1)
-      const file = name === "md" ? "index.md" : name
-      const route = file === "index.md" ? "/docs" : `/docs/${name.slice(0, -3)}`
+      const route = pathname.slice(0, -".md".length)
+      const file = fileFor(route)
       pages.set(route, { file, source: join(site, pathname) })
       return `](${file})`
     })
@@ -46,10 +53,11 @@ export function writeCoreDocs({ cwd, manifest: { version } }) {
   for (const { file, source } of pages.values()) {
     const to = (path) => posix.relative(posix.dirname(file), path)
     const text = readFileSync(source, "utf8")
-      .replace(/(\]\(|href=")(\/docs[^)"#\s]*)/g, (_, before, route) => {
+      .replace(/(\]\(|href=")(\/[^)"#\s]*)/g, (link, before, route) => {
         const page = pages.get(route)
-        if (!page) throw new Error(`${file} links to ${route}, not a page.`)
-        return before + to(page.file)
+        if (page) return before + to(page.file)
+        if (!/^\/docs\b/.test(route)) return link
+        throw new Error(`${file} links to ${route}, not a page.`)
       })
       // Copy the pinned UI examples with the guide for offline use.
       .replace(

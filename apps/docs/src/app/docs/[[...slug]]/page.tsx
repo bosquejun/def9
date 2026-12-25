@@ -15,7 +15,7 @@ import { LastUpdated } from "@/components/last-updated"
 import { getMDXComponents } from "@/components/mdx"
 import { lastUpdated } from "@/lib/dates"
 import { pageMetadata } from "@/lib/metadata"
-import { appName, docsRoute } from "@/lib/shared"
+import { appName, directoryRoute, docsRoute } from "@/lib/shared"
 import { markdownUrl, source } from "@/lib/source"
 import { articleData, commonQuestions } from "@/lib/structured-data"
 
@@ -81,7 +81,10 @@ export default async function Page(props: Props) {
 }
 
 export function generateStaticParams() {
-  return source.generateParams()
+  return source
+    .getPages()
+    .filter(({ url }) => url !== directoryRoute)
+    .map(({ slugs }) => ({ slug: slugs }))
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

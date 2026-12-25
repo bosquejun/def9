@@ -3,6 +3,7 @@
 @import "fumadocs-ui/css/preset.css";
 /* The preset covers every layout but this one. */
 @import "fumadocs-ui/css/generated/spacious.css";
+@import "./directory.css";
 
 @source "../../../../packages/registry/src";
 

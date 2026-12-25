@@ -1,0 +1,113 @@
+import { Badge } from "@def9/ui/components/badge"
+import { cn } from "@def9/ui/lib/utils"
+import Link from "fumadocs-core/link"
+import type { ReactNode } from "react"
+
+import { links } from "@/components/home/text"
+import { directoryRoute } from "@/lib/shared"
+
+import { Command } from "./command.tsx"
+import { ExtensionDrawing, ModuleDrawing, PlaceDrawing } from "./drawing.tsx"
+import { entryParts, parts, textOf } from "./parts.ts"
+import { TypeBadge } from "./tags.tsx"
+
+const card =
+  "relative flex min-w-0 flex-col gap-space-medium rounded-md border p-space-large"
+const title = "text-base font-semibold wrap-anywhere"
+const about = "text-sm text-pretty text-secondary-foreground"
+/** Links in small text, above the card's own link and tall enough to tap. */
+const small =
+  "text-xs wrap-anywhere text-muted-foreground [&_a]:relative [&_a]:py-space-xsmall"
+
+/** One module or extension in the directory. */
+export function DirectoryEntry({
+  id,
+  addsTo,
+  children,
+}: {
+  id: string
+  /** The first module that an extension adds to. */
+  addsTo?: string
+  children: ReactNode
+}) {
+  const { name, npm, type, category, more, ...entry } = entryParts(children)
+  return (
+    <li
+      id={id}
+      className={cn(
+        card,
+        "scroll-m-28 bg-card transition-colors duration-100 has-[h2_a:hover]:border-input-outline"
+      )}
+    >
+      <div className="flex items-center gap-space-medium">
+        {/* As wide as the widest drawing, so that the names line up. */}
+        <div className="flex w-18 shrink-0">
+          {addsTo ? (
+            <ExtensionDrawing id={id} addsTo={addsTo} />
+          ) : (
+            <ModuleDrawing id={id} />
+          )}
+        </div>
+        <div className="min-w-0">
+          <h2 className={title}>
+            {/* The whole card leads to the package's page in the directory. */}
+            <Link
+              href={`${directoryRoute}/${id}`}
+              className="after:absolute after:inset-0"
+            >
+              {name}
+            </Link>
+          </h2>
+          <p
+            className={cn(
+              small,
+              "[&_a]:underline-offset-4 [&_a:hover]:text-foreground [&_a:hover]:underline"
+            )}
+          >
+            {npm}
+          </p>
+        </div>
+      </div>
+      <p className={about}>{entry.description}</p>
+      {/* At the bottom, so that a row of cards lines up. The category and the
+          type each keep a side, so people can compare a column of them. */}
+      <div
+        className={cn(
+          small,
+          "mt-auto flex items-start justify-between gap-space-medium"
+        )}
+      >
+        <ul className="flex flex-wrap items-center gap-x-space-small gap-y-space-xsmall">
+          <li className="flex">
+            <Badge>{category}</Badge>
+          </li>
+          {more && <li>{more}</li>}
+        </ul>
+        <TypeBadge extension={Boolean(addsTo)}>{type}</TypeBadge>
+      </div>
+      <Command command={textOf(entry.command)} />
+    </li>
+  )
+}
+
+/** The place after the last card, for a module of the reader's own. */
+export function DirectoryPlace({ children }: { children: ReactNode }) {
+  const [name, description] = parts(children)
+  return (
+    <li
+      className={cn(
+        card,
+        "min-h-56 overflow-hidden border-dashed bg-background"
+      )}
+    >
+      <div className="grid gap-space-xsmall">
+        <p className={title}>{textOf(name)}</p>
+        <p className={cn(about, links)}>{description}</p>
+      </div>
+      {/* The rest of the card, up to its edges. */}
+      <div className="relative -mx-space-large -mb-space-large flex-1">
+        <PlaceDrawing />
+      </div>
+    </li>
+  )
+}

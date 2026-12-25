@@ -12,6 +12,7 @@ import Link from "next/link"
 import { AgentButton } from "@/components/home/agent-button"
 import { Installer } from "@/components/home/installer"
 import { ModuleLayers } from "@/components/home/module-layers"
+import { heading, textLink } from "@/components/home/text"
 import { JsonLd } from "@/components/json-ld"
 import { pageMetadata } from "@/lib/metadata"
 import { readModuleFacts, type ModuleFacts } from "@/lib/module-facts"
@@ -69,12 +70,6 @@ const modules: { id: ModuleId; name: string; brings: string[] }[] = [
     ],
   },
 ]
-
-const heading =
-  "font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl"
-
-const textLink =
-  "text-foreground underline underline-offset-4 decoration-input-outline hover:decoration-current"
 
 function Hero({ facts }: { facts: ModuleFacts }) {
   return (

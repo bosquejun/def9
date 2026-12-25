@@ -1,9 +1,11 @@
-import type { Folder, Node } from "fumadocs-core/page-tree"
+import { findPath, type Folder, type Node } from "fumadocs-core/page-tree"
+import { getLayoutTabs } from "fumadocs-ui/layouts/shared"
 import { DocsLayout } from "fumadocs-ui/layouts/spacious"
 import type { ReactNode } from "react"
 
 import { GroupLabel, SidebarGroups } from "@/components/sidebar-groups"
 import { baseOptions } from "@/lib/layout.shared"
+import { directoryRoute } from "@/lib/shared"
 import { source } from "@/lib/source"
 
 // Group separators only in the sidebar, leaving route and search metadata intact.
@@ -40,12 +42,28 @@ function accordion(section: Node): Node {
   }
 }
 
+/** Where the switcher opens a section: its first page that's in the docs. */
+function firstPage(section: Folder) {
+  const page = findPath(
+    section.children,
+    (node) => node.type === "page" && node.url !== directoryRoute
+  )?.at(-1)
+  return page?.type === "page" ? page.url : undefined
+}
+
 export default function Layout({ children }: { children: ReactNode }) {
-  const tree = source.getPageTree()
+  const pages = source.getPageTree()
+  const tree = { ...pages, children: pages.children.map(accordion) }
   return (
     <SidebarGroups>
       <DocsLayout
-        tree={{ ...tree, children: tree.children.map(accordion) }}
+        tree={tree}
+        tabs={getLayoutTabs(tree, {
+          transform: (tab, section) => ({
+            ...tab,
+            url: section.index?.url ?? firstPage(section) ?? tab.url,
+          }),
+        })}
         sidebar={{ defaultOpenLevel: 0 }}
         {...baseOptions()}
       >

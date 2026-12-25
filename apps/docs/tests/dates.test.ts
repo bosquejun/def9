@@ -13,7 +13,7 @@ import { join } from "node:path"
 import { after, test } from "node:test"
 
 import { pageDates } from "../scripts/dates.ts"
-import { siteUrl } from "../src/lib/shared.ts"
+import { directoryRoute, siteUrl } from "../src/lib/shared.ts"
 
 const run = (cwd: string, args: string[], env = {}) =>
   execFileSync("git", args, {
@@ -108,12 +108,13 @@ const site = join(import.meta.dirname, "..")
 const content = join(site, "content/docs")
 const read = (path: string) => readFileSync(join(site, "out", path), "utf8")
 
-/** The three places that show each docs page's date. */
+/** The three places that show each page's date. */
 const built = readdirSync(content, { recursive: true, encoding: "utf8" })
   .filter((file) => file.endsWith(".mdx"))
   .map((file) => {
     const path = file.replace(/\([^)]+\)\/|(\/?index)?\.mdx$/g, "")
-    const url = `/docs${path && `/${path}`}`
+    const url =
+      path === "catalog" ? directoryRoute : `/docs${path && `/${path}`}`
     const html = read(`${url}.html`)
     const entry = read("sitemap.xml")
       .split("<url>")
