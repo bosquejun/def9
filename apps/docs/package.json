@@ -22,6 +22,7 @@
     "@def9/fastify": "workspace:*",
     "@def9/http": "workspace:*",
     "@def9/organizations": "workspace:*",
+    "@def9/plan-limits": "workspace:*",
     "@def9/registry": "workspace:*",
     "@def9/postgres": "workspace:*",
     "@def9/redis": "workspace:*",

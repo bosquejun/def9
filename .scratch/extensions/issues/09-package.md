@@ -15,11 +15,13 @@ What must a package on npm declare, so that the CLI, an app's startup checks and
 
 ## Notes
 
-Settled on 25 December 2026: every published module has the npm keyword `def9-module`, extensions included. Our five have it from the next release.
+Settled on 25 December 2026. Our five have the keyword and the category from the next release:
+
+- **Keyword:** every published module has the npm keyword `def9-module`, extensions included.
+- **Category:** one per package, from a short list that Def9 keeps, in `package.json` as `"def9": { "category": "payments" }`. The list starts with the groups in the docs: identity, payments and administration. It doesn't belong in `defineModule()`, because it changes nothing at runtime and the directory must read it without running code. For now the directory reads only ours there, and other authors write theirs in [its list](../../../apps/docs/content/directory.json).
+- **Official:** a package under the `@def9` scope on npm, and no other. Nobody else can publish there, so no package has to declare it.
 
 Proposed, still to be decided here:
 
-- **Category:** one per package, from a short list that Def9 keeps, in `package.json` as `"def9": { "category": "payments" }`. Start from the groups in the docs: identity, payments and administration. It doesn't belong in `defineModule()`, because it changes nothing at runtime and the directory must read it without running code.
 - **Tags:** the npm keywords authors already write, for search only.
 - **What it extends:** taken from `adds` when publishing, never written by hand.
-- **Official:** from the `@def9` scope.

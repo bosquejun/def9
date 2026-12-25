@@ -6,7 +6,8 @@ import { configPath } from "../init/files.ts"
 import { findPackageManager, readPackage } from "../init/project.ts"
 import { install } from "./init.ts"
 
-const official = z.enum([
+/** The names that `def9 add` accepts. */
+export const official = z.enum([
   "auth",
   "organizations",
   "billing",

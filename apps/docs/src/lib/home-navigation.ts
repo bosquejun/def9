@@ -1,13 +1,13 @@
 import { Icon } from "@def9/ui/components/icon"
-import { Wrench01Icon } from "@hugeicons/core-free-icons"
+import { GridViewIcon, Wrench01Icon } from "@hugeicons/core-free-icons"
 import { getLayoutTabs } from "fumadocs-ui/layouts/shared"
 import { createElement, type ReactNode } from "react"
 
 import { isModuleId } from "@/lib/modules"
-import { docsRoute } from "@/lib/shared"
+import { directoryRoute } from "@/lib/shared"
 import { source } from "@/lib/source"
 
-// Three short menus and a link. The sidebar and search hold every other page,
+// Three short menus and two links. The sidebar and search hold every other page,
 // and the sidebar owns each section's order, name and icon.
 const shortcuts: Record<string, Record<string, string[]>> = {
   "": {
@@ -44,7 +44,6 @@ const cliGuide = "cli/installation"
 
 // Disambiguate similar titles and commands away from their own sidebar.
 const labels: Record<string, string> = {
-  catalog: "Module catalog",
   client: "Client SDK overview",
   cli: "CLI overview",
   reference: "API reference",
@@ -73,7 +72,8 @@ function homeSections() {
   return getLayoutTabs(source.getPageTree(), {
     transform: (tab) => tab,
   }).map(({ title, icon, url, description }) => {
-    const path = url.slice(docsRoute.length + 1)
+    const slugs = source.getPageByHref(url)?.page.slugs ?? []
+    const path = slugs.join("/")
     const groups = shortcuts[path]
     if (!groups) throw new Error(`Missing landing page menu for ${url}`)
     return {
@@ -82,7 +82,7 @@ function homeSections() {
       description,
       path,
       overview: pageLink(path),
-      slugs: path ? path.split("/") : [],
+      slugs,
       groups: Object.entries(groups).map(([name, paths]) => ({
         name,
         links: paths.map((slug) => pageLink(slug, path === "cli")),
@@ -100,14 +100,17 @@ export type HomeMenu = {
   sections: HomeSection[]
 }
 
-/** The header's menus. The reference is a plain link, for people looking up. */
+/** A page that the header leads to without a menu. */
+export type HomeLink = { title: ReactNode; icon: ReactNode; url: string }
+
+/** The header's menus, then its links: one to browse and one to look things up. */
 export function homeNavigation() {
   const menus: HomeMenu[] = []
   let shared: HomeMenu | undefined
-  let reference: HomeSection | undefined
+  let reference: HomeLink | undefined
   for (const section of homeSections()) {
-    const { path, title, icon } = section
-    if (path === "reference") reference = section
+    const { path, title, icon, overview } = section
+    if (path === "reference") reference = { title, icon, url: overview.url }
     else if (!tools.includes(path))
       menus.push({ title: String(title), icon, sections: [section] })
     else if (shared) shared.sections.push(section)
@@ -121,5 +124,10 @@ export function homeNavigation() {
     }
   }
   if (!reference) throw new Error("Missing the reference section")
-  return { menus, reference }
+  const directory: HomeLink = {
+    title: "Directory",
+    icon: createElement(Icon, { icon: GridViewIcon }),
+    url: directoryRoute,
+  }
+  return { menus, links: [directory, reference] }
 }

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { siteUrl } from "../src/lib/shared.ts"
+import { directoryRoute, siteUrl } from "../src/lib/shared.ts"
 
 const out = join(import.meta.dirname, "../out")
 const read = (path: string) => readFileSync(join(out, path), "utf8")
@@ -12,6 +12,8 @@ const read = (path: string) => readFileSync(join(out, path), "utf8")
 const docs = readdirSync(out, { recursive: true, encoding: "utf8" })
   .filter((file) => /^docs(\/.+)?\.html$/.test(file))
   .map((file) => `/${file.replace(/\.html$/, "")}`)
+/** Every page that has a Markdown copy. */
+const pages = [...docs, directoryRoute]
 
 /** The text of a page's main heading. */
 const heading = (html: string) =>
@@ -24,11 +26,16 @@ const heading = (html: string) =>
 
 test("every page has Markdown at its own address with .md", () => {
   assert.ok(docs.includes("/docs") && docs.includes("/docs/client/react"))
-  for (const url of docs) {
+  for (const url of pages) {
     const [first, blank, title] = read(`${url}.md`).split("\n")
     assert.equal(first, `[List of all pages](${siteUrl}/llms.txt)`, url)
     assert.equal(blank, "", url)
-    assert.equal(title, `# ${heading(read(`${url}.html`))}`, url)
+    // The directory opens with a headline, which says less on its own.
+    const name =
+      url === directoryRoute
+        ? "Modules and extensions"
+        : heading(read(`${url}.html`))
+    assert.equal(title, `# ${name}`, url)
     assert.ok(read(`${url}.md`).includes(`\nSource: ${siteUrl}${url}\n`), url)
   }
   assert.match(read("/docs/waitlist.md"), /defineContract\(/)
@@ -43,12 +50,12 @@ test("llms.txt lists every page's Markdown, and only files that exist", () => {
   const listed = [...read("llms.txt").matchAll(/\]\(([^)]+)\)/g)].map(
     ([, link]) => link!.replace(siteUrl, "")
   )
-  assert.deepEqual(listed.sort(), docs.map((url) => `${url}.md`).sort())
+  assert.deepEqual(listed.sort(), pages.map((url) => `${url}.md`).sort())
   for (const file of listed) assert.ok(existsSync(join(out, file)), file)
 })
 
 test("each page links to the Markdown beside it", () => {
-  for (const url of docs) {
+  for (const url of pages) {
     const html = read(`${url}.html`)
     assert.ok(
       html.includes(
@@ -56,9 +63,10 @@ test("each page links to the Markdown beside it", () => {
       ),
       url
     )
-    // The copy button is drawn in the browser, from this property.
-    assert.ok(html.includes(`\\"markdownUrl\\":\\"${url}.md\\"`), url)
     assert.ok(!html.includes("/llms.mdx/"), url)
+    // The copy button is drawn in the browser, from this property.
+    if (docs.includes(url))
+      assert.ok(html.includes(`\\"markdownUrl\\":\\"${url}.md\\"`), url)
   }
 })
 
@@ -68,7 +76,7 @@ type Rule = {
 }
 type Redirect = {
   source: string
-  has: { type: string; value: string }[]
+  has?: { type: string; value: string }[]
   destination: string
   permanent: boolean
 }
@@ -89,10 +97,11 @@ test("each Markdown copy names its page as the original", () => {
         .filter(({ key }) => key === "Link")
         .map(({ value }) => value.replace(":path+", groups.path ?? ""))
     })
-  for (const url of docs) {
+  for (const url of pages) {
     const canonical = [`<${siteUrl}${url}>; rel="canonical"`]
     assert.deepEqual(link(`${url}.md`), canonical)
-    assert.deepEqual(link(`/llms.mdx${url}.md`), canonical)
+    if (docs.includes(url))
+      assert.deepEqual(link(`/llms.mdx${url}.md`), canonical)
     assert.deepEqual(link(url), [])
   }
 })
@@ -110,7 +119,7 @@ test("search results leave out the files for AI agents, and nothing else", () =>
     assert.ok(existsSync(join(out, path)), path)
     assert.ok(hidden(path), path)
   }
-  for (const url of docs) {
+  for (const url of pages) {
     assert.ok(!hidden(url), url)
     assert.ok(!hidden(`${url}.md`), url)
   }
@@ -119,18 +128,19 @@ test("search results leave out the files for AI agents, and nothing else", () =>
 })
 
 test("only the production Vercel address redirects, page by page", () => {
-  assert.equal(vercel.redirects.length, 1)
-  const { source, has, destination, permanent } = vercel.redirects[0]!
+  const whole = vercel.redirects.filter(({ has }) => has)
+  assert.equal(whole.length, 1)
+  const { source, has, destination, permanent } = whole[0]!
   assert.equal(permanent, true)
   assert.equal(destination, `${siteUrl}/:path`)
-  for (const path of ["/", ...docs, "/docs/install.md", "/llms.txt"])
+  for (const path of ["/", ...pages, "/docs/install.md", "/llms.txt"])
     assert.equal(matchPath(source, path)?.path, path.slice(1))
 
   assert.deepEqual(
-    has.map(({ type }) => type),
+    has!.map(({ type }) => type),
     ["host"]
   )
-  const host = new RegExp(`^${has[0]!.value}$`)
+  const host = new RegExp(`^${has![0]!.value}$`)
   assert.match("def9.vercel.app", host)
   for (const other of [
     "def9.dev",
@@ -138,4 +148,21 @@ test("only the production Vercel address redirects, page by page", () => {
     "def9-git-main-bosquejuns-projects.vercel.app",
   ])
     assert.doesNotMatch(other, host)
+})
+
+test("a page that moved leads from its old addresses to the new ones", () => {
+  const file = (path: string) =>
+    join(out, path.endsWith(".md") ? path : `${path}.html`)
+  const moved = vercel.redirects.filter(({ has }) => !has)
+  assert.deepEqual(
+    moved.map(({ source }) => source),
+    ["/docs/catalog", "/docs/catalog.md", "/llms.mdx/docs/catalog.md"]
+  )
+  for (const { source, destination, permanent } of moved) {
+    assert.equal(permanent, true, source)
+    assert.ok(existsSync(file(destination)), destination)
+    // A redirect would hide a page that still has the address.
+    assert.ok(!existsSync(file(source)), source)
+    assert.equal(destination.endsWith(".md"), source.endsWith(".md"), source)
+  }
 })

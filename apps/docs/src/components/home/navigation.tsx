@@ -17,9 +17,10 @@ import {
   NavbarMenuTrigger,
 } from "fumadocs-ui/layouts/home/navbar"
 import { Header } from "fumadocs-ui/layouts/home/slots/header"
+import { usePathname } from "next/navigation"
 import { useEffect, useReducer, type ReactNode } from "react"
 
-import type { HomeMenu, HomeSection } from "@/lib/home-navigation"
+import type { HomeLink, HomeMenu, HomeSection } from "@/lib/home-navigation"
 import { moduleIcons } from "@/lib/modules"
 
 import styles from "./navigation.module.css"
@@ -44,6 +45,18 @@ export function HomeHeader() {
     <Header
       key={layout}
       className={styles.header}
+      onClick={(event) => {
+        // Pages that share this header would open behind the menu that led to
+        // them. A click for a new tab isn't prevented, and keeps the menu.
+        if (
+          event.defaultPrevented &&
+          event.target instanceof Element &&
+          event.target.closest("a") &&
+          event.currentTarget.querySelector('[aria-expanded="true"]')
+        ) {
+          resetHeader()
+        }
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return
         const toggle = expandedToggle(event.currentTarget)
@@ -164,26 +177,40 @@ export function DesktopMenu({
   )
 }
 
-export function DesktopLink({ section }: { section: HomeSection }) {
+function DirectLink(props: {
+  href: string
+  className: string
+  children: ReactNode
+}) {
+  const current = usePathname() === props.href
+  return (
+    <Link
+      {...props}
+      prefetch={false}
+      aria-current={current ? "page" : undefined}
+    />
+  )
+}
+
+export function DesktopLink({ link }: { link: HomeLink }) {
   return (
     <NavbarMenu className={styles.menu}>
-      <Link
-        href={section.overview.url}
-        prefetch={false}
+      <DirectLink
+        href={link.url}
         className={`${styles.trigger} inline-flex items-center text-sm`}
       >
-        {section.title}
-      </Link>
+        {link.title}
+      </DirectLink>
     </NavbarMenu>
   )
 }
 
 export function MobileMenus({
   menus,
-  reference,
+  links,
 }: {
   menus: HomeMenu[]
-  reference: HomeSection
+  links: HomeLink[]
 }) {
   return (
     <div className={styles.mobile}>
@@ -212,14 +239,16 @@ export function MobileMenus({
           </AccordionItem>
         ))}
       </Accordion>
-      <Link
-        href={reference.overview.url}
-        prefetch={false}
-        className={`${styles.toggle} ${styles.direct}`}
-      >
-        {reference.icon}
-        {reference.title}
-      </Link>
+      {links.map((link) => (
+        <DirectLink
+          key={link.url}
+          href={link.url}
+          className={`${styles.toggle} ${styles.direct}`}
+        >
+          {link.icon}
+          {link.title}
+        </DirectLink>
+      ))}
     </div>
   )
 }

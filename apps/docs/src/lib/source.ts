@@ -7,7 +7,7 @@ import {
   PuzzleIcon,
   SourceCodeIcon,
 } from "@hugeicons/core-free-icons"
-import { llms, loader } from "fumadocs-core/source"
+import { createGetUrl, llms, loader } from "fumadocs-core/source"
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema"
 import { defineDocs } from "fumadocs-mdx/macro"
 import { createElement } from "react"
@@ -15,7 +15,7 @@ import { z } from "zod"
 
 import { searchTitle, searchTitleLimit } from "./metadata.ts"
 import { moduleIcons } from "./modules.ts"
-import { docsRoute, siteUrl } from "./shared.ts"
+import { directoryRoute, docsRoute, siteUrl } from "./shared.ts"
 
 const docs = defineDocs({
   dir: "content/docs",
@@ -52,8 +52,15 @@ const icons = {
   ...moduleIcons,
 }
 
+/** The page in the docs folder that the site shows outside the docs. */
+export const directorySlug = "catalog"
+
+const docsUrl = createGetUrl(docsRoute)
+
 export const source = loader(docs.toFumadocsSource(), {
   baseUrl: docsRoute,
+  url: (slugs) =>
+    slugs.join("/") === directorySlug ? directoryRoute : docsUrl(slugs),
   icon(name) {
     if (!name) return
     if (!(name in icons)) throw new Error(`No sidebar icon is named ${name}`)

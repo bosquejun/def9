@@ -6,6 +6,21 @@
       "has": [{ "type": "host", "value": "def9\\.vercel\\.app" }],
       "destination": "https://def9.dev/:path",
       "permanent": true
+    },
+    {
+      "source": "/docs/catalog",
+      "destination": "/directory",
+      "permanent": true
+    },
+    {
+      "source": "/docs/catalog.md",
+      "destination": "/directory.md",
+      "permanent": true
+    },
+    {
+      "source": "/llms.mdx/docs/catalog.md",
+      "destination": "/directory.md",
+      "permanent": true
     }
   ],
   "headers": [
@@ -21,6 +36,15 @@
         {
           "key": "Link",
           "value": "<https://def9.dev/docs/:path+>; rel=\"canonical\""
+        }
+      ]
+    },
+    {
+      "source": "/directory.md",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://def9.dev/directory>; rel=\"canonical\""
         }
       ]
     },
