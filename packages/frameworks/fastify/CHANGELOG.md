@@ -1,5 +1,12 @@
 # @def9/fastify
 
+## 0.2.2
+
+### Patch Changes
+
+- @def9/core@0.2.2
+  - @def9/http@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @def9/plan-limits
 
+## 0.2.2
+
+### Patch Changes
+
+- 00898fd: Every Def9 module now has the npm keyword `def9-module`, so you can find them all with one search.
+- Updated dependencies [00898fd]
+  - @def9/billing@0.2.2
+  - @def9/organizations@0.2.2
+  - @def9/core@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes

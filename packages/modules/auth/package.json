@@ -1,6 +1,6 @@
 {
   "name": "@def9/auth",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Accounts, sessions, roles, permissions and API keys for Def9 apps",
   "keywords": [
     "def9-module",
