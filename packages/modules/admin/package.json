@@ -3,6 +3,7 @@
   "version": "0.2.1",
   "description": "An admin for Def9 apps, made of the screens their modules provide",
   "keywords": [
+    "def9-module",
     "typescript",
     "saas",
     "admin"

@@ -3,6 +3,7 @@
   "version": "0.2.1",
   "description": "Subscriptions, plans and invoices for Def9 apps, paid through Stripe",
   "keywords": [
+    "def9-module",
     "typescript",
     "saas",
     "nodejs",
