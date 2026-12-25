@@ -48,6 +48,11 @@ export type {
   RateLimitStoreContext,
 } from "./rate-limit/store.ts"
 export type {
+  CacheProvider,
+  CacheStore,
+  CacheStoreContext,
+} from "./cache/store.ts"
+export type {
   JobProvider,
   JobStore,
   JobStoreContext,

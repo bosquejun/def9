@@ -30,6 +30,7 @@ import { checkAgentDocs } from "./check-agent-docs.mjs"
 import { writeWaitlist } from "./check-waitlist.mjs"
 import { pageCommands, pageRequests } from "./docs-pages.mjs"
 import { feedback, pack, registerFeedback } from "./packages.mjs"
+import { startRegistry } from "./registry-process.mjs"
 import { eventually, readerEnv, request, typed, windows } from "./reader.mjs"
 
 const { version } = JSON.parse(
@@ -38,21 +39,8 @@ const { version } = JSON.parse(
 // A pretend breaking release, which the registry serves to test an upgrade.
 const [major, minor] = version.split(".")
 const nextVersion = `${major}.${Number(minor) + 1}.0`
-let registryProcess
-async function startRegistry() {
-  registryProcess = spawn(process.execPath, [
-    fileURLToPath(new URL("./local-registry.mjs", import.meta.url)),
-    "0",
-    nextVersion,
-  ])
-  registryProcess.stderr.pipe(process.stderr)
-  for await (const chunk of registryProcess.stdout) {
-    const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(chunk)?.[0]
-    if (url) return url
-  }
-  throw new Error("The local registry didn't start. Run bun run build first.")
-}
-const registry = new URL(process.argv[2] ?? (await startRegistry()))
+const started = process.argv[2] ? undefined : await startRegistry(nextVersion)
+const registry = new URL(process.argv[2] ?? started.url)
 assert.equal(registry.hostname, "127.0.0.1", "Use a local test registry")
 // Third-party downloads are kept between runs. npm checks each one's integrity.
 const cache = fileURLToPath(
@@ -345,15 +333,16 @@ async function checkNewApp() {
   // What verifyServer started. The script runs the same command as npx.
   ran.add("npm run dev").add("npx def9 develop")
   assert.match(read(config), /host: '127.0.0.1'/)
-  // The packages that the client and admin guides ask for.
-  const screens =
-    "@def9/admin-kit @def9/ui @hugeicons/core-free-icons @hugeicons/react @tanstack/react-query react"
-  await run(app, "npm", "install", "@tanstack/react-query")
-  const drawn = "@def9/ui @hugeicons/core-free-icons @hugeicons/react"
-  await run(app, "npm", "install", ...drawn.split(" "))
-  await run(app, "npm", "install", ...screens.split(" "))
-  // `check:postgres` follows the rest of the Postgres page.
-  await run(app, "npm", "install", "@def9/postgres")
+  // What the guides ask for. `check:postgres` follows the rest of that page.
+  for (const packages of [
+    "@tanstack/react-query",
+    "@def9/ui @hugeicons/core-free-icons @hugeicons/react",
+    "@def9/admin-kit @def9/ui @hugeicons/core-free-icons @hugeicons/react @tanstack/react-query react",
+    "@def9/postgres",
+    "@def9/redis",
+    "@def9/upstash",
+  ])
+    await run(app, "npm", "install", ...packages.split(" "))
   for (const action of ["add", "diff", "update"])
     await cli("ui", action, "resource-table")
   assert.ok(
@@ -444,7 +433,7 @@ async function checkExistingProject() {
   )
   await run(existing, "npx", "--no", "def9", "add", "organizations")
   // Another registry, given as an argument, has only the current version.
-  if (registryProcess) {
+  if (started) {
     writeFileSync(agents, guide.replace("## Def9", "## Old text"))
     await run(existing, "npx", "--no", "def9", "upgrade", "next")
     assert.equal(readFileSync(agents, "utf8"), guide)
@@ -494,7 +483,7 @@ try {
   assert.deepEqual(untested, [], "The site shows commands this check never ran")
   console.log("Every npm and npx command on the site ran.")
 } finally {
-  registryProcess?.kill()
+  started?.stop()
   // Windows refuses while a process that should have ended has a file open.
   rmSync(root, { recursive: true, force: true, maxRetries: 10 })
 }

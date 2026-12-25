@@ -51,6 +51,11 @@ function joinable(module: Module, connection: DatabaseConnection) {
   return transaction
 }
 
+/** Whether the caller runs inside a transaction, of any module. */
+export function inTransaction() {
+  return current.getStore() !== undefined
+}
+
 /**
  * Runs the task now, or, inside a transaction, once it commits. A rollback
  * drops it. Use it for side effects that must not happen for a change that

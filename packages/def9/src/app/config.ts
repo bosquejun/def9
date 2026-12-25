@@ -28,6 +28,7 @@ import {
   operationRateLimitSchema,
   type OperationRateLimit,
 } from "../rate-limit/rules.ts"
+import { cacheConfigSchema } from "../cache/store.ts"
 import { rateLimitProviderSchema } from "../rate-limit/store.ts"
 import { idempotencySchema } from "../idempotency/rules.ts"
 import { jobProviderSchema } from "../jobs/store.ts"
@@ -122,11 +123,13 @@ export function configEnvDeclarations(config: {
   framework?: { env?: EnvDefinition }
   database?: { env?: EnvDefinition }
   security?: { rateLimit?: false | { store?: { env?: EnvDefinition } } }
+  cache?: { store?: { env?: EnvDefinition } }
   jobs?: { store?: { env?: EnvDefinition } }
   modules: readonly (Module | ServerModule)[]
 }) {
   const rateLimit = config.security?.rateLimit
   return [
+    config.cache?.store?.env,
     config.jobs?.store?.env,
     databaseEnv,
     adminEnv,
@@ -244,6 +247,7 @@ export const appConfigSchema = z
       ),
     security: securitySchema.optional(),
     idempotency: idempotencySchema.optional(),
+    cache: cacheConfigSchema.optional(),
     jobs: jobsSchema.optional(),
     listeners: z
       .array(listenerSchema)

@@ -13,7 +13,9 @@ import { fastifyEnv } from "@def9/fastify"
 import { createRouteTable } from "@def9/http/routes"
 import organizations from "@def9/organizations"
 import { postgresEnv } from "@def9/postgres"
+import { redisEnv } from "@def9/redis"
 import { sqliteEnv } from "@def9/sqlite"
+import { upstashEnv } from "@def9/upstash"
 
 import ts from "typescript"
 import { z } from "zod"
@@ -186,6 +188,8 @@ for (const [name, definition] of Object.entries({
   server: fastifyEnv,
   sqlite: sqliteEnv,
   postgres: postgresEnv,
+  redis: redisEnv,
+  upstash: upstashEnv,
   database: databaseEnv,
 }))
   await write(`environment/${name}`, envTable(definition as EnvDefinition))

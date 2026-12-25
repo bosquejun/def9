@@ -167,7 +167,7 @@ const fw={
   index:'layers',installation:'download','existing-project':'link','project-structure':'org',architecture:'box',
   modules:'grid',contracts:'api',models:'list','handlers-and-services':'gear',authentication:'user',permissions:'auth',
   'rate-limiting':'clock','jobs-and-events':'stack',events:'wave',fastify:'fast',sqlite:'disk',rest:'swap',openapi:'page',
-  waitlist:'mail',deploy:'play',backup:'reload',postgres:'disk'
+  waitlist:'mail',deploy:'play',backup:'reload',postgres:'disk',caching:'fast'
 }
 function layers(name){
   const i=Object.keys(fw).indexOf(name),offset=(i%3-1)*11
@@ -184,6 +184,12 @@ function layers(name){
         path('M-41 0v13a41 16 0 0 0 82 0V0Z',n===2?key:rule,n===2?key:side)+
         path('M-41 0a41 16 0 1 0 82 0a41 16 0 1 0 -82 0',n===2?key:rule,face)+
         hit(n*190+990,dot(27,17,2,n===2?face:key)))))+hit(560,dot(128,128,4))
+  }
+  if(name==='caching'){
+    // The app gets most answers from the near tile, and few from the far disk.
+    return guides()+at(190,56,path('M-34 0v12a34 13 0 0 0 68 0V0Z',rule,side)+path('M-34 0a34 13 0 1 0 68 0a34 13 0 1 0 -68 0',rule,face))+
+      path('M150 101L188 82',dim,'none',1.2,'stroke-dasharray="3 4"')+point(60,82,46,'box',0,false,-14)+
+      draw('M66 103L112 126',420,key,2)+point(140,110,46,fw[name],640,true,19)+draw('M104 140L58 117L66 114M58 117L61 124',1050,key,2)
   }
   if(['events','rest','handlers-and-services','existing-project','deploy','fastify','waitlist'].includes(name)){
     const tracks={

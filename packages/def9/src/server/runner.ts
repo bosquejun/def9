@@ -38,6 +38,7 @@ import {
   type InvokeResult,
   type UseApi,
 } from "./api.ts"
+import { createCache, type Cache } from "../cache/cache.ts"
 import { createRateLimiter, type RateLimiter } from "../rate-limit/limiter.ts"
 import { RateLimitError, windowMs } from "../rate-limit/rules.ts"
 import {
@@ -91,6 +92,7 @@ export type RunnerParts = {
   /** What installed modules add before an operation, by its full name. */
   getSteps?: (operation: string) => readonly Step[] | undefined
   rateLimiter?: RateLimiter
+  cache?: Cache
   bindings?: readonly Binding[]
   getJobs?: () => JobQueue | undefined
   getEvents?: () => EventBus | undefined
@@ -110,6 +112,7 @@ export function buildModuleRunner(
     getRunners,
     getSteps,
     rateLimiter = createRateLimiter({ logger: appLogger }),
+    cache = createCache({ logger: appLogger }),
     bindings,
     getJobs,
     getEvents,
@@ -123,6 +126,7 @@ export function buildModuleRunner(
     module,
     logger,
     rateLimiter.forModule(id),
+    cache,
     getDatabase,
     options,
     resolveGaps(module, groups, bindings),

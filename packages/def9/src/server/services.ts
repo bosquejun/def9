@@ -12,6 +12,7 @@ import {
 } from "../data/transaction.ts"
 import type { DatabaseConnection } from "../app/providers.ts"
 import type { Logger } from "../app/logger.ts"
+import type { Cache, ServiceCache } from "../cache/cache.ts"
 import type { ServiceRateLimit } from "../rate-limit/limiter.ts"
 import type { UseApi } from "./api.ts"
 import {
@@ -122,6 +123,8 @@ type ServiceContext<
   appError: ServiceError<Definition>
   /** Limits how often something can be attempted, such as guessing a password. */
   rateLimit: ServiceRateLimit
+  /** Keeps values for a while, so they aren't loaded on every call. */
+  cache: ServiceCache<Definition>
   /** Queues the module's background jobs. */
   jobs: ServiceJobs<Definition>
   /** Emits the module's events. */
@@ -294,6 +297,7 @@ export function createServiceResolver(
   module: Module,
   logger: Logger,
   rateLimit: ServiceRateLimit,
+  cache: Cache,
   getDatabase?: () => DatabaseConnection | undefined,
   options?: unknown,
   gaps: Gaps = new Map(),
@@ -323,6 +327,7 @@ export function createServiceResolver(
     events,
     logger,
     rateLimit,
+    cache: cache.forModule(module),
     model: createModelAccess(module, getDatabase),
     transaction: createRunTransaction(module, getDatabase),
     options: options as ModuleOptions<Module>,
@@ -349,6 +354,7 @@ export function createServiceResolver(
               id: tenant.id,
               ...(tenant.implicit && { implicit: tenant.implicit }),
             }),
+          cache: cache.forModule(module, tenant?.id),
           model: createModelAccess(module, getDatabase, tenant?.id),
         },
         gaps,

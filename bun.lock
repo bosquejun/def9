@@ -51,9 +51,11 @@
         "@def9/http": "workspace:*",
         "@def9/organizations": "workspace:*",
         "@def9/postgres": "workspace:*",
+        "@def9/redis": "workspace:*",
         "@def9/registry": "workspace:*",
         "@def9/sqlite": "workspace:*",
         "@def9/ui": "workspace:*",
+        "@def9/upstash": "workspace:*",
         "@hugeicons/core-free-icons": "catalog:",
         "@hugeicons/react": "catalog:",
         "fumadocs-core": "17.0.3",
@@ -503,6 +505,35 @@
         "typescript": "~6.0.2",
       },
     },
+    "packages/stores/redis": {
+      "name": "@def9/redis",
+      "version": "0.2.2",
+      "dependencies": {
+        "@redis/client": "^6.4.0",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/core": "workspace:*",
+        "@types/node": "^24",
+      },
+      "peerDependencies": {
+        "@def9/core": "workspace:^",
+      },
+    },
+    "packages/stores/upstash": {
+      "name": "@def9/upstash",
+      "version": "0.2.2",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/core": "workspace:*",
+        "@types/node": "^24",
+      },
+      "peerDependencies": {
+        "@def9/core": "workspace:^",
+      },
+    },
     "packages/ui": {
       "name": "@def9/ui",
       "version": "0.2.2",
@@ -771,6 +802,8 @@
 
     "@def9/postgres": ["@def9/postgres@workspace:packages/databases/postgres"],
 
+    "@def9/redis": ["@def9/redis@workspace:packages/stores/redis"],
+
     "@def9/registry": ["@def9/registry@workspace:packages/registry"],
 
     "@def9/sample": ["@def9/sample@workspace:apps/sample"],
@@ -782,6 +815,8 @@
     "@def9/test-support": ["@def9/test-support@workspace:tests/support"],
 
     "@def9/ui": ["@def9/ui@workspace:packages/ui"],
+
+    "@def9/upstash": ["@def9/upstash@workspace:packages/stores/upstash"],
 
     "@def9/web": ["@def9/web@workspace:apps/web"],
 
@@ -1080,6 +1115,8 @@
     "@pinojs/redact": ["@pinojs/redact@0.4.0", "", {}, "sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg=="],
 
     "@pnpm/deps.graph-sequencer": ["@pnpm/deps.graph-sequencer@1100.0.1", "", {}, "sha512-pOr5+q1fLYKwFN3LAJuGZEnfXDcQ73zqgDHMtGy+K+uIoUqyY+6MeDCWFwfu+4EFuq76I5EPFofoNAI+Bmmq4A=="],
+
+    "@redis/client": ["@redis/client@6.4.0", "", { "peerDependencies": { "@node-rs/xxhash": "^1.1.0", "@opentelemetry/api": ">=1 <2" }, "optionalPeers": ["@node-rs/xxhash", "@opentelemetry/api"] }, "sha512-XEFSX0W1BUVFwtWC41vk5P/U5CqvacBWypFbmYHdF1gJeIYWWmEzsM2R5mPb+65SdODFQk7xuuMPFP6s1t9nhw=="],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.4.0", "", { "os": "android", "cpu": "arm" }, "sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q=="],
 
