@@ -9,6 +9,9 @@
     "nodejs",
     "auth"
   ],
+  "def9": {
+    "category": "identity"
+  },
   "license": "MIT",
   "homepage": "https://def9.dev",
   "bugs": "https://github.com/bosquejun/def9/issues",

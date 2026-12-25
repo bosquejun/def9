@@ -11,6 +11,9 @@
     "subscriptions",
     "stripe"
   ],
+  "def9": {
+    "category": "payments"
+  },
   "license": "MIT",
   "homepage": "https://def9.dev",
   "bugs": "https://github.com/bosquejun/def9/issues",
