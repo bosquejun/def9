@@ -30,6 +30,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Policy | A resource's server-side ownership rules: a `scope` and per-row `can` checks | `defineResourcePolicy` |
 | Gap | Something a module asks the app for because it can't know or do it alone, such as the name a new customer gets in Stripe. It has exactly one answer, from a binding or the module's default | `gap` |
 | Job | Background work a module queues from a service or runs on a schedule | `defineJob` |
+| Cache | Values a module keeps for a while instead of loading them again | `defineCache` |
 | Event | Something that happened in a module, which it announces for others to react to | `event`, `events.emit` |
 | Listener | The app's reaction to a module's event, run in the background | `on()` in config |
 

@@ -23,6 +23,8 @@ export const packages = [
   "packages/frameworks/fastify",
   "packages/databases/postgres",
   "packages/databases/sqlite",
+  "packages/stores/redis",
+  "packages/stores/upstash",
   "packages/modules/auth",
   "packages/modules/organizations",
   "packages/modules/billing",

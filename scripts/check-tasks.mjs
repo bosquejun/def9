@@ -21,6 +21,7 @@ const guides = [
   "ui/task-editor",
   "jobs-and-events",
   "events",
+  "caching",
   "deploy",
   "backup",
   "cli/build",

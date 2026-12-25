@@ -36,6 +36,18 @@ Read by Def9 itself:
 
 <include>../../generated/environment/database.mdx</include>
 
+## Cache
+
+Read by `redisCache()`, which needs it unless the config has the address:
+
+<include>../../generated/environment/redis.mdx</include>
+
+Read by `upstashCache()`, which needs both unless the config has them:
+
+<include>../../generated/environment/upstash.mdx</include>
+
+[Caching](/docs/caching) shows how to set up each one.
+
 ## Auth
 
 <include>../../generated/environment/auth.mdx</include>

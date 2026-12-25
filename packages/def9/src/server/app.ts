@@ -29,6 +29,8 @@ import {
 } from "../app/config.ts"
 import type { Module } from "../contract/module.ts"
 import { installedPermissions } from "../contract/permissions.ts"
+import { createCache } from "../cache/cache.ts"
+import { memoryCache } from "../cache/store.ts"
 import { createRateLimiter } from "../rate-limit/limiter.ts"
 import { memoryRateLimit } from "../rate-limit/store.ts"
 import { windowMs } from "../rate-limit/rules.ts"
@@ -141,6 +143,15 @@ export function createApp<const Config extends AppConfig>(
         database: databases.shared,
       }),
   })
+  const cache = createCache({
+    logger,
+    prefix: config.cache?.prefix,
+    open: () =>
+      (config.cache?.store ?? memoryCache()).open({
+        logger,
+        database: databases.shared,
+      }),
+  })
   const jobSettings = jobsSchema.parse(config.jobs ?? {})
   const jobs = createJobQueue({
     provider: jobSettings.store ?? memoryJobs(),
@@ -159,6 +170,7 @@ export function createApp<const Config extends AppConfig>(
     auth,
     tenant,
     rateLimiter,
+    cache,
     bindings: config.bindings,
     getJobs: () => jobs,
     getEvents: () => events,
@@ -179,6 +191,7 @@ export function createApp<const Config extends AppConfig>(
       // Stops running jobs before the databases they use close.
       jobs,
       rateLimiter,
+      cache,
       ...databases.opened.map(({ connection }) => connection).reverse(),
     ]
     for (const provider of providers) {
@@ -274,6 +287,7 @@ export function createApp<const Config extends AppConfig>(
       await warnAboutDrift(migrations)
     }
     await rateLimiter.start()
+    await cache.start()
     const runners = await assembleRunners()
     await startAuth(runners)
     await startTenants(runners)

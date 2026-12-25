@@ -1,0 +1,201 @@
+---
+title: Caching
+description: Keep a slow result for a while, in memory, Redis or Upstash.
+seo:
+  title: "Cache in TypeScript with Redis or Upstash"
+  description: "Cache slow queries and API calls in a Def9 app, with typed values and an expiry. Keep them in memory, Redis, Valkey or Upstash."
+---
+
+Some results take a while to work out and rarely change, such as a report or an exchange rate from another API. A **cache** keeps such a result for a set time, so most calls skip the work.
+
+It works without any setup, in the app's memory. [Redis or Upstash](#choose-a-store) can keep the values instead.
+
+## Cache a result
+
+Define the cache next to [the service](/docs/handlers#services) that uses it. This one keeps the titles of someone's next five tasks:
+
+```ts title="src/modules/tasks/server/next.ts"
+import { defineCache, defineService } from "@def9/core/server"
+import { z } from "zod"
+
+import tasks from "../index.ts"
+import { tasksModel } from "./models.ts"
+
+export const nextTitles = defineCache(tasks, {
+  name: "next-titles",
+  value: z.array(z.string()),
+  ttl: "5m",
+})
+
+export const nextService = defineService(tasks, {
+  setup: ({ cache, model }) => ({
+    titles(ownerId: string): Promise<string[]> {
+      return cache.remember(nextTitles, ownerId, async () => {
+        const next = await model(tasksModel).findMany({
+          select: ["title"],
+          where: [
+            ["ownerId", ownerId],
+            ["status", "open"],
+          ],
+          orderBy: [["createdAt", "asc"]],
+          limit: 5,
+        })
+        return next.map(({ title }) => title)
+      })
+    },
+    async changed(ownerId: string): Promise<void> {
+      await cache.delete(nextTitles, ownerId)
+    },
+  }),
+})
+```
+
+`remember()` returns the kept value, or runs your function and keeps what it returns. When several calls need the same missing value at once, one app process runs the function once for all of them.
+
+| Option   | What it sets                                                              |
+| -------- | ------------------------------------------------------------------------- |
+| `name`   | The cache's name, unique in the module                                    |
+| `value`  | A Zod schema for one value                                                |
+| `ttl`    | How long a value is kept, in `s`, `m`, `h` or `d`                         |
+| `tenant` | Whether [each organization has its own values](#keep-organizations-apart) |
+
+Values are stored as JSON, so keep dates as ISO strings. After an update changes the schema, values in the old shape are loaded again.
+
+## Choose the key
+
+The key says which value you mean. **Put everything the result depends on in it**, or one person can get another's result. A list works for several parts:
+
+```ts
+cache.remember(report, [ownerId, month], () => buildReport(ownerId, month))
+```
+
+Def9 adds the module and the cache's name, and stores only a hash of the key.
+
+## Drop a value that changed
+
+Call `cache.delete()` with the same key after a change, as `changed` does, and the next call loads the value again.
+
+Inside [`transaction()`](/docs/handlers#store-changes-together), the value is dropped once the changes are stored. `remember()` always runs your function there, so you see your own changes, and it keeps nothing.
+
+A call that began before the change can still store the old value on another server. So choose a `ttl` you could live with if a value were out of date for that long, and don't cache what decides who may do something.
+
+## Keep organizations apart
+
+A cache used in an operation that runs in an [organization](/docs/organizations/tenants) must say whether its values are shared:
+
+- **`tenant: true`** keeps each organization's values apart. Def9 adds the organization to the key.
+- **`tenant: false`** shares them between all organizations. Use it only for data that belongs to none, such as exchange rates.
+
+Without either, the call fails, so data can't cross over because someone forgot.
+
+## Choose a store
+
+| Store           | Choose it when                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Memory          | Values may be lost when the app restarts. It's the default and the fastest.                                            |
+| `@def9/redis`   | Values should survive a restart. It works with your own server and with hosted Redis, including Upstash.               |
+| `@def9/upstash` | You use Upstash and can't keep a connection open, such as on a network that only allows HTTPS. Each call is a request. |
+
+## Keep values in Redis
+
+Use a Redis server, or one that works like it, such as Valkey. For development, this starts one in [Docker](https://www.docker.com):
+
+```bash
+docker run --name my-app-cache -p 127.0.0.1:6379:6379 -d redis:8
+```
+
+Install the adapter:
+
+```bash
+npm install @def9/redis
+```
+
+Add it to the config:
+
+```ts
+import { redisCache } from "@def9/redis"
+
+export default defineConfig({
+  // ...
+  cache: { store: redisCache() },
+})
+```
+
+Put the server's address in `.env`:
+
+```bash title=".env"
+DEF9_REDIS_URL=redis://localhost:6379
+```
+
+For a server elsewhere, use `rediss://`, which encrypts the connection, and include the user and password: `rediss://user:password@example.com:6379`. Hosted services, Upstash among them, show this address in their console. Redis clusters don't work yet.
+
+## Keep values in Upstash
+
+[Upstash](https://upstash.com) runs Redis for you. On a normal server, use `@def9/redis` with its `rediss://` address, which keeps one connection open and is usually faster. When you can't, this adapter sends each call over HTTPS:
+
+```bash
+npm install @def9/upstash
+```
+
+```ts
+import { upstashCache } from "@def9/upstash"
+
+export default defineConfig({
+  // ...
+  cache: { store: upstashCache() },
+})
+```
+
+Copy the REST URL and token from your database's page in the Upstash console. Use the standard token, because the read-only one can't store anything:
+
+```bash title=".env"
+DEF9_UPSTASH_URL=https://example.upstash.io
+DEF9_UPSTASH_TOKEN=your-token
+```
+
+## Share one store between apps
+
+Give each app and environment its own `prefix`, so staging never reads production's values:
+
+```ts
+cache: { store: redisCache(), prefix: "my-app:staging:" },
+```
+
+## When the store is down
+
+The app won't start if it can't reach the store. If the store fails later, calls run your function as if nothing was cached, and the log says so. A value you delete meanwhile can come back until its `ttl` ends.
+
+## Write your own store
+
+A store keeps text under a key for a while. Def9 does the rest: keys, JSON, organizations and errors. This one shows every method, on a `Map`:
+
+```ts title="src/cache-store.ts"
+import type { CacheProvider } from "@def9/core/adapters"
+
+export function mapCache(): CacheProvider {
+  return {
+    async open() {
+      const entries = new Map<string, { value: string; expiresAt: number }>()
+      return {
+        async get(key) {
+          const entry = entries.get(key)
+          return entry && entry.expiresAt > Date.now() ? entry.value : undefined
+        },
+        async set(key, value, ttlMs) {
+          entries.set(key, { value, expiresAt: Date.now() + ttlMs })
+        },
+        async delete(key) {
+          entries.delete(key)
+        },
+        async close() {
+          entries.clear()
+        },
+      }
+    },
+  }
+}
+```
+
+Connect to your service in `open()`, and throw if that fails, so the app doesn't start with a broken store. `get` must return exactly the text that was stored. `close` is optional.
+
+Pass it to the config like the others: `cache: { store: mapCache() }`.

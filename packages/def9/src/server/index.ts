@@ -12,6 +12,8 @@ export {
   type ServiceEvents,
   type ServiceJobs,
 } from "./services.ts"
+export { defineCache, type CacheDefinition } from "../cache/definition.ts"
+export type { CacheKey, ServiceCache } from "../cache/cache.ts"
 export {
   defineJob,
   type JobContext,

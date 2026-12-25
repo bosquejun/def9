@@ -25,6 +25,7 @@
     "typecheck": "turbo typecheck typecheck:tests",
     "test": "turbo build && bun run --filter '*' test",
     "test:postgres": "turbo build && node scripts/test-postgres.mjs",
+    "test:redis": "turbo build --filter=@def9/redis --filter=@def9/upstash && node scripts/test-redis.mjs",
     "test:bun": "turbo build && node scripts/test-bun.mjs",
     "test:load": "bun run --filter @def9/load-tests load"
   },
@@ -45,6 +46,7 @@
     "packages/databases/*",
     "packages/frameworks/*",
     "packages/modules/*",
+    "packages/stores/*",
     "tests/*"
   ],
   "catalog": {

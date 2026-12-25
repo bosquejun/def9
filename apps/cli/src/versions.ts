@@ -19,8 +19,10 @@ export const officialPackages = [
   "@def9/organizations",
   "@def9/plan-limits",
   "@def9/postgres",
+  "@def9/redis",
   "@def9/sqlite",
   "@def9/ui",
+  "@def9/upstash",
 ]
 
 const ranges = z.record(z.string(), z.string()).default({})

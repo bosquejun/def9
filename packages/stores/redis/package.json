@@ -1,0 +1,50 @@
+{
+  "name": "@def9/redis",
+  "version": "0.2.2",
+  "description": "Share cached values between a Def9 app's servers in Redis or Valkey",
+  "keywords": [
+    "typescript",
+    "nodejs",
+    "redis",
+    "valkey",
+    "cache"
+  ],
+  "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/stores/redis"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test": "turbo build --filter=@def9/redis && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@redis/client": "^6.4.0",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@def9/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@def9/core": "workspace:*",
+    "@types/node": "^24"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

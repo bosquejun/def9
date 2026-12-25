@@ -15,6 +15,7 @@
     "contracts",
     "models",
     "handlers",
+    "caching",
     "extensions",
     "---Security---",
     "authentication",
