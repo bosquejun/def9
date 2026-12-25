@@ -8,13 +8,15 @@ import { cache } from "react"
 export type DirectoryPackage = {
   id: string
   name: string
+  /** Who makes it. */
+  author: string
   description: string
   type: "Module" | "Extension"
   category: string
   /** Its name on npm. */
   package: string
   command: string
-  /** Whether Def9 makes it. */
+  /** Whether Def9 makes it, under @def9 on npm. */
   official: boolean
   /** The drawing on its piece. */
   icon?: IconData | undefined

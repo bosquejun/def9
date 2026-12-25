@@ -84,6 +84,14 @@ test("an entry can't bring code, markup or hidden characters", () => {
   const bad: Record<string, unknown[]> = {
     id: ["allowed domains", 'a"b', "a.b"],
     name: text.map((line) => line.slice(14, 40)),
+    author: [
+      ...text.map((line) => line.slice(14, 40)),
+      "Def9",
+      "The DEF 9 team",
+      "def-9",
+      "\uff24\uff45\uff46\uff19",
+      undefined,
+    ],
     description: [...text, "let people in by domain.", "Let people in"],
     category: ["", "Identity", "{payments}", ["identity"]],
     icon: ["", "mail-01", "Mail01", "NoSuchIcon", "__proto__", "https://a.com"],
@@ -155,14 +163,14 @@ test("a category starts with Def9's own, then other authors' by name", () => {
   assert.match(cards, /Adds to \[Auth\]\(\/directory#auth\): `signUp`/)
 })
 
-test("a package by another author says so, and so does the page", () => {
-  const mark = "\n- By another author\n"
+test("a card names who makes the package, and the page says what Def9 makes", () => {
+  const mark = "\n- By Acme\n"
   const without = directoryCards(own, [])
   assert.equal(without.note, "")
-  assert.ok(!without.cards.includes(mark))
+  assert.equal(without.cards.split("\n- By Def9\n").length - 1, own.length)
 
-  const { cards, note } = directoryCards(own, [example])
-  assert.match(note, /Def9 doesn't make or check those/)
+  const { cards, note } = directoryCards(own, [{ ...example, author: "Acme" }])
+  assert.match(note, /doesn't check the others/)
   const marked = cards
     .split("</DirectoryEntry>")
     .filter((card) => card.includes(mark))
@@ -172,7 +180,7 @@ test("a package by another author says so, and so does the page", () => {
   assert.ok(marked[0]!.includes(`\n[\`${example.package}\`](${npm})\n`))
 })
 
-test("a search for auth doesn't find every package by another author", () => {
+test("a search finds a package by who makes it", () => {
   const list = (key: string, ...items: string[]) =>
     element(
       "ul",
@@ -183,15 +191,15 @@ test("a search for auth doesn't find every package by another author", () => {
   const comments = entryFacts([
     element("h2", { key: "name" }, "Comments"),
     element("p", { key: "npm" }, "@acme/comments"),
-    list("tags", "Module", "Identity", "By another author"),
+    list("tags", "Module", "Identity", "By Acme Tools"),
     element("p", { key: "description" }, "Threads under anything in an app."),
     element("p", { key: "command" }, "npm install @acme/comments"),
     list("relations", "Needs Organizations"),
   ])
   assert.equal(comments.type, "Module")
   assert.equal(comments.category, "Identity")
-  assert.ok(!matches(comments, { search: "auth" }))
-  for (const search of ["@acme/comments", "threads", "needs organizations"])
+  assert.ok(!matches(comments, { search: "def9" }))
+  for (const search of ["acme tools", "threads", "needs organizations"])
     assert.ok(matches(comments, { search }), search)
 })
 
@@ -249,6 +257,7 @@ test("a package's page says what to install first, and links to its code", () =>
   assert.deepEqual(domains, {
     id: example.id,
     name: example.name,
+    author: example.author,
     description: example.description,
     type: "Extension",
     category: "Identity",

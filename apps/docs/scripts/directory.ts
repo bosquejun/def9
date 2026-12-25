@@ -9,7 +9,12 @@ import { z } from "zod"
 
 import type { DirectoryPackage } from "../src/lib/directory.ts"
 import { packageIcons } from "../src/lib/modules.ts"
-import { directoryRoute, docsRoute, githubUrl } from "../src/lib/shared.ts"
+import {
+  appName,
+  directoryRoute,
+  docsRoute,
+  githubUrl,
+} from "../src/lib/shared.ts"
 
 /**
  * A sentence that ends up in MDX, which runs what it finds in braces and tags.
@@ -44,6 +49,15 @@ const or = new Intl.ListFormat("en-GB", { type: "disjunction" })
 /** What a package can be for. The cards go in this order, like the sidebar. */
 const categorySchema = z.enum(["identity", "payments", "administration"])
 
+/** A name that people read, so it can't have markup or hidden characters. */
+const label = z
+  .string()
+  .max(30)
+  .regex(
+    /^[\p{L}\p{N}][\p{L}\p{N} .'&+-]+$/u,
+    "Use letters, numbers and spaces, or any of . ' & + -"
+  )
+
 /** What a module says about itself without running, in its package.json. */
 export const manifestSchema = z.object({
   def9: z.object({ category: categorySchema }),
@@ -52,14 +66,15 @@ export const manifestSchema = z.object({
 /** One package from another author, as content/directory.json has it. */
 export const listingSchema = z.strictObject({
   id: moduleId.describe("The `id` in its `defineModule()`"),
-  name: z
-    .string()
-    .max(30)
-    .regex(
-      /^[\p{L}\p{N}][\p{L}\p{N} .'&+-]+$/u,
-      "Use letters, numbers and spaces, or any of . ' & + -"
-    )
-    .describe("What people call it, in at most 30 characters"),
+  name: label.describe("What people call it, in at most 30 characters"),
+  author: label
+    // Written in any way, such as DEF9, Def 9 or full-width letters.
+    .refine((name) => !/def[^\p{L}\p{N}]*9/iu.test(name.normalize("NFKC")), {
+      error: "Only Def9's own packages can say they're by Def9",
+    })
+    .describe(
+      'Who makes it, in at most 30 characters: you or your company, as the account with its code shows. Its card says "By" and this name'
+    ),
   description: sentence
     .min(20)
     .max(120)
@@ -114,6 +129,7 @@ export type Listing = z.infer<typeof listingSchema>
 export const exampleListing: z.input<typeof listingSchema> = {
   id: "allowed-domains",
   name: "Allowed domains",
+  author: "Your name",
   description: "Only lets people with your company's email sign up.",
   category: "identity",
   icon: "MailValidation01Icon",
@@ -143,6 +159,7 @@ function ownEntry({ module, page, category }: OwnModule): Entry {
   return {
     id: module.id,
     name: page.title,
+    author: appName,
     description: page.description,
     category,
     package: `@def9/${module.id}`,
@@ -231,18 +248,19 @@ function entryPage(
   entry: Entry,
   names: ReadonlyMap<string, string>
 ): DirectoryPackage {
-  const { id, name, description, package: npm, command, official } = entry
+  const { id, name, author, description, package: npm, command } = entry
   const places = placesOf(entry)
   const named = (id: string) => ({ id, name: names.get(id)! })
   return {
     id,
     name,
+    author,
     description,
     type: typeOf(entry),
     category: categoryOf(entry),
     package: npm,
     command,
-    official,
+    official: entry.official,
     icon: entry.icon,
     source: entry.source,
     docs: entry.docs,
@@ -265,8 +283,7 @@ function entryText(entry: Entry, names: ReadonlyMap<string, string>) {
 
   const [extended] = places.keys()
   const target = extended ? ` addsTo="${extended}"` : ""
-  const tags = [typeOf(entry), categoryOf(entry)]
-  if (!entry.official) tags.push("By another author")
+  const tags = [typeOf(entry), categoryOf(entry), `By ${entry.author}`]
   const list = (items: string[]) => items.map((item) => `- ${item}`).join("\n")
   const npm = `https://www.npmjs.com/package/${entry.package}`
   return [
@@ -283,7 +300,7 @@ function entryText(entry: Entry, names: ReadonlyMap<string, string>) {
 
 const othersNote = `<DirectoryNote>
 
-Some of these are by another author, and say so. Def9 doesn't make or check those. Each one's page links to its code, so read that before you install it, as with anything from npm. Then [add it to your config](${docsRoute}/modules#install-a-module) yourself, because \`def9 add\` only knows Def9's own.
+Each card says who makes the package. Def9 only makes the ones by Def9, under \`@def9\` on npm, and doesn't check the others. Each one's page links to its code, so read that before you install it, as with anything from npm. Then [add it to your config](${docsRoute}/modules#install-a-module) yourself, because \`def9 add\` only knows Def9's own.
 
 </DirectoryNote>`
 

@@ -3,7 +3,6 @@ import { buttonVariants } from "@def9/ui/components/button"
 import Link from "fumadocs-core/link"
 
 import type { DirectoryPackage } from "@/lib/directory"
-import { appName } from "@/lib/shared"
 
 import { ExtensionDrawing, ModuleDrawing } from "./drawing.tsx"
 import { IconLink } from "./icon-link.tsx"
@@ -29,7 +28,7 @@ export function PackageHeader({ entry }: { entry: DirectoryPackage }) {
         <div className="flex flex-wrap items-center gap-space-small text-xs text-muted-foreground">
           <TypeBadge extension={Boolean(extended)}>{entry.type}</TypeBadge>
           <Badge>{entry.category}</Badge>
-          <span>{entry.official ? `By ${appName}` : "By another author"}</span>
+          <span>By {entry.author}</span>
         </div>
         <div className="flex flex-wrap items-center gap-space-small">
           {entry.docs && (

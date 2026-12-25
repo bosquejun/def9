@@ -30,7 +30,7 @@ export function DirectoryEntry({
   addsTo?: string
   children: ReactNode
 }) {
-  const { name, npm, type, category, more, ...entry } = entryParts(children)
+  const { name, npm, type, category, author, ...entry } = entryParts(children)
   return (
     <li
       id={id}
@@ -81,7 +81,7 @@ export function DirectoryEntry({
           <li className="flex">
             <Badge>{category}</Badge>
           </li>
-          {more && <li>{more}</li>}
+          <li>{author}</li>
         </ul>
         <TypeBadge extension={Boolean(addsTo)}>{type}</TypeBadge>
       </div>
