@@ -1,8 +1,12 @@
 # A free remote preview of apps/sample on Render. In the dashboard choose
 # New > Blueprint and pick this repository.
 #
-# Free services have no lasting disk, so the database starts empty after every
-# deploy, restart or sleep (15 idle minutes). Only the demo feedback comes back.
+# Free services have no lasting disk, so the data lives in the Postgres database
+# that DEF9_POSTGRES_URL names. Without it the app uses a SQLite file, which
+# starts empty after every deploy, restart or sleep (15 idle minutes).
+#
+# Render deletes its own free databases after about a month, so use one from a
+# host that keeps them, such as Neon, or a paid one from Render.
 services:
   - type: web
     name: def9-sample
@@ -24,8 +28,14 @@ services:
       # network, so callers can't fake their IP to get around rate limits.
       - key: DEF9_TRUST_PROXY
         value: loopback,linklocal,uniquelocal
+      # The database's direct address, not a connection pooler's. Render asks for
+      # it only when it first creates the Blueprint. Add it to an existing
+      # service under Environment.
+      - key: DEF9_POSTGRES_URL
+        sync: false
       # Render sets NODE_ENV=production, which would only check migrations.
-      # The database is new on each start, so apply them.
+      # Free services have no step before a deploy to run them, so apply them
+      # when the app starts.
       - key: DEF9_DATABASE_MIGRATIONS
         value: apply
       # Copy this from the dashboard to create the first admin.

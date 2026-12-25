@@ -5,6 +5,7 @@ import { stripe } from "@def9/billing/stripe"
 import { fastify } from "@def9/fastify"
 import organizations from "@def9/organizations"
 import feedback from "@def9/feedback"
+import { postgres, postgresEnv, postgresJobs } from "@def9/postgres"
 import { sqlite } from "@def9/sqlite"
 import { defineConfig, defineEnv } from "@def9/core"
 import { z } from "zod"
@@ -16,6 +17,10 @@ import {
 } from "./config/billing.ts"
 
 const env = defineEnv({
+  // Optional here, but a mistyped address still stops the app.
+  DEF9_POSTGRES_URL: postgresEnv.schema.shape.DEF9_POSTGRES_URL.optional()
+    .describe("Address of a Postgres database to use instead of SQLite.")
+    .meta({ secret: true }),
   DEF9_SAMPLE_STRIPE_URL: z
     .url()
     .optional()
@@ -24,10 +29,13 @@ const env = defineEnv({
     ),
 })
 
+const usesPostgres = env.values().DEF9_POSTGRES_URL !== undefined
+
 export default defineConfig({
   env,
   framework: fastify({ scalar: { title: "Def9 Sample API" } }),
-  database: sqlite(),
+  database: usesPostgres ? postgres() : sqlite(),
+  ...(usesPostgres && { jobs: { store: postgresJobs() } }),
   // Cookie sessions for browsers, plus API keys from POST /api/v1/auth/api-keys.
   modules: [
     auth({ strategies: [session(), bearer()] }),
