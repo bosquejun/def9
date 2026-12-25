@@ -8,9 +8,15 @@ import { siteUrl } from "../src/lib/shared.ts"
 const out = join(import.meta.dirname, "../out")
 const read = (path: string) => readFileSync(join(out, path), "utf8")
 
-/** Built pages by URL, such as `/docs/install`. */
+/**
+ * Built pages by URL, such as `/docs/install`. Not a package's page in the
+ * directory, which stays out of search results.
+ */
 const pages = readdirSync(out, { recursive: true, encoding: "utf8" })
-  .filter((file) => file.endsWith(".html") && !/^(404|_|preview\/)/.test(file))
+  .filter(
+    (file) =>
+      file.endsWith(".html") && !/^(404|_|preview\/|directory\/)/.test(file)
+  )
   .map((file) => ({
     url: `/${file.replace(/\.html$/, "").replace(/^index$/, "")}`,
     html: read(file),

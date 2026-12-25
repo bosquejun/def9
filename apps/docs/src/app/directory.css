@@ -1,0 +1,67 @@
+/* The directory: its opening and the first cards are on one sheet. */
+.directory {
+  --sheet-fade: radial-gradient(
+    ellipse 75% 42rem at 68% 8rem,
+    var(--foreground),
+    transparent
+  );
+}
+
+.directory-opening {
+  padding-block: clamp(2rem, 5vw, 3.5rem);
+}
+
+.directory-title {
+  /* Small enough on a phone that each sentence keeps to one line. */
+  font-size: min(8.2vw, clamp(2.5rem, 5.4vw, 4.5rem));
+  line-height: 0.95;
+}
+
+.directory-about {
+  max-width: 60ch;
+}
+
+/* Above the words, until there's room beside them. */
+.directory-drawing {
+  /* How its piece slides in, like the docs' drawings. */
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+  grid-row: 1;
+  width: 13rem;
+}
+
+@media (width >= 64rem) {
+  .directory-about {
+    max-width: min(60ch, 56vw);
+  }
+
+  /* It grows with the headline, and never reaches it. */
+  .directory-drawing {
+    position: absolute;
+    right: var(--spacing-space-xxlarge);
+    bottom: clamp(1.5rem, 4vw, 2.5rem);
+    width: min(33vw, 30rem);
+  }
+}
+
+.directory-list {
+  padding-bottom: clamp(4rem, 8vw, 7rem);
+}
+
+/* A package's page: the grid is behind its drawing, not its words. */
+.package-header {
+  --sheet-fade: radial-gradient(
+    ellipse 60% 40% at 25% 15%,
+    var(--foreground),
+    transparent
+  );
+}
+
+@media (width >= 40rem) {
+  .package-header {
+    --sheet-fade: radial-gradient(
+      ellipse 45% 75% at 82% 50%,
+      var(--foreground),
+      transparent
+    );
+  }
+}

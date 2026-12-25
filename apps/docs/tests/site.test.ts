@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 
+import { directoryRoute } from "../src/lib/shared.ts"
+
 const out = join(import.meta.dirname, "../out")
 const read = (path: string) => readFileSync(join(out, path), "utf8")
 
@@ -18,11 +20,11 @@ const pages = new Map(
     ])
 )
 const docs = [...pages.keys()].filter((url) => url.startsWith("/docs"))
-const landingNav = pages
-  .get("/")!
-  .match(/<header\b[^>]*id="nd-nav".*?<\/header>/s)![0]
+const headerOf = (url: string) =>
+  pages.get(url)!.match(/<header\b[^>]*id="nd-nav".*?<\/header>/s)![0]
+const landingNav = headerOf("/")
 
-test("the landing header has three short menus and a reference link", () => {
+test("the landing header has three short menus", () => {
   // Each closed panel follows its trigger in the static export.
   const [, ...panels] = landingNav.split(
     /<button\b[^>]*data-base-ui-navigation-menu-trigger[^>]*>/
@@ -42,7 +44,7 @@ test("the landing header has three short menus and a reference link", () => {
         assert.ok(links >= 1 && links <= 4, `${name} / ${title}: ${links}`)
       }
       const urls = Array.from(
-        panel.matchAll(/href="(\/docs[^"]*)"/g),
+        panel.matchAll(/href="(\/[^"]*)"/g),
         ([, url]) => url
       )
       return [name, urls]
@@ -56,7 +58,7 @@ test("the landing header has three short menus and a reference link", () => {
       "/docs/compare-saas-boilerplates",
     ],
     Modules: [
-      "/docs/catalog",
+      directoryRoute,
       "/docs/auth",
       "/docs/organizations",
       "/docs/billing",
@@ -74,13 +76,37 @@ test("the landing header has three short menus and a reference link", () => {
   }
   assert.equal(panels.length, Object.keys(expected).length)
   assert.deepEqual([...menus.keys()], Object.keys(expected))
-  assert.match(landingNav, /<a\b[^>]*href="\/docs\/reference"/)
   for (const [section, urls] of Object.entries(expected)) {
     const links = menus.get(section)!
     assert.equal(links[0], urls[0], section)
     assert.equal(new Set(links).size, links.length, section)
     for (const url of urls) assert.ok(links.includes(url), url)
   }
+})
+
+test("the header links to the directory and the reference, and marks the current page", () => {
+  const links = (page: string) =>
+    Array.from(
+      headerOf(page).matchAll(
+        /<li class="list-none[^"]*"><a\b([^>]*)>([^<]+)<\/a>/g
+      ),
+      ([, attributes, title]) => ({
+        title,
+        url: /href="([^"]+)"/.exec(attributes)?.[1],
+        current: attributes.includes('aria-current="page"'),
+      })
+    )
+  const directory = { title: "Directory", url: directoryRoute }
+  const reference = {
+    title: "Reference",
+    url: "/docs/reference",
+    current: false,
+  }
+  assert.deepEqual(links("/"), [{ ...directory, current: false }, reference])
+  assert.deepEqual(links(directoryRoute), [
+    { ...directory, current: true },
+    reference,
+  ])
 })
 
 test("every docs page is linked from another docs page", () => {
@@ -96,6 +122,28 @@ test("every docs page is linked from another docs page", () => {
     docs.filter((url) => !linked.has(url)),
     []
   )
+})
+
+test("the directory is a page of its own that the docs lead to", () => {
+  const html = pages.get(directoryRoute)!
+  assert.match(html, /id="nd-nav"/)
+  assert.doesNotMatch(html, /id="nd-sidebar"/)
+  const auth = pages.get("/docs/auth")!
+  assert.match(auth, new RegExp(`<a\\b[^>]*href="${directoryRoute}"`))
+})
+
+test("the docs' section switcher only opens docs pages", () => {
+  // It's drawn in the browser, from this property.
+  const [, tabs] = /\\"tabs\\":\[(.*?)\],\\"sidebar\\"/s.exec(
+    pages.get("/docs")!
+  )!
+  const sections = Array.from(
+    tabs.matchAll(/\\"url\\":\\"([^\\]+)\\"/g),
+    ([, url]) => url
+  )
+  assert.equal(sections.length, 6)
+  assert.ok(sections.includes("/docs/auth"))
+  for (const url of sections) assert.ok(docs.includes(url), url)
 })
 
 test("the CLI menu distinguishes commands from guides", () => {
@@ -177,7 +225,8 @@ test("each docs page has its own decorative header drawing", () => {
 
 test("the search index covers every page", () => {
   const index = read("api/search")
-  for (const url of docs) assert.ok(index.includes(`"${url}"`), url)
+  for (const url of [...docs, directoryRoute])
+    assert.ok(index.includes(`"${url}"`), url)
 })
 
 test("sidebar expands the group containing the active page", () => {

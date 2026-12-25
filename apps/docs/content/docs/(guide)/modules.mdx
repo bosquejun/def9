@@ -116,3 +116,17 @@ To keep a module's API but leave its screens out of the admin, spread it into an
 ```ts
 modules: [auth(), { ...tasks(), admin: false }]
 ```
+
+## Share a module
+
+A module is an npm package like any other, so publish it the way you publish those. List the modules it imports in `peerDependencies`, so an app never gets two copies of one. The code of [Plan limits](https://github.com/bosquejun/def9/tree/main/packages/modules/plan-limits) is a whole package to compare with.
+
+Once it's on npm and people can read its code, it can have a card in [the directory](/directory). Edit [`directory.json`](https://github.com/bosquejun/def9/edit/main/apps/docs/content/directory.json) on GitHub, and propose the change as a pull request:
+
+<include>../../generated/directory/example.mdx</include>
+
+<include>../../generated/directory/fields.mdx</include>
+
+[`npx def9 describe`](/docs/cli/describe) prints the `id`, `adds` and `needs` of everything in an app.
+
+Def9 doesn't check the code of the packages people list, and the directory says so. To change or remove your entry, edit the same file. If a package turns out to be broken or harmful, [open an issue](https://github.com/bosquejun/def9/issues).

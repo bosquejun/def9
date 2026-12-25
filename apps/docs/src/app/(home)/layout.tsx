@@ -46,7 +46,7 @@ const footerLinks = [
 ]
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { menus, reference } = homeNavigation()
+  const { menus, links } = homeNavigation()
   return (
     <HomeLayout
       {...baseOptions()}
@@ -66,14 +66,16 @@ export default function Layout({ children }: { children: ReactNode }) {
                   ))}
                 />
               ))}
-              <DesktopLink section={reference} />
+              {links.map((link) => (
+                <DesktopLink key={link.url} link={link} />
+              ))}
             </>
           ),
         },
         {
           type: "custom",
           on: "menu",
-          children: <MobileMenus menus={menus} reference={reference} />,
+          children: <MobileMenus menus={menus} links={links} />,
         },
       ]}
     >

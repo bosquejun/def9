@@ -1,27 +1,53 @@
 ---
-title: "Modules"
-description: "Choose the Def9 modules that supply accounts, organization membership, billing and an admin interface for your application."
+title: "Modules and extensions"
+description: "Everything you can add to a Def9 app, and how to list your own."
 seo:
-  title: "Def9 modules: auth, organizations, billing and admin"
-  description: "Choose the Def9 modules that supply accounts, organization membership, billing and an admin interface for your application."
+  title: "Def9 modules and extensions: auth, teams, billing, admin"
+  description: "Find a module or an extension for your Def9 app: auth, organizations, billing, plan limits and an admin. See what each one does, or list your own."
 ---
 
-## Choose a module
+<DirectoryOpening>
 
-| Module                               | Use it when you need                                   |
-| ------------------------------------ | ------------------------------------------------------ |
-| [Auth](/docs/auth)                   | Sign-in, sessions and API keys                         |
-| [Organizations](/docs/organizations) | Membership and roles scoped to an organization         |
-| [Billing](/docs/billing)             | Plans, subscriptions and invoices, paid through Stripe |
-| [Plan limits](/docs/plan-limits)     | A member limit for each plan                           |
-| [Admin](/docs/admin)                 | An operator interface for your modules                 |
+Install a feature instead of building it.
 
-Start with Auth for user accounts. Add Organizations when a person needs different permissions in different workspaces. Add Billing when people should pay for a plan. Add Admin when operators need a place to manage records.
+Auth is in every new app, and each other Def9 module takes one command. It can bring tables, an API, permissions and admin screens. To add to a module, install an [extension](/docs/extensions). Its page lists what it needs first.
 
-## Connect a module
+</DirectoryOpening>
 
-Use [`def9 add`](/docs/cli/add) to install a module in an existing project. Follow its setup guide to register it and apply migrations.
+<include>../../generated/directory/note.mdx</include>
 
-Writing your own domain logic? [Build a module](/docs/modules), then [call its operations](/docs/client) from your UI.
+<DirectoryList>
 
-Two tutorials use these modules in a whole app: [Build a multi-tenant API](/docs/multi-tenant-api) with Organizations, and [Build an admin panel](/docs/admin-panel) with Admin.
+<include>../../generated/directory/cards.mdx</include>
+
+<DirectoryPlace>
+
+**Yours**
+
+Build [a module](/docs/modules) or [an extension](/docs/extensions) for what only your app needs.
+
+</DirectoryPlace>
+
+</DirectoryList>
+
+<DirectoryClose>
+
+## List your own
+
+1. **Publish it on npm**
+
+   Its code has to be somewhere people can read it.
+
+2. **Add your entry**
+
+   One short block, like the one here.
+
+3. **Open a pull request**
+
+   Once that's merged, it has a card here.
+
+[Add yours on GitHub](https://github.com/bosquejun/def9/edit/main/apps/docs/content/directory.json) [How to share a module](/docs/modules#share-a-module)
+
+<include>../../generated/directory/example.mdx</include>
+
+</DirectoryClose>

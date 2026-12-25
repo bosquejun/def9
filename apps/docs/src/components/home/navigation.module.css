@@ -56,7 +56,9 @@
   color: var(--foreground);
 }
 
-.trigger[aria-expanded="true"] {
+/* The current page is marked until a menu opens, which takes the mark over. */
+.trigger[aria-expanded="true"],
+ul:not(:has([aria-expanded="true"])) > .menu > .trigger[aria-current="page"] {
   background: var(--blueprint-muted);
   color: var(--sidebar-accent-foreground);
 }
@@ -263,6 +265,10 @@
   font-weight: 500;
 }
 
+.mobile .direct + .direct {
+  border-top: 1px solid var(--border);
+}
+
 .mobile .toggle {
   min-height: 3rem;
   scroll-margin-block: var(--spacing-space-small);
@@ -281,11 +287,11 @@
   margin-left: auto;
 }
 
-.toggle[aria-expanded="true"] {
+.toggle:is([aria-expanded="true"], [aria-current="page"]) {
   font-weight: 600;
 }
 
-.toggle[aria-expanded="true"] [data-slot="icon"] {
+.toggle:is([aria-expanded="true"], [aria-current="page"]) [data-slot="icon"] {
   color: var(--blueprint-hover);
 }
 

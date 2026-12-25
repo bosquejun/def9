@@ -35,6 +35,24 @@
         ],
         "createdAt": "2026-12-22T04:28:32.433Z",
         "reason": "Short alias in this script for League Spartan Variable, declared in DESIGN.md"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "geist fallback",
+        "files": [
+          "src/app/global.css"
+        ],
+        "createdAt": "2026-12-25T12:48:19.197Z",
+        "reason": "DESIGN.md: local Arial, resized to stand in for the declared Geist Variable while it loads"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "league spartan fallback",
+        "files": [
+          "src/app/global.css"
+        ],
+        "createdAt": "2026-12-25T12:48:19.228Z",
+        "reason": "DESIGN.md: local Arial Bold, resized to stand in for the declared League Spartan Variable while it loads"
       }
     ]
   }

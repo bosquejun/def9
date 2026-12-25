@@ -8,6 +8,9 @@
     "saas",
     "admin"
   ],
+  "def9": {
+    "category": "administration"
+  },
   "license": "MIT",
   "homepage": "https://def9.dev",
   "bugs": "https://github.com/bosquejun/def9/issues",

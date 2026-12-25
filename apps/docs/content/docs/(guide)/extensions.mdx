@@ -135,4 +135,4 @@ if (isError(error, api.organizations.createInvite, "EXTENSION_REFUSED")) {
 - **It covers every caller:** people, API keys, jobs and other modules. Only the calls your code makes itself don't start it again.
 - **A limit isn't exact.** Two calls at the same moment are both checked before either is stored, so both can pass.
 - **The first refusal counts.** When several extensions run before one operation, they go in the order of your config.
-- **To share an extension as a package**, list the modules it imports in `peerDependencies`. The app doesn't start with two copies of a module, because the extension would add to the one nobody uses.
+- **To share an extension as a package**, list the modules it imports in `peerDependencies`. The app doesn't start with two copies of a module, because the extension would add to the one nobody uses. Then [list it in the directory](/docs/modules#share-a-module), where people look for one.
