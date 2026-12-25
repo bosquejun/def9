@@ -11,7 +11,7 @@ export type DirectoryPackage = {
   /** Who makes it. */
   author: string
   description: string
-  type: "Module" | "Extension"
+  type: "Module" | "Extension" | "Adapter"
   category: string
   /** Its name on npm. */
   package: string
@@ -34,6 +34,6 @@ export const directoryPackages = cache(() => {
   return JSON.parse(readFileSync(file, "utf8")) as DirectoryPackage[]
 })
 
-/** One of them, by its module ID. */
+/** One of them, by its ID. */
 export const directoryPackage = (id: string) =>
   directoryPackages().find((entry) => entry.id === id)

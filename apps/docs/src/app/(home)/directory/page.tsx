@@ -21,7 +21,7 @@ function directory() {
 }
 
 /**
- * The directory of modules and extensions. Its words are a page in the docs
+ * The directory of modules, extensions and adapters. Its words are a page in the docs
  * folder, so search, llms.txt and the copy for agents have them too.
  */
 export default async function DirectoryPage() {

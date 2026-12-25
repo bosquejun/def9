@@ -26,6 +26,13 @@ async function packageIn({ params }: Props) {
   return directoryPackage(id)!
 }
 
+/** What each type is called in a sentence. */
+const kinds = {
+  Module: "A module",
+  Extension: "An extension",
+  Adapter: "An adapter",
+}
+
 const and = new Intl.ListFormat("en-GB")
 
 /** Links to other packages in a sentence, such as "Billing and Auth". */
@@ -131,7 +138,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     ...pageMetadata({
       title: `${name} ${type.toLowerCase()}`,
-      description: `${description} ${type === "Module" ? "A module" : "An extension"} for ${appName}.`,
+      description: `${description} ${kinds[type]} for ${appName}.`,
       path: `${directoryRoute}/${id}`,
     }),
     // The docs answer the same searches, and say more.

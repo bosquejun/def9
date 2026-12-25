@@ -7,7 +7,12 @@ import { links } from "@/components/home/text"
 import { directoryRoute } from "@/lib/shared"
 
 import { Command } from "./command.tsx"
-import { ExtensionDrawing, ModuleDrawing, PlaceDrawing } from "./drawing.tsx"
+import {
+  AdapterDrawing,
+  ExtensionDrawing,
+  ModuleDrawing,
+  PlaceDrawing,
+} from "./drawing.tsx"
 import { entryParts, parts, textOf } from "./parts.ts"
 import { TypeBadge } from "./tags.tsx"
 
@@ -19,7 +24,7 @@ const about = "text-sm text-pretty text-secondary-foreground"
 const small =
   "text-xs wrap-anywhere text-muted-foreground [&_a]:relative [&_a]:py-space-xsmall"
 
-/** One module or extension in the directory. */
+/** One package in the directory. */
 export function DirectoryEntry({
   id,
   addsTo,
@@ -44,6 +49,8 @@ export function DirectoryEntry({
         <div className="flex w-18 shrink-0">
           {addsTo ? (
             <ExtensionDrawing id={id} addsTo={addsTo} />
+          ) : textOf(type) === "Adapter" ? (
+            <AdapterDrawing id={id} />
           ) : (
             <ModuleDrawing id={id} />
           )}
@@ -83,7 +90,7 @@ export function DirectoryEntry({
           </li>
           <li>{author}</li>
         </ul>
-        <TypeBadge extension={Boolean(addsTo)}>{type}</TypeBadge>
+        <TypeBadge type={textOf(type)}>{type}</TypeBadge>
       </div>
       <Command command={textOf(entry.command)} />
     </li>

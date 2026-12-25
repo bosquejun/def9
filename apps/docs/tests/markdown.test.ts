@@ -33,7 +33,7 @@ test("every page has Markdown at its own address with .md", () => {
     // The directory opens with a headline, which says less on its own.
     const name =
       url === directoryRoute
-        ? "Modules and extensions"
+        ? "Modules, extensions and adapters"
         : heading(read(`${url}.html`))
     assert.equal(title, `# ${name}`, url)
     assert.ok(read(`${url}.md`).includes(`\nSource: ${siteUrl}${url}\n`), url)

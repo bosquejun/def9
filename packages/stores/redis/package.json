@@ -3,12 +3,16 @@
   "version": "0.2.2",
   "description": "Share cached values between a Def9 app's servers in Redis or Valkey",
   "keywords": [
+    "def9-adapter",
     "typescript",
     "nodejs",
     "redis",
     "valkey",
     "cache"
   ],
+  "def9": {
+    "category": "cache"
+  },
   "license": "MIT",
   "homepage": "https://def9.dev",
   "bugs": "https://github.com/bosquejun/def9/issues",

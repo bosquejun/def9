@@ -19,6 +19,7 @@ Settled on 25 December 2026. Our five have the keyword and the category from the
 
 - **Keyword:** every published module has the npm keyword `def9-module`, extensions included.
 - **Category:** one per package, from a short list that Def9 keeps, in `package.json` as `"def9": { "category": "payments" }`. The list starts with the groups in the docs: identity, payments and administration. It doesn't belong in `defineModule()`, because it changes nothing at runtime and the directory must read it without running code. For now the directory reads only ours there, and other authors write theirs in [its list](../../../apps/docs/content/directory.json).
+- **Adapters:** each has the keyword `def9-adapter` and a category of its own kind: server, database or cache.
 - **Official:** a package under the `@def9` scope on npm, and no other. Nobody else can publish there, so no package has to declare it.
 
 Proposed, still to be decided here:

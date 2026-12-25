@@ -58,7 +58,7 @@ export function DirectoryFilters({
     >
       <div className={cn(solid, "relative min-w-0 flex-1")}>
         <Label htmlFor={id} className="sr-only">
-          Search modules and extensions
+          Search the directory
         </Label>
         <Icon
           icon={Search01Icon}
@@ -69,7 +69,7 @@ export function DirectoryFilters({
           id={id}
           type="search"
           autoComplete="off"
-          placeholder="Search modules"
+          placeholder="Search"
           value={search}
           onChange={(event) => onType(event.target.value)}
           onBlur={onLeave}
@@ -110,11 +110,12 @@ export function DirectoryFilters({
         >
           <TabsList
             aria-label="Type"
-            className="grid w-full grid-cols-3 @xl:inline-flex @xl:w-fit"
+            className="grid w-full grid-cols-4 @xl:inline-flex @xl:w-fit"
           >
             <TabsTrigger value={all}>All</TabsTrigger>
             <TabsTrigger value="Module">Modules</TabsTrigger>
             <TabsTrigger value="Extension">Extensions</TabsTrigger>
+            <TabsTrigger value="Adapter">Adapters</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>

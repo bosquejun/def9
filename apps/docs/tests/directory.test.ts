@@ -13,6 +13,7 @@ import { createElement as element } from "react"
 import { official as known } from "../../cli/src/commands/add.ts"
 import {
   directoryCards,
+  adapterSchema,
   exampleListing as example,
   readListings,
 } from "../scripts/directory.ts"
@@ -30,6 +31,13 @@ const cards = Array.from(
 )
 /** The ones that Def9 makes. */
 const official = cards.filter(({ html }) => html.includes("npx def9 add "))
+const adapterIds = ["fastify", "postgres", "sqlite", "redis", "upstash"]
+const redis = adapterSchema.parse({
+  name: "@def9/redis",
+  description: "Keeps cached values in Redis.",
+  repository: { directory: "packages/stores/redis" },
+  def9: { category: "cache" },
+})
 
 const own = [
   { module: auth as Module, title: "Auth", category: "identity" as const },
@@ -238,8 +246,38 @@ test("every card leads to the package's page here, whoever makes it", () => {
   }
 })
 
+test("the page has every adapter that Def9 publishes, after the modules", () => {
+  assert.deepEqual(
+    cards.slice(-adapterIds.length).map(({ id }) => id),
+    adapterIds
+  )
+  for (const { id, html } of cards.slice(-adapterIds.length)) {
+    assert.match(html, new RegExp(`<code[^>]*>npm install @def9/${id}</code>`))
+    // Its link to the docs opens the part about it.
+    const [, path, hash] =
+      /href="(\/docs\/[^"#]+)#?([^"]*)"[^>]*>Read the docs</.exec(
+        read(`out/directory/${id}.html`)
+      )!
+    const docs = read(`out${path}.html`)
+    if (hash) assert.ok(docs.includes(` id="${hash}"`), `${path}#${hash}`)
+  }
+})
+
+test("another author's entry can't take an adapter's place or need one", () => {
+  const refused = (entry: object, reason: RegExp) =>
+    assert.throws(
+      () => readListings([{ ...example, ...entry }], own, [redis]),
+      reason
+    )
+  refused({ id: "redis" }, /redis is taken/)
+  refused({ name: "Redis" }, /Redis is taken/)
+  refused({ needs: ["redis"] }, /redis is an adapter, not a module/)
+  refused({ adds: ["redis.get"] }, /redis is an adapter, not a module/)
+  refused({ category: "cache" }, /Fix content\/directory\.json/)
+})
+
 test("a package's page shows how to use it, from its README", () => {
-  for (const { id } of official) {
+  for (const id of [...official.map(({ id }) => id), ...adapterIds]) {
     const about = read(`out/directory/${id}.html`)
     const [, usage] = /<h2[^>]*>Use it<\/h2>(.*?)<\/section>/s.exec(about)!
     assert.match(usage!, /src\/def9\.config\.ts/, id)
@@ -280,23 +318,26 @@ test("a package's page says what to install first, and links to its code", () =>
   }
 })
 
-test("a card says whether it's a module or an extension", () => {
+test("a card says whether it's a module, an extension or an adapter", () => {
   const entries = read("content/generated/directory/cards.mdx").split(
     "</DirectoryEntry>"
   )
   for (const { id, html } of cards) {
     const entry = entries.find((text) => text.includes(`[#${id}]`))!
-    const type = entry.includes("- Adds to ") ? "Extension" : "Module"
+    const type = adapterIds.includes(id)
+      ? "Adapter"
+      : entry.includes("- Adds to ")
+        ? "Extension"
+        : "Module"
     assert.match(html, new RegExp(`data-slot="badge"[^>]*>${type}<`), id)
   }
 })
 
 test("the page has a search and filters, before any script runs", () => {
   const [controls] = /<form role="search".*?<\/form>/s.exec(page)!
-  const [, field] =
-    /<label[^>]* for="([^"]+)"[^>]*>Search modules and extensions</.exec(
-      controls
-    )!
+  const [, field] = /<label[^>]* for="([^"]+)"[^>]*>Search the directory</.exec(
+    controls
+  )!
   assert.match(controls, new RegExp(`<input id="${field}"[^>]* type="search"`))
   assert.match(
     controls,
@@ -306,7 +347,7 @@ test("the page has a search and filters, before any script runs", () => {
     controls.matchAll(/ role="tab"[^>]*>(\w+)</g),
     ([, name]) => name
   )
-  assert.deepEqual(types, ["All", "Modules", "Extensions"])
+  assert.deepEqual(types, ["All", "Modules", "Extensions", "Adapters"])
 })
 
 test("people can find a card by its type, its category and what it says", () => {

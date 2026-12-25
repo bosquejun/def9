@@ -1,19 +1,22 @@
 import { Badge } from "@def9/ui/components/badge"
 import type { ReactNode } from "react"
 
-/** Blue for both, and solid for an extension, which there are fewer of. */
+/**
+ * Blue for what adds to an app, and solid for an extension, which there are
+ * fewer of. An adapter only connects an app, so it's plain.
+ */
 export function TypeBadge({
-  extension,
-  children,
+  type,
+  children = type,
 }: {
-  extension: boolean
-  children: ReactNode
+  type: string
+  children?: ReactNode
 }) {
   return (
     <Badge
-      variant="info"
+      variant={type === "Adapter" ? "outline" : "info"}
       className={
-        extension
+        type === "Extension"
           ? "border-transparent bg-blueprint-solid text-blueprint-foreground"
           : undefined
       }

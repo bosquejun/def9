@@ -4,7 +4,7 @@ import Link from "fumadocs-core/link"
 
 import type { DirectoryPackage } from "@/lib/directory"
 
-import { ExtensionDrawing, ModuleDrawing } from "./drawing.tsx"
+import { AdapterDrawing, ExtensionDrawing, ModuleDrawing } from "./drawing.tsx"
 import { IconLink } from "./icon-link.tsx"
 import { TypeBadge } from "./tags.tsx"
 
@@ -26,7 +26,7 @@ export function PackageHeader({ entry }: { entry: DirectoryPackage }) {
         </div>
         <p className="text-lg text-pretty">{entry.description}</p>
         <div className="flex flex-wrap items-center gap-space-small text-xs text-muted-foreground">
-          <TypeBadge extension={Boolean(extended)}>{entry.type}</TypeBadge>
+          <TypeBadge type={entry.type} />
           <Badge>{entry.category}</Badge>
           <span>By {entry.author}</span>
         </div>
@@ -51,6 +51,8 @@ export function PackageHeader({ entry }: { entry: DirectoryPackage }) {
           tone="accent"
           className={drawing}
         />
+      ) : entry.type === "Adapter" ? (
+        <AdapterDrawing id={entry.id} tone="accent" className={drawing} />
       ) : (
         <ModuleDrawing id={entry.id} tone="accent" className={drawing} />
       )}
