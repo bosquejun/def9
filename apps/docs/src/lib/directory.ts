@@ -28,11 +28,26 @@ export type DirectoryPackage = {
   first: { id: string; name: string }[]
 }
 
-/** Every package in the directory. scripts/directory.ts writes the file. */
-export const directoryPackages = cache(() => {
-  const file = join(process.cwd(), "content/generated/directory/packages.json")
-  return JSON.parse(readFileSync(file, "utf8")) as DirectoryPackage[]
-})
+/** A file that scripts/generate.ts writes. */
+const generated = (name: string): unknown =>
+  JSON.parse(
+    readFileSync(
+      join(process.cwd(), "content/generated/directory", name),
+      "utf8"
+    )
+  )
+
+/** Every package in the directory. */
+export const directoryPackages = cache(
+  () => generated("packages.json") as DirectoryPackage[]
+)
+
+const downloads = cache(
+  () => generated("downloads.json") as Record<string, number>
+)
+
+/** A package's downloads in the month before the site was built, if any. */
+export const downloadsOf = (name = "") => downloads()[name]
 
 /** One of them, by its module ID. */
 export const directoryPackage = (id: string) =>

@@ -4,6 +4,7 @@ import Link from "fumadocs-core/link"
 
 import type { DirectoryPackage } from "@/lib/directory"
 
+import { Downloads } from "./downloads.tsx"
 import { ExtensionDrawing, ModuleDrawing } from "./drawing.tsx"
 import { IconLink } from "./icon-link.tsx"
 import { TypeBadge } from "./tags.tsx"
@@ -29,6 +30,7 @@ export function PackageHeader({ entry }: { entry: DirectoryPackage }) {
           <TypeBadge extension={Boolean(extended)}>{entry.type}</TypeBadge>
           <Badge>{entry.category}</Badge>
           <span>By {entry.author}</span>
+          <Downloads name={entry.package} />
         </div>
         <div className="flex flex-wrap items-center gap-space-small">
           {entry.docs && (
