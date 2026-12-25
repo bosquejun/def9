@@ -1,5 +1,13 @@
 # @def9/plan-limits
 
+## 0.2.1
+
+### Patch Changes
+
+- @def9/billing@0.2.1
+  - @def9/organizations@0.2.1
+  - @def9/core@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes

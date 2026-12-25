@@ -1,6 +1,6 @@
 {
   "name": "@def9/cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Command-line tools for creating, running and upgrading Def9 apps",
   "keywords": [
     "typescript",

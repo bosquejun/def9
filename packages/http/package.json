@@ -1,6 +1,6 @@
 {
   "name": "@def9/http",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The REST adapter for Def9: routes, request checks, envelopes and OpenAPI",
   "keywords": [
     "typescript",

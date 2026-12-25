@@ -1,5 +1,12 @@
 # @def9/client
 
+## 0.2.1
+
+### Patch Changes
+
+- @def9/core@0.2.1
+  - @def9/http@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes
