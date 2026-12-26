@@ -8,7 +8,8 @@ export type Step = {
   title: string
   /** `todo` needs someone now. `waiting` needs something else first. */
   state: "ok" | "problem" | "todo" | "waiting" | "optional"
-  text: ReactNode
+  /** Leave it out when `more` says it all. */
+  text?: ReactNode
   /** What to do, in order. */
   tasks?: { id: string; content: ReactNode }[]
   /** Settings or a link worth having at hand once it works. */

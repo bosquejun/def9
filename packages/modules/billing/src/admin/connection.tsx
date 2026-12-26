@@ -66,9 +66,11 @@ export function Connection({ setup }: { setup: Setup }) {
     ...states[step.state],
     content: (
       <>
-        <p className="max-w-prose text-pretty text-muted-foreground">
-          {step.text}
-        </p>
+        {step.text ? (
+          <p className="max-w-prose text-pretty text-muted-foreground">
+            {step.text}
+          </p>
+        ) : null}
         <Tasks step={step} />
       </>
     ),
