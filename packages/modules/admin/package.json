@@ -1,6 +1,6 @@
 {
   "name": "@def9/admin",
-  "version": "0.3.0",
+  "version": "0.2.2",
   "description": "An admin for Def9 apps, made of the screens their modules provide",
   "keywords": [
     "def9",

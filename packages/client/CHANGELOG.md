@@ -1,15 +1,5 @@
 # @def9/client
 
-## 0.3.0
-
-### Patch Changes
-
-- Updated dependencies [a928990]
-- Updated dependencies [04aa268]
-- Updated dependencies [263148f]
-  - @def9/core@0.3.0
-  - @def9/http@0.3.0
-
 ## 0.2.2
 
 ### Patch Changes
