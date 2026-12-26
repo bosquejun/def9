@@ -1,5 +1,20 @@
 # @def9/http
 
+## 0.3.0
+
+### Patch Changes
+
+- ffbc796: Call your API from a frontend on another address. Name it in `security.allowedOrigins` and set `security: { cors: true }`, and browsers may call the app from it, with cookies. CORS stays off by default. An origin with a wildcard, which never matched anything, now stops the app at startup.
+
+  If you mount Def9 on your own Fastify server, `protectFastify()` adds the security headers, the hostname check and CORS. Framework adapters get the same rules from `createHostProtection()` in `@def9/http`.
+
+- Updated dependencies [ffbc796]
+- Updated dependencies [9ffcce4]
+- Updated dependencies [ffbc796]
+- Updated dependencies [ffbc796]
+- Updated dependencies [ce604ff]
+  - @def9/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes

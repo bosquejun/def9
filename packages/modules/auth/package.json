@@ -1,6 +1,6 @@
 {
   "name": "@def9/auth",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Accounts, sign-in with Google and GitHub, roles, permissions and API keys for Def9 apps",
   "keywords": [
     "def9",

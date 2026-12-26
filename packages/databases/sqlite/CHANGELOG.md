@@ -1,5 +1,18 @@
 # @def9/sqlite
 
+## 0.3.0
+
+### Patch Changes
+
+- ffbc796: Every Def9 adapter has the npm keyword `def9-adapter`, and says what it connects an app to in its `package.json`, such as `"def9": { "category": "cache" }`.
+- ffbc796: Every Def9 module and adapter now has the npm keyword `def9`, so one search finds them all, and its `package.json` says which of the two it is, its ID and what it extends.
+- Updated dependencies [ffbc796]
+- Updated dependencies [9ffcce4]
+- Updated dependencies [ffbc796]
+- Updated dependencies [ffbc796]
+- Updated dependencies [ce604ff]
+  - @def9/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes

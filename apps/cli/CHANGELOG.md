@@ -1,5 +1,27 @@
 # @def9/cli
 
+## 0.3.0
+
+### Minor Changes
+
+- ffbc796: Creating the first admin takes one step less. With the admin installed, the app now logs a setup link that already holds the token, and `def9 develop` opens it in your browser. While an app has no system admin, `/admin` leads to the setup page instead of a sign-in form that can't work yet. **The log message changed**: with the admin installed, the token is at the end of the link, after `#token=`. An app without the admin still logs `Setup token: …`.
+
+  - Set `DEF9_APP_URL`, or `url` in `defineConfig()`, to your app's public address to get the whole link on a server.
+  - `GET /api/v1/auth/setup` (`getSetup`) says whether the app still needs its first system admin, for a setup page of your own.
+  - The token stays the same while `def9 develop` runs, so saving a file no longer breaks a setup page you have open.
+
+- ce604ff: **Def9 now collects anonymous usage data**, from the CLI, running apps and the admin. It sends which commands ran and whether they worked, which of Def9's own modules an app has, and how often each one's admin screens were opened. It never sends names, emails, settings, error messages or anything your app stores. It sends nothing from CI or tests.
+
+  **An app with the admin sends nothing until someone decides.** The admin asks after the first account is set up, and once in apps you upgrade, with a switch that starts on. Change it under Settings, then Usage data. This needs the new `admin:manageUsage` permission, and a new table, so run `def9 migrate` when you deploy. `@def9/admin` now needs a database. The CLI, and an app without the admin, say so once before they send anything. An app without the admin keeps its random ID in `.def9/telemetry.json`, which git ignores.
+
+  To turn it off, run `npx def9 telemetry disable`, or set `DEF9_TELEMETRY_DISABLED=true` for one app or a server. `DEF9_TELEMETRY_DEBUG=1` prints the data instead of sending it. [Usage data](https://def9.dev/docs/telemetry) lists every field.
+
+### Patch Changes
+
+- ffbc796: Cache slow results in your services. Define a cache with `defineCache()`, then call `cache.remember()` to reuse a value and `cache.delete()` to drop one that changed. Values are kept in memory unless you set `cache: { store }` in the config. The new `@def9/redis` package keeps them in Redis or Valkey, and `@def9/upstash` in Upstash.
+- Updated dependencies [ce604ff]
+  - @def9/telemetry@0.3.0
+
 ## 0.2.2
 
 No changes in this release.
