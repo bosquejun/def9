@@ -2,6 +2,7 @@ import {
   usePermission,
   AdminPage,
   ConfirmDialog,
+  initials,
   useModule,
 } from "@def9/admin-kit"
 import { Avatar, AvatarFallback } from "@def9/ui/components/avatar"
@@ -24,7 +25,7 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 
 import { contract, permissions } from "../contract.ts"
-import { formatDate, initials } from "./format.ts"
+import { formatDate } from "./format.ts"
 import { RoleSelect } from "./role-select.tsx"
 import { useRoles } from "./roles.ts"
 

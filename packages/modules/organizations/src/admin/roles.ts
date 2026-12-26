@@ -2,6 +2,9 @@ import { useModule } from "@def9/admin-kit"
 import { contract as auth } from "@def9/auth/contract"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
+import { authAdminRole } from "../owner-role.ts"
+import { useRules } from "./rules.ts"
+
 /**
  * The roles the caller may give in the open organization, and the names of
  * the roles a screen shows, such as those members hold.
@@ -14,7 +17,13 @@ export function useRoles(shown: readonly string[] = []) {
     // The IDs change with the list on screen, which shouldn't blank the names.
     placeholderData: keepPreviousData,
   })
-  const known = data ?? []
+  const ownerRoleId = useRules()?.ownerRoleId
+  const known = (data ?? []).map((role) =>
+    // Its own name, system_admin, reads as an admin of the whole app.
+    role.id === authAdminRole && role.id === ownerRoleId
+      ? { ...role, name: "Owner" }
+      : role
+  )
   const find = (id: string) => known.find((role) => role.id === id)
   return {
     /** Roles the caller may give to someone. */

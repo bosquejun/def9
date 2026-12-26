@@ -81,7 +81,7 @@ A person who belongs to an **Organization**, holding exactly one **Tenant role**
 _Avoid_: user (inside an Organization), seat
 
 **Owner role**:
-The **Tenant role** an **Organization**'s creator receives, which at least one **Member** must always hold.
+The **Tenant role** an **Organization**'s first **Member** receives, whether they created it or it was created for them. At least one **Member** must hold it from then on.
 _Avoid_: admin role, creator role
 
 **Invite**:
@@ -89,6 +89,10 @@ An offer to join an **Organization** as a **Member** with a named **Tenant role*
 _Avoid_: invitation link, join code
 
 ## Admin
+
+**Brand**:
+The name and logo a page shows as its own: an **Organization**'s inside it, on its sign-in page and on its **Invites**, and the app's everywhere else.
+_Avoid_: identity, theme, white label
 
 **Search**:
 The admin's one place to find and open anything by typing.

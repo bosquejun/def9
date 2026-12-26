@@ -3,6 +3,7 @@ import { defineService } from "@def9/core/server"
 
 import organizations from "../../index.ts"
 import { permissions } from "../../contract/permissions.ts"
+import type { NewOrganization } from "../../contract/schemas.ts"
 import type { AccessOf, CanGrantRoles } from "../caller.ts"
 import { membersService } from "../members/service.ts"
 import { invitesModel } from "../models.ts"
@@ -31,7 +32,14 @@ export const invitesService = defineService(organizations, {
 
     async function findValid(token: string) {
       const [invite] = await invites.findMany({
-        select: ["id", "organizationId", "roleId", "createdBy", "expiresAt"],
+        select: [
+          "id",
+          "organizationId",
+          "roleId",
+          "firstOwner",
+          "createdBy",
+          "expiresAt",
+        ],
         where: ["tokenHash", hashToken(token)],
         limit: 1,
       })
@@ -43,10 +51,15 @@ export const invitesService = defineService(organizations, {
 
     /** Whether the invite's creator could still make it today. */
     async function creatorMayInvite(
-      invite: { organizationId: string; roleId: string; createdBy: string },
+      invite: Awaited<ReturnType<typeof findValid>>,
       accessOf: AccessOf
     ) {
       const { organizationId, roleId, createdBy } = invite
+      // The first owner's came with the organization, until it has an owner.
+      if (invite.firstOwner && !(await members.hasOwner(organizationId))) {
+        const creator = accessOf(createdBy)
+        if (await creator.can(permissions.organizations.create)) return true
+      }
       const membership = await members.find(organizationId, createdBy)
       const creator = accessOf(createdBy, {
         id: organizationId,
@@ -58,7 +71,40 @@ export const invitesService = defineService(organizations, {
       )
     }
 
+    /** Makes an invite. Check first that the caller may give its role. */
+    async function issue(
+      organizationId: string,
+      { roleId, firstOwner }: { roleId: string; firstOwner: boolean },
+      createdBy: string
+    ) {
+      const { token, tokenHash } = createInviteToken()
+      const expiresAt = new Date(
+        Date.now() + options.inviteDays * 86_400_000
+      ).toISOString()
+      const { id, createdAt } = await invites.create({
+        organizationId,
+        tokenHash,
+        roleId,
+        firstOwner,
+        createdBy,
+        expiresAt,
+      })
+      return { id, roleId, createdBy, expiresAt, createdAt, token }
+    }
+
     return {
+      /**
+       * Creates an organization for someone else, who becomes its first owner
+       * with the invite that comes with it.
+       */
+      createOrganizationForOwner(input: NewOrganization, createdBy: string) {
+        const invite = { roleId: options.ownerRole, firstOwner: true }
+        return orgs.createWith(input, async (id) => ({
+          organization: await orgs.describe(id, null),
+          ownerInvite: await issue(id, invite, createdBy),
+        }))
+      },
+
       /** Invites nobody has used, newest first. Expired ones are dropped. */
       async list(organizationId: string) {
         const now = new Date().toISOString()
@@ -84,25 +130,7 @@ export const invitesService = defineService(organizations, {
             "This role grants permissions you don't have."
           )
         }
-        const { token, tokenHash } = createInviteToken()
-        const expiresAt = new Date(
-          Date.now() + options.inviteDays * 86_400_000
-        ).toISOString()
-        const invite = await invites.create({
-          organizationId,
-          tokenHash,
-          roleId,
-          createdBy,
-          expiresAt,
-        })
-        return {
-          id: invite.id,
-          roleId,
-          createdBy,
-          expiresAt,
-          createdAt: invite.createdAt,
-          token,
-        }
+        return issue(organizationId, { roleId, firstOwner: false }, createdBy)
       },
 
       async revoke(organizationId: string, id: string) {
@@ -116,6 +144,18 @@ export const invitesService = defineService(organizations, {
           )
         }
         return { id }
+      },
+
+      /** What the invite is for, while it would still work. */
+      async preview(token: string, accessOf: AccessOf) {
+        const invite = await findValid(token)
+        if (!(await creatorMayInvite(invite, accessOf))) throw invalid()
+        const { organizationId, roleId, expiresAt } = invite
+        return {
+          organization: await orgs.describe(organizationId, null),
+          asOwner: roleId === options.ownerRole,
+          expiresAt,
+        }
       },
 
       /**

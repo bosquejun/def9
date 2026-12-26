@@ -4,6 +4,7 @@ import { test } from "node:test"
 
 import { z } from "zod"
 
+import { startServer } from "./support/app.ts"
 import {
   base,
   ownerRole,
@@ -15,15 +16,21 @@ const manageMembers = "organizations:members.manage"
 const manageOrganization = "organizations:organization.manage"
 
 /**
- * Who may call each route: "signed-in", "member", or the permission it needs,
- * held app-wide or, for routes under /current, inside the organization.
- * Written by hand, so a new route fails until someone decides.
+ * Who may call each route: "public", "signed-in", "member", or the permission
+ * it needs, held app-wide or, for routes under /current, inside the
+ * organization. Written by hand, so a new route fails until someone decides.
  */
 const access: Record<string, string> = {
   [`GET ${base}`]: "signed-in",
   [`POST ${base}`]: "signed-in",
   [`POST ${base}/default/adopt`]: "organizations:organizations.adopt",
   [`GET ${base}/all`]: "organizations:organizations.enter",
+  [`POST ${base}/all`]: "organizations:organizations.create",
+  [`GET ${base}/rules`]: "signed-in",
+  // An organization's sign-in page shows its name and logo.
+  [`GET ${base}/brands/{id}`]: "public",
+  // Whoever got an invite may have no account yet.
+  [`POST ${base}/invites/preview`]: "public",
   [`POST ${base}/invites/accept`]: "signed-in",
   [`GET ${base}/current`]: "member",
   [`PATCH ${base}/current`]: manageOrganization,
@@ -62,14 +69,14 @@ test("anonymous callers and strangers reach nothing in an organization", async (
   const { server, inside, outcomes } = await startOrganization(t)
   assert.deepEqual(
     await outcomes(access, inside({})),
-    expected(() => "unauthenticated")
+    expected((needs) => (needs === "public" ? "allowed" : "unauthenticated"))
   )
   const stranger = await server.signUp("stranger")
   assert.deepEqual(
     await outcomes(access, inside(stranger.session)),
     expected((needs, route) => {
       if (route.includes("/current")) return "no tenant"
-      return needs === "signed-in" ? "allowed" : "forbidden"
+      return needs.includes(":") ? "forbidden" : "allowed"
     })
   )
 })
@@ -94,6 +101,85 @@ test("each role held in an organization opens only its own routes", async (t) =>
       `Access of a ${name}`
     )
   }
+})
+
+test("full access inside an organization reaches nothing app-wide", async (t) => {
+  const { owner, inside, outcomes } = await startOrganization(t)
+  const appWide = Object.keys(access).filter((route) =>
+    access[route].startsWith("organizations:organizations.")
+  )
+  assert.equal(appWide.length, 3)
+  const routes = Object.fromEntries(appWide.map((route) => [route, true]))
+  for (const headers of [owner.session, inside(owner.session)]) {
+    assert.deepEqual(
+      Object.values(await outcomes(routes, headers)),
+      appWide.map(() => "forbidden")
+    )
+  }
+})
+
+test("an invite's preview tells a stranger no more than its organization", async (t) => {
+  const { server, owner, inside } = await startOrganization(t)
+  const invite = await server.must("POST", `${base}/current/invites`, {
+    headers: inside(owner.session),
+    body: { roleId: ownerRole },
+  })
+  const preview = (token: string) =>
+    server.call("POST", `${base}/invites/preview`, {
+      headers: {},
+      body: { token },
+    })
+  const { token } = tokenSchema.parse(invite.data)
+  const { status, data } = await preview(token)
+  assert.equal(status, 200)
+  // No IDs, roles or people, and nothing about who made it.
+  assert.deepEqual(Object.keys(z.looseObject({}).parse(data)).sort(), [
+    "asOwner",
+    "expiresAt",
+    "organization",
+  ])
+  assert.deepEqual(z.looseObject({ organization: z.unknown() }).parse(data), {
+    ...z.looseObject({}).parse(data),
+    organization: { slug: "acme", name: "Acme", logo: null },
+  })
+  const guessed = await preview(`${token.slice(0, -1)}!`)
+  assert.deepEqual([guessed.status, guessed.code], [400, "INVALID_INVITE"])
+})
+
+test("a sign-in page learns an organization's name and logo, and nothing else", async (t) => {
+  const { server, owner, id, inside } = await startOrganization(t)
+  const seen = { slug: "acme", name: "Acme", logo: null }
+  // The same for its owner and in it, so the answer never says who is asking.
+  for (const headers of [{}, inside({}), inside(owner.session)]) {
+    for (const name of ["acme", id]) {
+      const { status, data } = await server.call(
+        "GET",
+        `${base}/brands/${name}`,
+        { headers }
+      )
+      assert.equal(status, 200)
+      assert.deepEqual(data, seen)
+    }
+  }
+})
+
+test("someone who guesses which organizations exist runs out of guesses", async (t) => {
+  const server = await startServer(t, { tenants: true })
+  const owner = await server.signUp("owner")
+  await server.must("POST", base, {
+    headers: owner.session,
+    body: { name: "Acme" },
+  })
+  const look = async (name: string) =>
+    (await server.call("GET", `${base}/brands/${name}`)).status
+  const times = (count: number) => Array.from({ length: count }, (_, i) => i)
+
+  // An office can open its own page as often as it likes.
+  for (const _ of times(40)) assert.equal(await look("acme"), 200)
+  for (const i of times(30)) assert.equal(await look(`guess-${i}`), 404)
+  assert.equal(await look("another-guess"), 429)
+  // Answering for a real name would tell it apart from a wrong one.
+  assert.equal(await look("acme"), 429)
 })
 
 test("a member manager can't raise anyone's access or act on an owner", async (t) => {

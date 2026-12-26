@@ -46,6 +46,21 @@ export const sessions = defineContract({
     SESSIONS_DISABLED: sharedErrors.SESSIONS_DISABLED,
   },
   operations: {
+    getSignUp: query({
+      path: "/sign-up",
+      auth: "public",
+      label: "Get Sign-Up",
+      description:
+        "Says whether people can create their own account, so a sign-in page knows whether to offer it.",
+      input: z.object({}),
+      output: z.object({
+        open: z
+          .boolean()
+          .describe(
+            "Whether signUp accepts people. It doesn't before the app has its first system admin."
+          ),
+      }),
+    }),
     signUp: mutation({
       path: "/sign-up",
       auth: "public",
@@ -56,7 +71,12 @@ export const sessions = defineContract({
       input: z.object({
         email,
         password,
-        name: z.string().trim().min(1).max(100).optional(),
+        name: z
+          .string()
+          .trim()
+          .min(1, "Enter your name")
+          .max(100, "Use at most 100 characters")
+          .optional(),
       }),
       output: Session,
       errors: [

@@ -74,7 +74,7 @@ Give `createRestAdapter()` the same `allowedOrigins`, so they may write. Pass `l
 
 ## Rate limits
 
-Rate limiting is part of the core and needs no setup. Only [auth's sign-in, sign-up, setup and password routes](auth.md#sign-in-limits) ship with limits. Other operations have none until you declare one or set an app-wide `default`. Over a limit, a caller gets `429 RATE_LIMITED` with a `Retry-After` header.
+Rate limiting is part of the core and needs no setup. [Auth's sign-in, sign-up, setup and password routes](auth.md#sign-in-limits) ship with limits, and so do operations of the other modules that cost something or could be guessed at, such as a payment page, an invite or [an organization's brand](organizations.md#brand). Other operations have none until you declare one or set an app-wide `default`. Over a limit, a caller gets `429 RATE_LIMITED` with a `Retry-After` header.
 
 ### On an operation
 

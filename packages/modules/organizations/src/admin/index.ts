@@ -7,6 +7,7 @@ import {
 } from "@hugeicons/core-free-icons"
 
 import { contract, permissions } from "../contract.ts"
+import { findBrand } from "./brand.ts"
 
 const organizationsAdmin = defineAdmin(contract, {
   pages: {
@@ -77,8 +78,10 @@ const organizationsAdmin = defineAdmin(contract, {
     ],
   },
   tenants: {
+    brand: findBrand,
     switcher: () => import("./switcher.tsx"),
     start: () => import("./start.tsx"),
+    welcome: () => import("./welcome.tsx"),
   },
 })
 

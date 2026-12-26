@@ -1,82 +1,125 @@
 import {
   AdminPage,
-  submitErrors,
-  TextField,
-  useModule,
+  AdminPageSkeleton,
+  ModuleLink,
+  usePermission,
   useTenant,
 } from "@def9/admin-kit"
-import { Button } from "@def9/ui/components/button"
-import { FormMessage } from "@def9/ui/components/form-message"
-import { useForm } from "@tanstack/react-form"
-import { useMutation } from "@tanstack/react-query"
+import { Button, buttonVariants } from "@def9/ui/components/button"
+import { SkeletonButton, SkeletonField } from "@def9/ui/components/skeleton"
+import { Suspense, useState } from "react"
 
-import { contract } from "../contract.ts"
+import {
+  contract,
+  permissions,
+  type OrganizationForOwner,
+} from "../contract.ts"
+import { CreateOrganizationForm } from "./create-form.tsx"
+import { InviteLink } from "./invite-link.tsx"
+import { useLoadedRules } from "./rules.ts"
 
-/** Names a new organization, makes the person its owner, and opens it. */
-export function CreateOrganizationForm() {
-  const { api, q } = useModule(contract)
-  const { open } = useTenant()
-  const create = useMutation(q.createOrganization.mutationOptions())
-  const form = useForm({
-    defaultValues: { name: "" },
-    validators: {
-      onSubmit: api.createOrganization.definition.input,
-      onSubmitAsync: ({ value }) =>
-        submitErrors(() =>
-          create
-            .mutateAsync(value)
-            .then((organization) => open(organization.slug))
-        ),
-    },
-  })
+const title = "New organization"
 
-  return (
-    <form
-      noValidate
-      className="grid gap-space-medium"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void form.handleSubmit()
-      }}
-    >
-      <form.Field name="name">
-        {(field) => (
-          <TextField
-            field={field}
-            label="Name"
-            placeholder="Acme"
-            autoComplete="organization"
-          />
-        )}
-      </form.Field>
-      <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-        {(error) => <FormMessage error={error} />}
-      </form.Subscribe>
-      <form.Subscribe selector={(state) => state.isSubmitting}>
-        {(submitting) => (
-          <Button
-            type="submit"
-            disabled={submitting}
-            className="justify-self-start"
-          >
-            {submitting ? "Creating…" : "Create organization"}
-          </Button>
-        )}
-      </form.Subscribe>
-    </form>
-  )
+/** Staff come from the list of every organization. Others have no list. */
+function useList() {
+  const { staff } = useTenant()
+  const browse = usePermission(contract, permissions.organizations.enter)
+  return staff && browse
+    ? { to: "/all", label: "All organizations" }
+    : undefined
 }
 
 export default function NewOrganization() {
+  const list = useList()
+  return (
+    <Suspense
+      fallback={
+        <AdminPageSkeleton title={title} width="narrow" back={list}>
+          <div className="grid max-w-lg gap-space-large">
+            <SkeletonField label="Name" />
+            <SkeletonField label="Web address" />
+            <SkeletonButton className="w-36" />
+          </div>
+        </AdminPageSkeleton>
+      }
+    >
+      <Create />
+    </Suspense>
+  )
+}
+
+function Create() {
+  const list = useList()
+  const { canCreate, canCreateForOthers } = useLoadedRules()
+  const [created, setCreated] = useState<OrganizationForOwner>()
+
+  if (created) return <Handover created={created} />
+  if (!canCreate) {
+    return (
+      <AdminPage
+        title={title}
+        width="narrow"
+        back={list}
+        description="Only the people who run this app can create one. Ask them for yours."
+      >
+        {null}
+      </AdminPage>
+    )
+  }
   return (
     <AdminPage
-      title="New organization"
+      title={title}
       width="narrow"
-      description="You become its owner, and can invite others once it’s open."
+      back={list}
+      description={
+        canCreateForOthers
+          ? "Its owner gets full access to everything in it, and can invite others."
+          : "You become its owner, with full access to everything in it, and can invite others."
+      }
     >
-      <div className="max-w-sm">
-        <CreateOrganizationForm />
+      <div className="max-w-lg">
+        <CreateOrganizationForm
+          onCreatedForOwner={canCreateForOthers ? setCreated : undefined}
+        >
+          {list ? (
+            <ModuleLink
+              to={list.to}
+              className={buttonVariants({ variant: "ghost" })}
+            >
+              Cancel
+            </ModuleLink>
+          ) : null}
+        </CreateOrganizationForm>
       </div>
+    </AdminPage>
+  )
+}
+
+/** The way in for the owner of an organization that was made for them. */
+function Handover({
+  created: { organization, ownerInvite },
+}: {
+  created: OrganizationForOwner
+}) {
+  const list = useList()
+  const { open } = useTenant()
+  return (
+    <AdminPage
+      title={`${organization.name} is ready`}
+      width="narrow"
+      back={list}
+      description="It has no members yet. Whoever joins with this link becomes its owner, with full access to everything in it, so send it only to them."
+    >
+      <InviteLink title="Send this link to its owner" invite={ownerInvite} />
+      {list ? (
+        <Button
+          variant="outline"
+          className="justify-self-start"
+          onClick={() => open(organization.slug)}
+        >
+          Open organization
+        </Button>
+      ) : null}
     </AdminPage>
   )
 }

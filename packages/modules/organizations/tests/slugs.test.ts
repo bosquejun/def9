@@ -6,7 +6,25 @@ import { test } from "node:test"
 
 import { testDatabase, testDb } from "@def9/test-support"
 
+import { slugify, slugifyTyped } from "../dist/contract/slug.js"
 import { startApp } from "./support/app.ts"
+
+test("an address that someone types turns into a slug as they go", () => {
+  const typed = (text: string) => {
+    let value = ""
+    for (const letter of text) value = slugifyTyped(value + letter)
+    return value
+  }
+  assert.equal(typed("Acme, Inc"), "acme-inc")
+  assert.equal(typed("  Café — Zürich"), "cafe-zurich")
+  // They may go on after a separator, and sending it drops the end.
+  assert.equal(typed("acme_"), "acme-")
+  assert.equal(slugify("acme-"), "acme")
+  assert.equal(typed("-"), "")
+  assert.equal(typed("a".repeat(60)), "a".repeat(48))
+  // No room is left for what comes after the separator.
+  assert.equal(typed(`${"a".repeat(47)} b`), "a".repeat(47))
+})
 
 test("an organization gets a unique slug from its name, which names it too", async () => {
   const app = await startApp()
@@ -61,18 +79,72 @@ test("an organization gets a unique slug from its name, which names it too", asy
   }
 })
 
-test("organizations created before slugs existed get one", async () => {
+test("someone can choose the slug, and hears of a free one when it's taken", async () => {
+  const app = await startApp()
+  try {
+    const as = await app.signUp("dana@example.test", "Dana")
+    const create = (slug: string, name = "Acme") =>
+      app.call("/organizations", { method: "POST", body: { name, slug }, as })
+
+    const first = await create("hq")
+    assert.equal(first.status, 201)
+    assert.equal(first.body.data.slug, "hq")
+    const taken = await create("hq")
+    assert.equal(taken.status, 409)
+    assert.equal(taken.body.error.code, "SLUG_TAKEN")
+    assert.deepEqual(taken.body.error.details, { free: "hq-2" })
+    assert.match(taken.body.error.message, /hq\. hq-2 is free/)
+
+    // Of two people who want the same one, one gets it.
+    const race = await Promise.all([create("pier"), create("pier")])
+    assert.deepEqual(race.map(({ status }) => status).sort(), [201, 409])
+
+    // A free one is never too long to use.
+    const long = "a".repeat(48)
+    assert.equal((await create(long)).status, 201)
+    const { free } = (await create(long)).body.error.details
+    assert.equal(free.length, 48)
+    assert.equal((await create(free)).status, 201)
+
+    for (const slug of [
+      "",
+      "Acme",
+      "acme inc",
+      "acme--inc",
+      "-acme",
+      "acme-",
+      // Only IDs have one, and the default organization's has none.
+      "org_acme",
+      "default",
+      "a".repeat(49),
+    ]) {
+      const refused = await create(slug)
+      assert.equal(refused.status, 400, slug)
+      assert.equal(refused.body.error.code, "VALIDATION_FAILED")
+    }
+  } finally {
+    await app.close()
+  }
+})
+
+test("an app from before slugs, logos and first owners keeps its data", async () => {
   const directory = mkdtempSync(join(tmpdir(), "def9-slugs-"))
   try {
     const before = await startApp({}, [], directory)
     const as = await before.signUp("dana@example.test", "Dana")
+    const created = []
     for (const name of ["Acme", "Acme!"]) {
-      await before.call("/organizations", {
-        method: "POST",
-        body: { name },
-        as,
-      })
+      const body = { name }
+      created.push(
+        await before.call("/organizations", { method: "POST", body, as })
+      )
     }
+    const invite = await before.call("/organizations/current/invites", {
+      method: "POST",
+      body: { roleId: created[0].body.data.roleId },
+      as,
+      org: created[0].body.data.id,
+    })
     await before.stop()
 
     const connection = await testDatabase({ directory }).open()
@@ -81,13 +153,16 @@ test("organizations created before slugs existed get one", async () => {
         def9_module_organizations_migrations: { name: string }
       }>(connection)
       await db.schema.dropIndex("organizations__organizations_slug").execute()
-      await db.schema
-        .alterTable("organizations__organizations")
-        .dropColumn("slug")
-        .execute()
+      for (const [table, column] of [
+        ["organizations__organizations", "slug"],
+        ["organizations__organizations", "logo"],
+        ["organizations__invites", "firstOwner"],
+      ]) {
+        await db.schema.alterTable(table).dropColumn(column).execute()
+      }
       await db
         .deleteFrom("def9_module_organizations_migrations")
-        .where("name", "=", "0003_slug")
+        .where("name", ">=", "0003_slug")
         .execute()
     } finally {
       await connection.close()
@@ -95,13 +170,24 @@ test("organizations created before slugs existed get one", async () => {
 
     const after = await startApp({}, [], directory)
     try {
-      const all = await after.call("/organizations/all", {
-        as: after.adminCookie,
+      const slugs = async (query = "") => {
+        const { body } = await after.call(`/organizations/all${query}`, {
+          as: after.adminCookie,
+        })
+        return body.data.map(({ slug }: { slug: string }) => slug).sort()
+      }
+      assert.deepEqual(await slugs(), ["acme", "acme-2", "default"])
+      // Staff find an organization by the address someone sent them.
+      assert.deepEqual(await slugs("?search=acme-2"), ["acme-2"])
+
+      const sam = await after.signUp("sam@example.test", "Sam")
+      const joined = await after.call("/organizations/invites/accept", {
+        method: "POST",
+        body: { token: invite.body.data.token },
+        as: sam,
       })
-      assert.deepEqual(
-        all.body.data.map(({ slug }: { slug: string }) => slug).sort(),
-        ["acme", "acme-2", "default"]
-      )
+      assert.equal(joined.status, 200)
+      assert.equal(joined.body.data.logo, null)
     } finally {
       await after.close()
     }

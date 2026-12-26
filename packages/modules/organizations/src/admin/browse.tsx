@@ -1,6 +1,7 @@
-import { AdminPage, useModule, useTenant } from "@def9/admin-kit"
-import { Button } from "@def9/ui/components/button"
+import { AdminPage, ModuleLink, useModule, useTenant } from "@def9/admin-kit"
+import { Button, buttonVariants } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
+import { Icon } from "@def9/ui/components/icon"
 import {
   Table,
   TableBody,
@@ -14,19 +15,29 @@ import {
   SkeletonGroup,
   SkeletonText,
 } from "@def9/ui/components/skeleton"
-import { Building06Icon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Building06Icon } from "@hugeicons/core-free-icons"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 
 import { contract } from "../contract.ts"
 import { formatDate } from "./format.ts"
+import { useRules } from "./rules.ts"
 
 /** Every organization in the app, for staff, each with a way into it. */
 export default function AllOrganizations() {
+  const rules = useRules()
   return (
     <AdminPage
       title="All organizations"
       description="Open one to support its members. You act there with your own roles, and appear in none of its lists."
+      actions={
+        rules?.canCreate ? (
+          <ModuleLink to="/new" className={buttonVariants()}>
+            <Icon icon={Add01Icon} data-icon="inline-start" />
+            New organization
+          </ModuleLink>
+        ) : null
+      }
     >
       <Suspense fallback={<OrganizationsSkeleton />}>
         <Organizations />
@@ -58,7 +69,14 @@ function OrganizationsSkeleton() {
           {["w-32", "w-44", "w-28", "w-40", "w-36"].map((width) => (
             <TableRow key={width}>
               <TableCell>
-                <SkeletonText className={width} />
+                <span className="grid">
+                  <span>
+                    <SkeletonText className={width} />
+                  </span>
+                  <span>
+                    <SkeletonText className="w-24" />
+                  </span>
+                </span>
               </TableCell>
               <TableCell className="hidden sm:table-cell">
                 <SkeletonText className="w-20" />
@@ -94,8 +112,15 @@ function Organizations() {
                 organization.slug === openId || organization.id === openId
               return (
                 <TableRow key={organization.id}>
-                  <TableCell className="font-medium">
-                    {organization.name}
+                  <TableCell>
+                    <span className="grid min-w-0">
+                      <span className="truncate font-medium">
+                        {organization.name}
+                      </span>
+                      <span className="truncate text-muted-foreground">
+                        {organization.slug}
+                      </span>
+                    </span>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
                     {formatDate(organization.createdAt)}

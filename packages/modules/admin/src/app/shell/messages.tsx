@@ -1,8 +1,10 @@
-import { Brand } from "./brand.tsx"
+import { TenantAvatar, useTenant } from "@def9/admin-kit"
 import { Def9Error } from "@def9/client"
 import { Logo } from "@def9/ui/components/logo"
 import type { ReactNode } from "react"
 
+import { useTabTitle } from "../brand/tab.ts"
+import { Brand } from "./brand.tsx"
 import { useShell } from "./context.ts"
 import { ThemeMenu } from "../theme/theme-menu.tsx"
 
@@ -19,7 +21,9 @@ export function Message({
   return (
     <div className="grid max-w-prose justify-items-start gap-space-medium">
       {part === "page" ? (
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-balance wrap-anywhere">
+          {title}
+        </h1>
       ) : (
         <h2 className="text-base font-semibold">{title}</h2>
       )}
@@ -52,19 +56,30 @@ export function ErrorMessage({
   )
 }
 
-/** The frame for tenant selection, access messages and errors. */
+/**
+ * The frame for tenant selection, access messages and errors, and for a
+ * tenant's own sign-in screen. Its logo is the tenant's when the page is one's.
+ */
 export function Centered({ children }: { children: ReactNode }) {
   const { title } = useShell()
+  const { brand } = useTenant()
+  useTabTitle()
   return (
     <div className="app-shell blueprint-sheet blueprint-sheet-clear flex min-h-svh flex-col">
       <header className="flex h-13 shrink-0 items-center justify-between gap-space-medium px-space-large">
-        <span className="truncate text-sm font-semibold">{title}</span>
+        <span className="truncate text-sm font-semibold">
+          {brand?.name ?? title}
+        </span>
         <ThemeMenu />
       </header>
       <main className="mx-auto grid w-full max-w-sm flex-1 content-center gap-space-large px-space-large py-space-xxlarge">
-        <Brand className="h-14 justify-self-start">
-          <Logo className="h-14 justify-self-start" />
-        </Brand>
+        {brand ? (
+          <TenantAvatar {...brand} size="xl" />
+        ) : (
+          <Brand className="h-14 justify-self-start">
+            <Logo className="h-14 justify-self-start" />
+          </Brand>
+        )}
         {children}
       </main>
       {/* As tall as the header, so the content sits in the true middle. */}

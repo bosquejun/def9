@@ -2,9 +2,7 @@ import { defineModule } from "@def9/core"
 import { z } from "zod"
 
 import { contract } from "./contract.ts"
-
-/** The role auth's first admin holds, which grants every permission. */
-const authAdminRole = "rol_system_admin-built-in"
+import { authAdminRole } from "./owner-role.ts"
 
 const organizationsOptionsSchema = z
   .strictObject({
@@ -19,7 +17,7 @@ const organizationsOptionsSchema = z
       .boolean()
       .default(true)
       .describe(
-        "Whether any signed-in person may create an organization. Turn it off when only your own code creates them."
+        "Whether any signed-in person may create an organization. Turned off, it takes the organizations.create permission."
       ),
     inviteDays: z
       .int()

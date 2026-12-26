@@ -123,6 +123,29 @@ const migrations: Record<string, Migration> = {
         .execute()
     },
   },
+  "0004_logo": {
+    async up(db) {
+      await db.schema
+        .alterTable("organizations__organizations")
+        .addColumn("logo", "text")
+        .execute()
+      // Search finds slugs too from now on, so Def9 fills the text again.
+      await db
+        .updateTable("organizations__organizations")
+        .set({ searchText: null })
+        .execute()
+    },
+  },
+  "0005_first_owner": {
+    async up(db) {
+      await db.schema
+        .alterTable("organizations__invites")
+        .addColumn("firstOwner", "integer", (column) =>
+          column.notNull().defaultTo(0)
+        )
+        .execute()
+    },
+  },
 }
 
 export default migrations

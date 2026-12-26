@@ -16,6 +16,11 @@ export const signInService = defineService(auth, {
     const setup = use(setupService)
 
     return {
+      /** Whether signUp() accepts people now. */
+      async signUpOpen() {
+        return options.signUp && (await setup.isDone())
+      },
+
       async signUp({ password, ...input }: NewUser, client: Client = {}) {
         if (!options.signUp) {
           throw appError(

@@ -5,6 +5,23 @@ h1[tabindex="-1"] {
   outline: none;
 }
 
+/* On a tenant's page, a loader is a plain ring instead of the Def9 logo. */
+.def9-no-logo .def9-loader-art {
+  width: 2rem;
+  border: 2px solid var(--border);
+  border-top-color: var(--muted-foreground);
+  border-radius: 50%;
+  background: none;
+  filter: none;
+  animation: def9-turn 800ms linear infinite;
+}
+
+@keyframes def9-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 .def9-sign-in-grid,
 .def9-module-illustration {
   container-type: inline-size;

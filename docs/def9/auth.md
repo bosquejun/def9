@@ -63,7 +63,7 @@ Limits by IP address need the real address, so set [`trustProxy`](security.md#be
 
 The [Auth page](../../apps/docs/content/docs/%28modules%29/auth/index.mdx) lists every operation, permission and error, from the contract.
 
-Emails are compared in lowercase. `roles` holds the names of the user's roles. A user without a name has `name: null`. Until the first system admin exists, `signUp` and `signIn` return `403 SETUP_REQUIRED`.
+Emails are compared in lowercase. `roles` holds the names of the user's roles. A user without a name has `name: null`. Until the first system admin exists, `signUp` and `signIn` return `403 SETUP_REQUIRED`. `getSignUp` says whether `signUp` accepts people now, so a sign-in page knows whether to offer it.
 
 ### Roles and permissions
 
@@ -302,5 +302,5 @@ A permission passes only if one of the user's roles has a grant row for it. This
 - **Agent tokens:** opaque, hashed, scoped tokens for MCP.
 - **More providers:** generic OIDC (Auth0, Okta, Keycloak, Cognito) as another entry in `signInWith`.
 - **Strategies:** presets for Clerk and Better Auth, and Auth.js once a Next.js integration exists. `bearer({ verify })` already accepts tokens from another service, but Def9 doesn't link that person to a stored user. They can hold a role in an [organization](organizations.md), but not an app-wide one. The `identities` table can hold that link.
-- **UI:** sign-up and reset pages. The admin already has sign-in, pages for sign-in methods and sessions, and [screens for users and roles](admin.md#settings-pages).
+- **UI:** a page to reset a password. The admin already has sign-in, sign-up for apps with [organizations](organizations.md#in-the-admin), pages for sign-in methods and sessions, and [screens for users and roles](admin.md#settings-pages).
 - **More:** passkeys, two-factor authentication and, with email, magic links.

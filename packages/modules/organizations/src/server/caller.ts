@@ -9,10 +9,10 @@ export function isService(user: AuthUser) {
 /** Whether the caller may give these roles to someone, or take them away. */
 export type CanGrantRoles = (roles: readonly string[]) => Promise<boolean>
 
-/** What someone may do now, with the roles they hold in an organization. */
+/** What someone may do now, app-wide or with their roles in an organization. */
 export type AccessOf = (
   userId: string,
-  organization: { id: string; roles: string[] }
+  organization?: { id: string; roles: string[] }
 ) => UserAccess
 
 /** What the auth provider says about a person, kept with their membership. */

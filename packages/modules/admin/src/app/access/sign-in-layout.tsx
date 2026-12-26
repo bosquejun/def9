@@ -1,8 +1,10 @@
-import { Brand } from "../shell/brand.tsx"
+import { useTenant } from "@def9/admin-kit"
 import { LogoWordmark } from "@def9/ui/components/logo"
 import { useEffect, useState, type ReactNode } from "react"
 
-import { useShell } from "../shell/context.ts"
+import { useTabTitle } from "../brand/tab.ts"
+import { Brand } from "../shell/brand.tsx"
+import { Centered } from "../shell/messages.tsx"
 import { ThemeMenu } from "../theme/theme-menu.tsx"
 
 /** Only download the motion asset when the split layout is visible. */
@@ -32,13 +34,19 @@ function ModuleIllustration() {
   )
 }
 
-/** Keep the illustration mounted while the account module switches forms. */
+/** A tenant's page carries its brand alone, without the app's logo or drawing. */
 export function SignInLayout({ children }: { children: ReactNode }) {
-  const { title } = useShell()
-  useEffect(() => {
-    document.title = title
-  }, [title])
+  const { brand } = useTenant()
+  return brand ? (
+    <Centered>{children}</Centered>
+  ) : (
+    <AppSignInLayout>{children}</AppSignInLayout>
+  )
+}
 
+/** Keep the illustration mounted while the account module switches forms. */
+function AppSignInLayout({ children }: { children: ReactNode }) {
+  useTabTitle()
   return (
     <div className="app-shell grid min-h-svh lg:grid-cols-[55%_45%]">
       <div

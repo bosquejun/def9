@@ -1,10 +1,11 @@
 import {
+  TenantAvatar,
   usePermission,
   useModule,
   useModuleNavigate,
   useTenant,
+  type TenantSwitcherProps,
 } from "@def9/admin-kit"
-import { Avatar, AvatarFallback } from "@def9/ui/components/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,14 +26,14 @@ import {
 import { useQuery } from "@tanstack/react-query"
 
 import { contract, permissions } from "../contract.ts"
-import { initials } from "./format.ts"
+import { useRules } from "./rules.ts"
 
 /**
- * The open organization at the top of the sidebar. It opens another one the
- * person belongs to, or creates one. Staff also reach every organization,
- * and the admin outside any.
+ * The open organization, in the logo's place at the top of the sidebar. It
+ * opens another one the person belongs to, or creates one. Staff also reach
+ * every organization, and the admin outside any, which has the app's own logo.
  */
-export default function OrganizationSwitcher() {
+export default function OrganizationSwitcher({ appLogo }: TenantSwitcherProps) {
   const { q } = useModule(contract)
   const tenant = useTenant()
   const browse = usePermission(contract, permissions.organizations.enter)
@@ -40,31 +41,32 @@ export default function OrganizationSwitcher() {
   const mine = useQuery(q.listOrganizations.queryOptions({}))
   const current = useQuery({
     ...q.getOrganization.queryOptions({}),
-    enabled: tenant.id !== null,
+    enabled: tenant.id !== null && !tenant.brand,
   })
   // The address names it by its slug, or by its ID in an older link.
   const isOpen = (organization: { id: string; slug: string }) =>
     organization.slug === tenant.id || organization.id === tenant.id
+  const shown = tenant.brand ?? current.data ?? mine.data?.find(isOpen)
   const name =
-    tenant.id === null
-      ? "Whole app"
-      : (current.data?.name ?? mine.data?.find(isOpen)?.name ?? "Organization")
+    tenant.id === null ? "Whole app" : (shown?.name ?? "Organization")
+  const canCreate = useRules()?.canCreate !== false
+  const canBrowse = tenant.staff && browse
+  const canLeave = tenant.staff && tenant.id !== null
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Organization: ${name}`}
-        className="flex h-10 w-full min-w-0 items-center gap-space-small overflow-hidden rounded-sm p-space-small text-left text-[0.8125rem] text-foreground outline-none group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:p-space-xsmall hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-accent pointer-coarse:h-12"
+        className="flex h-9 w-full min-w-0 items-center gap-space-small overflow-hidden rounded-sm p-space-small text-left text-[0.8125rem] text-foreground outline-none group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:p-space-xsmall hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-accent pointer-coarse:h-11"
       >
-        <Avatar size="sm" className="rounded-sm after:rounded-sm">
-          <AvatarFallback className="rounded-sm text-xs font-medium">
-            {tenant.id === null ? (
-              <Icon icon={GlobalIcon} className="size-4" />
-            ) : (
-              initials(name)
-            )}
-          </AvatarFallback>
-        </Avatar>
+        {tenant.id === null ? (
+          // As wide as an avatar, so the name starts at the same place.
+          <span className="grid h-6 min-w-6 shrink-0 place-items-center">
+            {appLogo}
+          </span>
+        ) : (
+          <TenantAvatar name={name} logo={shown?.logo} size="sm" />
+        )}
         <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
         <Icon icon={UnfoldMoreIcon} className="size-4 shrink-0" />
       </DropdownMenuTrigger>
@@ -78,6 +80,7 @@ export default function OrganizationSwitcher() {
                 if (!isOpen(organization)) tenant.open(organization.slug)
               }}
             >
+              <TenantAvatar {...organization} size="sm" />
               <span className="min-w-0 flex-1 truncate">
                 {organization.name}
               </span>
@@ -92,25 +95,31 @@ export default function OrganizationSwitcher() {
             </DropdownMenuLabel>
           ) : null}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuItem onClick={() => void navigate("/new")}>
-            <Icon icon={Add01Icon} />
-            New organization
-          </DropdownMenuItem>
-          {tenant.staff && browse ? (
-            <DropdownMenuItem onClick={() => void navigate("/all")}>
-              <Icon icon={Building06Icon} />
-              All organizations
-            </DropdownMenuItem>
-          ) : null}
-          {tenant.staff && tenant.id !== null ? (
-            <DropdownMenuItem onClick={() => tenant.open(null)}>
-              <Icon icon={GlobalIcon} />
-              Whole app
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuGroup>
+        {canCreate || canBrowse || canLeave ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {canCreate ? (
+                <DropdownMenuItem onClick={() => void navigate("/new")}>
+                  <Icon icon={Add01Icon} />
+                  New organization
+                </DropdownMenuItem>
+              ) : null}
+              {canBrowse ? (
+                <DropdownMenuItem onClick={() => void navigate("/all")}>
+                  <Icon icon={Building06Icon} />
+                  All organizations
+                </DropdownMenuItem>
+              ) : null}
+              {canLeave ? (
+                <DropdownMenuItem onClick={() => tenant.open(null)}>
+                  <Icon icon={GlobalIcon} />
+                  Whole app
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuGroup>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

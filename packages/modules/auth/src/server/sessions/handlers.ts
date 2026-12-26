@@ -4,6 +4,9 @@ import { sessionsService } from "./service.ts"
 import { signInService } from "./sign-in.ts"
 
 export const sessionHandlers: AuthHandlers = {
+  async getSignUp({ use }) {
+    return { open: await use(signInService).signUpOpen() }
+  },
   async signUp({ input, use, session, ip, userAgent }) {
     const { authUser, session: started } = await use(signInService).signUp(
       input,

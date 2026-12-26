@@ -17,6 +17,11 @@ export type AdminAppContext<Definition extends Module = Module> = {
   options: ModuleOptions<Definition>
   /** The installed modules with admin screens, in the config's order. */
   entries: readonly AdminEntry[]
+  /**
+   * Whether a module provides tenants, such as organizations. A page can then
+   * belong to one, and shows its name and logo rather than the app's.
+   */
+  tenants: boolean
   /** A folder for generated source files, inside the app. */
   workDir: string
 }

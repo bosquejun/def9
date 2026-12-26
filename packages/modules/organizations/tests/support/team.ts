@@ -9,23 +9,7 @@ const invitesPath = "/organizations/current/invites"
 /** An organization with an owner, a member manager and a viewer. */
 export async function startTeam() {
   const app = await startApp()
-  const { call } = app
-
-  async function createRole(name: string, permissions: string[]) {
-    const role = await call("/auth/roles", {
-      method: "POST",
-      body: { name },
-      as: app.adminCookie,
-    })
-    const id: string = role.body.data.id
-    const granted = await call(`/auth/roles/permissions/${id}`, {
-      method: "PUT",
-      body: { permissions },
-      as: app.adminCookie,
-    })
-    assert.equal(granted.status, 200)
-    return id
-  }
+  const { call, createRole } = app
 
   const owner = await app.signUp("owner@example.test", "Owner")
   const created = await call("/organizations", {
@@ -73,7 +57,6 @@ export async function startTeam() {
     manager,
     viewer,
     roles,
-    createRole,
     invite,
     join,
     memberId,

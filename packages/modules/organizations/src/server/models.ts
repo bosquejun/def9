@@ -13,11 +13,13 @@ export const organizationsModel = defineModel(organizations, {
     id: z.string().min(1),
     slug: z.string(),
     name: z.string(),
+    // A data: URL, so a logo needs no file storage.
+    logo: z.string().nullable(),
     createdAt: timestamp,
     updatedAt: timestamp,
   }),
   unique: ["slug"],
-  search: ["name"],
+  search: ["name", "slug"],
 })
 
 export const membersModel = defineModel(organizations, {
@@ -49,6 +51,8 @@ export const invitesModel = defineModel(organizations, {
     organizationId: z.string(),
     tokenHash: z.string(),
     roleId: z.string(),
+    // Made together with the organization, for whoever becomes its first owner.
+    firstOwner: z.boolean(),
     createdBy: z.string(),
     expiresAt: timestamp,
     createdAt: timestamp,

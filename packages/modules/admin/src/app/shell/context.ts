@@ -3,6 +3,7 @@ import { createContext, useContext } from "react"
 
 import type { AdminOptions } from "../../index.ts"
 import type { Access } from "../access/access.ts"
+import type { BrandQuery } from "../brand/query.ts"
 
 type Shell = {
   branding?: AdminOptions["branding"]
@@ -16,6 +17,8 @@ type Shell = {
   tenants: ({ id: string } & NonNullable<ModuleAdmin["tenants"]>) | undefined
   /** The tenant the address names, or null. */
   tenant: string | null
+  /** Finds whose name and logo the page carries. */
+  brand: BrandQuery
   /** The admin's address outside any tenant. */
   home: string
   /** Opens another tenant, or none, by loading its address. */
