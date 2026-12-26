@@ -21,19 +21,19 @@ export const api = createClient({ modules: { auth, tasks } })
 
 Import contracts and nothing else from a module. A module's `index.ts` leads to server code, and an installed module has its contract at `/contract`.
 
-| Option    | What it's for                                                               |
-| --------- | --------------------------------------------------------------------------- |
-| `modules` | The contracts to call, by module ID                                         |
-| `baseUrl` | Where the app is. In a browser, leave it out to use the page's own address. |
-| `headers` | Headers for every call, or a function that returns them                     |
+| Option    | What it's for                                                                           |
+| --------- | --------------------------------------------------------------------------------------- |
+| `modules` | The contracts to call, by module ID                                                     |
+| `baseUrl` | Where the app is. In a browser, leave it out to use the page's own address.             |
+| `headers` | Headers for every call, or a function that returns them                                 |
 | `tenant`  | The [organization](/docs/client/organizations) to act in, or a function that returns it |
-| `fetch`   | Used in place of the global `fetch`, such as in a test                      |
+| `fetch`   | Used in place of the global `fetch`, such as in a test                                  |
 
 The second argument of a call takes `{ signal, headers }` for that call alone.
 
 ## Serve both from one address
 
-The browser keeps the session in a cookie, which only works when your pages and the API share an address. Def9 doesn't send the CORS headers that calls from another site would need.
+This is the simplest setup: the browser sends the session cookie by itself, and there's nothing to allow.
 
 While you develop, let your frontend's dev server pass API calls along. In Vite:
 
@@ -44,3 +44,17 @@ export default defineConfig({
 ```
 
 In production, have your web server send `/api` to the app and serve your pages for the rest.
+
+## Call the API from another address
+
+If your pages are at `https://app.example.com` and the API is at `https://api.example.com`, first [allow the pages in the app's config](/docs/deploy#allow-pages-on-another-address). Then tell the client where the API is, and to send the session cookie there:
+
+```ts title="src/web/api.ts"
+export const api = createClient({
+  modules: { auth, tasks },
+  baseUrl: "https://api.example.com",
+  fetch: (url, init) => fetch(url, { ...init, credentials: "include" }),
+})
+```
+
+The cookie works between subdomains of one site. Browsers don't send it between unrelated domains, such as `example.com` and `example.org`, so serve both from one site to sign people in.

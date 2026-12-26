@@ -32,7 +32,7 @@ const clientOptionsSchema = z.strictObject({
   baseUrl: baseUrlSchema
     .default("")
     .describe(
-      "Where the app is served, before /api. Defaults to the page's own origin, so only code outside a browser needs it."
+      "Where the app is served, before /api. Defaults to the page's own origin, so only pages on another origin and code outside a browser need it."
     ),
   headers: z
     .custom<NonNullable<Transport["headers"]>>(

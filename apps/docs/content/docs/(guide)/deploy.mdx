@@ -117,7 +117,23 @@ export default defineConfig({
 
 Each operation is counted on its own. Counts are kept in memory, so they start again when the app restarts.
 
-If pages on another address send requests to the app through a proxy, name them in `security.allowedOrigins`. Def9 refuses changes from any other site, so nobody can use a visitor's session behind their back.
+## Allow pages on another address
+
+Def9 refuses changes sent by pages on any other site, so nobody can use a visitor's session behind their back. If your own frontend has another address than the API, such as `https://app.example.com`, allow it and turn on CORS:
+
+```ts
+export default defineConfig({
+  // ...
+  security: {
+    allowedOrigins: ["https://app.example.com"],
+    cors: true,
+  },
+})
+```
+
+Write each address in full, without a path. Wildcards aren't accepted. Pages on these addresses can read and change whatever their visitor can, so list only sites you run. Then [set up the client](/docs/client/configuration#call-the-api-from-another-address).
+
+Leave out `cors` if the requests reach the app through a proxy on the pages' own address.
 
 ## Create the first admin
 

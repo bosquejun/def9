@@ -315,6 +315,7 @@ export function createApp<const Config extends AppConfig>(
         framework = frameworkProvider.create({
           logger,
           allowedOrigins: config.security?.allowedOrigins,
+          cors: config.security?.cors,
           admin: await mountAdmin(config, appRoot, logger),
           checkHealth: createHealthCheck(
             databases,

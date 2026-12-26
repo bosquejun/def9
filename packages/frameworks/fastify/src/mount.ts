@@ -1,18 +1,7 @@
-import type { RestAdapter } from "@def9/http"
+import { restRequestHeaders, type RestAdapter } from "@def9/http"
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
 
 import { describeRequestError, sendError, sendResponse } from "./errors.ts"
-
-/** The request headers the REST adapter reads. */
-const forwardedHeaders = [
-  "authorization",
-  "cookie",
-  "origin",
-  "sec-fetch-site",
-  "user-agent",
-  "def9-tenant",
-  "idempotency-key",
-] as const
 
 type Routes = RestAdapter["scopes"][number]["routes"]
 
@@ -35,7 +24,7 @@ export function mountFastify(app: FastifyInstance, adapter: RestAdapter) {
       })
       return sendResponse(response, reply)
     }
-  const handler = createHandler(forwardedHeaders)
+  const handler = createHandler(restRequestHeaders)
 
   /** Webhooks, whose signature only fits the exact text the sender wrote. */
   function mountWebhooks(scope: FastifyInstance, routes: Routes) {
@@ -53,7 +42,7 @@ export function mountFastify(app: FastifyInstance, adapter: RestAdapter) {
           url: path,
           prefixTrailingSlash: "no-slash",
           exposeHeadRoute: false,
-          handler: createHandler([...forwardedHeaders, ...webhook.headers]),
+          handler: createHandler([...restRequestHeaders, ...webhook.headers]),
         })
       }
     })

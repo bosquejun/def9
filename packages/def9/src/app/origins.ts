@@ -1,7 +1,8 @@
 import { z } from "zod"
 
 function isOrigin(value: string) {
-  if (!URL.canParse(value)) return false
+  // A URL may contain a star, but origins are matched exactly.
+  if (value.includes("*") || !URL.canParse(value)) return false
   const { origin, protocol } = new URL(value)
   return origin === value && /^https?:$/.test(protocol)
 }
@@ -11,5 +12,5 @@ export const originSchema = z
   .string()
   .refine(
     isOrigin,
-    "Expected an origin such as https://admin.example.com, in lowercase and without a path or default port"
+    "Expected an origin such as https://admin.example.com, in lowercase and without a path, default port or wildcard"
   )

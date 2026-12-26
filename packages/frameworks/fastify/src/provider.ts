@@ -22,7 +22,7 @@ import {
 } from "./errors.ts"
 import { mountFastify } from "./mount.ts"
 import { toFastifyLogger } from "./logger.ts"
-import { protectHost, setSecurityHeaders } from "./protection.ts"
+import { protectFastify } from "./protection.ts"
 import { referenceAppearance } from "./reference/index.ts"
 
 const scalarOptionsSchema = z.strictObject({
@@ -124,7 +124,13 @@ export function fastify(
   return {
     env: fastifyEnv,
     create(
-      { logger, allowedOrigins = [], checkHealth = async () => {}, admin } = {
+      {
+        logger,
+        allowedOrigins = [],
+        cors,
+        checkHealth = async () => {},
+        admin,
+      } = {
         logger: createLogger(),
       }
     ) {
@@ -141,14 +147,14 @@ export function fastify(
         clientErrorHandler: sendClientError,
         // Fastify answers a malformed URL before any hook runs.
         frameworkErrors(error, request, reply) {
-          setSecurityHeaders(request, reply)
+          reply.headers(protect(request).headers)
           void sendHostError(error, request, reply)
         },
       })
-      protectHost(app, {
-        host,
-        behindProxy: trustProxy !== false,
+      const protect = protectFastify(app, {
+        listenHost: trustProxy === false ? host : undefined,
         allowedOrigins,
+        cors,
         docsPrefix: reference?.routePrefix.replace(/\/$/, ""),
       })
       const close = createHostShutdown(app, {

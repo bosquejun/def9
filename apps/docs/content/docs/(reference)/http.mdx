@@ -147,18 +147,18 @@ A **gap** is something a module asks your app for, such as [the name on an organ
 
 ### The request itself
 
-| Code                     | Status | What happened                                                                                  |
-| ------------------------ | ------ | ---------------------------------------------------------------------------------------------- |
-| `INVALID_JSON`           | `400`  | The body isn't JSON                                                                            |
-| `ORIGIN_NOT_ALLOWED`     | `403`  | A page on another address sent the request. See [Limit requests](/docs/deploy#limit-requests). |
-| `HOST_NOT_ALLOWED`       | `403`  | The app only answers to local names. See [HTTPS](/docs/deploy#https).                          |
-| `METHOD_NOT_ALLOWED`     | `405`  | The address exists, but not with this method. The `Allow` header lists the ones that work.     |
-| `REQUEST_TIMEOUT`        | `408`  | The request took more than 30 seconds to arrive                                                |
-| `PAYLOAD_TOO_LARGE`      | `413`  | The body is too big                                                                            |
-| `URI_TOO_LONG`           | `414`  | The ID in the address is over 100 characters                                                   |
-| `UNSUPPORTED_MEDIA_TYPE` | `415`  | The body needs the header `Content-Type: application/json`                                     |
-| `HEADERS_TOO_LARGE`      | `431`  | The headers are over 16 KB                                                                     |
-| `UNAVAILABLE`            | `503`  | [The health check](/docs/deploy#keep-it-running) can't reach the database                      |
+| Code                     | Status | What happened                                                                                                   |
+| ------------------------ | ------ | --------------------------------------------------------------------------------------------------------------- |
+| `INVALID_JSON`           | `400`  | The body isn't JSON                                                                                             |
+| `ORIGIN_NOT_ALLOWED`     | `403`  | A page on another address sent the request. See [how to allow it](/docs/deploy#allow-pages-on-another-address). |
+| `HOST_NOT_ALLOWED`       | `403`  | The app only answers to local names. See [HTTPS](/docs/deploy#https).                                           |
+| `METHOD_NOT_ALLOWED`     | `405`  | The address exists, but not with this method. The `Allow` header lists the ones that work.                      |
+| `REQUEST_TIMEOUT`        | `408`  | The request took more than 30 seconds to arrive                                                                 |
+| `PAYLOAD_TOO_LARGE`      | `413`  | The body is too big                                                                                             |
+| `URI_TOO_LONG`           | `414`  | The ID in the address is over 100 characters                                                                    |
+| `UNSUPPORTED_MEDIA_TYPE` | `415`  | The body needs the header `Content-Type: application/json`                                                      |
+| `HEADERS_TOO_LARGE`      | `431`  | The headers are over 16 KB                                                                                      |
+| `UNAVAILABLE`            | `503`  | [The health check](/docs/deploy#keep-it-running) can't reach the database                                       |
 
 ### From the client
 
