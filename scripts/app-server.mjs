@@ -13,6 +13,8 @@ export async function startServer({ cwd, token, env }) {
       DEF9_HOST: "127.0.0.1",
       DEF9_AUTH_SETUP_TOKEN: token,
       DEF9_SECURE_COOKIES: "false",
+      // A check isn't usage.
+      DEF9_TELEMETRY_DISABLED: "true",
       ...env,
     },
   })

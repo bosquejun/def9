@@ -19,6 +19,7 @@
         "def9": "./bin/def9.mjs",
       },
       "dependencies": {
+        "@def9/telemetry": "workspace:^",
         "chokidar": "^6.0.0",
         "commander": "^14.0.3",
         "ink": "^7.0.5",
@@ -234,6 +235,7 @@
       "name": "@def9/core",
       "version": "0.2.2",
       "dependencies": {
+        "@def9/telemetry": "workspace:^",
         "kysely": "catalog:",
         "nanoid": "catalog:",
         "zod": "catalog:",
@@ -284,6 +286,7 @@
       "dependencies": {
         "@def9/admin-kit": "workspace:^",
         "@def9/client": "workspace:^",
+        "@def9/telemetry": "workspace:^",
         "@def9/ui": "workspace:^",
         "@hugeicons/core-free-icons": "catalog:",
         "@hugeicons/react": "catalog:",
@@ -536,6 +539,16 @@
       },
       "peerDependencies": {
         "@def9/core": "workspace:^",
+      },
+    },
+    "packages/telemetry": {
+      "name": "@def9/telemetry",
+      "version": "0.2.2",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/node": "^24",
       },
     },
     "packages/ui": {
@@ -815,6 +828,8 @@
     "@def9/security-tests": ["@def9/security-tests@workspace:tests/security"],
 
     "@def9/sqlite": ["@def9/sqlite@workspace:packages/databases/sqlite"],
+
+    "@def9/telemetry": ["@def9/telemetry@workspace:packages/telemetry"],
 
     "@def9/test-support": ["@def9/test-support@workspace:tests/support"],
 

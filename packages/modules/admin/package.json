@@ -36,6 +36,7 @@
   "dependencies": {
     "@def9/admin-kit": "workspace:^",
     "@def9/client": "workspace:^",
+    "@def9/telemetry": "workspace:^",
     "@def9/ui": "workspace:^",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",

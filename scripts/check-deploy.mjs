@@ -48,6 +48,7 @@ const env = {
   npm_config_audit: "false",
   npm_config_fund: "false",
   npm_config_update_notifier: "false",
+  DEF9_TELEMETRY_DISABLED: "true",
 }
 const run = (cwd, command, ...args) =>
   execFileSync(command, args, { cwd, env, stdio: "pipe" }).toString()

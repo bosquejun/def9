@@ -16,6 +16,13 @@ import { createAdminRouter } from "./router.tsx"
 import { ShellContext } from "./shell/context.ts"
 import type { AdminOptions } from "../index.ts"
 import { rememberTenant, tenantAddress } from "./tenants.ts"
+import type { ScreenOwner } from "./usage/count-screens.ts"
+
+/** Query options for the admin module's own operations. */
+const adminQueries = (tenant?: string) =>
+  createQueryOptions(createClient({ modules: { admin: contract }, tenant }))
+    .admin
+export type AdminQueries = ReturnType<typeof adminQueries>
 
 /** Builds the whole admin from the installed modules' screens. */
 export function createAdmin({
@@ -56,9 +63,14 @@ export function createAdmin({
       { id, api: api[id], q: q[id] },
     ])
   )
-  const accessQuery = (tenant?: string) =>
-    createQueryOptions(createClient({ modules: { admin: contract }, tenant }))
-      .admin.getAccess
+  const accessQuery = (tenant?: string) => adminQueries(tenant).getAccess
+  const { admin } = createClient({
+    modules: { admin: contract },
+    tenant: tenant ?? undefined,
+  })
+  // A count that gets lost isn't worth telling anyone about.
+  const countScreen = (screen: ScreenOwner) =>
+    void admin.countScreen({ screen }).catch(() => {})
   const access = createAccess({
     app: accessQuery(),
     tenant: tenant === null ? undefined : accessQuery(tenant),
@@ -82,6 +94,8 @@ export function createAdmin({
           shellModule,
           modules,
           access,
+          q: adminQueries(),
+          countScreen,
           account: account && { id: account[0], ...account[1].account! },
           tenants: tenants && { id: tenants[0], ...tenants[1].tenants! },
           tenant,

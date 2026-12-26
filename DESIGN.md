@@ -666,6 +666,8 @@ At 1024px and wider, divide the full viewport with a 1px vertical rule. The left
 
 When people can also sign in with a service such as Google, its button comes below the form, after a rule with "or" in the middle. Each is an outline button as large as the form's own, with the service's mark before **Continue with Google**. The page people come back to uses the same layout: the loader, or what went wrong and one button back.
 
+After the first admin is made, the same layout asks whether the app may share anonymous usage data with Def9, with one switch and Continue. The settings page has the same switch, which saves at once.
+
 The illustration uses the same pieces as the landing page: admin, organizations and a blue auth, each in its own shape, and a dashed blue piece for the reader's own module. When they stack, the dashed piece is at the bottom and auth is on top. Keep the 18-second Assembly, Relay and Orbit loop mounted through theme and form changes. Reduced motion shows the static diagram and skips the 200ms form entrance.
 
 ### Technical content

@@ -1,0 +1,21 @@
+---
+title: "telemetry"
+description: "See whether Def9 collects anonymous usage data on your computer, and turn it on or off."
+seo:
+  title: "def9 telemetry: turn usage data on or off"
+  description: "See whether Def9 collects anonymous usage data on your computer, and turn it on or off for the CLI and every app you run."
+---
+
+## Usage
+
+<include>../../generated/navigation/cli-telemetry.mdx</include>
+
+## Turn it off
+
+```bash
+npx def9 telemetry disable
+```
+
+The choice applies to your account on this computer, for the CLI and every Def9 app you run. `npx def9 telemetry` says whether it's on.
+
+On a server, set `DEF9_TELEMETRY_DISABLED=true` instead. [Usage data](/docs/telemetry) lists what Def9 collects.

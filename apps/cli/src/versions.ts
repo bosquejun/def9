@@ -21,6 +21,7 @@ export const officialPackages = [
   "@def9/postgres",
   "@def9/redis",
   "@def9/sqlite",
+  "@def9/telemetry",
   "@def9/ui",
   "@def9/upstash",
 ]

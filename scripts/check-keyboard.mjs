@@ -180,7 +180,13 @@ async function checkReducedMotion(base) {
 const server = await startServer({
   cwd: new URL("../apps/sample/", import.meta.url),
   token,
-  env: { DEF9_SQLITE_PATH: join(root, "app.sqlite") },
+  env: {
+    DEF9_SQLITE_PATH: join(root, "app.sqlite"),
+    // Prints usage data and sends none, so the admin asks about it.
+    DEF9_TELEMETRY_DISABLED: "false",
+    DEF9_TELEMETRY_DEBUG: "1",
+    XDG_CONFIG_HOME: root,
+  },
 })
 let page
 try {
@@ -195,6 +201,20 @@ try {
     await page.type(value)
     if (value !== admin.password) await page.press("Tab")
   }
+  await page.press("Enter")
+  await page.lands('h1 "Help improve Def9')
+  await page.tabTo('switch "Share anonymous usage data')
+  for (const shares of ["false", "true"]) {
+    await page.press("Space")
+    await page.until(`sharing to be ${shares}`, () =>
+      page.run(
+        (expected) =>
+          document.activeElement.getAttribute("aria-checked") === expected,
+        shares
+      )
+    )
+  }
+  await page.tabTo('button "Continue"')
   await page.press("Enter")
   await page.until("the admin to open", () =>
     page.run(() => Boolean(document.getElementById("content")))
@@ -218,7 +238,7 @@ try {
   assert.deepEqual(page.errors, [])
   await checkReducedMotion(base)
   console.log(
-    `The admin works by keyboard: first setup, ${Object.keys(tasks).join(", ")}. Reduced motion stops every loop.`
+    `The admin works by keyboard: first setup, choose what to share, ${Object.keys(tasks).join(", ")}. Reduced motion stops every loop.`
   )
 } finally {
   await page?.close()

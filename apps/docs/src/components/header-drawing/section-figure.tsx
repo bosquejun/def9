@@ -47,6 +47,7 @@ const scenes = new Map<string, [string, string]>([
   ["cli/migrate-status", ["cli", "migrate-status"]],
   ["cli/environment", ["cli", "environment"]],
   ["cli/appearance", ["cli", "appearance"]],
+  ["cli/telemetry", ["cli", "telemetry"]],
   ["reference", ["(reference)", "reference"]],
   ["packages", ["(reference)", "packages"]],
   ["core-api", ["(reference)", "core-api"]],
@@ -55,6 +56,7 @@ const scenes = new Map<string, [string, string]>([
   ["adapters", ["(reference)", "adapters"]],
   ["configuration", ["(reference)", "configuration"]],
   ["errors", ["(reference)", "errors"]],
+  ["telemetry", ["(reference)", "telemetry"]],
 ])
 
 export function SectionFigure({ slug }: { slug: string }) {

@@ -39,6 +39,7 @@ async function serve(filename, exercise) {
       DEF9_HOST: "127.0.0.1",
       DEF9_AUTH_SETUP_TOKEN: setup,
       DEF9_SECURE_COOKIES: "false",
+      DEF9_TELEMETRY_DISABLED: "true",
     },
   })
   let log = ""

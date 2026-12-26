@@ -27,6 +27,8 @@ import {
   appearance,
   settingsHome,
   pageRule,
+  usageData,
+  useManagesUsage,
   useVisible,
 } from "./navigation/navigation.ts"
 
@@ -142,6 +144,23 @@ export function createAdminRouter({
       "Appearance"
     ),
   })
+  const UsagePage = lazyRouteComponent(
+    () => import("./pages/usage.tsx"),
+    "UsageData"
+  )
+  const usagePage = createRoute({
+    getParentRoute: () => root,
+    path: usageData.to,
+    component: function UsageRoute() {
+      return useManagesUsage() ? (
+        <ModuleView id="admin" area="settings" fallback={<PageLoader />}>
+          <UsagePage />
+        </ModuleView>
+      ) : (
+        <NotFound />
+      )
+    },
+  })
   return createRouter({
     basepath: path,
     parseSearch,
@@ -150,6 +169,7 @@ export function createAdminRouter({
       home,
       settings,
       appearancePage,
+      usagePage,
       ...accountPages,
       ...pages,
     ]),

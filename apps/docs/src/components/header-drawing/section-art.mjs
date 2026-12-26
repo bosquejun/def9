@@ -72,7 +72,8 @@ function guides(){
 const cli={
   cli:['def9','code'],installation:['--help','download'],tui:['tui','list'],create:['create','box'],init:['init','branch'],add:['add','add'],upgrade:['upgrade','reload'],
   develop:['develop','play'],check:['check','check'],describe:['describe','api'],build:['build','layers'],migrate:['migrate','disk'],
-  'migrate-new':['migrate new','edit'],'migrate-status':['migrate status','check2'],environment:['.env','gear'],appearance:['stdout','wave']
+  'migrate-new':['migrate new','edit'],'migrate-status':['migrate status','check2'],environment:['.env','gear'],appearance:['stdout','wave'],
+  telemetry:['telemetry','check2']
 }
 function terminal(name) {
   const [cmd,id]=cli[name]
@@ -91,6 +92,7 @@ function terminal(name) {
     'migrate-new':()=>bar(13,61,50,out,dim)+draw('M15 71V81H28',out+100)+bar(32,80,61,out+300,key),
     environment:()=>repeated(2,n=>bar(13,61+n*15,34-n*7,out+120*n,rule)+repeated(5,j=>hit(out+160+n*120+j*65,dot(54+7*j,62+15*n,1.7,key)))),
     appearance:()=>repeated(6,n=>bar(13+n*14,69,10,out+65*n,[key,ink,rule,dim,side,wash][n],10)),
+    telemetry:()=>repeated(2,n=>bar(13,62+n*15,50-n*14,out+120*n,rule)+hit(out+180+n*140,rect(80,58+n*15,20,9,4.5,n===0?key:dim)+dot(n===0?95:85,62.5+n*15,3,face))),
     installation:()=>bar(13,65,94,out,dim)+bar(13,65,73,out+200,key)+bar(13,77,42,out+490,rule),
     init:()=>draw('M15 60V83H45M15 72H39',out,key)+hit(out+250,dot(39,72,3))+hit(out+470,dot(45,83,3)),
     cli:()=>repeated(3,n=>bar(13,60+n*11,[72,53,35][n],out+n*110,[key,dim,rule][n]))
@@ -142,11 +144,12 @@ function network(name){
 const ref={
   reference:['API','api'],'core-api':['core','box'],'server-api':['server','stack'],'migration-api':['SQL','disk'],
   adapters:['adapter','link'],configuration:['config','gear'],environment:['.env','key'],http:['HTTP','swap'],
-  errors:['4xx','alert'],roadmap:['next','flag'],packages:['npm','grid']
+  errors:['4xx','alert'],roadmap:['next','flag'],packages:['npm','grid'],
+  telemetry:['data','check2']
 }
 function blueprint(name){
   const [label,id]=ref[name],i=Object.keys(ref).indexOf(name)
-  const order=[[0,1,2,3],[1,0,2,3],[3,2,1,0],[0,2,1,3],[0,3,1,2],[2,1,3,0],[3,0,2,1],[1,2,0,3],[3,1,2,0],[2,3,0,1],[1,3,0,2]][i]
+  const order=[[0,1,2,3],[1,0,2,3],[3,2,1,0],[0,2,1,3],[0,3,1,2],[2,1,3,0],[3,0,2,1],[1,2,0,3],[3,1,2,0],[2,3,0,1],[1,3,0,2],[2,0,3,1]][i]
   const sheet=rect(0,0,137,104,4,face,rule)+path('M0 25H137M37 25V104',dim)+
     text(12,17,label,key)+repeated(4,n=>bar(10,35+16*n,11+n%2*6,445+order[n]*110,dim))+
     repeated(4,n=>bar(47,35+16*n,22+(i*17+23*n)%56,520+order[n]*115,n===i%4?key:rule))

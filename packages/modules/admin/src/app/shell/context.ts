@@ -3,6 +3,8 @@ import { createContext, useContext } from "react"
 
 import type { AdminOptions } from "../../index.ts"
 import type { Access } from "../access/access.ts"
+import type { AdminQueries } from "../admin.tsx"
+import type { ScreenOwner } from "../usage/count-screens.ts"
 
 type Shell = {
   branding?: AdminOptions["branding"]
@@ -10,6 +12,10 @@ type Shell = {
   title: string
   modules: Record<string, ModuleAdmin>
   access: Access
+  /** The admin module's own operations, for the whole app. */
+  q: AdminQueries
+  /** Adds to the anonymous count of opened screens. */
+  countScreen(owner: ScreenOwner): void
   /** The sign-in screen and account menu, with the module they came from. */
   account: ({ id: string } & NonNullable<ModuleAdmin["account"]>) | undefined
   /** The tenant switcher and start screen, with the module they came from. */

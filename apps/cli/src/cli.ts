@@ -2,6 +2,7 @@ import { Command, CommanderError } from "commander"
 
 import { ansiBanner, wantsBanner, wantsBannerStyle } from "./banner.ts"
 import { status } from "./progress.ts"
+import { trackCommands } from "./usage.ts"
 
 const commands = [
   {
@@ -56,7 +57,11 @@ const commands = [
 ]
 
 /** Build the same command tree for execution and the docs reference. */
-export function createProgram(argv: string[], version: string) {
+export function createProgram(
+  argv: string[],
+  version: string,
+  onMenuCommand: (name: string) => Promise<void> = async () => {}
+) {
   let bannerShown = argv[0] === "describe"
   function showBanner() {
     if (bannerShown || !wantsBanner()) return
@@ -100,6 +105,7 @@ export function createProgram(argv: string[], version: string) {
     const command = await selectCommand(commands, version)
     if (command) {
       process.stdout.write("\n")
+      await onMenuCommand(command.name)
       await command.run(version)
     }
   }
@@ -223,6 +229,22 @@ export function createProgram(argv: string[], version: string) {
         await migrateNew(name, edits)
       }
     )
+  const telemetryCommand = program
+    .command("telemetry")
+    .description("See or change whether Def9 collects anonymous usage data")
+  for (const [action, description] of [
+    ["status", "Say whether usage data is on"],
+    ["enable", "Turn usage data on for this computer"],
+    ["disable", "Turn usage data off for this computer"],
+  ] as const) {
+    telemetryCommand
+      .command(action, { isDefault: action === "status" })
+      .description(description)
+      .action(async () => {
+        const { telemetry } = await import("./commands/telemetry.ts")
+        telemetry(action)
+      })
+  }
   program
     .command("tui")
     .description("Open the interactive command menu")
@@ -233,15 +255,18 @@ export function createProgram(argv: string[], version: string) {
 export async function run(argv: string[], version: string) {
   const { program, interactive, openMenu, showBanner } = createProgram(
     argv,
-    version
+    version,
+    (name) => usage.start(name)
   )
+  const usage = trackCommands(program)
   try {
     if (argv.length === 0) {
       if (interactive) await openMenu()
       else program.outputHelp()
-      return
+    } else {
+      await program.parseAsync(argv, { from: "user" })
     }
-    await program.parseAsync(argv, { from: "user" })
+    await usage.finish()
   } catch (error) {
     if (error instanceof CommanderError) {
       process.exitCode = error.exitCode
@@ -254,5 +279,6 @@ export async function run(argv: string[], version: string) {
       )
       process.exitCode = 1
     }
+    await usage.finish(true)
   }
 }
