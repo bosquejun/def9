@@ -13,7 +13,12 @@ import {
 } from "@hugeicons/core-free-icons"
 import { toast } from "@def9/ui/components/sonner"
 
-import { appearance, useVisible } from "../navigation/navigation.ts"
+import {
+  appearance,
+  usageData,
+  useManagesUsage,
+  useVisible,
+} from "../navigation/navigation.ts"
 import { useShell } from "../shell/context.ts"
 import { setTheme } from "../theme/theme.ts"
 import { score } from "./match.ts"
@@ -28,6 +33,7 @@ export function useStaticEntries(): { actions: Entry[]; pages: Entry[] } {
   const { modules, access } = useShell()
   const installed = useContext(ModulesContext)
   const visible = useVisible()
+  const managesUsage = useManagesUsage()
   const navigate = useNavigate()
   const { id: tenant } = useTenant()
   const go = (to: string) => () => void navigate({ to })
@@ -50,6 +56,16 @@ export function useStaticEntries(): { actions: Entry[]; pages: Entry[] } {
       choose: go(appearance.to),
     },
   ]
+  if (managesUsage)
+    pages.push({
+      id: "page:" + usageData.to,
+      title: usageData.label,
+      detail: "Settings",
+      keywords: ["telemetry", "tracking", "privacy", "consent"],
+      icon: usageData.icon,
+      verb: "Open",
+      choose: go(usageData.to),
+    })
   // What is on screen, which also covers the "system" choice.
   const dark = document.documentElement.classList.contains("dark")
   const actions: Entry[] = [

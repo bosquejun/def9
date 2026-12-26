@@ -432,6 +432,10 @@ async function checkExistingProject() {
     "node custom.js"
   )
   await run(existing, "npx", "--no", "def9", "add", "organizations")
+  assert.match(
+    await run(existing, "npx", "--no", "def9", "telemetry", "disable"),
+    /Usage data is off/
+  )
   // Another registry, given as an argument, has only the current version.
   if (started) {
     writeFileSync(agents, guide.replace("## Def9", "## Old text"))

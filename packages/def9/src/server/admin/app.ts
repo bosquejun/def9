@@ -8,6 +8,7 @@ import {
   type Module,
   type ModuleOptions,
 } from "../../contract/module.ts"
+import type { UseService } from "../services.ts"
 
 /** A module's admin screens: the source file its `admin` loader imports. */
 export type AdminEntry = { id: string; file: string }
@@ -33,6 +34,13 @@ export type AdminApp<Definition extends Module = Module> = {
   develop(
     context: AdminAppContext<Definition> & { port: number; apiUrl: string }
   ): Promise<{ url: string; close(): Promise<void> }>
+  /**
+   * The random ID the app reports Def9's usage data under, or undefined unless
+   * its admin agreed to share it. Without this, the app shows a notice instead.
+   */
+  usageReporter?(
+    use: UseService<Definition, "module">
+  ): Promise<string | undefined>
 }
 
 const callback = z.custom<(...input: never[]) => unknown>(
@@ -40,7 +48,12 @@ const callback = z.custom<(...input: never[]) => unknown>(
   "Expected a function"
 )
 const adminAppSchema = z
-  .strictObject({ path: callback, build: callback, develop: callback })
+  .strictObject({
+    path: callback,
+    build: callback,
+    develop: callback,
+    usageReporter: callback.optional(),
+  })
   .describe("App that shows every module's admin screens.")
 
 /**
@@ -89,7 +102,12 @@ export async function loadAdminApp(config: AppConfig) {
       .parse(await source.adminApp?.())
     const app = loaded.app as unknown as AdminApp
     const options = installed?.options as ModuleOptions<Module>
-    return { app, options, path: pathSchema.parse(app.path(options)) }
+    return {
+      module: source,
+      app,
+      options,
+      path: pathSchema.parse(app.path(options)),
+    }
   } catch (error) {
     throw new Error(`Failed to load the admin app of ${source.id}`, {
       cause: error,

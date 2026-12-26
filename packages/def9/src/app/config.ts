@@ -13,6 +13,7 @@ import {
   type EnvDefinition,
   appEnv,
   databaseEnv,
+  telemetryEnv,
 } from "./env.ts"
 import { additionIssues } from "./additions.ts"
 import { adminEnv, findAdminSources } from "./admin.ts"
@@ -131,6 +132,7 @@ export function configEnvDeclarations(config: {
     appEnv,
     databaseEnv,
     adminEnv,
+    telemetryEnv,
     config.env,
     config.framework?.env,
     config.database?.env,

@@ -37,6 +37,7 @@
     "test": "turbo build --filter=@def9/core && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
+    "@def9/telemetry": "workspace:^",
     "kysely": "catalog:",
     "nanoid": "catalog:",
     "zod": "catalog:"

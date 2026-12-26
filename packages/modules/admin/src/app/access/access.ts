@@ -9,7 +9,15 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
  * picks one first.
  */
 export type AccessState =
-  | { kind: "allowed"; staff: boolean; grants: Grants; userId: string }
+  | {
+      kind: "allowed"
+      staff: boolean
+      grants: Grants
+      userId: string
+      collectsUsage: boolean
+      /** Whether they still have to decide what the app shares with Def9. */
+      asksAboutUsage: boolean
+    }
   | { kind: "signed-out" }
   | { kind: "denied" }
   /** May only use the admin inside a tenant, and none is open. */
@@ -28,6 +36,8 @@ type AccessQuery = {
 const accessResult = z.object({
   userId: z.string(),
   permissions: z.array(z.string()),
+  collectsUsage: z.boolean().default(false),
+  asksAboutUsage: z.boolean().default(false),
 })
 type Answer = z.infer<typeof accessResult> | "signed-out" | "denied"
 
@@ -78,6 +88,8 @@ export function createAccess({
             kind: "allowed",
             staff,
             userId: inside.userId,
+            collectsUsage: inside.collectsUsage,
+            asksAboutUsage: staff && appWide.asksAboutUsage,
             grants: { global, current: inside.permissions },
           }
         : { kind: "tenant-denied", staff }
@@ -87,6 +99,8 @@ export function createAccess({
         kind: "allowed",
         staff,
         userId: appWide.userId,
+        collectsUsage: appWide.collectsUsage,
+        asksAboutUsage: appWide.asksAboutUsage,
         grants: { global, current: global },
       }
     return tenants ? { kind: "choose" } : { kind: "denied" }

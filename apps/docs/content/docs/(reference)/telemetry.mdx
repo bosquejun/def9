@@ -1,0 +1,65 @@
+---
+title: "Usage data"
+description: "What Def9 collects, what it never collects, and how to choose or turn it off."
+seo:
+  title: "Def9 telemetry: what it collects and how to turn it off"
+  description: "Def9 collects anonymous usage data from its CLI, running apps and admin. See every field it sends, what it never sends, and how to opt out."
+---
+
+Def9 collects anonymous usage data, so we can see which commands and modules people use and where they get stuck.
+
+- **The `def9` command** has it on. It says so in the terminal before it sends anything.
+- **An app with [the admin](/docs/admin)** sends nothing until someone decides. After the first admin account is made, the admin asks.
+- **An app without the admin** has it on, and says so once in its log.
+
+## Choose for your app
+
+After the first admin account is made, the admin shows a **Share anonymous usage data** switch. It starts on, and nothing is sent until someone presses Continue. One answer counts for the whole app.
+
+Change it at any time in the admin, under Settings, then Usage data. That needs the `admin:manageUsage` permission, which the first admin has.
+
+## Turn it off
+
+For the CLI and every app on your computer:
+
+```bash
+npx def9 telemetry disable
+```
+
+For one app or a server, set a variable. The CLI and the app both read it from `.env`:
+
+```txt title=".env"
+DEF9_TELEMETRY_DISABLED=true
+```
+
+`DO_NOT_TRACK=1` works too. Def9 sends nothing from CI or while tests run.
+
+## What it sends
+
+Every report has a random ID, made for the computer or for an app with the admin, the time, the Def9 version, Node.js or Bun and its version, the operating system, and the processor type, such as `arm64`.
+
+| Report        | When                                             | What it adds                                                                                                 |
+| ------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `cli command` | A `def9` command ends, or `def9 develop` starts  | The command's name, and whether it worked                                                                    |
+| `app started` | An app starts, at most once a day in development, or its admin agrees to share | Development or production, which of Def9's own modules are installed, and how many others                    |
+| `app running` | Once a day while an app runs                     | The same                                                                                                     |
+| `admin used`  | Once a day, and when the app stops               | How many times screens of each of Def9's modules were opened. Other modules are counted together as `custom` |
+
+The admin sends its counts to your app, which only keeps totals. The browser never contacts us, and the totals say nothing about who opened what.
+
+## What it never sends
+
+- Names of your project, folders, modules, tables or organizations
+- What you typed after a command's name
+- Settings, variables, secrets or error messages
+- Anything your app stores, or anything about the people who use it, such as their names or emails
+
+## See it for yourself
+
+This prints each report instead of sending it:
+
+```bash
+DEF9_TELEMETRY_DEBUG=1 npx def9 check
+```
+
+[The source](https://github.com/bosquejun/def9/blob/main/packages/telemetry/src/events.ts) lists every field a report can have. Reports are stored by [PostHog](https://posthog.com) in the EU, without profiles of people.

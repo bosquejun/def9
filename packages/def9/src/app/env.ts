@@ -165,3 +165,22 @@ export const appEnv = defineEnv({
       "Public address of the app, such as https://app.example.com, for the links it logs. Without it, a link leaves the address out."
     ),
 })
+
+/**
+ * Variables that turn Def9's usage data off. `@def9/telemetry` reads them
+ * itself, because the CLI does too, and takes any other value as a yes.
+ */
+export const telemetryEnv = defineEnv({
+  DEF9_TELEMETRY_DISABLED: z
+    .string()
+    .optional()
+    .describe(
+      "Turns off the anonymous usage data that Def9 collects, when set to true. Defaults to false."
+    ),
+  DEF9_TELEMETRY_DEBUG: z
+    .string()
+    .optional()
+    .describe(
+      "Prints the usage data instead of sending it, when set to true. Defaults to false."
+    ),
+})

@@ -52,6 +52,7 @@ const admin = defineModule({
   options: adminOptionsSchema,
   server: () => import("./server/handlers.ts"),
   adminApp: () => import("./server/admin-app.ts"),
+  migrations: () => import("./server/migrations.ts"),
 })
 
 export default admin

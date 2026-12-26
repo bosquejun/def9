@@ -10,6 +10,8 @@ import { Centered, ErrorMessage, Message } from "../shell/messages.tsx"
 import { loadedComponent, ModuleView } from "../modules/module-view.tsx"
 import { useShell } from "../shell/context.ts"
 import { lastTenant } from "../tenants.ts"
+import { UsageConsent } from "../usage/consent.tsx"
+import { useCountScreens } from "../usage/count-screens.ts"
 import { SignInLayout } from "./sign-in-layout.tsx"
 
 /** Gives a screen the open tenant, and where the admin is. */
@@ -29,7 +31,18 @@ export function Gate() {
   const { access } = useShell()
   const { data, error, refetch, isFetching } = useQuery(access.options)
   const inTenant = useInTenant()
+  useCountScreens(
+    data?.kind === "allowed" && !error ? data.collectsUsage : false
+  )
 
+  if (data?.kind === "allowed" && !error && data.asksAboutUsage)
+    return (
+      <ModuleView id="admin" fallback={<SplashLoader />}>
+        <SignInLayout>
+          <UsageConsent />
+        </SignInLayout>
+      </ModuleView>
+    )
   if (data?.kind === "allowed" && !error)
     return inTenant(
       data.staff,

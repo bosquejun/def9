@@ -64,6 +64,20 @@ test("only a caller with admin:access gets into the admin", async (t) => {
   assert.equal(await access(reader), 403)
   assert.equal(await access(system), 200)
 
+  // Counting a screen needs the same permission as opening the admin.
+  const count = async (cookie: string, screen = "auth") => {
+    const response = await fetch(`${address}/api/v1/admin/usage`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ screen }),
+    })
+    return response.status
+  }
+  assert.equal(await count(""), 401)
+  assert.equal(await count(reader), 403)
+  assert.equal(await count(system), 200)
+  assert.equal(await count(system, "payroll"), 400)
+
   // Changing the role must change both the reported grants and real access
   // on the same session, without a fresh sign-in.
   const manage = app.api(auth).asSystem("test")

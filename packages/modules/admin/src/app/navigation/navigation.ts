@@ -8,9 +8,14 @@ import {
 import { useContext } from "react"
 import { useTenant } from "@def9/admin-kit"
 import type { IconData } from "@def9/ui/components/icon"
-import { Home01Icon, PaintBoardIcon } from "@hugeicons/core-free-icons"
+import {
+  Analytics01Icon,
+  Home01Icon,
+  PaintBoardIcon,
+} from "@hugeicons/core-free-icons"
 import { useLocation } from "@tanstack/react-router"
 
+import { permissions } from "../../contract.ts"
 import { useShell } from "../shell/context.ts"
 
 export type NavItem = {
@@ -34,6 +39,20 @@ export const appearance: NavItem = {
   icon: PaintBoardIcon,
   group: "Personal",
 }
+
+/** What the app shares with Def9, for people who may decide it. */
+export const usageData: NavItem = {
+  to: "/settings/admin/usage",
+  label: "Usage data",
+  icon: Analytics01Icon,
+  group: "App",
+}
+
+/** Whether the person may decide what the app shares with Def9. */
+export const useManagesUsage = () =>
+  useContext(GrantsContext).global.includes(
+    `admin:${permissions.manageUsage.name}`
+  )
 
 /** Whether a path is in the settings, which have their own sidebar. */
 export const isSettings = (path: string) =>
@@ -97,6 +116,7 @@ export function pageRule(items: ModuleAdmin["nav"], page: string) {
 export function useSettingsItems(): NavItem[] {
   const { modules } = useShell()
   const visible = useVisible()
+  const managesUsage = useManagesUsage()
   return [
     appearance,
     ...Object.entries(modules).flatMap(([id, module]) =>
@@ -104,6 +124,7 @@ export function useSettingsItems(): NavItem[] {
         .filter((item) => visible(id, module, item))
         .map((item) => ({ ...item, to: settingsPath(id, item.to) }))
     ),
+    ...(managesUsage ? [usageData] : []),
   ]
 }
 

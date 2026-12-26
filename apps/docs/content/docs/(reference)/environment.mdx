@@ -44,6 +44,14 @@ Read by Def9 itself:
 
 [Deploy](/docs/deploy#create-the-first-admin) shows where the link appears.
 
+## Usage data
+
+Read by Def9 itself and by the CLI:
+
+<include>../../generated/environment/telemetry.mdx</include>
+
+For these two, any value other than a no counts as a yes. `DO_NOT_TRACK=1` turns usage data off too. See [what Def9 collects](/docs/telemetry).
+
 ## Cache
 
 Read by `redisCache()`, which needs it unless the config has the address:
