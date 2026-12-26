@@ -10,6 +10,8 @@
     "@def9/registry",
     "@def9/feedback",
     "@def9/sample",
+    "@def9/sample-single-tenant",
+    "@def9/sample-multi-tenant",
     "@def9/web",
     "@def9/client-tests",
     "@def9/database-tests",

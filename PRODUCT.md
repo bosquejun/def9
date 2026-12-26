@@ -52,6 +52,7 @@ Start with developers who maintain their own products. Small agencies and intern
 ## Evidence on Hand
 
 - A working sample app (`apps/sample`) with a feedback module, plans to subscribe to, seed data, admin screens and a Scalar API reference.
+- Two smaller samples that start from an empty database, one single-tenant (`apps/sample-single-tenant`) and one multi-tenant (`apps/sample-multi-tenant`).
 - A React web sample (`apps/web`) that uses the API through `@def9/client`.
 - A documentation site (`apps/docs`) whose code runs in the checks. It's live at [def9.dev](https://def9.dev). Its counts of operations and permissions come from the contracts, so quote those instead of writing your own.
 - A v0.1 progress log: [docs/milestones/v0.1.md](docs/milestones/v0.1.md).

@@ -39,6 +39,22 @@ By default the database is `apps/sample/.data/app.sqlite`. Copy `apps/sample/.en
 
 Optional demo rows from `bun run seed:sample` belong to the reserved default organization. Staff can browse it in the admin. [Adopt existing data](docs/def9/organizations.md#upgrading-a-single-tenant-app) to make it a membership. New organizations always start empty.
 
+### Fresh single-tenant and multi-tenant samples
+
+`apps/sample` started as a single-tenant app and gained organizations later, so it carries that upgrade in its migrations. Two smaller samples start from an empty database instead, with no migrations of their own.
+
+| Sample                                                        | Modules                              | Admin                          |
+| ------------------------------------------------------------- | ------------------------------------ | ------------------------------ |
+| [Single-tenant](apps/sample-single-tenant/src/def9.config.ts) | auth, feedback, admin                | `http://localhost:39470/admin` |
+| [Multi-tenant](apps/sample-multi-tenant/src/def9.config.ts)   | auth, organizations, feedback, admin | `http://localhost:39480/admin` |
+
+```sh
+bun run --filter @def9/sample-single-tenant start
+bun run --filter @def9/sample-multi-tenant start
+```
+
+Each logs the setup path for its first admin. Add it to the address, as in `http://localhost:39470/admin/auth/setup#token=…`. Delete the app's `.data` folder to start over. For hot reload use `bunx turbo dev --filter=@def9/sample-single-tenant`, or the other name, one at a time. Browsers share cookies between ports, so signing in to one on `localhost` signs you out of the other. Use a private window to have both open.
+
 ## Build your own feature
 
 Run `bun run dev --filter=@def9/docs-site` and open [the documentation](http://localhost:3010/docs). Follow [Build a waitlist module](apps/docs/content/docs/%28guide%29/waitlist.mdx) to add a second feature with a public form endpoint, permission-protected list, migration and typed client. The package check compiles the tutorial and exercises its API against SQLite.
