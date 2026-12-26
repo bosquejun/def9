@@ -12,6 +12,7 @@ const suites = [
   "packages/databases/postgres",
   "tests/databases",
   "tests/client",
+  "packages/modules/admin",
   "packages/modules/auth",
   "packages/modules/organizations",
   "packages/modules/billing",

@@ -7,13 +7,13 @@ seo:
   description: "Add an admin at /admin to a Def9 app. Its screens come from the modules you install, and it uses the same permission checks as your API."
 ---
 
-`@def9/admin` serves an admin for the people who run your app. It has no screens of its own beyond a home page and appearance settings. The rest comes from what you install.
+`@def9/admin` serves an admin for the people who run your app. It has no screens of its own beyond a home page and settings for its appearance and usage data. The rest comes from what you install.
 
 ```bash
 npx def9 add admin
 ```
 
-Then open `http://localhost:39490/admin` and sign in. If the app has no admin account yet, `npm run dev` opens a page to create one, and `/admin` leads there too. On a server, [open the link from the log](/docs/deploy#create-the-first-admin).
+Then open `http://localhost:39490/admin` and sign in. If the app has no admin account yet, `npm run dev` opens a page to create one, and `/admin` leads there too. On a server, [open the link from the log](/docs/deploy#create-the-first-admin). It then asks whether to [share anonymous usage data](/docs/telemetry#choose-for-your-app).
 
 To see it work with a module of your own, follow [Build an admin panel](/docs/admin-panel).
 

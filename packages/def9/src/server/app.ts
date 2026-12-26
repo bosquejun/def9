@@ -57,6 +57,7 @@ import {
   type AppParts,
 } from "./assemble.ts"
 import type { ModuleRunner, ModuleSetup } from "./runner.ts"
+import { startUsage } from "./usage.ts"
 
 type ConfiguredHandlerGroup<Entry> = Entry extends {
   module: infer Definition extends Module
@@ -183,6 +184,7 @@ export function createApp<const Config extends AppConfig>(
   let framework: FrameworkRuntime | undefined
   let startup: Promise<string | undefined> | undefined
   let shutdown: Promise<void> | undefined
+  let usage: Awaited<ReturnType<typeof startUsage>> | undefined
 
   async function closeProviders() {
     const errors: unknown[] = []
@@ -327,6 +329,7 @@ export function createApp<const Config extends AppConfig>(
         await framework.mount(runners)
         address = await framework.start()
         await announceAdmin(config, appRoot, address)
+        usage = await startUsage(config, runners, logger)
       }
       modules = runners
       return address
@@ -388,6 +391,8 @@ export function createApp<const Config extends AppConfig>(
           // Startup already closed any providers it opened.
           return
         }
+        // Reads the admin's choice, so the database has to be open.
+        await usage?.close()
         await closeProviders()
       })())
     },

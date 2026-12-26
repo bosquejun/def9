@@ -34,6 +34,7 @@ const names = new Set(packages.map((p) => p.manifest.name))
 const env = {
   ...process.env,
   DEF9_CLI_NO_BANNER: "1",
+  DEF9_TELEMETRY_DISABLED: "true",
   npm_config_offline: "true",
   npm_config_user_agent: "npm",
   DEF9_SQLITE_PATH: join(sandbox, "check.sqlite"),

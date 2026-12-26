@@ -12,7 +12,7 @@ const projectName = z
   )
   .max(214)
 
-/** Where people say what they're building. Def9 doesn't report usage. */
+/** Where people say what they're building. Usage data never says who they are. */
 const hello = "https://github.com/bosquejun/def9/discussions/5"
 
 /** Refuse existing directories. An interrupted install can resume with init. */

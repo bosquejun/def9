@@ -38,6 +38,9 @@ services:
       # when the app starts.
       - key: DEF9_DATABASE_MIGRATIONS
         value: apply
+      # Our own demo would only distort the numbers.
+      - key: DEF9_TELEMETRY_DISABLED
+        value: "true"
       # Copy this from the dashboard to create the first admin.
       - key: DEF9_AUTH_SETUP_TOKEN
         generateValue: true

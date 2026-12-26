@@ -20,6 +20,7 @@ export const packages = [
   "packages/def9",
   "packages/http",
   "packages/client",
+  "packages/telemetry",
   "packages/frameworks/fastify",
   "packages/databases/postgres",
   "packages/databases/sqlite",

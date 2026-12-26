@@ -668,6 +668,8 @@ When people can also sign in with a service such as Google, its button comes bel
 
 In an app with organizations where anyone may sign up, **Create an account** is a link below the form. It swaps the form for one that starts with the name, with **Sign in instead** below it. An organization's own address doesn't offer it, because a new account couldn't open the organization without an invite.
 
+After the first admin is made, the same layout asks whether the app may share anonymous usage data with Def9, with one switch and Continue. The settings page has the same switch, which saves at once.
+
 The illustration uses the same pieces as the landing page: admin, organizations and a blue auth, each in its own shape, and a dashed blue piece for the reader's own module. When they stack, the dashed piece is at the bottom and auth is on top. Keep the 18-second Assembly, Relay and Orbit loop mounted through theme and form changes. Reduced motion shows the static diagram and skips the 200ms form entrance.
 
 ### An organization's own pages

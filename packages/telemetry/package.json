@@ -1,0 +1,40 @@
+{
+  "name": "@def9/telemetry",
+  "version": "0.2.2",
+  "description": "The anonymous usage reports that Def9 sends, and how to turn them off",
+  "keywords": [
+    "def9",
+    "typescript",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/telemetry"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test": "turbo build --filter=@def9/telemetry && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "^24"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -18,6 +18,8 @@ import { Centered, ErrorMessage, Message } from "../shell/messages.tsx"
 import { loadedComponent, ModuleView } from "../modules/module-view.tsx"
 import { useShell } from "../shell/context.ts"
 import { lastTenant } from "../tenants.ts"
+import { UsageConsent } from "../usage/consent.tsx"
+import { useCountScreens } from "../usage/count-screens.ts"
 import { SignInLayout } from "./sign-in-layout.tsx"
 
 /** Gives a screen the open tenant, the brand it carries, and where the admin is. */
@@ -55,6 +57,7 @@ export function Gate() {
   const { data, error, refetch, isFetching } = useQuery(access.options)
   const { data: brand } = useQuery(brandQuery)
   const allowed = data?.kind === "allowed" && !error
+  useCountScreens(allowed ? data.collectsUsage : false)
   const wholeApp = allowed && tenant === null
   useEffect(() => {
     // In an app with tenants, the page starts without a logo in its loaders.
@@ -68,6 +71,15 @@ export function Gate() {
     }
   }, [tenants, wholeApp])
 
+  // A question about the whole app, so it never carries a tenant's brand.
+  if (allowed && data.asksAboutUsage)
+    return (
+      <ModuleView id="admin" fallback={<SplashLoader />}>
+        <SignInLayout>
+          <UsageConsent />
+        </SignInLayout>
+      </ModuleView>
+    )
   // Anything sooner would show the app's logo first on a tenant's page.
   if (brand === undefined) return <SplashLoader />
   if (allowed)
