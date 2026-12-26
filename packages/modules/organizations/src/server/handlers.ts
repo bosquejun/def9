@@ -1,4 +1,4 @@
-import type { AuthUser } from "@def9/core"
+import { defaultTenantId, type AuthUser } from "@def9/core"
 import { defineHandlers } from "@def9/core/server"
 
 import organizations from "../index.ts"
@@ -38,6 +38,11 @@ const handlers: ReturnType<typeof defineHandlers<typeof organizations>> =
       use(invitesService).createOrganizationForOwner(input, authUser.id),
     getOrganizationBrand: ({ use, input, ip }) =>
       use(organizationsService).brand(input.id, ip),
+    getExistingData: async ({ use, tenantHasData }) => ({
+      waiting:
+        (await use(organizationsService).isUnadopted(defaultTenantId)) &&
+        (await tenantHasData(defaultTenantId)),
+    }),
     adoptDefault: ({ use, authUser, input, error }) =>
       use(organizationsService).adoptDefault(
         input,

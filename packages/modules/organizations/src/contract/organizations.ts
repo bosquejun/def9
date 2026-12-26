@@ -12,6 +12,7 @@ import { sharedErrors } from "./errors.ts"
 import { CreatedInvite } from "./invites.ts"
 import { permissions } from "./permissions.ts"
 import {
+  ExistingData,
   newLogo,
   newOrganization,
   Organization,
@@ -33,6 +34,7 @@ export const organizations = defineContract({
   permissions,
   errors: {
     LAST_OWNER: sharedErrors.LAST_OWNER,
+    NOT_ADOPTED: sharedErrors.NOT_ADOPTED,
     SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
     ORGANIZATION_NOT_FOUND: error({
       kind: "not_found",
@@ -41,7 +43,7 @@ export const organizations = defineContract({
     DEFAULT_UNAVAILABLE: error({
       kind: "conflict",
       message:
-        "The default organization already has members or no longer exists.",
+        "The existing data already belongs to someone, or its organization was removed.",
     }),
     CREATE_DISABLED: error({
       kind: "forbidden",
@@ -112,12 +114,21 @@ export const organizations = defineContract({
       output: OrganizationBrand,
       errors: ["ORGANIZATION_NOT_FOUND", "RATE_LIMITED"],
     }),
+    getExistingData: query({
+      path: "/default",
+      auth: permissions.organizations.enter,
+      label: "Get Existing Data",
+      description:
+        "Whether the app has data from before it had organizations, which nobody has adopted yet.",
+      input: z.object({}),
+      output: ExistingData,
+    }),
     adoptDefault: mutation({
       path: "/default/adopt",
       auth: permissions.organizations.adopt,
-      label: "Adopt default organization",
+      label: "Adopt Existing Data",
       description:
-        "Take ownership of the unassigned default organization, including existing single-tenant data.",
+        "Turns the data from before the app had organizations into an organization, with you as its owner. It works once.",
       input: newOrganization,
       output: Organization,
       errors: ["DEFAULT_UNAVAILABLE", "SLUG_TAKEN", "SIGN_IN_REQUIRED"],
@@ -128,7 +139,8 @@ export const organizations = defineContract({
       paginate: true,
       label: "Browse Organizations",
       input: z.object({ search: searchInput }),
-      description: "Every organization in the app, by name, for staff.",
+      description:
+        "Every organization in the app, by name, for staff. Leaves out existing data that nobody has adopted, so a page can have one fewer than the limit.",
       output: z.array(OrganizationSummary),
     }),
     getOrganization: query({
@@ -166,6 +178,7 @@ export const organizations = defineContract({
         "Removes the organization, its members and its invites. Data other modules keep for it stays until they remove it.",
       input: z.object({}),
       output: z.object({ id: z.string() }),
+      errors: ["NOT_ADOPTED"],
     }),
     leaveOrganization: mutation({
       path: "/current/leave",

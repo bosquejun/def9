@@ -25,6 +25,7 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 
 import { contract, permissions } from "../contract.ts"
+import { OnceAdopted } from "./existing-data.tsx"
 import { formatDate } from "./format.ts"
 import { RoleSelect } from "./role-select.tsx"
 import { useRoles } from "./roles.ts"
@@ -37,7 +38,9 @@ export default function Members() {
       description="What each person may do here comes from the role they hold in this organization."
     >
       <Suspense fallback={<MembersSkeleton />}>
-        <MemberTable />
+        <OnceAdopted>
+          <MemberTable />
+        </OnceAdopted>
       </Suspense>
     </AdminPage>
   )

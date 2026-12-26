@@ -26,6 +26,7 @@ export const InvitePreview = z.object({
 export const invites = defineContract({
   permissions,
   errors: {
+    NOT_ADOPTED: sharedErrors.NOT_ADOPTED,
     ROLE_NOT_ALLOWED: sharedErrors.ROLE_NOT_ALLOWED,
     SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
     INVITE_NOT_FOUND: error({
@@ -56,7 +57,7 @@ export const invites = defineContract({
         "Creates a single-use invite to the current organization. Share its token with the person, such as in a link. It expires after a week, or what the app sets. You need every permission the role grants.",
       input: z.object({ roleId }),
       output: CreatedInvite,
-      errors: ["ROLE_NOT_ALLOWED"],
+      errors: ["NOT_ADOPTED", "ROLE_NOT_ALLOWED"],
     }),
     revokeInvite: mutation({
       path: "/current/invites/{id}",

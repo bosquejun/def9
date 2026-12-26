@@ -146,6 +146,25 @@ const migrations: Record<string, Migration> = {
         .execute()
     },
   },
+  "0006_existing_data": {
+    // Says what the default organization is until someone adopts it. A name
+    // that someone gave it stays.
+    async up(db) {
+      const member = await db
+        .selectFrom("organizations__members")
+        .select("id")
+        .where("organizationId", "=", defaultTenantId)
+        .limit(1)
+        .executeTakeFirst()
+      if (member) return
+      await db
+        .updateTable("organizations__organizations")
+        .set({ name: "Existing data", searchText: null })
+        .where("id", "=", defaultTenantId)
+        .where("name", "=", "Default organization")
+        .execute()
+    },
+  },
 }
 
 export default migrations

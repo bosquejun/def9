@@ -91,6 +91,8 @@ export type RunnerParts = {
   getRunners?: () => readonly object[]
   /** What installed modules add before an operation, by its full name. */
   getSteps?: (operation: string) => readonly Step[] | undefined
+  /** Whether any installed module keeps data in a tenant. */
+  tenantHasData?: (tenant: string) => Promise<boolean>
   rateLimiter?: RateLimiter
   cache?: Cache
   bindings?: readonly Binding[]
@@ -111,6 +113,7 @@ export function buildModuleRunner(
     options = parseModuleOptions(module),
     getRunners,
     getSteps,
+    tenantHasData = async () => false,
     rateLimiter = createRateLimiter({ logger: appLogger }),
     cache = createCache({ logger: appLogger }),
     bindings,
@@ -292,6 +295,7 @@ export function buildModuleRunner(
                   (entry) => internalsOf(entry).module
                 ),
             }),
+            tenantHasData,
             input: parsed.data,
             logger: operationLogger,
             session,

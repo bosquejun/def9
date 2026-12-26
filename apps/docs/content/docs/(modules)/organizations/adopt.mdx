@@ -6,13 +6,17 @@ seo:
   description: "Installed organizations in a Def9 app that already has data? Hand that data over to its first organization with one request."
 ---
 
-Data from before you installed organizations belongs to a reserved one called `default`. It stays there, and nobody sees it by accident.
+Data from before you installed organizations belongs to a reserved one called `default`. Only staff can open it, and it has no members until someone adopts it. A new app has no such data, so you can skip this page.
 
 ## Hand it over
 
 1. [Back up the database](/docs/deploy#back-up).
 2. Decide who should own the data, and sign in as them. They need `organizations:organizations.adopt`, which your first admin has.
-3. Name the organization, which makes them its owner:
+3. In the admin, open **All organizations**. If there's data to adopt, it says so above the list. Choose **Open** to look at the data first, or **Adopt** to name the organization, which makes you its owner.
+
+Until then, the organization can't be removed, and nobody can be invited to it.
+
+## Without the admin
 
 ```bash
 curl http://127.0.0.1:39490/api/v1/organizations/default/adopt -b cookies.txt \
@@ -20,4 +24,4 @@ curl http://127.0.0.1:39490/api/v1/organizations/default/adopt -b cookies.txt \
   -d '{"name":"Original team"}'
 ```
 
-Add a `slug` or a `logo` if you like, as for [a new organization](/docs/organizations#create-an-organization). It can only be adopted once.
+Add a `slug` or a `logo` if you like, as for [a new organization](/docs/organizations#create-an-organization). It can only be adopted once. `GET /api/v1/organizations/default` says whether there's data `waiting`.

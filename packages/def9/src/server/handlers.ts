@@ -54,6 +54,12 @@ export type Handler<
    * such as an invite they made, since they may have lost access.
    */
   accessOf(userId: string, tenant?: ResolvedTenant): UserAccess
+  /**
+   * Whether any installed module keeps data in a tenant, by the tenant's ID.
+   * For the module that provides tenants, such as to offer data from before
+   * the app had any.
+   */
+  tenantHasData(tenant: string): Promise<boolean>
   /** Calls another installed module's operations as this operation's actor. */
   api: UseApi
   /** Who the operation runs as, or null for an anonymous caller. */

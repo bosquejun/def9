@@ -102,6 +102,15 @@ export const OrganizationSummary = z.object({
   createdAt: z.iso.datetime(),
 })
 
+/** Data from before the app had organizations. */
+export const ExistingData = z.object({
+  waiting: z
+    .boolean()
+    .describe(
+      "Whether the app has such data and nobody has adopted it. Until then, its organization has the ID default."
+    ),
+})
+
 /** What the caller can create, and the role that owners hold. */
 export const OrganizationRules = z.object({
   ownerRoleId: z
