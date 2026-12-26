@@ -5,7 +5,7 @@
   "scripts": {
     "build": "turbo build",
     "cli": "turbo build --filter=@def9/cli --ui=stream && node apps/cli/bin/def9.mjs",
-    "dev": "turbo dev",
+    "dev": "turbo dev --filter=!@def9/sample-single-tenant --filter=!@def9/sample-multi-tenant",
     "start:api": "bun run --filter @def9/sample start",
     "seed:sample": "bun run --filter @def9/sample seed",
     "lint": "node scripts/check-file-size.mjs && node scripts/check-spacing.mjs && turbo lint",

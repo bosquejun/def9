@@ -19,6 +19,8 @@ const suites = [
   "packages/modules/plan-limits",
   "tests/security",
   "apps/sample",
+  "apps/sample-single-tenant",
+  "apps/sample-multi-tenant",
 ]
 const onBun = process.argv[2] === "bun"
 const command = onBun

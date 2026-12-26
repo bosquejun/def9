@@ -1,0 +1,35 @@
+{
+  "name": "@def9/sample-multi-tenant",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "def9 build",
+    "test": "turbo build --filter=@def9/sample-multi-tenant && tsc -p tsconfig.typecheck.json && node --test \"tests/**/*.test.ts\"",
+    "build:source": "tsc -p tsconfig.json",
+    "dev": "def9 develop",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "start": "turbo build --filter=@def9/sample-multi-tenant && node --env-file-if-exists=.env dist/server.js"
+  },
+  "dependencies": {
+    "@def9/admin": "workspace:*",
+    "@def9/auth": "workspace:*",
+    "@def9/core": "workspace:*",
+    "@def9/fastify": "workspace:*",
+    "@def9/feedback": "workspace:*",
+    "@def9/organizations": "workspace:*",
+    "@def9/sqlite": "workspace:*",
+    "fastify": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@def9/cli": "workspace:*",
+    "@def9/http": "workspace:*",
+    "@def9/test-support": "workspace:*",
+    "@types/node": "^24",
+    "@types/react": "^19"
+  }
+}

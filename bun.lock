@@ -112,6 +112,49 @@
         "@types/react": "^19",
       },
     },
+    "apps/sample-multi-tenant": {
+      "name": "@def9/sample-multi-tenant",
+      "version": "0.0.1",
+      "dependencies": {
+        "@def9/admin": "workspace:*",
+        "@def9/auth": "workspace:*",
+        "@def9/core": "workspace:*",
+        "@def9/fastify": "workspace:*",
+        "@def9/feedback": "workspace:*",
+        "@def9/organizations": "workspace:*",
+        "@def9/sqlite": "workspace:*",
+        "fastify": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/cli": "workspace:*",
+        "@def9/http": "workspace:*",
+        "@def9/test-support": "workspace:*",
+        "@types/node": "^24",
+        "@types/react": "^19",
+      },
+    },
+    "apps/sample-single-tenant": {
+      "name": "@def9/sample-single-tenant",
+      "version": "0.0.1",
+      "dependencies": {
+        "@def9/admin": "workspace:*",
+        "@def9/auth": "workspace:*",
+        "@def9/core": "workspace:*",
+        "@def9/fastify": "workspace:*",
+        "@def9/feedback": "workspace:*",
+        "@def9/sqlite": "workspace:*",
+        "fastify": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/cli": "workspace:*",
+        "@def9/http": "workspace:*",
+        "@def9/test-support": "workspace:*",
+        "@types/node": "^24",
+        "@types/react": "^19",
+      },
+    },
     "apps/web": {
       "name": "@def9/web",
       "version": "0.0.1",
@@ -824,6 +867,10 @@
     "@def9/registry": ["@def9/registry@workspace:packages/registry"],
 
     "@def9/sample": ["@def9/sample@workspace:apps/sample"],
+
+    "@def9/sample-multi-tenant": ["@def9/sample-multi-tenant@workspace:apps/sample-multi-tenant"],
+
+    "@def9/sample-single-tenant": ["@def9/sample-single-tenant@workspace:apps/sample-single-tenant"],
 
     "@def9/security-tests": ["@def9/security-tests@workspace:tests/security"],
 
