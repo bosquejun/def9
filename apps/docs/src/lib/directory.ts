@@ -11,7 +11,7 @@ export type DirectoryPackage = {
   /** Who makes it. */
   author: string
   description: string
-  type: "Module" | "Extension"
+  type: "Module" | "Extension" | "Adapter"
   category: string
   /** Its name on npm. */
   package: string
@@ -49,6 +49,6 @@ const downloads = cache(
 /** A package's downloads in the month before the site was built, if any. */
 export const downloadsOf = (name = "") => downloads()[name]
 
-/** One of them, by its module ID. */
+/** One of them, by its ID. */
 export const directoryPackage = (id: string) =>
   directoryPackages().find((entry) => entry.id === id)

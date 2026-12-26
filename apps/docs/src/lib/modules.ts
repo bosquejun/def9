@@ -2,9 +2,14 @@ import type { IconData } from "@def9/ui/components/icon"
 import type { PieceShape } from "@def9/ui/lib/piece"
 import {
   Building06Icon,
+  CloudServerIcon,
   CreditCardIcon,
   DashboardSpeed01Icon,
+  Database01Icon,
+  DatabaseIcon,
+  DatabaseLightningIcon,
   Layout01Icon,
+  ServerStack01Icon,
   ShieldKeyIcon,
 } from "@hugeicons/core-free-icons"
 
@@ -20,6 +25,31 @@ export const moduleIcons = {
 export const packageIcons: Record<string, IconData> = {
   ...moduleIcons,
   "plan-limits": DashboardSpeed01Icon,
+}
+
+/** What the directory shows about each adapter that its package.json can't say. */
+export const adapterDetails: Record<
+  string,
+  {
+    name: string
+    /** Where the docs explain it, under /docs. */
+    docs: string
+    icon: IconData
+  }
+> = {
+  fastify: { name: "Fastify", docs: "fastify", icon: ServerStack01Icon },
+  sqlite: { name: "SQLite", docs: "sqlite", icon: DatabaseIcon },
+  postgres: { name: "Postgres", docs: "postgres", icon: Database01Icon },
+  redis: {
+    name: "Redis",
+    docs: "caching#keep-values-in-redis",
+    icon: DatabaseLightningIcon,
+  },
+  upstash: {
+    name: "Upstash",
+    docs: "caching#keep-values-in-upstash",
+    icon: CloudServerIcon,
+  },
 }
 
 export type ModuleId = keyof typeof moduleIcons

@@ -8,7 +8,7 @@ import { DirectoryCards } from "./cards.tsx"
 import { OpeningDrawing } from "./drawing.tsx"
 import { elements, entryFacts, parts, textOf } from "./parts.ts"
 
-/** What the two kinds are, in the headline and the drawing, then how to get one. */
+/** What modules and extensions are, in the headline and the drawing, then how to get one. */
 export function DirectoryOpening({ children }: { children: ReactNode }) {
   const [lead, about] = parts(children)
   return (
@@ -43,7 +43,7 @@ export function DirectoryNote({ children }: { children: ReactNode }) {
   )
 }
 
-/** Every module and extension as a card, with what people can look it up by. */
+/** Every package as a card, with what people can look it up by. */
 export function DirectoryList({ children }: { children: ReactNode }) {
   // The generated entries come as one piece, before the place after them.
   const [entries, place] = elements(children)

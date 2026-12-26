@@ -33,6 +33,7 @@ import { githubUrl } from "../src/lib/shared.ts"
 import { buildRegistry } from "../../../packages/registry/build.ts"
 import { pageDates } from "./dates.ts"
 import {
+  adapterSchema,
   directoryCards,
   exampleListing,
   listingSchema,
@@ -274,7 +275,17 @@ for (const [page, path] of Object.entries({
   await write("navigation/" + page, table(["Export", "Kind"], rows))
 }
 
-// The directory has every module that Def9 publishes.
+/** What a package.json says, once it has what the directory needs. */
+function manifestOf<T>(schema: z.ZodType<T>, manifest: { name: string }): T {
+  const { data, error } = schema.safeParse(manifest)
+  if (error)
+    throw new Error(
+      `Fix the package.json of ${manifest.name}:\n${z.prettifyError(error)}`
+    )
+  return data
+}
+
+// The directory has every module and adapter that Def9 publishes.
 const published = await Promise.all(
   packages
     .filter(({ cwd }) => dirname(cwd).endsWith("modules"))
@@ -283,18 +294,23 @@ const published = await Promise.all(
         ({ id }) => manifest.name === `@def9/${id}`
       )
       if (!module) throw new Error(`Add ${manifest.name} to the directory`)
-      const { data, error } = manifestSchema.safeParse(manifest)
-      if (error)
-        throw new Error(
-          `Fix the package.json of ${manifest.name}:\n${z.prettifyError(error)}`
-        )
-      const page = await modulePage(module.id)
-      return { module, page, category: data.def9.category }
+      const { category } = manifestOf(manifestSchema, manifest).def9
+      return { module, page: await modulePage(module.id), category }
     })
 )
+const adapters = packages
+  .filter(({ cwd }) => /[/\\](frameworks|databases|stores)$/.test(dirname(cwd)))
+  .map(({ manifest }) =>
+    manifestOf(adapterSchema, {
+      ...manifest,
+      // npm shows it without a period.
+      description: `${manifest.description}.`,
+    })
+  )
 const { packages: listed, ...directory } = directoryCards(
   published,
-  JSON.parse(await readFile(join(content, "directory.json"), "utf8"))
+  JSON.parse(await readFile(join(content, "directory.json"), "utf8")),
+  adapters
 )
 for (const [name, text] of Object.entries(directory))
   await write(`directory/${name}`, text)

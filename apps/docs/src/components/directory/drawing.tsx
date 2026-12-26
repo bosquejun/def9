@@ -1,3 +1,4 @@
+import { Icon } from "@def9/ui/components/icon"
 import {
   BLOCK,
   Block,
@@ -9,7 +10,7 @@ import {
 } from "@def9/ui/components/block"
 import { defaultShape, type PieceShape } from "@def9/ui/lib/piece"
 
-import { Place, Slide } from "@/components/header-drawing/parts"
+import { Flat, Place, Slab, Slide } from "@/components/header-drawing/parts"
 import { directoryPackage } from "@/lib/directory"
 import { isModuleId, moduleShapes, packageIcons } from "@/lib/modules"
 
@@ -39,6 +40,41 @@ export function ModuleDrawing({
   return (
     <BlockDrawing className={className}>
       <Block {...looks(id)} tone={tone} />
+    </BlockDrawing>
+  )
+}
+
+/** An adapter has straight edges, because only a module is a puzzle piece. */
+export function AdapterDrawing({
+  id,
+  tone,
+  className = size,
+}: Look & { id: string }) {
+  const icon = directoryPackage(id)?.icon
+  return (
+    <BlockDrawing className={className}>
+      <Slab
+        width={BLOCK.width}
+        height={BLOCK.width}
+        depth={BLOCK.depth}
+        tone={tone}
+      />
+      {icon && (
+        <Flat>
+          <Icon
+            icon={icon}
+            x={-16}
+            y={-16}
+            width={32}
+            height={32}
+            className={
+              tone === "accent"
+                ? "text-blueprint-foreground"
+                : "text-sidebar-foreground"
+            }
+          />
+        </Flat>
+      )}
     </BlockDrawing>
   )
 }

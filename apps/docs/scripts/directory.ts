@@ -1,5 +1,5 @@
-// Writes the cards at /directory. Def9's modules describe themselves, in
-// their code, their package.json and their own pages. Everyone else's packages
+// Writes the cards at /directory. Def9's modules and adapters describe
+// themselves, in their code, package.json and docs. Everyone else's modules
 // come from content/directory.json, which people add to with a pull request.
 import type { Module } from "@def9/core"
 import { listOperations } from "@def9/core/adapters"
@@ -8,7 +8,7 @@ import * as hugeicons from "@hugeicons/core-free-icons"
 import { z } from "zod"
 
 import type { DirectoryPackage } from "../src/lib/directory.ts"
-import { packageIcons } from "../src/lib/modules.ts"
+import { adapterDetails, packageIcons } from "../src/lib/modules.ts"
 import {
   appName,
   directoryRoute,
@@ -46,8 +46,11 @@ const code = (text: string) => `\`${text}\``
 const and = new Intl.ListFormat("en-GB")
 const or = new Intl.ListFormat("en-GB", { type: "disjunction" })
 
-/** What a package can be for. The cards go in this order, like the sidebar. */
+/** What a module can be for. The cards go in this order, like the sidebar. */
 const categorySchema = z.enum(["identity", "payments", "administration"])
+
+/** What an adapter connects an app to. These cards go after the modules. */
+const connectionSchema = z.enum(["server", "database", "cache"])
 
 /** A name that people read, so it can't have markup or hidden characters. */
 const label = z
@@ -61,6 +64,14 @@ const label = z
 /** What a module says about itself without running, in its package.json. */
 export const manifestSchema = z.object({
   def9: z.object({ category: categorySchema }),
+})
+
+/** The same for an adapter, which has no page or code to say more. */
+export const adapterSchema = z.object({
+  name: z.string(),
+  description: sentence,
+  repository: z.object({ directory: z.string() }),
+  def9: z.object({ category: connectionSchema }),
 })
 
 /** One package from another author, as content/directory.json has it. */
@@ -139,7 +150,9 @@ export const exampleListing: z.input<typeof listingSchema> = {
 }
 
 /** What an entry on the page says, whoever made the package. */
-type Entry = Omit<Listing, "icon"> & {
+type Entry = Omit<Listing, "icon" | "category"> & {
+  type: DirectoryPackage["type"]
+  category: z.infer<typeof categorySchema | typeof connectionSchema>
   icon?: IconData | undefined
   command: string
   /** Whether Def9 makes it. */
@@ -155,9 +168,16 @@ function place(target: string) {
 /** What a module's own page says about it. */
 export type Page = { title: string; description: string }
 
+const typeOf = (adds: readonly string[]) =>
+  adds.length ? "Extension" : "Module"
+
 function ownEntry({ module, page, category }: OwnModule): Entry {
+  const adds = Object.values(module.adds ?? {}).map(
+    ({ module: { id }, operation }) => `${id}.${operation}`
+  )
   return {
     id: module.id,
+    type: typeOf(adds),
     name: page.title,
     author: appName,
     description: page.description,
@@ -168,10 +188,36 @@ function ownEntry({ module, page, category }: OwnModule): Entry {
     icon: packageIcons[module.id],
     command: `npx def9 add ${module.id}`,
     official: true,
-    adds: Object.values(module.adds ?? {}).map(
-      ({ module: { id }, operation }) => `${id}.${operation}`
-    ),
+    adds,
     needs: (module.needs ?? []).map(({ id }) => id),
+  }
+}
+
+/** One of Def9's adapters, from its package.json. */
+export type OwnAdapter = z.infer<typeof adapterSchema>
+
+const adapterId = ({ name }: OwnAdapter) => name.replace("@def9/", "")
+
+function adapterEntry(adapter: OwnAdapter): Entry {
+  const id = adapterId(adapter)
+  const details = adapterDetails[id]
+  if (!details) throw new Error(`Add ${id} to adapterDetails`)
+  return {
+    id,
+    type: "Adapter",
+    name: details.name,
+    author: appName,
+    description: adapter.description,
+    category: adapter.def9.category,
+    package: adapter.name,
+    docs: `${docsRoute}/${details.docs}`,
+    source: `${githubUrl}/tree/main/${adapter.repository.directory}`,
+    icon: details.icon,
+    // `def9 add` only knows modules.
+    command: `npm install ${adapter.name}`,
+    official: true,
+    adds: [],
+    needs: [],
   }
 }
 
@@ -183,7 +229,13 @@ export type OwnModule = {
 }
 
 /** The packages in content/directory.json, once they fit Def9's own modules. */
-export function readListings(input: unknown, own: OwnModule[]): Listing[] {
+export function readListings(
+  input: unknown,
+  own: OwnModule[],
+  adapters: OwnAdapter[] = []
+): Listing[] {
+  const connected = adapters.map(adapterEntry)
+  const adapterIds = new Set(connected.map(({ id }) => id))
   const operations = new Map(
     own.map(({ module: { id, contract } }) => [
       id,
@@ -193,10 +245,14 @@ export function readListings(input: unknown, own: OwnModule[]): Listing[] {
   const schema = z.array(listingSchema).superRefine((listings, context) => {
     const complain = (path: (string | number)[], message: string) =>
       context.addIssue({ code: "custom", path, message })
-    // An app can't have two modules with one id, so neither can this list.
+    // An app can't have two modules with one id, so neither can this list. An
+    // adapter's page has its id in the address too.
     const taken = {
-      id: new Set(operations.keys()),
-      name: new Set(own.map(({ page }) => page.title)),
+      id: new Set([...operations.keys(), ...adapterIds]),
+      name: new Set([
+        ...own.map(({ page }) => page.title),
+        ...connected.map(({ name }) => name),
+      ]),
       package: new Set<string>(),
     }
     listings.forEach((listing, index) => {
@@ -209,6 +265,10 @@ export function readListings(input: unknown, own: OwnModule[]): Listing[] {
     })
     listings.forEach(({ adds, needs }, index) => {
       const known = (id: string, path: (string | number)[]) => {
+        if (adapterIds.has(id)) {
+          complain(path, `${id} is an adapter, not a module`)
+          return false
+        }
         if (taken.id.has(id)) return true
         complain(path, `${id} isn't in the directory. Add it first`)
       }
@@ -239,7 +299,6 @@ function placesOf({ adds }: Entry) {
   return places
 }
 
-const typeOf = ({ adds }: Entry) => (adds.length ? "Extension" : "Module")
 const categoryOf = ({ category }: Entry) =>
   category.replace(/^./, (first) => first.toUpperCase())
 
@@ -256,7 +315,7 @@ function entryPage(
     name,
     author,
     description,
-    type: typeOf(entry),
+    type: entry.type,
     category: categoryOf(entry),
     package: npm,
     command,
@@ -283,7 +342,7 @@ function entryText(entry: Entry, names: ReadonlyMap<string, string>) {
 
   const [extended] = places.keys()
   const target = extended ? ` addsTo="${extended}"` : ""
-  const tags = [typeOf(entry), categoryOf(entry), `By ${entry.author}`]
+  const tags = [entry.type, categoryOf(entry), `By ${entry.author}`]
   const list = (items: string[]) => items.map((item) => `- ${item}`).join("\n")
   const npm = `https://www.npmjs.com/package/${entry.package}`
   return [
@@ -308,21 +367,31 @@ Each card says who makes the package. Def9 only makes the ones by Def9, under \`
  * Every card on the page, what to know about the ones by other authors, and
  * what each package's own page says.
  */
-export function directoryCards(own: OwnModule[], input: unknown) {
-  const others = readListings(input, own)
+export function directoryCards(
+  own: OwnModule[],
+  input: unknown,
+  adapters: OwnAdapter[] = []
+) {
+  const others = readListings(input, own, adapters)
     .map((listing): Entry => ({
       ...listing,
+      type: typeOf(listing.adds),
       icon: listing.icon ? icons.get(listing.icon) : undefined,
       command: `npm install ${listing.package}`,
       official: false,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "en"))
   // This keeps the order inside a category, so each starts with Def9's own.
-  const order = ({ category }: Entry) =>
-    categorySchema.options.indexOf(category)
-  const entries = [...own.map(ownEntry), ...others].sort(
-    (a, b) => order(a) - order(b)
-  )
+  const categories: Entry["category"][] = [
+    ...categorySchema.options,
+    ...connectionSchema.options,
+  ]
+  const order = ({ category }: Entry) => categories.indexOf(category)
+  const entries = [
+    ...own.map(ownEntry),
+    ...others,
+    ...adapters.map(adapterEntry),
+  ].sort((a, b) => order(a) - order(b))
   const names = new Map(entries.map(({ id, name }) => [id, name]))
   return {
     cards: entries.map((entry) => entryText(entry, names)).join("\n\n"),

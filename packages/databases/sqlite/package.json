@@ -3,10 +3,14 @@
   "version": "0.2.2",
   "description": "Store a Def9 app's data in SQLite, with migrations and durable jobs",
   "keywords": [
+    "def9-adapter",
     "typescript",
     "nodejs",
     "sqlite"
   ],
+  "def9": {
+    "category": "database"
+  },
   "license": "MIT",
   "homepage": "https://def9.dev",
   "bugs": "https://github.com/bosquejun/def9/issues",
