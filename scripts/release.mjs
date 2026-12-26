@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Publishes the version that `bun run version-packages` prepared, then writes
-// one GitHub release for all the packages. The release workflow runs it after
-// CI passes. Running it again continues where a failed run stopped.
-//   --status   print needed=true when something is left to do
+// one GitHub release for all the packages. The release workflow runs it once a
+// version is merged. Running it again continues where a failed run stopped.
+//   --plan     print what the release workflow would do next
 //   --notes    print the release notes
 //   --dry-run  pack everything and ask npm to check it, without publishing
 import { execFileSync } from "node:child_process"
@@ -18,13 +18,58 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { pack, packages } from "./packages.mjs"
+import { planRelease } from "./release-plan.mjs"
 
 const mode = process.argv[2]
+// Without an option this publishes, so a mistyped one has to stop here.
+if (mode && !["--plan", "--notes", "--dry-run"].includes(mode))
+  throw new Error(`Unknown option ${mode}`)
+
 const run = (command, args) => execFileSync(command, args, { stdio: "inherit" })
 
 const versions = new Set(packages.map(({ manifest }) => manifest.version))
 const [version] = versions
 const tag = `v${version}`
+
+/** Stops with a message that GitHub also shows on the run's own page. */
+function stop(message) {
+  console.error(process.env.GITHUB_ACTIONS ? `::error::${message}` : message)
+  process.exit(1)
+}
+
+/** What CI says about a commit, on `main` or on a pull request. */
+function ci(commit) {
+  const runs = JSON.parse(
+    execFileSync("gh", [
+      "run",
+      "list",
+      "--workflow",
+      "ci.yml",
+      "--commit",
+      commit,
+      "--json",
+      "status,conclusion",
+    ]).toString()
+  )
+  if (runs.some(({ conclusion }) => conclusion === "success")) return "passed"
+  return runs.some(({ status }) => status !== "completed")
+    ? "running"
+    : "failed"
+}
+
+/** Prints the commits for the workflow, and says why when there are none. */
+function printPlan() {
+  const cwd = fileURLToPath(new URL("../", import.meta.url))
+  const { publish, propose, waiting, stuck } = planRelease({ ci, cwd })
+  if (stuck)
+    stop(
+      `Def9 ${version} is merged, but CI hasn't passed on it. Run CI again on its pull request. If it can't pass, revert that pull request, and its changes are proposed again.`
+    )
+  if (publish) console.log(`publish=${publish}`)
+  if (propose) console.log(`propose=${propose}`)
+  if (waiting) console.error(`Def9 ${version} is merged and waits for CI.`)
+  else if (!publish && !propose) console.error("There is nothing to do.")
+}
 
 /** A package's changelog for this version, which only a release writes. */
 function changes({ cwd }) {
@@ -128,28 +173,32 @@ async function publish(dryRun) {
   }
   if (dryRun || hasRelease()) return
   const commit = execFileSync("git", ["rev-parse", "HEAD"]).toString().trim()
-  run("gh", [
-    "release",
-    "create",
-    tag,
-    "--target",
-    commit,
-    "--title",
-    `Def9 ${version}`,
-    "--notes",
-    releaseNotes(),
-  ])
+  try {
+    run("gh", [
+      "release",
+      "create",
+      tag,
+      "--target",
+      commit,
+      "--title",
+      `Def9 ${version}`,
+      "--notes",
+      releaseNotes(),
+    ])
+  } catch {
+    // A workflow may not tag a commit whose workflow files differ from main's.
+    stop(
+      `npm has Def9 ${version}, but GitHub didn't create its release. Run this job again, unless a newer commit on main changed a workflow. Then only a person can create it: check out ${commit} in your own clone and run node scripts/release.mjs.`
+    )
+  }
 }
 
-if (mode === "--notes") {
+if (mode === "--plan") {
+  printPlan()
+} else if (mode === "--notes") {
   console.log(releaseNotes())
 } else if (!isPrepared()) {
-  if (mode !== "--status")
-    throw new Error("Run bun run version-packages first.")
-  console.log("needed=false")
-} else if (mode === "--status") {
-  const published = await Promise.all(packages.map(isPublished))
-  console.log(`needed=${!published.every(Boolean) || !hasRelease()}`)
+  throw new Error("Run bun run version-packages first.")
 } else {
   await publish(mode === "--dry-run")
 }
