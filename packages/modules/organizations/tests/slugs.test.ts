@@ -151,7 +151,13 @@ test("an app from before slugs, logos and first owners keeps its data", async ()
     try {
       const db = testDb<{
         def9_module_organizations_migrations: { name: string }
+        organizations__organizations: { id: string; name: string }
       }>(connection)
+      await db
+        .updateTable("organizations__organizations")
+        .set({ name: "Default organization" })
+        .where("id", "=", "default")
+        .execute()
       await db.schema.dropIndex("organizations__organizations_slug").execute()
       for (const [table, column] of [
         ["organizations__organizations", "slug"],
@@ -176,7 +182,12 @@ test("an app from before slugs, logos and first owners keeps its data", async ()
         })
         return body.data.map(({ slug }: { slug: string }) => slug).sort()
       }
-      assert.deepEqual(await slugs(), ["acme", "acme-2", "default"])
+      assert.deepEqual(await slugs(), ["acme", "acme-2"])
+      const existing = await after.call("/organizations/current", {
+        as: after.adminCookie,
+        org: "default",
+      })
+      assert.equal(existing.body.data.name, "Existing data")
       // Staff find an organization by the address someone sent them.
       assert.deepEqual(await slugs("?search=acme-2"), ["acme-2"])
 

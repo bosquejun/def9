@@ -45,8 +45,13 @@ test("staff-only nested links, tenant widgets and global permissions use the rig
     false
   )
   grants.global.push("auth:roles.manage")
-  assert.equal(visibleTo("auth", module, nested, true, "a", grants), true)
-  assert.equal(visibleTo("auth", module, nested, false, "a", grants), false)
+  assert.equal(visibleTo("auth", module, nested, true, null, grants), true)
+  assert.equal(visibleTo("auth", module, nested, false, null, grants), false)
+  // A page about the platform leaves the sidebar while a tenant is open,
+  // unless the module says it belongs there too.
+  assert.equal(visibleTo("auth", module, nested, true, "a", grants), false)
+  const kept = { ...nested, inTenant: "optional" as const }
+  assert.equal(visibleTo("auth", module, kept, true, "a", grants), true)
   assert.throws(
     () =>
       defineAdmin(contract, {

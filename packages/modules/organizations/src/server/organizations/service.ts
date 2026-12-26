@@ -2,6 +2,7 @@ import type { AuthUser } from "@def9/core"
 import { defaultTenantId, ipGroup } from "@def9/core"
 import {
   defineService,
+  Page,
   UniqueConflictError,
   type UserAccess,
 } from "@def9/core/server"
@@ -99,16 +100,30 @@ export const organizationsService = defineService(organizations, {
       })
     }
 
-    // Existing single-tenant rows stay reserved until an explicit adoption.
-    async function unclaimedDefault() {
-      const org = await orgs.findById(defaultTenantId, { select: ["id"] })
-      if (!org) return null
+    /**
+     * Whether nobody has adopted this organization. Only the default one can
+     * be, which holds rows from before the app had organizations.
+     */
+    async function isUnadopted(id: string) {
+      if (id !== defaultTenantId) return false
+      const org = await orgs.findById(id, { select: ["id"] })
+      if (!org) return false
       const [member] = await memberRows.findMany({
         select: ["id"],
-        where: ["organizationId", defaultTenantId],
+        where: ["organizationId", id],
         limit: 1,
       })
-      return member ? null : org
+      return member === undefined
+    }
+
+    /** Refuses what would strand the existing data, or keep it from being adopted. */
+    async function requireAdopted(id: string) {
+      if (await isUnadopted(id)) {
+        throw appError(
+          "NOT_ADOPTED",
+          "This is data from before the app had organizations. Adopt it first."
+        )
+      }
     }
 
     return {
@@ -190,13 +205,12 @@ export const organizationsService = defineService(organizations, {
 
       adoptDefault(input: NewOrganization, user: AuthUser) {
         return withSlug(async () => {
-          const existing = await unclaimedDefault()
-          if (!existing)
+          const id = defaultTenantId
+          if (!(await isUnadopted(id)))
             throw appError(
               "DEFAULT_UNAVAILABLE",
-              "The default organization already has members or no longer exists."
+              "The existing data already belongs to someone, or its organization was removed."
             )
-          const { id } = existing
           const { name, logo } = input
           await orgs.update(id, { name, slug: await slugFor(input), logo })
           await members.join(id, user, options.ownerRole)
@@ -214,20 +228,29 @@ export const organizationsService = defineService(organizations, {
         return current(id, user)
       },
 
-      /** Every organization, by name, a page at a time. */
-      browse(
+      /**
+       * Every organization, by name, a page at a time. Every app has a row
+       * for existing data, so it only shows once someone has adopted it.
+       */
+      async browse(
         pagination: { limit: number; cursor?: [string | number, string] },
         search?: string
       ) {
-        return orgs.findMany({
+        const page = await orgs.findMany({
           select: summaryFields,
           ...(search && { search }),
           orderBy: [["name", "asc"]],
           pagination,
         })
+        if (!(await isUnadopted(defaultTenantId))) return page
+        return new Page(
+          page.data.filter(({ id }) => id !== defaultTenantId),
+          page.pagination
+        )
       },
 
       async remove(id: string) {
+        await requireAdopted(id)
         const org = await orgs.findById(id, { select: ["name"] })
         // Of two people who remove it at once, one gets to tell about it.
         if ((await orgs.delete(id)) && org) {
@@ -238,6 +261,8 @@ export const organizationsService = defineService(organizations, {
 
       createWith,
       describe,
+      isUnadopted,
+      requireAdopted,
     }
   },
 })

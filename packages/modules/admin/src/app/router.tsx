@@ -5,6 +5,8 @@ import {
   type Load,
   type ModuleArea,
 } from "@def9/admin-kit/host"
+import { useTenant } from "@def9/admin-kit"
+import { buttonVariants } from "@def9/ui/components/button"
 import { PageLoader, SplashLoader } from "@def9/ui/components/loader"
 import {
   createRootRoute,
@@ -28,7 +30,8 @@ import {
   settingsHome,
   pageRule,
   usageData,
-  useManagesUsage,
+  useDecidesUsage,
+  useOnPlatform,
   useVisible,
 } from "./navigation/navigation.ts"
 
@@ -41,6 +44,26 @@ function NotFound() {
       >
         Go to Home
       </Link>
+    </Message>
+  )
+}
+
+/** In place of a page about the platform, when a tenant is open. */
+function OnPlatform() {
+  const { home, brand } = useTenant()
+  const { pathname } = useLocation()
+  return (
+    <Message title="This page is on the platform">
+      <p className="text-sm text-pretty text-muted-foreground">
+        It covers the whole app, so it isn’t part of{" "}
+        {brand?.name ?? "what’s open"}.
+      </p>
+      <a
+        href={home + pathname}
+        className={buttonVariants({ variant: "outline" })}
+      >
+        Open on the platform
+      </a>
     </Message>
   )
 }
@@ -85,11 +108,13 @@ export function createAdminRouter({
         // Another record starts afresh, without the last one's error.
         const { pathname } = useLocation()
         const visible = useVisible()
+        const onPlatform = useOnPlatform()
         const module = modules[id]
         const rule = pageRule(
           area === "settings" ? module.settings.nav : module.nav,
           page
         )
+        if (onPlatform(id, module, rule)) return <OnPlatform />
         if (!visible(id, module, rule))
           return (
             <Message title="Page unavailable">
@@ -152,7 +177,10 @@ export function createAdminRouter({
     getParentRoute: () => root,
     path: usageData.to,
     component: function UsageRoute() {
-      return useManagesUsage() ? (
+      const { id: tenant } = useTenant()
+      const decides = useDecidesUsage()
+      if (decides && tenant !== null) return <OnPlatform />
+      return decides ? (
         <ModuleView id="admin" area="settings" fallback={<PageLoader />}>
           <UsagePage />
         </ModuleView>

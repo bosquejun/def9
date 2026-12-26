@@ -11,7 +11,7 @@ import {
 import { contract, permissions } from "../contract.ts"
 import { PaymentDue } from "./account/payment-due.tsx"
 
-/** For the people who run the app, whichever organization is open. */
+/** For the people who run the app, on the platform. */
 const forOperators = {
   group: "Billing",
   requires: permissions.customers.read,

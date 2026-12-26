@@ -14,7 +14,7 @@ export const permissions = definePermissions({
     adopt: {
       label: "Adopt existing data",
       description:
-        "Become the first owner of the default organization and its existing data. App-wide only.",
+        "Turn data from before the app had organizations into one, and become its owner. App-wide only.",
     },
     enter: {
       label: "Open any",

@@ -13,6 +13,7 @@ const organizationsAdmin = defineAdmin(contract, {
   pages: {
     "/all": () => import("./browse.tsx"),
     "/new": () => import("./create.tsx"),
+    "/adopt": () => import("./adopt.tsx"),
     "/join": () => import("./join.tsx"),
   },
   settings: {
@@ -55,6 +56,8 @@ const organizationsAdmin = defineAdmin(contract, {
         icon: Building06Icon,
         to: "/all",
         staffOnly: true,
+        // It's also how staff get from one organization to another.
+        inTenant: "optional",
       },
       {
         label: "New organization",
@@ -68,7 +71,7 @@ const organizationsAdmin = defineAdmin(contract, {
         operation: "browseOrganizations",
         icon: Building06Icon,
         staffOnly: true,
-        inTenant: false,
+        inTenant: "optional",
         // Choosing one opens it, where its own records can be searched.
         row: (organization: { slug: string; name: string }) => ({
           title: organization.name,

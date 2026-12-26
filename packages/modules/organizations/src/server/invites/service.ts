@@ -55,6 +55,8 @@ export const invitesService = defineService(organizations, {
       accessOf: AccessOf
     ) {
       const { organizationId, roleId, createdBy } = invite
+      // A member would keep the existing data from ever being adopted.
+      if (await orgs.isUnadopted(organizationId)) return false
       // The first owner's came with the organization, until it has an owner.
       if (invite.firstOwner && !(await members.hasOwner(organizationId))) {
         const creator = accessOf(createdBy)
@@ -130,6 +132,7 @@ export const invitesService = defineService(organizations, {
             "This role grants permissions you don't have."
           )
         }
+        await orgs.requireAdopted(organizationId)
         return issue(organizationId, { roleId, firstOwner: false }, createdBy)
       },
 

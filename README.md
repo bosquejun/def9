@@ -37,7 +37,7 @@ Feedback requests need both a session and a `Def9-Tenant` header. The React app 
 
 By default the database is `apps/sample/.data/app.sqlite`. Copy `apps/sample/.env.example` to `apps/sample/.env` for [configuration](docs/def9/environment.md). Use a separate `DEF9_SQLITE_PATH` for disposable data. For API hot reload use `bun run dev --filter=@def9/sample`.
 
-Optional demo rows from `bun run seed:sample` belong to the reserved default organization. Staff can browse it in the admin. [Adopt existing data](docs/def9/organizations.md#upgrading-a-single-tenant-app) to make it a membership. New organizations always start empty.
+Optional demo rows from `bun run seed:sample` are existing data, from before the app had organizations. Staff can open it in the admin, under **All organizations**. [Adopt existing data](docs/def9/organizations.md#upgrading-a-single-tenant-app) to make it a membership. New organizations always start empty.
 
 ## Build your own feature
 
