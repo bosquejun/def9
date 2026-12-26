@@ -89,7 +89,10 @@ const authAdmin = defineAdmin(contract, {
   account: {
     signIn: () => import("./sign-in.tsx"),
     menu: () => import("./account-menu.tsx"),
-    pages: { "/return": () => import("./providers/return.tsx") },
+    pages: {
+      "/return": () => import("./providers/return.tsx"),
+      "/setup": () => import("./setup.tsx"),
+    },
   },
 })
 

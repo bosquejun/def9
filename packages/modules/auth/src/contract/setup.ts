@@ -1,4 +1,4 @@
-import { defineContract, error, mutation } from "@def9/core"
+import { defineContract, error, mutation, query } from "@def9/core"
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
@@ -15,6 +15,19 @@ export const setup = defineContract({
     WEAK_PASSWORD: sharedErrors.WEAK_PASSWORD,
   },
   operations: {
+    getSetup: query({
+      path: "/setup",
+      auth: "public",
+      label: "Get Setup",
+      description:
+        "Says whether the app still needs its first system admin. Nobody can sign up or in until then.",
+      input: z.object({}),
+      output: z.object({
+        needed: z
+          .boolean()
+          .describe("Whether completeSetup has yet to create the admin."),
+      }),
+    }),
     completeSetup: mutation({
       path: "/setup",
       auth: "public",

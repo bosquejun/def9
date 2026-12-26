@@ -45,7 +45,7 @@ import {
   loadTenantProvider,
 } from "./tenant-provider.ts"
 import type { TenantProvider } from "../app/tenant.ts"
-import { announceAdmin, mountAdmin } from "./admin/index.ts"
+import { announceAdmin, findAdminLinks, mountAdmin } from "./admin/index.ts"
 import { findHandlerSources, loadModuleHandlers } from "./discovery.ts"
 import { fillSearchText } from "./search-backfill.ts"
 import { createActorApi } from "./api.ts"
@@ -216,7 +216,8 @@ export function createApp<const Config extends AppConfig>(
       runner.logger,
       configuredModules.flatMap(({ id, contract }) =>
         installedPermissions(id, contract.permissions)
-      )
+      ),
+      await findAdminLinks(config)
     )
   }
 

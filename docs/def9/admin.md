@@ -213,14 +213,14 @@ defineAdmin(contract, {
   account: {
     signIn: () => import("./sign-in.tsx"), // gets onSignedIn
     menu: () => import("./account-menu.tsx"), // gets onSignedOut
-    pages: { "/return": () => import("./providers/return.tsx") }, // /admin/auth/return
+    pages: { "/setup": () => import("./setup.tsx") }, // /admin/auth/setup
   },
 })
 ```
 
-Anyone can open `account.pages`, signed in or not. They show in the sign-in screen's layout, without the admin's shell. Auth has one, where people come back to from [Google or GitHub](auth.md#google-and-github). A path can't be in `pages` too.
+Anyone can open `account.pages`, signed in or not. They show in the sign-in screen's layout, without the admin's shell. Auth has two: one [creates the first admin](auth.md#the-setup-flow), and people come back to the other from [Google or GitHub](auth.md#google-and-github). A path can't be in `pages` too.
 
-`@def9/auth` has both, and its sign-in screen also creates the first admin. If the module that provides auth has no `admin` loader, the build stops, because nobody could sign in.
+`@def9/auth` has both, and its sign-in screen goes to `/admin/auth/setup` while the app has no system admin. If the module that provides auth has no `admin` loader, the build stops, because nobody could sign in.
 
 ## How it's built
 

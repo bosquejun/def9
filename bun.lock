@@ -304,6 +304,7 @@
         "@def9/core": "workspace:*",
         "@def9/fastify": "workspace:*",
         "@def9/sqlite": "workspace:*",
+        "@def9/test-support": "workspace:*",
         "@types/node": "^24",
         "@types/react": "^19",
         "@types/react-dom": "^19",

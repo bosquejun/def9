@@ -63,7 +63,7 @@ The feedback module belongs to the sample and isn't one of Def9's built-in modul
 
 ### Admin
 
-The sample installs [`@def9/admin`](docs/def9/admin.md), so `bun run start:api` also serves an admin at `http://localhost:39490/admin`. On a new database, its sign-in screen lets you create the first admin with the token the API logs. After editing `packages/modules/feedback/src/admin`, rebuild the package and the sample with `bun run build`.
+The sample installs [`@def9/admin`](docs/def9/admin.md), so `bun run start:api` also serves an admin at `http://localhost:39490/admin`. On a new database, open the setup link that the API logs to create the first admin. After editing `packages/modules/feedback/src/admin`, rebuild the package and the sample with `bun run build`.
 
 ### Billing
 
@@ -95,7 +95,7 @@ It starts a copy of the sample with a stand-in for both and some made-up account
 bun run dev --filter=@def9/web
 ```
 
-On a new database, create the first admin at `/setup` with the token the API logs. Vite forwards `/api` to `http://127.0.0.1:39490`. Set `DEF9_WEB_API_URL` to use another address. In Safari, also set `DEF9_SECURE_COOKIES=false` for the API.
+On a new database, create the first admin at `/setup`, with the token at the end of the link the API logs. Vite forwards `/api` to `http://127.0.0.1:39490`. Set `DEF9_WEB_API_URL` to use another address. In Safari, also set `DEF9_SECURE_COOKIES=false` for the API.
 
 ### API reference
 
@@ -132,7 +132,7 @@ call it: "Public", "Signed in", or the full name of the permission it requires.
 
 ## First sign-in
 
-The first setup token lasts an hour. A restart issues a fresh one until setup is complete. Sign-up and sign-in stay off until then. See [first start](docs/def9/auth.md#first-start-system-admin-setup) for setup options.
+The first setup token lasts an hour. It comes after `#token=` in the link that the API logs. A restart issues a fresh one until setup is complete. Sign-up and sign-in stay off until then. See [first start](docs/def9/auth.md#first-start-system-admin-setup) for setup options.
 
 If you prefer a terminal, use a fresh database instead of repeating the browser setup. For plain HTTP on localhost, start the development API with `DEF9_SECURE_COOKIES=false bun run start:api`. Keep secure cookies enabled on deployed systems. In another terminal run the following with the local setup token and a unique test password.
 

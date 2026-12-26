@@ -88,7 +88,7 @@ async function exercise([signUp, refused, ...others]) {
   let token
   const logger = defineLogger({
     write({ message }) {
-      token ??= /Setup token: (\S+)$/.exec(message)?.[1]
+      token ??= /#token=(\S+)$/.exec(message)?.[1]
     },
   })
   const { framework: _, ...settings } = config

@@ -17,6 +17,8 @@ test("accounts wait for setup, which creates one system admin and signs them in"
   try {
     const { call, setupToken } = server
     assert.ok(setupToken)
+    const status = async () => (await call("/setup")).body.data
+    assert.deepEqual(await status(), { needed: true })
     for (const path of ["/sign-up", "/sign-in"]) {
       const blocked = await call(path, post(admin))
       assert.equal(blocked.status, 403)
@@ -44,6 +46,7 @@ test("accounts wait for setup, which creates one system admin and signs them in"
     assert.equal(roles.status, 200)
     assert.equal(roles.body.data[0].name, "system_admin")
 
+    assert.deepEqual(await status(), { needed: false })
     const again = await call("/setup", post({ ...admin, token: setupToken }))
     assert.equal(again.status, 404)
     assert.equal(again.body.error.code, "SETUP_DONE")
@@ -102,6 +105,7 @@ test("a configured setup token is never logged and can promote an existing accou
     // An app that checks permissions itself has no system admin to set up.
     const custom = await start({ hasPermission: () => false })
     assert.equal(custom.setupToken, undefined)
+    assert.equal((await custom.call("/setup")).body.data.needed, false)
     assert.equal((await custom.call("/sign-up", post(admin))).status, 200)
     const unused = await custom.call(
       "/setup",

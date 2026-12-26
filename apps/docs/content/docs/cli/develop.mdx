@@ -18,4 +18,6 @@ def9 develop
 
 Run this in the app package. Def9 uses `build:source` to compile the app and starts the server from the compiled entry point. The server applies pending migrations and restarts as you save changes. Read the startup output for the local address. Stop the process with `Ctrl+C`.
 
+If the app has [the admin](/docs/admin) but no admin account yet, Def9 opens your browser on the page that creates one. It does this once per run, and not in CI, over SSH or when the output isn't a terminal. The link is in the output either way.
+
 If the server fails before opening a port, [check the configuration](/docs/cli/check). If requests fail on missing tables, check [migration status](/docs/cli/migrate-status) against the same database.

@@ -89,7 +89,11 @@ export async function develop(version: string) {
       process.execPath,
       ["--env-file-if-exists=.env", "dist/server.js"],
       {
-        env: { ...env, DEF9_ADMIN_DEV_URL: admin.url },
+        env: {
+          ...env,
+          DEF9_ADMIN_DEV_URL: admin.url,
+          DEF9_ADMIN_DEV_TOKEN: admin.token,
+        },
         onMessage: admin.onMessage,
       }
     )

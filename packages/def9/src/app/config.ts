@@ -11,6 +11,7 @@ import {
   checkEnv,
   envDefinitionSchema,
   type EnvDefinition,
+  appEnv,
   databaseEnv,
 } from "./env.ts"
 import { additionIssues } from "./additions.ts"
@@ -127,6 +128,7 @@ export function configEnvDeclarations(config: {
   return [
     config.cache?.store?.env,
     config.jobs?.store?.env,
+    appEnv,
     databaseEnv,
     adminEnv,
     config.env,
@@ -178,6 +180,12 @@ export const appConfigSchema = z
       .optional()
       .describe(
         "Environment variables the app's own config reads, declared with defineEnv()."
+      ),
+    url: z
+      .url({ protocol: /^https?$/ })
+      .optional()
+      .describe(
+        "Public address of the app, such as https://app.example.com, for the links it logs. Defaults to DEF9_APP_URL."
       ),
     framework: frameworkProviderSchema
       .optional()
