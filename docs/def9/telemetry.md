@@ -12,4 +12,6 @@ Decided on 26 December 2026. It replaces the decision of 22 December that Def9 r
 - **Def9's own address** is in every release, so the service behind it can change without breaking old versions.
 - **The app sends the admin's counts.** The admin's security policy only allows its own server, and this way we never see the address of a person who uses someone's app.
 - **Opting out fails safe.** Settings that can't be read count as a no, and so does any value of `DEF9_TELEMETRY_DISABLED` that isn't clearly a no to it.
-- **One computer isn't one person.** A host without a lasting disk gets a new ID on every deploy, so count production apps with care.
+- **One backend is one app.** Whether it has the admin is just one of the modules it reports. With the admin, its ID is in its database, which survives deploys and is shared by its servers. Without it, a UUID is in `.def9/telemetry.json` in the project, because an app may have no database. Commands use the computer's own ID, since some run before there's a project.
+- **The project's ID stays out of git.** A committed one would be shared by every fork and template, and would tie a public project's reports to its owner. `.def9` also holds files that people commit, so its own `.gitignore` names only this file, and itself.
+- **Counts are estimates.** Teammates' copies of a project count separately in development. Without the admin, a host that deploys from git gets a new ID on every deploy. Apps with the admin report only after someone agrees, so their share looks lower than it is.

@@ -329,7 +329,7 @@ export function createApp<const Config extends AppConfig>(
         await framework.mount(runners)
         address = await framework.start()
         await announceAdmin(config, appRoot, address)
-        usage = await startUsage(config, runners, logger)
+        usage = await startUsage(config, appRoot, runners, logger)
       }
       modules = runners
       return address
