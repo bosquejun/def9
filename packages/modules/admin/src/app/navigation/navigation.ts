@@ -49,10 +49,16 @@ export const usageData: NavItem = {
 }
 
 /** Whether the person may decide what the app shares with Def9. */
-export const useManagesUsage = () =>
+export const useDecidesUsage = () =>
   useContext(GrantsContext).global.includes(
     `admin:${permissions.manageUsage.name}`
   )
+
+/** Whether to list that choice, which is about the platform and no tenant. */
+export function useManagesUsage() {
+  const { id: tenant } = useTenant()
+  return useDecidesUsage() && tenant === null
+}
 
 /** Whether a path is in the settings, which have their own sidebar. */
 export const isSettings = (path: string) =>
@@ -73,6 +79,14 @@ type Rule = Partial<
   Pick<ModuleAdmin["nav"][number], "staffOnly" | "inTenant" | "requires">
 >
 
+/**
+ * Whether a rule is for a screen about the platform: staff use it, and it
+ * works outside every tenant. "optional" keeps one inside a tenant too.
+ */
+function isPlatformOnly(module: ModuleAdmin, rule: Rule) {
+  return rule.staffOnly === true && !(rule.inTenant ?? runsInTenant(module))
+}
+
 export function visibleTo(
   id: string,
   module: ModuleAdmin,
@@ -85,6 +99,7 @@ export function visibleTo(
   const scoped = rule.inTenant ?? (hasTenantSelector && runsInTenant(module))
   if ((rule.staffOnly && !staff) || (scoped === true && tenant === null))
     return false
+  if (tenant !== null && isPlatformOnly(module, rule)) return false
   return (
     !rule.requires ||
     grants[scoped && tenant ? "current" : "global"].includes(
@@ -99,6 +114,19 @@ export function useVisible() {
   const grants = useContext(GrantsContext)
   return (id: string, module: ModuleAdmin, rule: Rule) =>
     visibleTo(id, module, rule, staff, tenant, grants, Boolean(tenants))
+}
+
+/**
+ * Whether the person could open the page on the platform, but not in the
+ * tenant that is open.
+ */
+export function useOnPlatform() {
+  const { id: tenant, staff } = useTenant()
+  const grants = useContext(GrantsContext)
+  return (id: string, module: ModuleAdmin, rule: Rule) =>
+    tenant !== null &&
+    isPlatformOnly(module, rule) &&
+    visibleTo(id, module, rule, staff, null, grants)
 }
 
 /** Detail and edit routes inherit the nearest navigation entry's access rule. */

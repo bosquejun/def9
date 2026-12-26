@@ -76,6 +76,10 @@ _Avoid_: workspace, account, space
 The **Tenant** the organizations module provides, which people create and join.
 _Avoid_: company, org (in prose), team (except when introducing Def9 to newcomers)
 
+**Existing data**:
+What an app stored before it had **Organizations**. It has no **Members** until someone adopts it, which makes it an Organization with them as its owner.
+_Avoid_: default organization, legacy data
+
 **Member**:
 A person who belongs to an **Organization**, holding exactly one **Tenant role** there.
 _Avoid_: user (inside an Organization), seat
@@ -89,6 +93,10 @@ An offer to join an **Organization** as a **Member** with a named **Tenant role*
 _Avoid_: invitation link, join code
 
 ## Admin
+
+**Platform**:
+The part of the admin outside every **Organization**, where staff manage what belongs to the app as a whole. It holds no Organization's data.
+_Avoid_: whole app, global admin, all organizations
 
 **Brand**:
 The name and logo a page shows as its own: an **Organization**'s inside it, on its sign-in page and on its **Invites**, and the app's everywhere else.

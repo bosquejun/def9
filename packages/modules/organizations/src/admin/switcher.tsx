@@ -47,8 +47,7 @@ export default function OrganizationSwitcher({ appLogo }: TenantSwitcherProps) {
   const isOpen = (organization: { id: string; slug: string }) =>
     organization.slug === tenant.id || organization.id === tenant.id
   const shown = tenant.brand ?? current.data ?? mine.data?.find(isOpen)
-  const name =
-    tenant.id === null ? "Whole app" : (shown?.name ?? "Organization")
+  const name = tenant.id === null ? "Platform" : (shown?.name ?? "Organization")
   const canCreate = useRules()?.canCreate !== false
   const canBrowse = tenant.staff && browse
   const canLeave = tenant.staff && tenant.id !== null
@@ -114,7 +113,7 @@ export default function OrganizationSwitcher({ appLogo }: TenantSwitcherProps) {
               {canLeave ? (
                 <DropdownMenuItem onClick={() => tenant.open(null)}>
                   <Icon icon={GlobalIcon} />
-                  Whole app
+                  Platform
                 </DropdownMenuItem>
               ) : null}
             </DropdownMenuGroup>

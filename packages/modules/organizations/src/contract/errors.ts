@@ -15,6 +15,11 @@ export const sharedErrors = {
     kind: "forbidden",
     message: "This role grants permissions you don't have.",
   }),
+  NOT_ADOPTED: error({
+    kind: "conflict",
+    message:
+      "This is data from before the app had organizations. Someone has to adopt it first.",
+  }),
   SIGN_IN_REQUIRED: error({
     kind: "forbidden",
     message: "Only a signed-in person can do this, not an API key.",

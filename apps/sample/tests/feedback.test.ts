@@ -176,6 +176,18 @@ test("a single-tenant board survives an upgrade without becoming the first signu
     assert.equal((await call("feedbacks", user, a)).data[0].title, "For Alpha")
     assert.deepEqual((await call("feedbacks", user, b)).data, [])
     assert.equal((await call("feedbacks/" + item.data.id, user, b)).status, 404)
+    const waiting = async () =>
+      (await call("organizations/default", admin)).data.waiting
+    const listed = async () =>
+      (await call("organizations/all", admin)).data.map(
+        ({ name }: { name: string }) => name
+      )
+    assert.equal(await waiting(), true)
+    assert.deepEqual(await listed(), ["Alpha", "Beta"])
+    assert.equal(
+      (await call("feedbacks", admin, "default")).data[0].title,
+      "Prior work"
+    )
     const adopted = await call(
       "organizations/default/adopt",
       admin,
@@ -183,6 +195,8 @@ test("a single-tenant board survives an upgrade without becoming the first signu
       { name: "Original" }
     )
     assert.equal(adopted.status, 200)
+    assert.equal(await waiting(), false)
+    assert.deepEqual(await listed(), ["Alpha", "Beta", "Original"])
     assert.equal(
       (await call("feedbacks", admin, adopted.data.id)).data[0].title,
       "Prior work"

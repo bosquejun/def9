@@ -23,6 +23,7 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense, useEffect, useRef, useState } from "react"
 
 import { contract, permissions, type Organization } from "../contract.ts"
+import { OnceAdopted } from "./existing-data.tsx"
 import { addressOf } from "./format.ts"
 import { LogoField, logoHint } from "./logo-field.tsx"
 
@@ -31,7 +32,9 @@ export default function GeneralSettings() {
   return (
     <AdminPage title="General" width="narrow">
       <Suspense fallback={<GeneralSkeleton />}>
-        <General />
+        <OnceAdopted>
+          <General />
+        </OnceAdopted>
       </Suspense>
     </AdminPage>
   )
