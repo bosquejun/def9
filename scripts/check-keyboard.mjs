@@ -183,6 +183,7 @@ const server = await startServer({
   env: {
     DEF9_SQLITE_PATH: join(root, "app.sqlite"),
     // Prints usage data and sends none, so the admin asks about it.
+    DEF9_TELEMETRY_DISABLED: "false",
     DEF9_TELEMETRY_DEBUG: "1",
     XDG_CONFIG_HOME: root,
   },

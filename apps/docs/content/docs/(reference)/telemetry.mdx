@@ -62,4 +62,4 @@ This prints each report instead of sending it:
 DEF9_TELEMETRY_DEBUG=1 npx def9 check
 ```
 
-[The source](https://github.com/bosquejun/def9/blob/main/packages/telemetry/src/events.ts) lists every field a report can have. Reports are stored by [PostHog](https://posthog.com) in the EU, without profiles of people.
+[The source](https://github.com/bosquejun/def9/blob/main/packages/telemetry/src/events.ts) lists every field a report can have. Reports are stored by [PostHog](https://posthog.com) in the EU, without IP addresses or profiles of people. They pass through Cloudflare on the way there, which may handle them outside the EU.

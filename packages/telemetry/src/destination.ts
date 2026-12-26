@@ -6,8 +6,8 @@ export type Destination = {
   key: string
 }
 
-/** Def9 sends nothing while the key is empty. */
+/** Where every release reports to. It would send nothing with an empty key. */
 export const destination: Destination = {
   url: "https://telemetry.def9.dev/batch/",
-  key: "",
+  key: "phc_tUpjCrAyTEeHgtJpUwKjZxiMRPjoZGoxfVjiuEnNGRDR",
 }

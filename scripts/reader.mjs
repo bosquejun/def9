@@ -8,7 +8,9 @@ import { setTimeout as delay } from "node:timers/promises"
 export const windows = process.platform === "win32"
 
 /** What a reader's terminal has set, without Bun or anything of this checkout. */
-export function readerEnv(home, variables) {
+export function readerEnv(home, given) {
+  // A check isn't usage.
+  const variables = { DEF9_TELEMETRY_DISABLED: "true", ...given }
   const isOurs = (dir) =>
     dir.includes("node_modules") ||
     ["bun", "bun.exe"].some((file) => existsSync(join(dir, file)))

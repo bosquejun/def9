@@ -56,6 +56,7 @@ try {
     npm_config_audit: "false",
     npm_config_fund: "false",
     npm_config_update_notifier: "false",
+    DEF9_TELEMETRY_DISABLED: "true",
   }
   const run = async (cwd, cmd, ...args) => {
     console.log("$", cmd, ...args)
