@@ -1,5 +1,12 @@
 # @def9/sqlite
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [9a068a6]
+  - @def9/core@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes
