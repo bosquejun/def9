@@ -1,6 +1,6 @@
 {
   "name": "@def9/telemetry",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "The anonymous usage reports that Def9 sends, and how to turn them off",
   "keywords": [
     "def9",

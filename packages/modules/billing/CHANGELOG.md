@@ -1,5 +1,22 @@
 # @def9/billing
 
+## 0.3.0
+
+### Patch Changes
+
+- ffbc796: Every Def9 module now says what it's for in its `package.json`, such as `"def9": { "category": "payments" }`, so a directory can read it without running the module.
+- ffbc796: Every Def9 module and adapter now has the npm keyword `def9`, so one search finds them all, and its `package.json` says which of the two it is, its ID and what it extends.
+- ffbc796: The Prices step of the connection page now shows what it waits for, and updates by itself once the provider accepts the key.
+- Updated dependencies [ffbc796]
+- Updated dependencies [ffbc796]
+- Updated dependencies [9ffcce4]
+- Updated dependencies [ffbc796]
+- Updated dependencies [ffbc796]
+- Updated dependencies [ce604ff]
+  - @def9/admin-kit@0.3.0
+  - @def9/ui@0.3.0
+  - @def9/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes
