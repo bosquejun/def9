@@ -38,6 +38,7 @@ import {
   listingSchema,
   manifestSchema,
 } from "./directory.ts"
+import { countDownloads } from "./downloads.ts"
 
 const content = join(import.meta.dirname, "../content")
 const output = join(content, "generated")
@@ -300,6 +301,10 @@ for (const [name, text] of Object.entries(directory))
 await writeFile(
   join(output, "directory/packages.json"),
   JSON.stringify(listed, null, 2) + "\n"
+)
+await writeFile(
+  join(output, "directory/downloads.json"),
+  JSON.stringify(await countDownloads(listed.map((entry) => entry.package)))
 )
 await write(
   "directory/example",
