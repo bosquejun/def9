@@ -49,7 +49,7 @@ In production, have your web server send `/api` to the app and serve your pages 
 
 If your pages are at `https://app.example.com` and the API is at `https://api.example.com`, first [allow the pages in the app's config](/docs/deploy#allow-pages-on-another-address). Then tell the client where the API is, and to send the session cookie there:
 
-```ts title="src/web/api.ts"
+```ts
 export const api = createClient({
   modules: { auth, tasks },
   baseUrl: "https://api.example.com",
