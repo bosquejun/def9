@@ -10,7 +10,7 @@ Each module, provider, and the app declare the variables they read as a Zod sche
 - **`values()`** returns the set, valid variables. Invalid ones are left out, so defaults still resolve, and the config check reports them.
 - **Providers** declare theirs as an `env` field, as `fastify()` does with `fastifyEnv`.
 - **Name variables** `DEF9_<AREA>_<SETTING>`, and describe each with `.describe()`, including its default. The reference shows that text.
-- **`DEF9_ADMIN_DEV_URL`** is where `def9 develop` serves the [admin](admin.md#while-developing), so the app can redirect there. `def9 develop` sets it, so the reference leaves it out.
+- **`DEF9_ADMIN_DEV_URL`** is where `def9 develop` serves the [admin](admin.md#while-developing), so the app can redirect there. **`DEF9_ADMIN_DEV_TOKEN`** is the setup token for the run, so [the setup link](auth.md#the-setup-flow) survives restarts. `def9 develop` sets both, so the reference leaves them out.
 
 ## The sample app
 

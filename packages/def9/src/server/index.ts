@@ -45,6 +45,7 @@ export {
   type AdminApp,
   type AdminAppContext,
   type AdminEntry,
+  type AdminLinks,
 } from "./admin/index.ts"
 export type { UserAccess } from "./grants.ts"
 export type { AdditionHandlers, BeforeContext } from "./additions.ts"

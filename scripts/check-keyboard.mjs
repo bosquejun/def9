@@ -188,19 +188,8 @@ try {
   page = await openChrome({ base })
 
   // The first admin is made with the keyboard too.
-  await page.go("/admin")
-  await page.lands('input "Email"')
-  await page.type(admin.email)
-  await page.press("Tab")
-  await page.type(admin.password)
-  await page.tabTo('button "Sign in"')
-  await page.press("Enter")
-  await page.until("the setup button", () =>
-    page.run(() => /Create the first admin/.test(document.body.textContent))
-  )
-  await page.lands('button "Sign in"')
-  await page.press("Tab")
-  await page.press("Enter")
+  // Until then, the admin leads to the page for it.
+  await page.go("/admin", "h1", "/admin/auth/setup")
   await page.lands('input "Setup token"')
   for (const value of [token, admin.email, admin.password]) {
     await page.type(value)

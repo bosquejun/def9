@@ -78,10 +78,10 @@ function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
 
 /** Tries the installed strategies in order and checks permissions against stored roles. */
 const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
-  defineAuthProvider(auth, async ({ options, permissions, use }) => {
+  defineAuthProvider(auth, async ({ admin, options, permissions, use }) => {
     const roles = use(rolesService)
     await roles.registerPermissions(permissions)
-    await use(setupService).start()
+    await use(setupService).start(admin)
     use(signInProvidersService).reportMissing()
     if (options.provider) return options.provider
     const lookups = {

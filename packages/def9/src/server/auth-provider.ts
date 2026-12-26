@@ -8,9 +8,12 @@ import {
   type ModuleOptions,
 } from "../contract/module.ts"
 import type { InstalledPermission } from "../contract/permissions.ts"
+import type { AdminLinks } from "./admin/links.ts"
 import type { UseService } from "./services.ts"
 
 type AuthProviderFactory<Definition extends Module> = (context: {
+  /** Where the app's admin is. Undefined in an app without one. */
+  admin?: AdminLinks
   /** Structured logger scoped to the module that provides auth. */
   logger: Logger
   /** The options the app installed the module with. */
@@ -46,7 +49,8 @@ export async function loadAuthProvider(
   options: unknown,
   use: UseService<Module, "module">,
   logger: Logger,
-  permissions: readonly InstalledPermission[]
+  permissions: readonly InstalledPermission[],
+  admin?: AdminLinks
 ) {
   try {
     const loaded = z
@@ -64,6 +68,7 @@ export async function loadAuthProvider(
       .parse(await module.authProvider?.())
     return authProviderSchema.parse(
       await loaded.default.create({
+        admin,
         logger,
         options: options as ModuleOptions<Module>,
         permissions,

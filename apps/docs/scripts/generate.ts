@@ -26,7 +26,7 @@ import { createProgram } from "../../cli/src/cli.ts"
 import { appConfigSchema } from "../../../packages/def9/dist/app/config.js"
 
 // The core keeps its own declaration internal, as billing does its events.
-import { databaseEnv } from "../../../packages/def9/dist/app/env.js"
+import { appEnv, databaseEnv } from "../../../packages/def9/dist/app/env.js"
 import { stripeEvents } from "../../../packages/modules/billing/dist/stripe/events.js"
 import { packages } from "../../../scripts/packages.mjs"
 import { githubUrl } from "../src/lib/shared.ts"
@@ -212,6 +212,7 @@ for (const [name, definition] of Object.entries({
   redis: redisEnv,
   upstash: upstashEnv,
   database: databaseEnv,
+  app: appEnv,
 }))
   await write(`environment/${name}`, envTable(definition as EnvDefinition))
 

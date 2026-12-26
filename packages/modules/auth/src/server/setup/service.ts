@@ -1,4 +1,4 @@
-import { defineService } from "@def9/core/server"
+import { defineService, type AdminLinks } from "@def9/core/server"
 
 import { authEnv } from "../../env.ts"
 import auth from "../../index.ts"
@@ -12,6 +12,8 @@ import { createSessionToken, hashToken } from "../secrets.ts"
 import { sessionsService, type Client } from "../sessions/service.ts"
 
 const setupId = "setup"
+/** The admin's page that creates the first system admin. */
+const setupPage = `/${auth.id}/setup`
 
 /** Creates the first system admin, and tells whether one exists yet. */
 export const setupService = defineService(auth, {
@@ -61,23 +63,41 @@ export const setupService = defineService(auth, {
       },
 
       /** Issues the setup token on a start without a system admin. Only its digest is stored. */
-      async start() {
+      async start(admin?: AdminLinks) {
         if (!usesRoles) return
         await pending.delete(setupId)
         if (await isDone()) return
         const configured =
           options.setupToken ?? authEnv.values().DEF9_AUTH_SETUP_TOKEN
-        const token = configured ?? createSessionToken().token
+        const token =
+          configured ?? admin?.develop?.token ?? createSessionToken().token
         await pending.create({
           id: setupId,
           tokenHash: hashToken(token),
           expiresAt: configured ? null : hoursFromNow(1),
         })
+        const offUntilThen = "Sign-up and sign-in are off until then."
+        if (!admin) {
+          logger.warn(
+            configured
+              ? `Create your system admin account: POST /api/v1/auth/setup with your email, password, and the configured setup token. ${offUntilThen}`
+              : `Create your system admin account: POST /api/v1/auth/setup with your email, password, and this token within an hour. ${offUntilThen} Setup token: ${token}`
+          )
+          return
+        }
+        // Browsers keep what follows the # to themselves, so a token there
+        // stays out of the access logs of the app and anything in front of it.
+        const page = admin.link(setupPage)
+        const link = configured ? page : `${page}#token=${token}`
+        const where = page.startsWith("/")
+          ? "Add this to your app's address"
+          : "Open this link"
         logger.warn(
           configured
-            ? "Create your system admin account: POST /api/v1/auth/setup with your email, password, and the configured setup token. Sign-up and sign-in are off until then."
-            : `Create your system admin account: POST /api/v1/auth/setup with your email, password, and this token within an hour. Sign-up and sign-in are off until then. Setup token: ${token}`
+            ? `Create your system admin account with the configured setup token. ${offUntilThen} ${where}: ${link}`
+            : `Create your system admin account within an hour. ${offUntilThen} ${where}: ${link}`
         )
+        admin.develop?.open(link)
       },
 
       /** Creates the first system admin, or promotes the account whose password matches. */

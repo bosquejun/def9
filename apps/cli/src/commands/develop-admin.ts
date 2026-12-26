@@ -1,8 +1,11 @@
+import { randomBytes } from "node:crypto"
 import { createServer } from "node:net"
 import { basename, dirname, resolve, sep } from "node:path"
+import { setTimeout as delay } from "node:timers/promises"
 
 import { z } from "zod"
 
+import { openBrowser } from "../open-browser.ts"
 import { status } from "../progress.ts"
 import { startAppScript } from "./app-script.ts"
 import type { startChild } from "./child-process.ts"
@@ -15,6 +18,8 @@ const messageSchema = z.object({
   options: z.unknown().optional(),
   entries: z.array(z.object({ id: z.string(), file: z.string() })),
 })
+/** Sent by the app to show a page of its admin, such as the first setup. */
+const openSchema = z.object({ type: z.literal("def9:open"), url: z.url() })
 type AdminMessage = z.infer<typeof messageSchema>
 
 const firstPort = 39491
@@ -57,6 +62,24 @@ export async function createAdminServer(cwd: string) {
   let child: ReturnType<typeof startChild> | undefined
   let starting = Promise.resolve()
   let stopping = false
+  let opened = false
+  const url = `http://localhost:${port}`
+
+  /** Opens a page once the admin answers, and only the first time it's asked. */
+  async function open(page: string) {
+    if (opened || new URL(page).origin !== url) return
+    opened = true
+    const deadline = Date.now() + 60_000
+    while (!stopping && Date.now() < deadline) {
+      try {
+        await fetch(url, { signal: AbortSignal.timeout(5_000) })
+        if (!stopping) openBrowser(page)
+        return
+      } catch {
+        await delay(250)
+      }
+    }
+  }
 
   async function restart({ address }: AdminMessage) {
     const previous = child
@@ -78,8 +101,12 @@ export async function createAdminServer(cwd: string) {
   }
 
   return {
-    url: `http://localhost:${port}`,
+    url,
+    /** What the app keeps using as its setup token while this run lasts. */
+    token: randomBytes(32).toString("base64url"),
     onMessage(message: unknown) {
+      const request = openSchema.safeParse(message)
+      if (request.success) return void open(request.data.url)
       const { success, data } = messageSchema.safeParse(message)
       if (!success || JSON.stringify(data) === JSON.stringify(current)) return
       current = data

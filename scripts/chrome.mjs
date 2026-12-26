@@ -162,15 +162,18 @@ export async function openChrome({ base, reducedMotion = false }) {
     describe,
     resize,
     type: (text) => send("Input.insertText", { text }),
-    /** Opens a page and waits for `ready`, a selector, to match in it. */
-    async go(path, ready = "h1") {
+    /**
+     * Opens a page and waits for `ready`, a selector, to match in it. Name the
+     * page it leads to in `arrives` when that's another one.
+     */
+    async go(path, ready = "h1", arrives = path) {
       await send("Page.navigate", { url: base + path })
-      await this.until(`${path} to have ${ready}`, () =>
+      await this.until(`${arrives} to have ${ready}`, () =>
         run(
           (path, ready) =>
             location.pathname === path &&
             Boolean(document.querySelector(ready)),
-          new URL(path, base).pathname,
+          new URL(arrives, base).pathname,
           ready
         )
       )

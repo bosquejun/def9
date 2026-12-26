@@ -155,3 +155,13 @@ export const databaseEnv = defineEnv({
       "What startup does with pending migrations: apply them, or check and refuse to start. Defaults to check when NODE_ENV is production, else apply."
     ),
 })
+
+/** Variables the core reads about the app itself. */
+export const appEnv = defineEnv({
+  DEF9_APP_URL: z
+    .url({ protocol: /^https?$/ })
+    .optional()
+    .describe(
+      "Public address of the app, such as https://app.example.com, for the links it logs. Without it, a link leaves the address out."
+    ),
+})

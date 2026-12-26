@@ -1,28 +1,45 @@
 import {
+  isError,
   submitErrors,
   TextField,
   useModule,
-  type SignInProps,
+  useTenant,
 } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { FormMessage } from "@def9/ui/components/form-message"
+import { Loader } from "@def9/ui/components/loader"
 import { useForm } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
+import { useCallback, useEffect, useState } from "react"
 
 import { contract } from "../contract.ts"
 import { PasswordField } from "./password-field.tsx"
+import { useNeedsSetup } from "./setup-status.ts"
+import { useLinkToken } from "./setup-token.ts"
 
 const setupInput = contract.operations.completeSetup.input.omit({ name: true })
 
-/** Creates the first system admin, with the one-time token from the app's log. */
-export function Setup({
-  onSignedIn,
-  onCancel,
-}: SignInProps & { onCancel: () => void }) {
-  const { q } = useModule(contract)
+/** Where the link in the app's log leads, until the first system admin exists. */
+export default function SetupPage() {
+  const { home } = useTenant()
+  const needed = useNeedsSetup({ otherwise: true })
+  const leave = useCallback(() => window.location.replace(home), [home])
+  useEffect(() => {
+    if (!needed) leave()
+  }, [needed, leave])
+  return needed ? <Setup onDone={leave} /> : <Loader label="Opening…" />
+}
+
+function Setup({ onDone }: { onDone: () => void }) {
+  const { api, q } = useModule(contract)
+  // Stays set while another try is on its way, so the field doesn't flicker.
+  const [refused, setRefused] = useState(false)
   const completeSetup = useMutation({
     ...q.completeSetup.mutationOptions({ invalidate: false }),
     gcTime: 0,
+    onError(error) {
+      if (isError(error, api.completeSetup, "INVALID_TOKEN")) setRefused(true)
+    },
   })
   const form = useForm({
     defaultValues: { token: "", email: "", password: "" },
@@ -31,8 +48,18 @@ export function Setup({
       onSubmitAsync: ({ value }) =>
         submitErrors(() => completeSetup.mutateAsync(value)),
     },
-    onSubmit: onSignedIn,
+    onSubmit: onDone,
   })
+  const linkToken = useLinkToken(
+    useCallback(
+      (token: string) => {
+        form.setFieldValue("token", token)
+        setRefused(false)
+      },
+      [form]
+    )
+  )
+  const asksForToken = !linkToken || refused
 
   return (
     <div className="grid gap-space-large">
@@ -41,7 +68,9 @@ export function Setup({
           Create the first admin
         </h1>
         <p className="text-sm text-pretty text-muted-foreground">
-          This works once, with the setup token the app logs when it starts.
+          {asksForToken
+            ? "Open the setup link from your app’s log, or paste its token here. A link works for an hour, and restarting the app logs a new one."
+            : "Nobody can sign up or sign in until you do. This account gets every permission."}
         </p>
       </header>
       <form
@@ -52,18 +81,20 @@ export function Setup({
           void form.handleSubmit()
         }}
       >
-        <form.Field name="token">
-          {(field) => (
-            <TextField
-              className="h-11"
-              field={field}
-              label="Setup token"
-              autoComplete="off"
-              spellCheck={false}
-              autoFocus
-            />
-          )}
-        </form.Field>
+        {asksForToken ? (
+          <form.Field name="token">
+            {(field) => (
+              <TextField
+                className="h-11"
+                field={field}
+                label="Setup token"
+                autoComplete="off"
+                spellCheck={false}
+                autoFocus
+              />
+            )}
+          </form.Field>
+        ) : null}
         <form.Field name="email">
           {(field) => (
             <TextField
@@ -72,6 +103,7 @@ export function Setup({
               label="Email"
               type="email"
               autoComplete="username"
+              autoFocus={!asksForToken}
             />
           )}
         </form.Field>
@@ -100,13 +132,6 @@ export function Setup({
           )}
         </form.Subscribe>
       </form>
-      <Button
-        variant="link"
-        className="h-11 justify-self-start px-0 text-sm"
-        onClick={onCancel}
-      >
-        Sign in instead
-      </Button>
     </div>
   )
 }

@@ -121,7 +121,15 @@ If pages on another address send requests to the app through a proxy, name them 
 
 ## Create the first admin
 
-On a new database, the first start logs a setup token, as in [Install](/docs/install#create-your-admin-account). If you can't read the log easily, choose the token yourself with `DEF9_AUTH_SETUP_TOKEN`, at least 32 characters. Create the account soon after: until then, nobody can sign up or in.
+On a new database, the first start logs a link to a page that creates your admin account. Set `DEF9_APP_URL` to your app's address, such as `https://app.example.com`, to get the whole link. Without it, the log has only the part that comes after your address.
+
+The link holds a token, so only someone who can read the log can create the account. It works for an hour, and restarting the app logs a new one.
+
+If you can't read the log easily, choose the token yourself with `DEF9_AUTH_SETUP_TOKEN`, at least 32 characters. Def9 doesn't log it. Open `/admin`, which leads to the setup page, and paste the token there.
+
+An app without the admin logs a setup token instead. Send it as in [Install](/docs/install#create-your-admin-account).
+
+Create the account soon: until then, nobody can sign up or in.
 
 If strangers shouldn't register, turn off sign-up with `DEF9_AUTH_ALLOW_SIGN_UP=false`.
 

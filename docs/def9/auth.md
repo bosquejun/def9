@@ -260,7 +260,10 @@ A successful invocation reports the change as `result.session`: the token and ex
 
 ### The setup flow
 
-1. **On each start without a system admin**, auth stores the digest of a setup token and logs how to use it. A generated token appears in the log and lasts an hour.
+1. **On each start without a system admin**, auth stores the digest of a setup token and logs how to use it. A generated token lasts an hour.
+   - With the admin installed, the log has a link, `/admin/auth/setup#token=…`. It starts with the app's `url` from the config or `DEF9_APP_URL`. Without either, it's only a path. Def9 never guesses the address from a request, because the sender chooses that header.
+   - Without the admin, the log has the token itself.
+   - Under `def9 develop` the link leads to the admin with hot reload, and the CLI opens it once per run. The token stays the same for the run, so a restart doesn't break an open page.
 2. **`POST /api/v1/auth/setup`** takes the token with an email, a password and an optional name. It creates the user, grants `system_admin` and signs them in through the session effect:
    ```sh
    curl http://127.0.0.1:39490/api/v1/auth/setup -H 'content-type: application/json' \
@@ -270,13 +273,15 @@ A successful invocation reports the change as `result.session`: the token and ex
 
 An app that already had users before roles existed goes through setup too. Sending an existing account's email and password promotes that account.
 
-A setup page is planned: a plain HTML form served as a raw route, with a link in the log. It waits for raw routes in the core.
+`GET /api/v1/auth/setup` says whether setup is still needed. The admin's sign-in screen asks it and goes to the setup page. That page takes the token from the link, or asks for it.
 
 ### Safety
 
 - **Nobody can register before the owner does.** `signUp` and `signIn` return `SETUP_REQUIRED` until setup is done. Existing sessions and API keys keep working.
 - **The token is single-use.** Only its hash is stored, and every start without a system admin replaces it. If several instances share a database, the last one to start holds the valid token.
 - **Logs can be shared**, so production can set the token instead. With `DEF9_AUTH_SETUP_TOKEN` in the environment, auth uses it without logging it, and it stays valid until setup is done.
+- **The token comes after the `#`**, which browsers never send. It stays out of access logs, and the page removes it from the address once it has read it.
+- **`/admin` never hands out the token.** It leads any visitor to the setup page, which then asks for it.
 - **A wrong token reveals nothing else.** The token is checked before the email and password.
 
 ## The auth provider

@@ -27,7 +27,7 @@ export function SetupPage() {
   return (
     <AccountPage
       title="Create the first admin"
-      description="This works once, with the setup token the sample app prints when it starts."
+      description="This works once, with the token at the end of the setup link the sample app prints when it starts."
     >
       <form
         noValidate

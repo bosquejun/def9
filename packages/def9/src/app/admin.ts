@@ -12,6 +12,14 @@ export const adminEnv = defineEnv({
     .describe(
       "Where def9 develop serves the admin. It sets this itself, so the app can send /admin there."
     ),
+  DEF9_ADMIN_DEV_TOKEN: z
+    .string()
+    .min(32)
+    .optional()
+    .meta({ secret: true })
+    .describe(
+      "Secret that def9 develop makes for each run, so the first admin's setup link stays the same when the app restarts. It sets this itself."
+    ),
 })
 
 /** The installed modules that supply an admin app. Only one may. */

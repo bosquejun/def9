@@ -8,6 +8,7 @@ import type { AdminMount } from "../../app/providers.ts"
 import { loadAdminApp } from "./app.ts"
 import { findAdminEntries } from "./entries.ts"
 
+export { findAdminLinks, type AdminLinks } from "./links.ts"
 export {
   defineAdminApp,
   type AdminApp,

@@ -17,7 +17,7 @@ export const authEnv = defineEnv({
     .optional()
     .meta({ secret: true })
     .describe(
-      "Setup token that creates the first system admin, at least 32 characters. Without it, Def9 generates one and logs it."
+      "Setup token that creates the first system admin, at least 32 characters. Without it, Def9 generates one and logs it, in a link when the admin is installed."
     ),
   DEF9_AUTH_ALLOW_SIGN_UP: envBoolean
     .optional()
