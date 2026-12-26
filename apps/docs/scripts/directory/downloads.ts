@@ -1,6 +1,8 @@
 // How often people download each package from npm.
 import { z } from "zod"
 
+import { inBatches } from "./npm.ts"
+
 const answerSchema = z.object({ downloads: z.number().int().nonnegative() })
 
 /** One package's downloads in the last month, or nothing if npm has no count. */
@@ -24,17 +26,13 @@ export async function countDownloads(
   get: typeof fetch = fetch
 ): Promise<Record<string, number>> {
   const counts: Record<string, number> = {}
-  // A few at a time, because npm refuses too many at once.
-  for (let at = 0; at < names.length; at += 10)
-    await Promise.all(
-      names.slice(at, at + 10).map(async (name) => {
-        try {
-          const count = await downloadsOf(name, get)
-          if (count) counts[name] = count
-        } catch (error) {
-          console.warn(`No download count for ${name}: ${String(error)}`)
-        }
-      })
-    )
+  await inBatches(names, async (name) => {
+    try {
+      const count = await downloadsOf(name, get)
+      if (count) counts[name] = count
+    } catch (error) {
+      console.warn(`No download count for ${name}: ${String(error)}`)
+    }
+  })
   return counts
 }

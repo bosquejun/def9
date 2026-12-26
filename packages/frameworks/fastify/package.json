@@ -3,12 +3,15 @@
   "version": "0.2.2",
   "description": "Serve a Def9 app with Fastify",
   "keywords": [
+    "def9",
     "def9-adapter",
     "typescript",
     "nodejs",
     "fastify"
   ],
   "def9": {
+    "type": "adapter",
+    "id": "fastify",
     "category": "server"
   },
   "license": "MIT",

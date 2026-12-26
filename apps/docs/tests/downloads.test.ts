@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { countDownloads } from "../scripts/downloads.ts"
+import { countDownloads } from "../scripts/directory/index.ts"
 
 test("a package without a count from npm goes without one", async (context) => {
   const warn = context.mock.method(console, "warn", () => {})

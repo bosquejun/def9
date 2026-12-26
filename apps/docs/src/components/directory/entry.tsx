@@ -15,6 +15,7 @@ import {
   PlaceDrawing,
 } from "./drawing.tsx"
 import { entryParts, parts, textOf } from "./parts.ts"
+import { CardWarning } from "./release.tsx"
 import { TypeBadge } from "./tags.tsx"
 
 const card =
@@ -81,6 +82,7 @@ export function DirectoryEntry({
         </div>
       </div>
       <p className={about}>{entry.description}</p>
+      <CardWarning id={id} />
       {/* At the bottom, so that a row of cards lines up. The category and the
           type each keep a side, so people can compare a column of them. */}
       <div

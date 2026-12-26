@@ -24,6 +24,14 @@ _Avoid_: part, contribution, add-on
 Something a **Module** asks the app for because it can't know or do it alone, such as the name a new customer gets in Stripe. It has exactly one answer.
 _Avoid_: extension point, hook, port
 
+**Adapter**:
+A package that connects Def9 to a technology it runs on, such as a database, a server framework or a cache.
+_Avoid_: driver, plugin, integration
+
+**Directory**:
+The public list of **Modules** and **Adapters** that people can install, from Def9 and other authors.
+_Avoid_: marketplace, store, registry, catalog
+
 ## Access
 
 **Permission**:

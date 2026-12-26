@@ -1,0 +1,29 @@
+name: Refresh the site
+
+# Rebuilds def9.dev every day, so the directory has the newest versions and
+# download counts from npm.
+on:
+  schedule:
+    # Every day at 04:00 UTC.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  refresh:
+    name: Rebuild def9.dev
+    if: github.repository == 'bosquejun/def9' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Vercel for a new build
+        env:
+          # A deploy hook for main, from the docs project's Git settings.
+          HOOK: ${{ secrets.DOCS_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::Add the DOCS_DEPLOY_HOOK secret to rebuild the site every day."
+            exit 0
+          fi
+          curl --fail --silent --show-error --request POST --output /dev/null "$HOOK"

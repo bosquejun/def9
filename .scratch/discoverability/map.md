@@ -37,7 +37,7 @@ A decided plan that gets ten independent developers to a running Def9 app by 31 
 ## Not yet specified
 
 - Whether Def9's description should mention coding agents, once the agent files ship and the test passes.
-- Whether a directory of community modules would bring people in, and what it needs first.
+- Whether a directory of community modules would bring people in, and what it needs first. [What it is and how packages get in](../extensions/issues/13-directory.md) is decided.
 - How to keep momentum after launch: how often to publish, and what to do with what the first developers struggle with.
 
 ## Out of scope

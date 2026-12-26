@@ -3,12 +3,15 @@
   "version": "0.2.2",
   "description": "Store a Def9 app's data in Postgres, with migrations and durable jobs",
   "keywords": [
+    "def9",
     "def9-adapter",
     "typescript",
     "nodejs",
     "postgres"
   ],
   "def9": {
+    "type": "adapter",
+    "id": "postgres",
     "category": "database"
   },
   "license": "MIT",

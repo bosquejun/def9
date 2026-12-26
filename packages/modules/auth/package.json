@@ -3,6 +3,7 @@
   "version": "0.2.2",
   "description": "Accounts, sessions, roles, permissions and API keys for Def9 apps",
   "keywords": [
+    "def9",
     "def9-module",
     "typescript",
     "saas",
@@ -10,6 +11,8 @@
     "auth"
   ],
   "def9": {
+    "type": "module",
+    "id": "auth",
     "category": "identity"
   },
   "license": "MIT",

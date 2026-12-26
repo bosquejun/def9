@@ -3,6 +3,7 @@
   "version": "0.2.2",
   "description": "Subscriptions, plans and invoices for Def9 apps, paid through Stripe",
   "keywords": [
+    "def9",
     "def9-module",
     "typescript",
     "saas",
@@ -12,6 +13,8 @@
     "stripe"
   ],
   "def9": {
+    "type": "module",
+    "id": "billing",
     "category": "payments"
   },
   "license": "MIT",

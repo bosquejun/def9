@@ -12,3 +12,7 @@ When Def9 or a module releases a new version, what may break an extension, who f
 - What range a package should declare. Def9's packages share one version, and before 1.0 a minor release may need changes in an app.
 - What `def9 upgrade` does when an installed extension doesn't support the new version yet. Today it moves only Def9's own packages, and then `check`, `build` and `develop` stop until the extension's author publishes a range that fits.
 - Whether a place can be marked experimental, and how long an old one stays.
+
+## Notes
+
+[A package states its versions only in `peerDependencies`](09-package.md). `def9 check` compares those ranges only for Def9's own packages, so one between two packages from other authors goes unchecked.

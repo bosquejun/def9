@@ -21,9 +21,10 @@ export const textOf = (node: ReactNode): string =>
     .join("")
 
 /**
- * What's inside an entry. scripts/directory.ts writes it as Markdown, in this
+ * What's inside an entry. scripts/directory/cards.ts writes it as Markdown, in this
  * order: its name, its package on npm, a list of tags, what it does, the
- * command that installs it, and what it adds to and needs, if anything. The
+ * command that installs it, and what to warn about, what it adds to and what it
+ * needs, if anything. The
  * tags are its type, its category and who makes it. A card
  * leaves out what it adds to and needs, which its own page explains, but a
  * search finds them.

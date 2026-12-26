@@ -1,7 +1,7 @@
 # What a published package must declare, and how names stay unique
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 03, 04
 
 ## Question
@@ -13,16 +13,35 @@ What must a package on npm declare, so that the CLI, an app's startup checks and
 - **Checks:** what is checked before publishing, when installing and at startup.
 - **Docs:** whether it must bring documentation for people and coding agents.
 
-## Notes
+## Answer
 
-Settled on 25 December 2026. Our five have the keyword and the category from the next release:
+Settled on 25 and 26 December 2026. A package describes itself in `package.json`, and everything there can be read without running its code.
 
-- **Keyword:** every published module has the npm keyword `def9-module`, extensions included.
-- **Category:** one per package, from a short list that Def9 keeps, in `package.json` as `"def9": { "category": "payments" }`. The list starts with the groups in the docs: identity, payments and administration. It doesn't belong in `defineModule()`, because it changes nothing at runtime and the directory must read it without running code. For now the directory reads only ours there, and other authors write theirs in [its list](../../../apps/docs/content/directory.json).
-- **Adapters:** each has the keyword `def9-adapter` and a category of its own kind: server, database or cache.
-- **Official:** a package under the `@def9` scope on npm, and no other. Nobody else can publish there, so no package has to declare it.
+```json
+{
+  "keywords": ["def9", "def9-module"],
+  "peerDependencies": {
+    "@def9/core": "^0.2.0",
+    "@def9/organizations": "^0.2.0"
+  },
+  "def9": {
+    "type": "module",
+    "id": "plan-limits",
+    "category": "payments",
+    "extends": ["organizations.createInvite"],
+    "needs": ["billing"]
+  }
+}
+```
 
-Proposed, still to be decided here:
+- **Keywords:** two. `def9` for every module and adapter, and one for its kind: `def9-module` for a module, extensions included, or `def9-adapter` for an adapter.
+- **The `def9` block:** `type` is `module` or `adapter`. Both have an `id`. A module also has `extends` when it adds to others, with the operations by module ID as `def9 describe` prints them, and `needs` for the modules it only calls. A package is an extension when `extends` isn't empty. One that covers every module will say `"*"`, once such a place exists. An `icon` is optional.
+- **Who writes it:** a Def9 command should, from the code. Until [10](10-authoring.md) decides which, authors copy it from `def9 describe`. The site's build compares ours with their code.
+- **Module IDs:** the directory refuses a second package with an ID that is already listed. An app can't rename a module in the first version. Packages outside the directory can still clash, and `defineConfig()` refuses those.
+- **Versions:** only in `peerDependencies`, which must have `@def9/core`. How wide a range should be is for [12](12-versions.md).
+- **npm names:** `def9-audit-log` or `@acme/def9-audit-log` is suggested, never enforced. `@def9/` means official.
+- **Category:** in the block. For a module: identity, payments, administration or other. A new one is added once about three packages in "other" would fit it. For an adapter: server, database or cache. When a module has none we know, the weekly job suggests one, and whoever merges corrects it in [the directory's file](13-directory.md).
+- **Tags:** the other npm keywords, for search only.
+- **To be listed:** CI requires both keywords, a valid block, `@def9/core` in `peerDependencies`, a README, a license and a link to the source. Docs for coding agents are optional. CI never runs the package's code, so the page says that being listed doesn't mean a package is safe.
 
-- **Tags:** the npm keywords authors already write, for search only.
-- **What it extends:** taken from `adds` when publishing, never written by hand.
+Still open: `def9 check` compares ranges only for Def9's own packages, not between two packages from other authors.
