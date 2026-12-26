@@ -26,22 +26,29 @@ const handlers: ReturnType<typeof defineHandlers<typeof organizations>> =
   defineHandlers(organizations, {
     listOrganizations: ({ use, authUser }) =>
       use(organizationsService).listFor(authUser),
-    createOrganization: ({ use, authUser, input, error }) =>
+    getOrganizationRules: ({ use, authUser, accessOf }) =>
+      use(organizationsService).rules(authUser, accessOf(authUser.id)),
+    createOrganization: ({ use, authUser, input, error, accessOf }) =>
       use(organizationsService).create(
-        input.name,
-        requirePerson(authUser, error)
+        input,
+        requirePerson(authUser, error),
+        accessOf(authUser.id)
       ),
+    createOrganizationForOwner: ({ use, authUser, input }) =>
+      use(invitesService).createOrganizationForOwner(input, authUser.id),
+    getOrganizationBrand: ({ use, input, ip }) =>
+      use(organizationsService).brand(input.id, ip),
     adoptDefault: ({ use, authUser, input, error }) =>
       use(organizationsService).adoptDefault(
-        input.name,
+        input,
         requirePerson(authUser, error)
       ),
     browseOrganizations: ({ use, input }) =>
       use(organizationsService).browse(input.pagination, input.search),
     getOrganization: ({ use, authUser, tenant }) =>
       use(organizationsService).current(tenantOf(tenant), authUser),
-    renameOrganization: ({ use, authUser, tenant, input }) =>
-      use(organizationsService).rename(tenantOf(tenant), input.name, authUser),
+    updateOrganization: ({ use, authUser, tenant, input }) =>
+      use(organizationsService).update(tenantOf(tenant), input, authUser),
     removeOrganization: ({ use, tenant }) =>
       use(organizationsService).remove(tenantOf(tenant)),
     leaveOrganization: ({ use, authUser, tenant }) =>
@@ -70,6 +77,8 @@ const handlers: ReturnType<typeof defineHandlers<typeof organizations>> =
       ),
     revokeInvite: ({ use, tenant, input }) =>
       use(invitesService).revoke(tenantOf(tenant), input.id),
+    previewInvite: ({ use, input, accessOf }) =>
+      use(invitesService).preview(input.token, accessOf),
     acceptInvite: ({ use, authUser, input, error, accessOf }) =>
       use(invitesService).accept(
         input.token,

@@ -13,6 +13,7 @@ import { returnTo } from "./support/providers.ts"
 const access: Record<string, string> = {
   "GET /api/v1/auth/setup": "public",
   "POST /api/v1/auth/setup": "public",
+  "GET /api/v1/auth/sign-up": "public",
   "POST /api/v1/auth/sign-up": "public",
   "POST /api/v1/auth/sign-in": "public",
   "POST /api/v1/auth/reset-password": "public",

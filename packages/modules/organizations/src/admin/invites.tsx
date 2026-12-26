@@ -1,16 +1,4 @@
-import {
-  AdminPage,
-  ConfirmDialog,
-  useModule,
-  useModuleId,
-  useTenant,
-} from "@def9/admin-kit"
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@def9/ui/components/alert"
+import { AdminPage, ConfirmDialog, useModule } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { EmptyState } from "@def9/ui/components/empty-state"
 import { Icon } from "@def9/ui/components/icon"
@@ -28,16 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from "@def9/ui/components/table"
-import {
-  Copy01Icon,
-  MailAdd01Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons"
+import { MailAdd01Icon } from "@hugeicons/core-free-icons"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense, useId, useState } from "react"
 
 import { contract } from "../contract.ts"
 import { formatDate } from "./format.ts"
+import { InviteLink } from "./invite-link.tsx"
 import { RoleSelect } from "./role-select.tsx"
 import { useRoles, type Roles } from "./roles.ts"
 
@@ -171,14 +156,8 @@ function OpenInvites() {
 function NewInvite({ roles }: { roles: Roles }) {
   const id = useId()
   const { q } = useModule(contract)
-  const moduleId = useModuleId()
-  const { home } = useTenant()
   const [roleId, setRoleId] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
   const create = useMutation({ ...q.createInvite.mutationOptions(), gcTime: 0 })
-  const link = create.data
-    ? `${home}/${moduleId}/join?invite=${encodeURIComponent(create.data.token)}`
-    : undefined
 
   return (
     <div className="grid gap-space-medium">
@@ -187,9 +166,7 @@ function NewInvite({ roles }: { roles: Roles }) {
         className="flex flex-wrap items-end gap-space-small"
         onSubmit={(event) => {
           event.preventDefault()
-          if (!roleId) return
-          setCopied(false)
-          create.mutate({ roleId })
+          if (roleId) create.mutate({ roleId })
         }}
       >
         <div className="grid gap-space-xsmall">
@@ -217,31 +194,12 @@ function NewInvite({ roles }: { roles: Roles }) {
           {create.error.message}
         </p>
       ) : null}
-      {link ? (
-        <Alert severity="info">
-          <AlertTitle>Send this link to the person you’re inviting</AlertTitle>
-          <AlertDescription>
-            <p className="font-mono text-xs break-all">{link}</p>
-            <p>It shows only now, and works once.</p>
-          </AlertDescription>
-          <AlertAction>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(link)
-                  .then(() => setCopied(true))
-              }
-            >
-              <Icon
-                icon={copied ? Tick02Icon : Copy01Icon}
-                data-icon="inline-start"
-              />
-              {copied ? "Copied" : "Copy"}
-            </Button>
-          </AlertAction>
-        </Alert>
+      {create.data ? (
+        <InviteLink
+          key={create.data.id}
+          title="Send this link to the person you’re inviting"
+          invite={create.data}
+        />
       ) : null}
     </div>
   )

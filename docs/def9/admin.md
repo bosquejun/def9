@@ -150,7 +150,7 @@ Icons come from Hugeicons' free set, `@hugeicons/core-free-icons`. A nav item's 
 
 The tokens are in `@def9/ui/globals.css`, so your screens can use classes such as `text-muted-foreground`, `text-error` and `text-blueprint-hover`. The admin starts dark. Each person can pick dark, light or system, and their browser remembers it.
 
-The Def9 logo is on the sign-in screen, in the sidebar and in the browser tab. The `title` you give `admin()` names the app in the browser tab and on the sign-in screen.
+The Def9 logo is on the sign-in screen, in the sidebar and in the browser tab. The `title` you give `admin()` names the app in the browser tab and on the sign-in screen. An organization's own pages show [its brand](organizations.md#brand) in place of all of these.
 
 To match the rest of the admin:
 
@@ -200,7 +200,9 @@ With [organizations](organizations.md) installed, the admin also asks inside the
 
 - A nav item with `staffOnly: true` is hidden from people who aren't staff, such as auth's Roles.
 - A module whose operations all run in a tenant shows its nav items and widgets only while an organization is open. Set `inTenant: true` for organization-only items, `false` for global items or `"optional"` to use the open organization's grants when present. The same option works on widgets.
-- The module that provides tenants adds `tenants: { switcher, start }` to its `defineAdmin()`: the switcher at the top of the sidebar, and the screen shown to someone who isn't staff before they open an organization.
+- The module that provides tenants adds `tenants: { switcher, start }` to its `defineAdmin()`. The switcher takes the logo's place at the top of the sidebar, and gets the app's own as `appLogo`, to show while no organization is open. `start` is the screen for someone who isn't staff before they open an organization.
+- The optional `tenants.brand` finds the name and logo that a page shows in place of the app's, or returns null for a page of the app itself. It runs before anyone has signed in, so it only calls public operations. Screens read the answer with `useTenant().brand`, and the kit's `TenantAvatar` draws it. Without `brand`, every page keeps the app's own.
+- The optional `tenants.welcome` shows below the sign-in screen's heading. Organizations uses it to say what an invite link is for.
 
 The API authorizes each request independently of these display rules.
 
@@ -211,7 +213,7 @@ Sign-in comes from the module that provides auth, through `account` in its `defi
 ```ts
 defineAdmin(contract, {
   account: {
-    signIn: () => import("./sign-in.tsx"), // gets onSignedIn
+    signIn: () => import("./sign-in.tsx"), // gets onSignedIn, offerSignUp and children
     menu: () => import("./account-menu.tsx"), // gets onSignedOut
     pages: { "/setup": () => import("./setup.tsx") }, // /admin/auth/setup
   },
@@ -220,7 +222,9 @@ defineAdmin(contract, {
 
 Anyone can open `account.pages`, signed in or not. They show in the sign-in screen's layout, without the admin's shell. Auth has two: one [creates the first admin](auth.md#the-setup-flow), and people come back to the other from [Google or GitHub](auth.md#google-and-github). A path can't be in `pages` too.
 
-`@def9/auth` has both, and its sign-in screen goes to `/admin/auth/setup` while the app has no system admin. If the module that provides auth has no `admin` loader, the build stops, because nobody could sign in.
+`offerSignUp` is true when a module provides tenants and the address names none, because someone new can then join or create an organization. Otherwise a new account opens nothing. Put `children` below your heading. It's what `tenants.welcome` has to say, if anything. When `useTenant().brand` isn't null, name it in the heading, as in "Sign in to Harbor Coffee", since nothing else on the page says what the form opens.
+
+`@def9/auth` has both, and its sign-in screen goes to `/admin/auth/setup` while the app has no system admin. With `offerSignUp`, it lets people create an account too, unless the app has `signUp: false`. If the module that provides auth has no `admin` loader, the build stops, because nobody could sign in.
 
 ## How it's built
 

@@ -6,6 +6,11 @@ import { definePermissions } from "@def9/core"
  */
 export const permissions = definePermissions({
   organizations: {
+    create: {
+      label: "Create",
+      description:
+        "Create organizations for yourself or for someone else, who gets an invite to be the first owner. App-wide only",
+    },
     adopt: {
       label: "Adopt existing data",
       description:
@@ -20,7 +25,7 @@ export const permissions = definePermissions({
   organization: {
     manage: {
       label: "Manage",
-      description: "Rename or remove the organization",
+      description: "Change its name and logo, or remove the organization",
     },
   },
   members: {

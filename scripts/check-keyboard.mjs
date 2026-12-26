@@ -8,6 +8,7 @@ import { join } from "node:path"
 
 import { apiClient, signIn, startServer } from "./app-server.mjs"
 import { openChrome } from "./chrome.mjs"
+import { press, says } from "./page-checks.mjs"
 
 const root = mkdtempSync(join(tmpdir(), "def9-keyboard-"))
 const token = randomUUID()
@@ -150,6 +151,165 @@ async function checkControls(page, path) {
   }
 }
 
+/** Picks a wide picture as the logo. The file dialog isn't part of the page. */
+async function pickLogo(page) {
+  await page.run(async () => {
+    const canvas = new OffscreenCanvas(1200, 400)
+    canvas.getContext("2d").fillRect(0, 0, 1200, 400)
+    const picked = new DataTransfer()
+    picked.items.add(new File([await canvas.convertToBlob()], "logo.png"))
+    const input = document.querySelector("input[type=file]")
+    input.files = picked.files
+    input.dispatchEvent(new Event("change", { bubbles: true }))
+  })
+  // The app's own security policy could keep the page from reading it.
+  await page.until("the logo, as a square", () =>
+    page.run(() => {
+      const { src, naturalWidth, naturalHeight } =
+        document.querySelector("form img")
+      return src.startsWith("data:") && naturalWidth === naturalHeight
+    })
+  )
+}
+
+/** The page is this organization's own, and nothing on it names the app. */
+async function checkBrand(page, name) {
+  await page.until(`${name}'s name in the browser tab and its logo`, () =>
+    page.run(
+      (name) =>
+        document.title.endsWith(name) &&
+        document.querySelector('img[src^="data:"]')?.naturalWidth > 0 &&
+        !document.querySelector(".def9-loader-art"),
+      name
+    )
+  )
+  const { icon, app } = await page.run(() => ({
+    icon: document.querySelector('link[rel="icon"]').href,
+    app: [
+      ...document.querySelectorAll(
+        'img:not([src^="data:"]), .def9-module-illustration'
+      ),
+    ]
+      .map((element) => element.outerHTML.slice(0, 200))
+      .concat(document.body.innerText.match(/Def9/gi) ?? []),
+  }))
+  assert.match(icon, /^data:image/, "The browser tab has the app's icon")
+  assert.deepEqual(app, [], `A page of ${name} shows the app's brand`)
+}
+
+/**
+ * Staff create an organization for someone else, who has no account yet and
+ * becomes its owner with the link that staff send them.
+ */
+async function handOver(page, base) {
+  await page.go("/admin/organizations/new")
+  await page.lands('input "Name"')
+  await page.type("Harbor Coffee")
+  await pickLogo(page)
+  await page.tabTo('radio "Me"')
+  await page.press("ArrowRight")
+  await page.lands('radio "Someone else"')
+  await press(page, 'button "Create organization"')
+  await page.lands('h1 "Harbor Coffee is ready"')
+  const link = await page.run(
+    () => /http\S+\?invite=[\w-]+/.exec(document.body.innerText)?.[0]
+  )
+  assert.ok(link, "The owner's link doesn't show")
+
+  const owner = await openChrome({ base })
+  try {
+    const { pathname, search } = new URL(link)
+    await owner.go(pathname + search)
+    await owner.lands('input "Email"')
+    await says(owner, "Sign in to join Harbor Coffee")
+    await says(owner, "invited as its owner")
+    await checkBrand(owner, "Harbor Coffee")
+    await press(owner, 'button "Create an account"')
+    await owner.lands('input "Name"')
+    for (const value of ["Maya Chen", "maya@example.test"]) {
+      await owner.type(value)
+      await owner.press("Tab")
+    }
+    await owner.type(randomUUID())
+    await owner.press("Enter")
+    await owner.lands('h1 "Join Harbor Coffee"')
+    await checkBrand(owner, "Harbor Coffee")
+    await press(owner, 'button "Join"')
+    await owner.until("the organization to open", () =>
+      owner.run(() => location.pathname === "/admin/o/harbor-coffee/")
+    )
+    // Its settings are open to them, and nothing of the whole app is.
+    await owner.go("/admin/o/harbor-coffee/settings/organizations/general")
+    await owner.tabTo('button "Change logo"')
+    await owner.tabTo('button "Remove organization"')
+    await says(owner, "Members")
+    assert.ok(
+      await owner.run(() => !/API keys/.test(document.body.innerText)),
+      "An owner sees the settings of the whole app"
+    )
+    await owner.go("/admin/o/harbor-coffee/")
+    await checkBrand(owner, "Harbor Coffee")
+    // They can sign in at its own address, where a new account has no place.
+    await owner.run(() => fetch("/api/v1/auth/sign-out", { method: "POST" }))
+    await owner.go("/admin/o/harbor-coffee/")
+    await owner.lands('input "Email"')
+    await says(owner, "Sign in to Harbor Coffee")
+    await checkBrand(owner, "Harbor Coffee")
+    assert.ok(
+      await owner.run(() => !/Create an account/.test(document.body.innerText)),
+      "An organization's own page offers a new account"
+    )
+    assert.deepEqual(owner.errors, [])
+  } finally {
+    await owner.close()
+  }
+}
+
+/** The brand follows the open organization, and goes when none is open. */
+async function switchOrganizations(page, call) {
+  const tab = () =>
+    page.run(() => ({
+      name: document.title.split(" · ").at(-1),
+      icon: document.querySelector('link[rel="icon"]').href,
+      loader: !document.documentElement.classList.contains("def9-no-logo"),
+    }))
+  const choose = async (open, next) => {
+    await page.tabTo(`button "Organization: ${open}"`)
+    await page.press("Enter")
+    await page.until(`${next} in the menu`, async () => {
+      if ((await page.focused())?.name.endsWith(next)) return true
+      await page.press("ArrowDown")
+    })
+    await page.press("Enter")
+    await page.until(`${next} to open`, () =>
+      page.run(
+        (next) =>
+          document
+            .querySelector('button[aria-label^="Organization: "]')
+            ?.ariaLabel.endsWith(next),
+        next
+      )
+    )
+  }
+  await page.go("/admin/")
+  const app = await tab()
+  assert.ok(app.loader, "The whole app's loader isn't its own")
+
+  // The first admin belongs to this one, which has no logo.
+  await call("organizations", { name: "Rivera Studio" })
+  await page.go("/admin/o/harbor-coffee/")
+  await checkBrand(page, "Harbor Coffee")
+  const coffee = await tab()
+  await choose("Harbor Coffee", "Rivera Studio")
+  const studio = await tab()
+  assert.equal(studio.name, "Rivera Studio")
+  assert.match(studio.icon, /^data:image\/svg/)
+  assert.ok(![coffee.icon, app.icon].includes(studio.icon))
+  assert.ok(!studio.loader && !coffee.loader)
+  await choose("Rivera Studio", "Whole app")
+  assert.deepEqual(await tab(), app, "An organization's brand stayed behind")
+}
+
 /** With reduced motion, nothing may loop: a 1ms loop flashes. */
 async function checkReducedMotion(base) {
   const page = await openChrome({ base, reducedMotion: true })
@@ -233,12 +393,14 @@ try {
       throw new Error(`Couldn't ${name} by keyboard`, { cause: error })
     }
   }
+  await handOver(page, base)
+  await switchOrganizations(page, call)
   for (const path of ["sessions", "users", `roles/${role.id}`])
     await checkControls(page, `${settings}/${path}`)
   assert.deepEqual(page.errors, [])
   await checkReducedMotion(base)
   console.log(
-    `The admin works by keyboard: first setup, choose what to share, ${Object.keys(tasks).join(", ")}. Reduced motion stops every loop.`
+    `The admin works by keyboard: first setup, choose what to share, ${Object.keys(tasks).join(", ")}, hand an organization to its owner, switch organizations. Reduced motion stops every loop.`
   )
 } finally {
   await page?.close()

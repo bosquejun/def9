@@ -67,6 +67,7 @@ export function ModuleView({
   area?: ModuleArea
   /** A section has a smaller heading when it fails, and an inline part none. */
   part?: Part
+  /** Shows until it's ready. With false, what's around it waits for it too. */
   fallback?: ReactNode
   children: ReactNode
 }) {
@@ -76,7 +77,11 @@ export function ModuleView({
         <QueryErrorResetBoundary>
           {({ reset }) => (
             <ErrorBoundary part={part} onReset={reset}>
-              <Suspense fallback={fallback}>{children}</Suspense>
+              {fallback === false ? (
+                children
+              ) : (
+                <Suspense fallback={fallback}>{children}</Suspense>
+              )}
             </ErrorBoundary>
           )}
         </QueryErrorResetBoundary>

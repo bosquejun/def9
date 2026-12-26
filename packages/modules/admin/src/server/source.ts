@@ -18,10 +18,13 @@ function escapeHtml(text: string) {
   return text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`)
 }
 
-/** The page that loads the app and shows the logo until it starts. */
-function indexHtml(title: string, icon?: string) {
+/**
+ * The page that loads the app and shows the logo until it starts. With tenants
+ * it's a plain loader, as nothing knows yet whose page it is.
+ */
+function indexHtml(title: string, icon: string | undefined, tenants: boolean) {
   return `<!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="dark${tenants ? " def9-no-logo" : ""}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -48,7 +51,12 @@ function indexHtml(title: string, icon?: string) {
  * Writes the entry that joins the installed modules' screens into one app.
  * Everything is an import of a real file, so bundling needs no plugin magic.
  */
-export async function writeSource({ options, entries, workDir }: Context) {
+export async function writeSource({
+  options,
+  entries,
+  tenants,
+  workDir,
+}: Context) {
   const from = (file: string) => {
     const path = relative(workDir, file).split("\\").join("/")
     return JSON.stringify(path.startsWith(".") ? path : `./${path}`)
@@ -80,7 +88,7 @@ export async function writeSource({ options, entries, workDir }: Context) {
   await Promise.all([
     writeFile(
       join(workDir, "index.html"),
-      indexHtml(options.title, options.branding?.favicon)
+      indexHtml(options.title, options.branding?.favicon, tenants)
     ),
     writeFile(join(publicDir, "favicon.svg"), faviconSvg),
     writeFile(

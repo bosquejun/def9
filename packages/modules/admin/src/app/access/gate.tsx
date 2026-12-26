@@ -1,10 +1,18 @@
+import { useTenant } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { SplashLoader } from "@def9/ui/components/loader"
 import { Skeleton } from "@def9/ui/components/skeleton"
-import { GrantsContext, TenantContext, type Load } from "@def9/admin-kit/host"
+import {
+  GrantsContext,
+  TenantContext,
+  type Load,
+  type TenantBrand,
+} from "@def9/admin-kit/host"
 import { useQuery } from "@tanstack/react-query"
-import type { ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
+import { lastBrand } from "../brand/query.ts"
+import { useTabIcon } from "../brand/tab.ts"
 import { AdminLayout } from "../shell/layout.tsx"
 import { Centered, ErrorMessage, Message } from "../shell/messages.tsx"
 import { loadedComponent, ModuleView } from "../modules/module-view.tsx"
@@ -14,28 +22,57 @@ import { UsageConsent } from "../usage/consent.tsx"
 import { useCountScreens } from "../usage/count-screens.ts"
 import { SignInLayout } from "./sign-in-layout.tsx"
 
-/** Gives a screen the open tenant, and where the admin is. */
-function useInTenant() {
+/** Gives a screen the open tenant, the brand it carries, and where the admin is. */
+function InTenant({
+  brand,
+  staff = false,
+  children,
+}: {
+  brand: TenantBrand | null
+  staff?: boolean
+  children: ReactNode
+}) {
   const { tenant, open, home } = useShell()
-  return (staff: boolean, children: ReactNode) => (
+  useTabIcon(brand)
+  return (
     <TenantContext
-      value={{ id: tenant, staff, open, home, last: lastTenant() }}
+      value={{ id: tenant, brand, staff, open, home, last: lastTenant() }}
     >
       {children}
     </TenantContext>
   )
 }
 
+/** What someone sees who can't use the admin, or can't yet. */
+const outside = {
+  "signed-out": SignIn,
+  denied: Denied,
+  choose: ChooseTenant,
+  "tenant-denied": TenantDenied,
+}
+
 /** Decides between the admin, the sign-in screen, and a reason for neither. */
 export function Gate() {
-  const { access } = useShell()
+  const { access, brand: brandQuery, tenant, tenants } = useShell()
   const { data, error, refetch, isFetching } = useQuery(access.options)
-  const inTenant = useInTenant()
-  useCountScreens(
-    data?.kind === "allowed" && !error ? data.collectsUsage : false
-  )
+  const { data: brand } = useQuery(brandQuery)
+  const allowed = data?.kind === "allowed" && !error
+  useCountScreens(allowed ? data.collectsUsage : false)
+  const wholeApp = allowed && tenant === null
+  useEffect(() => {
+    // In an app with tenants, the page starts without a logo in its loaders.
+    // They get the app's own once someone works in the whole app, or at once
+    // when tenants have no brand.
+    if (tenants) {
+      document.documentElement.classList.toggle(
+        "def9-no-logo",
+        tenants.brand !== undefined && !wholeApp
+      )
+    }
+  }, [tenants, wholeApp])
 
-  if (data?.kind === "allowed" && !error && data.asksAboutUsage)
+  // A question about the whole app, so it never carries a tenant's brand.
+  if (allowed && data.asksAboutUsage)
     return (
       <ModuleView id="admin" fallback={<SplashLoader />}>
         <SignInLayout>
@@ -43,31 +80,38 @@ export function Gate() {
         </SignInLayout>
       </ModuleView>
     )
-  if (data?.kind === "allowed" && !error)
-    return inTenant(
-      data.staff,
-      <GrantsContext value={data.grants}>
-        <AdminLayout key={JSON.stringify([data.userId, data.grants])} />
-      </GrantsContext>
+  // Anything sooner would show the app's logo first on a tenant's page.
+  if (brand === undefined) return <SplashLoader />
+  if (allowed)
+    return (
+      // An invite link has the brand of a tenant that isn't open.
+      <InTenant brand={tenant === null ? null : brand} staff={data.staff}>
+        <GrantsContext value={data.grants}>
+          <AdminLayout key={JSON.stringify([data.userId, data.grants])} />
+        </GrantsContext>
+      </InTenant>
     )
-  if (data?.kind === "signed-out") return inTenant(false, <SignIn />)
-  if (data?.kind === "denied") return <Denied />
-  if (data?.kind === "choose") return inTenant(false, <ChooseTenant />)
-  if (data?.kind === "tenant-denied") return <TenantDenied />
-  if (!error || isFetching) return <SplashLoader />
+  const Screen = data && data.kind !== "allowed" && outside[data.kind]
+  if (!Screen && (!error || isFetching)) return <SplashLoader />
   return (
-    <Centered>
-      <ErrorMessage error={error}>
-        <Button size="lg" onClick={() => void refetch()}>
-          Try again
-        </Button>
-      </ErrorMessage>
-    </Centered>
+    <InTenant brand={brand}>
+      {Screen ? (
+        <Screen />
+      ) : (
+        <Centered>
+          <ErrorMessage error={error}>
+            <Button size="lg" onClick={() => void refetch()}>
+              Try again
+            </Button>
+          </ErrorMessage>
+        </Centered>
+      )}
+    </InTenant>
   )
 }
 
 function SignIn() {
-  const { access, account } = useShell()
+  const { access, account, tenants, tenant } = useShell()
   if (!account) {
     return (
       <Centered>
@@ -81,10 +125,22 @@ function SignIn() {
     )
   }
   const Screen = loadedComponent(account.signIn)
+  const Welcome = tenants?.welcome && loadedComponent(tenants.welcome)
   return (
     <ModuleView id={account.id} fallback={<SplashLoader />}>
       <SignInLayout>
-        <Screen onSignedIn={access.refresh} />
+        <Screen
+          onSignedIn={access.refresh}
+          // A new account couldn't open a tenant that didn't invite it.
+          offerSignUp={tenants !== undefined && tenant === null}
+        >
+          {Welcome ? (
+            // The form waits for it, since it would move when it arrives.
+            <ModuleView id={tenants.id} part="inline" fallback={false}>
+              <Welcome />
+            </ModuleView>
+          ) : null}
+        </Screen>
       </SignInLayout>
     </ModuleView>
   )
@@ -93,13 +149,15 @@ function SignIn() {
 /** One of the pages that a module opens to anyone, such as the way back from Google. */
 export function AccountPage({ id, load }: { id: string; load: Load }) {
   const Page = loadedComponent(load)
-  return useInTenant()(
-    false,
-    <ModuleView id={id} fallback={<SplashLoader />}>
-      <SignInLayout>
-        <Page />
-      </SignInLayout>
-    </ModuleView>
+  const [brand] = useState(lastBrand)
+  return (
+    <InTenant brand={brand}>
+      <ModuleView id={id} fallback={<SplashLoader />}>
+        <SignInLayout>
+          <Page />
+        </SignInLayout>
+      </ModuleView>
+    </InTenant>
   )
 }
 
@@ -126,12 +184,18 @@ function ChooseTenant() {
 /** The address names a tenant that's gone, or that the visitor can't open. */
 function TenantDenied() {
   const { open } = useShell()
+  const { brand } = useTenant()
   return (
     <Centered>
-      <Message title="You can’t open this one">
+      <Message
+        title={
+          brand ? `You can’t open ${brand.name}` : "You can’t open this one"
+        }
+      >
         <p className="text-sm text-pretty text-muted-foreground">
-          It was removed, or you aren’t a member. Ask someone in it for an
-          invite.
+          {brand
+            ? "You aren’t a member. Ask someone in it for an invite."
+            : "It was removed, or you aren’t a member. Ask someone in it for an invite."}
         </p>
         <Button size="lg" onClick={() => open(null)}>
           Go to the admin

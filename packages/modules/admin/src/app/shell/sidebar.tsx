@@ -1,3 +1,5 @@
+import type { TenantSwitcherProps } from "@def9/admin-kit"
+import type { Load } from "@def9/admin-kit/host"
 import { LogoMark, LogoWordmark } from "@def9/ui/components/logo"
 import { Icon } from "@def9/ui/components/icon"
 import { cn } from "@def9/ui/lib/utils"
@@ -77,17 +79,23 @@ function useAreaMotion(area: Area): Motion {
 
 /**
  * The sidebar of the app, or of the settings while one of its pages is open.
- * Settings is in the footer, above the account. In settings, Back takes the
- * logo's place.
+ * Settings is in the footer, above the account. The logo is at the top, but
+ * the tenant switcher takes its place in an app with tenants, and Back does in
+ * settings.
  */
 export function AdminSidebar() {
+  const { tenants } = useShell()
   const { area, items, current } = useNavigation()
   const { pathname } = useLocation()
-  const { state, isMobile } = useSidebar()
+  const { state, isMobile, setOpenMobile } = useSidebar()
   const motion = useAreaMotion(area)
   useEffect(() => {
     if (area === "app") lastAppPage = pathname
   }, [area, pathname])
+  useEffect(() => {
+    // On a phone it covers the page, which a menu inside it can also open.
+    setOpenMobile(false)
+  }, [pathname, setOpenMobile])
 
   const inSettings = area === "settings"
   const collapsed = state === "collapsed" && !isMobile
@@ -104,8 +112,13 @@ export function AdminSidebar() {
         key={area}
         className={cn("flex min-h-0 flex-1 flex-col", motionClass[motion])}
       >
-        {inSettings ? <SettingsHeader back={back} /> : <SidebarBrand />}
-        {inSettings ? null : <TenantSwitcher />}
+        {inSettings ? (
+          <SettingsHeader back={back} />
+        ) : tenants ? (
+          <TenantHeader id={tenants.id} switcher={tenants.switcher} />
+        ) : (
+          <SidebarBrand />
+        )}
         {!collapsed && <TopBarWidgets slot="sidebar.header" />}
         <SidebarContent>
           <nav
@@ -257,21 +270,56 @@ function SidebarBrand() {
   )
 }
 
-/** The module that provides tenants shows the open one and opens others. */
-function TenantSwitcher() {
-  const { tenants } = useShell()
-  if (!tenants) return null
-  const Switcher = loadedComponent(tenants.switcher)
+/**
+ * The switcher of the module that provides tenants, which shows the open one
+ * and opens others, with the button that collapses the sidebar at its right.
+ * Collapsed, the button that opens the sidebar is above it.
+ */
+function TenantHeader({
+  id,
+  switcher,
+}: {
+  id: string
+  switcher: Load<TenantSwitcherProps>
+}) {
+  const { state, isMobile } = useSidebar()
+  const collapsed = state === "collapsed" && !isMobile
+  const Switcher = loadedComponent(switcher)
   return (
-    <SidebarHeader className="pt-0">
-      <ModuleView
-        id={tenants.id}
-        part="section"
-        fallback={<Skeleton className="h-10 w-full" />}
+    <>
+      {collapsed ? <OpenSidebar /> : null}
+      <SidebarHeader
+        className={
+          collapsed
+            ? "pt-0"
+            : "min-h-11 flex-row items-center gap-space-xsmall py-0"
+        }
       >
-        <Switcher />
-      </ModuleView>
-    </SidebarHeader>
+        <div className="min-w-0 flex-1">
+          <ModuleView
+            id={id}
+            part="section"
+            fallback={
+              <Skeleton
+                className={cn(
+                  "w-full",
+                  collapsed ? "h-8" : "h-9 pointer-coarse:h-11"
+                )}
+              />
+            }
+          >
+            <Switcher
+              appLogo={
+                <Brand className="h-6 max-w-10 group-data-[collapsible=icon]:max-w-6">
+                  <LogoMark className="h-6" />
+                </Brand>
+              }
+            />
+          </ModuleView>
+        </div>
+        {collapsed ? null : <CloseSidebar />}
+      </SidebarHeader>
+    </>
   )
 }
 

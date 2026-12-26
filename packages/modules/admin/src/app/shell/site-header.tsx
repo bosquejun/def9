@@ -10,10 +10,8 @@ import { Separator } from "@def9/ui/components/separator"
 import { SidebarTrigger } from "@def9/ui/components/sidebar"
 import { Link } from "@tanstack/react-router"
 
-import { useEffect } from "react"
-
+import { useTabTitle } from "../brand/tab.ts"
 import { useNavigation } from "../navigation/navigation.ts"
-import { useShell } from "./context.ts"
 import { HeaderSearch } from "../search/provider.tsx"
 import { TopBarWidgets } from "../modules/widgets.tsx"
 
@@ -24,16 +22,13 @@ import { TopBarWidgets } from "../modules/widgets.tsx"
  * widgets after the breadcrumbs (topbar.start) and before the search button (topbar.end).
  */
 export function SiteHeader({ pageTitle }: { pageTitle?: string }) {
-  const { title } = useShell()
   const { home, current, isExact } = useNavigation()
   // A page below a nav item's own, such as a record or /new, adds its title.
   const below = current && current !== home && !isExact ? pageTitle : undefined
   // A page that no nav item leads to still has its own title.
   const page =
     below ?? (current ? current !== home && current.label : pageTitle)
-  useEffect(() => {
-    document.title = page ? `${page} · ${title}` : title
-  }, [page, title])
+  useTabTitle(page)
 
   return (
     <header className="flex h-11 shrink-0 items-center gap-space-xsmall px-space-large md:pr-space-small md:pl-space-xlarge">

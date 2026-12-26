@@ -24,15 +24,19 @@ const contract = defineContract({
 
 /** An admin module that records what it was asked to build. */
 function recordingAdmin(id = "admin", path = "/admin") {
-  const builds: { entries: readonly AdminEntry[]; outDir: string }[] = []
+  const builds: {
+    entries: readonly AdminEntry[]
+    outDir: string
+    tenants: boolean
+  }[] = []
   const module = defineModule({
     id,
     contract,
     adminApp: async (): Promise<unknown> => ({
       default: defineAdminApp(module, {
         path: () => path,
-        build: async ({ entries, outDir }) =>
-          void builds.push({ entries, outDir }),
+        build: async ({ entries, outDir, tenants }) =>
+          void builds.push({ entries, outDir, tenants }),
         develop: async () => ({ url: path, close: async () => {} }),
       }),
     }),
@@ -115,8 +119,40 @@ test(
           { id: "tags", file: join(root, "node_modules/tags/admin.js") },
         ],
         outDir: join(root, "dist", "admin-app"),
+        tenants: false,
       },
     ])
+  }
+)
+
+test(
+  "the build knows when a page can belong to a tenant",
+  needsNode,
+  async (t) => {
+    const { root, write } = await appFolder(t)
+    await write("auth.js", 'export default () => import("./auth-admin.js")')
+    await write("auth-admin.js", "")
+    const { module: admin, builds } = recordingAdmin()
+    const auth = defineModule({
+      id: "auth",
+      contract,
+      authProvider: async () => ({}),
+      admin: await loaderOf(root, "auth.js"),
+    })
+    const organizations = defineModule({
+      id: "organizations",
+      contract,
+      tenantProvider: async () => ({}),
+    })
+    // Its settings, such as leaving its screens out, don't change that.
+    const config = defineConfig({
+      modules: [auth(), { ...organizations(), admin: false }, admin()],
+    })
+    await buildAdmin(config, root)
+    assert.deepEqual(
+      builds.map(({ tenants }) => tenants),
+      [true]
+    )
   }
 )
 

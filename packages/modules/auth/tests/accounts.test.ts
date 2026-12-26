@@ -156,6 +156,8 @@ test("custom verify functions replace the built-in lookups", async () => {
     })
     assert.equal(disabled.status, 403)
     assert.equal(disabled.body.error.code, "SIGN_UP_DISABLED")
+    const status = await app.call("/sign-up")
+    assert.deepEqual(status.body.data, { open: false })
   } finally {
     await app.close()
   }

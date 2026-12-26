@@ -3,6 +3,8 @@ import type { ClientQueryOptions } from "@def9/client/query"
 import type { Contract, Permission } from "@def9/core"
 import { createContext, useContext } from "react"
 
+import type { TenantBrand } from "./tenant-brand.ts"
+
 type InstalledModule = { id: string; api: unknown; q: unknown }
 
 /** Every installed module with admin screens, by its contract. */
@@ -29,6 +31,12 @@ export type TenantState = {
    * a slug, or null when none is open.
    */
   id: string | null
+  /**
+   * Whose name and logo the page carries in place of the app's: the open
+   * tenant's, or while none is open, that of the one an invite link is for.
+   * Null on the app's own pages.
+   */
+  brand: TenantBrand | null
   /** Whether the person may use the admin app-wide, such as staff. */
   staff: boolean
   /** The tenant opened last on this device, to offer it first. */
@@ -41,6 +49,7 @@ export type TenantState = {
 
 export const TenantContext = createContext<TenantState>({
   id: null,
+  brand: null,
   staff: true,
   last: null,
   home: "/",

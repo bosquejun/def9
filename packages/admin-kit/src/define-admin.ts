@@ -7,6 +7,7 @@ import {
 import { resourceOf, resourcePath } from "./resource.ts"
 import { iconData, load, pagePath, type Load } from "./fields.ts"
 import { resolveRecords, searchSchema } from "./search.ts"
+import type { FindTenantBrand } from "./tenant-brand.ts"
 import type { ComponentType, ReactNode } from "react"
 import { z } from "zod"
 
@@ -156,12 +157,26 @@ export const adminSchema = z
       .describe("How people sign in. The module that provides auth sets it."),
     tenants: z
       .strictObject({
-        switcher: load().describe(
-          "Sits at the top of the sidebar, shows the open tenant and opens another. Read and change it with useTenant()."
+        switcher: load<TenantSwitcherProps>().describe(
+          "Takes the logo's place at the top of the sidebar, shows the open tenant and opens another. Read and change it with useTenant()."
         ),
         start: load().describe(
           "Shown to someone who can only use the admin inside a tenant, before they open one: a list to pick from, or a way to create one."
         ),
+        brand: z
+          .custom<FindTenantBrand>(
+            (value) => typeof value === "function",
+            "Expected a function that finds a tenant's name and logo"
+          )
+          .optional()
+          .describe(
+            "Finds the name and logo that the page shows in place of the app's, from its sign-in screen to the browser tab. It runs before anyone has signed in, so it only calls public operations. It returns null for a page of the app itself. Read what it found with useTenant().brand."
+          ),
+        welcome: load()
+          .optional()
+          .describe(
+            "Shown below the sign-in screen's heading to a visitor, such as what the link they followed invites them to. It renders nothing when there is nothing to say."
+          ),
       })
       .optional()
       .describe(
@@ -202,10 +217,22 @@ export const adminSchema = z
 export type SignInProps = {
   /** Call it once the visitor has a session. The admin then loads. */
   onSignedIn: () => Promise<void>
+  /**
+   * Whether to let visitors create an account. The admin asks for it when a
+   * module provides tenants and none is open, since someone new can then join
+   * or create one.
+   */
+  offerSignUp?: boolean
+  /** What to say below the heading, such as what a link invites someone to. */
+  children?: ReactNode
 }
 export type AccountMenuProps = {
   /** Call it once the session has ended. The sign-in screen then shows. */
   onSignedOut: () => Promise<void>
+}
+export type TenantSwitcherProps = {
+  /** The app's logo, 24px tall, to show while no tenant is open. */
+  appLogo: ReactNode
 }
 
 /**

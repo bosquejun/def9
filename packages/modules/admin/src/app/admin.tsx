@@ -12,6 +12,7 @@ import { RouterProvider } from "@tanstack/react-router"
 
 import { contract } from "../contract.ts"
 import { createAccess } from "./access/access.ts"
+import { createBrandQuery } from "./brand/query.ts"
 import { createAdminRouter } from "./router.tsx"
 import { ShellContext } from "./shell/context.ts"
 import type { AdminOptions } from "../index.ts"
@@ -77,6 +78,13 @@ export function createAdmin({
     tenants: Boolean(tenants),
   })
   const account = Object.entries(modules).find(([, { account }]) => account)
+  const provider = tenants && { id: tenants[0], ...tenants[1].tenants! }
+  const brand = createBrandQuery({
+    tenants: provider,
+    tenant,
+    api: provider && api[provider.id],
+    queryClient: access.queryClient,
+  })
   const router = createAdminRouter({ path: base, modules })
   const open = (id: string | null) => {
     const target =
@@ -97,8 +105,9 @@ export function createAdmin({
           q: adminQueries(),
           countScreen,
           account: account && { id: account[0], ...account[1].account! },
-          tenants: tenants && { id: tenants[0], ...tenants[1].tenants! },
+          tenants: provider,
           tenant,
+          brand,
           open,
           home: `${window.location.origin}${path}`,
         }}

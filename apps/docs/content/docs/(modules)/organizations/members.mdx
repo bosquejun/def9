@@ -8,7 +8,7 @@ seo:
 
 ## Members
 
-Everyone in an organization holds one role there. Roles come from the same list as [everywhere else](/docs/auth#roles), but count only inside that organization. Owning one gives no access to the rest of the app, even though the owner's role is `system_admin`.
+Everyone in an organization holds one role there. Roles come from the same list as [everywhere else](/docs/auth#roles), but count only inside that organization. Owning one gives no access to the rest of the app, even though the owner's role is `system_admin`. The admin calls that role **Owner** in an organization.
 
 <include>../../../generated/organizations/members.mdx</include>
 
@@ -17,7 +17,9 @@ Everyone in an organization holds one role there. Roles come from the same list 
 
 ## Invites
 
-There's no email yet. Create an invite, then send its token yourself, such as in a link to a page of your app. The person signs in and accepts it.
+There's no email yet, so you send invites yourself. In the admin, **Invites** makes a link for one person. It opens a page with the organization's name and logo, where someone new can create an account first.
+
+For a page of your own, put the token from `createInvite` in a link to it. Show what the invite is for with `previewInvite`, which works before someone signs in, then join with `acceptInvite`.
 
 <include>../../../generated/organizations/invites.mdx</include>
 

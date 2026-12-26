@@ -84,7 +84,7 @@ export default defineTenantProvider(organizations, ({ use }) => ({
 
 `tenant` is what the caller named: an ID, or another name the provider knows, such as an organization's slug. `resolve` returns null to refuse, and otherwise the tenant's ID with the roles the caller holds there. Services and `tenantId` columns only ever see the ID.
 
-The organizations module makes a slug from the name when the organization is created, and keeps it through renames so shared links keep working. A slug never holds `_`, which every ID does, so the two can't be confused. Older `/admin/o/<id>/…` links still open. An auth provider's `hasPermission(user, name, scope)` receives them as `scope.roles`, with `scope.tenant`. `can(name)` asks whether the caller holds a permission app-wide.
+An organization gets its slug when it's created, chosen by whoever creates it or made from the name, and keeps it through renames so shared links keep working. A slug never holds `_`, which every ID does, so the two can't be confused. Older `/admin/o/<id>/…` links still open. An auth provider's `hasPermission(user, name, scope)` receives them as `scope.roles`, with `scope.tenant`. `can(name)` asks whether the caller holds a permission app-wide.
 
 ### Handing out roles
 
@@ -100,11 +100,22 @@ import organizations from "@def9/organizations"
 modules: [auth(), organizations()]
 ```
 
+### Creating one
+
+A new organization has a name, a slug and an optional logo. `createOrganization` makes the caller its first member, with the owner role. With `allowCreate: false`, only people who hold `organizations:organizations.create` app-wide can call it.
+
+- **The slug is final.** Changing one would break links and every place that stores it. A chosen slug that's taken fails with `409 SLUG_TAKEN` instead of quietly becoming another, and names a free one in `details.free`. A slug made from the name takes the next free one.
+- **A logo is a `data:` URL in the organization's own row**, because Def9 has no file storage. It's a PNG, JPEG or WebP image of at most 32 KB, checked by how its data starts. SVG is refused, since it can hold scripts. The admin draws the image someone picks at a smaller size before it sends it. `GET /all` leaves logos out, so a page of organizations stays small.
+
+`createOrganizationForOwner` sets one up for someone else. It needs `organizations:organizations.create` app-wide, which `system_admin` has, and returns the organization with an invite for its first owner. Whoever creates it doesn't join it and gains no access to it. API keys and the app's own code may call it too.
+
+`GET /rules` tells a page which of these the caller may do, so it can hide the rest.
+
 ### Roles
 
 A member holds one of the app's auth [roles](auth.md#roles-and-permissions) inside each organization they belong to. Roles stay in one catalog, the Roles screen: an organization only says who holds which one.
 
-Whoever creates an organization holds its **owner role**, auth's built-in `system_admin` unless `ownerRole` says otherwise. Inside their organization that grants every permission. Outside it, it grants nothing. An organization always keeps at least one member with the owner role: removing, demoting or the leaving of the last one fails with `409 LAST_OWNER`.
+The first member of an organization holds its **owner role**, auth's built-in `system_admin` unless `ownerRole` says otherwise. Inside their organization that grants every permission. Outside it, it grants nothing. From then on, an organization always keeps at least one member with the owner role: removing, demoting or the leaving of the last one fails with `409 LAST_OWNER`.
 
 **Nobody can give more access than they have.** To invite someone, change a member's role or remove a member, the caller needs every permission granted by the member's current role and by the new one. Otherwise the call fails with `403 ROLE_NOT_ALLOWED`. The caller's role in this organization and their app-wide roles both count. `auth:roles.manage` skips the check only when held app-wide. Leaving needs no permission.
 
@@ -122,6 +133,20 @@ A member who may manage members creates an invite for a role and shares its toke
 
 Accepting checks the invite's creator again. If they were removed, or their role no longer lets them give the invited role, the invite fails with `400 INVALID_INVITE` and is deleted. The same goes for staff who lose their app-wide role. An admin can create a new one.
 
+The invite that comes with an organization made for someone else follows a rule of its own, because its creator may hold nothing but `organizations.create`. It works while they still hold that and the organization has no owner. After that, the usual check applies. So the permission makes one first owner per organization, and never opens a way into one that exists.
+
+`previewInvite` says which organization an invite is for and whether it makes an owner, without signing in, because the person may have no account yet. It gives nothing else away, doesn't use the invite up, and fails the way accepting would.
+
+### Brand
+
+An organization's pages in the admin carry its name and logo in place of the app's: the sign-in page at its address, the page an invite link opens, and everything inside it, down to the browser tab and the loader. The name and logo are the whole brand: colors, type and layout stay the app's in every organization. A page that isn't one organization's keeps the app's own.
+
+`GET /brands/{id}` returns them for a slug or an ID, to anyone, because the sign-in page needs them before there is a session. So **anyone who knows an organization's slug can see its name and logo**, and nothing else of it. An app that can't allow that refuses `getOrganizationBrand` with an [extension](composition.md#extensions), and those pages keep the app's brand.
+
+- **Only slugs that nobody has count toward its limit**, 30 in 15 minutes for one address. Someone who tries many to learn who uses the app runs out, while an office of any size that opens its own organization doesn't. Past the limit, real ones are refused as well, or the difference would give them away.
+- **Sign-in never depends on it.** When the lookup fails or takes 5 seconds, the page shows the app's brand and works as usual. It asks again once someone signs in, so an extension can also refuse only strangers.
+- **The page starts out neutral.** The server sends the same HTML for every address, with the app's title and icon in the tab and a plain ring for a loader, and the browser fills in the rest. So a link preview, such as in a chat app, shows the app's name, also for an invite.
+
 ### Endpoints
 
 The [Organizations page](../../apps/docs/content/docs/%28modules%29/organizations/index.mdx) and the pages under it list every operation and who may call it, from the contract.
@@ -134,16 +159,19 @@ See the [Organizations page](../../apps/docs/content/docs/%28modules%29/organiza
 
 ## In the admin
 
-The open organization is part of the admin's address, `/admin/o/<slug>/…`, so a shared link opens in it, and every call the admin makes sends it in the `Def9-Tenant` header. The switcher at the top of the sidebar opens another one, or creates one.
+The open organization is part of the admin's address, `/admin/o/<slug>/…`, so a shared link opens in it, and every call the admin makes sends it in the `Def9-Tenant` header. The switcher, in the logo's place at the top of the sidebar, shows the open one, opens another, or creates one. An organization's logo, or its initials, stand for it wherever it shows.
 
-- **Staff** may open the admin app-wide. They start outside any organization, see the app-wide screens, such as Roles and All organizations, and open any organization from that list.
+- **Staff** may open the admin app-wide. They start outside any organization, see the app-wide screens, such as Roles and All organizations, and open any organization from that list. With `organizations.create`, they also choose who owns a new one: themselves, or someone else who gets a link.
 - **Owners** may open the admin only inside their organization, through the roles they hold there. The admin takes them back to the one they opened last, or their only one, or asks them to create their first. Screens that are app-wide are hidden from them, and the API still refuses their calls.
-- **Organization settings** have General, to rename, leave or remove it, Members, to change roles or remove people, and Invites, whose link opens a page to join. They offer only the roles the person may give, and no actions on members with more access than they have.
+- **Someone with an invite link** gets a sign-in page with the organization's [brand](#brand), which says what they're invited as, and can create an account there. The link stays in the address, so it's still there after they sign in, also with Google or GitHub. They then join with one button.
+- **Organization settings** have General, to change its name and logo, leave it or remove it, Members, to change roles or remove people, and Invites, whose link opens a page to join. They offer only the roles the person may give, and no actions on members with more access than they have.
 
 A module's nav items and widgets show only while an organization is open when every operation of its contract runs in a tenant. A nav item sets `staffOnly` or `inTenant` to decide for itself. See [the admin docs](admin.md#organizations).
 
 ## Not yet
 
 - **Labels in the admin.** The screens say organization, whatever `labels` says.
+- **An organization's own domain.** Its pages are at the app's address.
+- **Changing a slug**, which needs the old one to keep leading to the organization.
 - **Jobs and listeners in a tenant.** They run outside one, so they can't use tenant models yet.
 - **Personal organizations** for every new account, and nested ones such as workspaces inside a company.

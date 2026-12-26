@@ -18,7 +18,9 @@ test("accounts wait for setup, which creates one system admin and signs them in"
     const { call, setupToken } = server
     assert.ok(setupToken)
     const status = async () => (await call("/setup")).body.data
+    const signUpOpen = async () => (await call("/sign-up")).body.data.open
     assert.deepEqual(await status(), { needed: true })
+    assert.equal(await signUpOpen(), false)
     for (const path of ["/sign-up", "/sign-in"]) {
       const blocked = await call(path, post(admin))
       assert.equal(blocked.status, 403)
@@ -50,6 +52,7 @@ test("accounts wait for setup, which creates one system admin and signs them in"
     const again = await call("/setup", post({ ...admin, token: setupToken }))
     assert.equal(again.status, 404)
     assert.equal(again.body.error.code, "SETUP_DONE")
+    assert.equal(await signUpOpen(), true)
     const member = { email: "member@example.test", password: "long password" }
     assert.equal((await call("/sign-up", post(member))).status, 200)
   } finally {

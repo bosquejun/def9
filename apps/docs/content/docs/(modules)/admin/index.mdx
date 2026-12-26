@@ -22,7 +22,7 @@ To see it work with a module of your own, follow [Build an admin panel](/docs/ad
 | Module        | Screens                                                                                      |
 | ------------- | -------------------------------------------------------------------------------------------- |
 | Auth          | How you sign in and where, and for admins: users, roles and API keys                         |
-| Organizations | A switcher, settings, members and invites, and a list of all organizations                   |
+| Organizations | A page to create one, a switcher, settings, members, invites, and a list of them all         |
 | Billing       | An organization's plan and invoices, and for admins: revenue, customers, invoices and prices |
 | Yours         | [Whatever you add](/docs/admin/screens)                                                      |
 
@@ -39,7 +39,9 @@ Anyone with the `admin:access` permission. Your first admin has it. Give it to o
 
 <include>../../../generated/admin/permissions.mdx</include>
 
-People who hold it only in their organization can open the admin for that organization, and don't see the screens that are about the whole app.
+People who hold it only in their organization can open the admin for that organization, and don't see the screens that are about the whole app. So with [organizations](/docs/organizations) installed, the sign-in page also lets someone new create an account, then join an organization or create one. To let nobody new in, set `auth({ signUp: false })`.
+
+Each organization has a sign-in page of its own too, at its address, with [its name and logo](/docs/organizations#show-its-name-and-logo) in place of your app's. It's for its members, so it doesn't offer a new account.
 
 Opening the admin grants nothing else. Each screen calls the same API as everyone else, with the same checks.
 

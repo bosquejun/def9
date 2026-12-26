@@ -1,25 +1,9 @@
-import { useModule } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { FormMessage } from "@def9/ui/components/form-message"
 import { ProviderMark } from "@def9/ui/components/provider-mark"
 import { Separator } from "@def9/ui/components/separator"
-import { useSuspenseQuery } from "@tanstack/react-query"
 
-import { contract } from "../../contract.ts"
 import type { useProviderPage } from "./page.ts"
-
-/** Where people can sign in from besides the form. Usually this is empty. */
-export function useSignInProviders() {
-  const { q } = useModule(contract)
-  const { queryFn, ...options } = q.listSignInProviders.queryOptions()
-  const { data } = useSuspenseQuery({
-    ...options,
-    // The form works without them, so a failure must not take it away.
-    queryFn: (context) => queryFn(context).catch(() => []),
-    staleTime: Number.POSITIVE_INFINITY,
-  })
-  return data
-}
 
 /** Below the sign-in form, a button for each provider. */
 export function ProviderButtons({

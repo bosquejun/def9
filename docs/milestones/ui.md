@@ -8,7 +8,11 @@ This work runs alongside [v0.1](v0.1.md). Independent validation of the install 
 - [ ] **Installation.** Verify both installers, aliases, dependency conflicts, pinning, local edits, diff and opt-in updates against two releases.
 - [x] **Generation.** Exercise deterministic offline generation, extension, per-page ejection and contract drift checks in CI. Ensure untouched routes remain automatic.
 - [x] **Branding.** Verify sign-in, sidebar and favicon overrides. Exercise alternate shells with permissions, tenant switches and keyboard navigation.
-- [ ] **Advanced customization.** Round-trip a theme through the builder and exported CSS. Verify optional organization branding resets when switching tenants.
+- [x] **Advanced customization.** Round-trip a theme through the builder and exported CSS. Verify optional organization branding resets when switching tenants.
+
+## Verification on 26 December 2026
+
+- **Advanced customization.** Each organization has its own name and logo, and its pages show them in place of the app's. `node scripts/check-keyboard.mjs` opens an invite, creates an account, joins, and signs in again at the organization's address. Each page has the organization's name and icon in the browser tab and its logo on the page, and nothing of the app's. Then it switches to an organization without a logo, which gets an icon of its own, and to the whole app, whose own tab and loader come back. The theme's round trip was checked on 23 December.
 
 ## Verification on 23 December 2026
 
@@ -23,7 +27,6 @@ Still open:
 
 - **UI documentation and registry.** Measure text contrast, and try every preview in both themes. Work through the users and settings templates.
 - **Installation.** Run `shadcn add` against the hosted registry, and update between two published releases. No published release has the registry yet.
-- **Advanced customization.** Organization branding isn't built.
 
 ## Verification on 22 December 2026
 

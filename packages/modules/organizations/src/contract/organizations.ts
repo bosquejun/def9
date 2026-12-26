@@ -9,18 +9,35 @@ import {
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
+import { CreatedInvite } from "./invites.ts"
 import { permissions } from "./permissions.ts"
 import {
+  newLogo,
+  newOrganization,
   Organization,
-  OrganizationSummary,
+  OrganizationBrand,
+  organizationId,
   organizationName,
+  OrganizationRules,
+  OrganizationSummary,
 } from "./schemas.ts"
+
+/** An organization made for someone else, and the invite that makes them its owner. */
+export const OrganizationForOwner = z.object({
+  organization: Organization,
+  ownerInvite: CreatedInvite,
+})
+export type OrganizationForOwner = z.output<typeof OrganizationForOwner>
 
 export const organizations = defineContract({
   permissions,
   errors: {
     LAST_OWNER: sharedErrors.LAST_OWNER,
     SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
+    ORGANIZATION_NOT_FOUND: error({
+      kind: "not_found",
+      message: "No organization has this web address.",
+    }),
     DEFAULT_UNAVAILABLE: error({
       kind: "conflict",
       message:
@@ -29,6 +46,13 @@ export const organizations = defineContract({
     CREATE_DISABLED: error({
       kind: "forbidden",
       message: "This app doesn't let people create organizations.",
+    }),
+    SLUG_TAKEN: error({
+      kind: "conflict",
+      message: "Another organization has this web address.",
+      details: z.object({
+        free: z.string().describe("A slug like it that nobody has yet."),
+      }),
     }),
   },
   events: {
@@ -51,9 +75,42 @@ export const organizations = defineContract({
       label: "Create Organization",
       description:
         "Creates an organization with you as its first member, holding the owner role.",
-      input: z.object({ name: organizationName }),
+      // A logo takes space, and anyone who signs up can create organizations.
+      rateLimit: { max: 20, window: "1h" },
+      input: newOrganization,
       output: Organization,
-      errors: ["CREATE_DISABLED", "SIGN_IN_REQUIRED"],
+      errors: ["CREATE_DISABLED", "SLUG_TAKEN", "SIGN_IN_REQUIRED"],
+    }),
+    createOrganizationForOwner: mutation({
+      path: "/all",
+      auth: permissions.organizations.create,
+      label: "Create Organization for Its Owner",
+      description:
+        "Creates an organization for someone else, with a single-use invite that makes them its first owner. Share the invite's token with them, such as in a link. You don't join the organization.",
+      input: newOrganization,
+      output: OrganizationForOwner,
+      errors: ["SLUG_TAKEN"],
+    }),
+    getOrganizationRules: query({
+      path: "/rules",
+      label: "Get Organization Rules",
+      description:
+        "Whether you can create organizations, for yourself and for others, and which role their owners hold.",
+      input: z.object({}),
+      output: OrganizationRules,
+    }),
+    getOrganizationBrand: query({
+      path: "/brands/{id}",
+      // Its sign-in page shows it, before anyone has signed in.
+      auth: "public",
+      label: "Get Organization Brand",
+      description:
+        "An organization's name and logo, for a page people see before they sign in. Anyone who knows its slug can call it.",
+      input: z.object({
+        id: organizationId.describe("The organization's slug or ID."),
+      }),
+      output: OrganizationBrand,
+      errors: ["ORGANIZATION_NOT_FOUND", "RATE_LIMITED"],
     }),
     adoptDefault: mutation({
       path: "/default/adopt",
@@ -61,9 +118,9 @@ export const organizations = defineContract({
       label: "Adopt default organization",
       description:
         "Take ownership of the unassigned default organization, including existing single-tenant data.",
-      input: z.object({ name: organizationName }),
+      input: newOrganization,
       output: Organization,
-      errors: ["DEFAULT_UNAVAILABLE", "SIGN_IN_REQUIRED"],
+      errors: ["DEFAULT_UNAVAILABLE", "SLUG_TAKEN", "SIGN_IN_REQUIRED"],
     }),
     browseOrganizations: query({
       path: "/all",
@@ -82,14 +139,21 @@ export const organizations = defineContract({
       input: z.object({}),
       output: Organization,
     }),
-    renameOrganization: mutation({
+    updateOrganization: mutation({
       path: "/current",
       method: "PATCH",
       tenant: "required",
       auth: permissions.organization.manage,
-      label: "Rename Organization",
-      description: "Changes the current organization's name.",
-      input: z.object({ name: organizationName }),
+      label: "Update Organization",
+      description:
+        "Changes the current organization's name or logo, and keeps what you leave out. Its slug never changes.",
+      input: z.object({
+        name: organizationName.optional(),
+        logo: newLogo
+          .nullable()
+          .optional()
+          .describe("The new logo, or null to go back to none."),
+      }),
       output: Organization,
     }),
     removeOrganization: mutation({

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 
 import { adminEnv } from "../../app/admin.ts"
-import type { AppConfig } from "../../app/config.ts"
+import { installedModule, type AppConfig } from "../../app/config.ts"
 import type { Logger } from "../../app/logger.ts"
 import type { AdminMount } from "../../app/providers.ts"
 import { loadAdminApp } from "./app.ts"
@@ -24,7 +24,10 @@ async function prepareAdmin(config: AppConfig, appRoot: string) {
   if (!admin) return undefined
   const entries = await findAdminEntries(config, appRoot)
   const { app, options, path } = admin
-  return { app, path, options, entries, workDir: workDirOf(appRoot) }
+  const tenants = config.modules.some(
+    (entry) => installedModule(entry).module.tenantProvider !== undefined
+  )
+  return { app, path, options, entries, tenants, workDir: workDirOf(appRoot) }
 }
 
 /** Bundles the admin for the browser. Returns its path, or undefined in a headless app. */

@@ -1,4 +1,7 @@
+import { defaultTenantId } from "@def9/core"
 import { z } from "zod"
+
+import { maxSlugLength } from "./slug.ts"
 
 /** An organization ID, as a caller sends it in a path or the Def9-Tenant header. */
 export const organizationId = z.string().min(1).max(64)
@@ -22,8 +25,46 @@ export const organizationName = z
 export const organizationSlug = z
   .string()
   .describe(
-    "Made from the name, and unique. It stays when the organization is renamed. The Def9-Tenant header takes it as well as the ID."
+    "Names the organization in addresses, and is unique. It stays when the organization is renamed. The Def9-Tenant header takes it as well as the ID."
   )
+
+/** A slug that someone picks for a new organization. */
+const newSlug = z
+  .string()
+  .max(maxSlugLength, `Use at most ${maxSlugLength} characters`)
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    "Use lowercase letters, digits and single hyphens"
+  )
+  // It would name the organization that has this as its ID.
+  .refine((slug) => slug !== defaultTenantId, "This web address is reserved")
+  .describe(
+    "Names the organization in addresses, such as acme-inc. Made from the name when you leave it out. It can't change later."
+  )
+
+/**
+ * A logo that someone picks: at most 32 KB, which base64 makes a third longer.
+ * Each kind of image has to start the way its files do. SVG isn't one of them,
+ * because it can hold scripts.
+ */
+export const newLogo = z
+  .string()
+  .max(43_715, "Use an image of at most 32 KB")
+  .regex(
+    /^data:image\/(?:png;base64,iVBORw0KGgo|jpeg;base64,\/9j\/|webp;base64,UklGR[A-Za-z0-9+/]{7}RUJQ)[A-Za-z0-9+/]*={0,2}$/,
+    "Use a PNG, JPEG or WebP image"
+  )
+  .describe(
+    "A PNG, JPEG or WebP image of at most 32 KB, as a data: URL. A square one looks best."
+  )
+
+/** What a new organization is recognized by. */
+export const newOrganization = z.object({
+  name: organizationName,
+  slug: newSlug.optional(),
+  logo: newLogo.nullable().optional(),
+})
+export type NewOrganization = z.output<typeof newOrganization>
 
 /** An organization the caller belongs to. */
 export const Organization = z.object({
@@ -32,6 +73,10 @@ export const Organization = z.object({
   ),
   slug: organizationSlug,
   name: z.string(),
+  logo: z
+    .string()
+    .nullable()
+    .describe("A small image as a data: URL, to show in an img, or null."),
   roleId: z
     .string()
     .nullable()
@@ -40,13 +85,38 @@ export const Organization = z.object({
     ),
   createdAt: z.iso.datetime(),
 })
+export type Organization = z.output<typeof Organization>
 
-/** An organization as staff see it in the list of every one. */
+/** What people recognize an organization by. Anyone may see it. */
+export const OrganizationBrand = Organization.pick({
+  slug: true,
+  name: true,
+  logo: true,
+})
+
+/** An organization as staff see it in the list of every one, without its logo. */
 export const OrganizationSummary = z.object({
   id: organizationId,
   slug: organizationSlug,
   name: z.string(),
   createdAt: z.iso.datetime(),
+})
+
+/** What the caller can create, and the role that owners hold. */
+export const OrganizationRules = z.object({
+  ownerRoleId: z
+    .string()
+    .describe(
+      "The role that owners hold. Each organization always keeps a member with it."
+    ),
+  canCreate: z
+    .boolean()
+    .describe("Whether you can create an organization and be its first owner."),
+  canCreateForOthers: z
+    .boolean()
+    .describe(
+      "Whether you can create an organization for someone else, who becomes its first owner."
+    ),
 })
 
 /** Someone who belongs to the current organization. */
@@ -58,7 +128,7 @@ export const Member = z.object({
   joinedAt: z.iso.datetime(),
 })
 
-/** A link that lets one person join the current organization. */
+/** A link that lets one person join an organization. */
 export const Invite = z.object({
   id: z.string(),
   roleId: z.string().describe("The role the person gets on joining."),

@@ -1,7 +1,12 @@
 import { z } from "zod"
 import type { Grants } from "@def9/admin-kit/host"
 import { Def9Error } from "@def9/client"
-import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  type Query,
+} from "@tanstack/react-query"
 
 /**
  * Whether the visitor may use the admin. Staff may open it app-wide. Someone
@@ -73,6 +78,11 @@ export function createAccess({
   tenants: boolean
 }) {
   const queryKey = ["def9-admin", "access"]
+  /** What one person's session can read, unlike a brand, which anyone can. */
+  const personal = {
+    predicate: ({ queryKey: [owner], meta }: Query) =>
+      owner !== queryKey[0] && !meta?.public,
+  }
   async function readAccess(signal: AbortSignal): Promise<AccessState> {
     const appWide = await ask(app, signal)
     if (appWide === "signed-out") return { kind: "signed-out" }
@@ -115,12 +125,8 @@ export function createAccess({
         previous &&
         JSON.stringify(previous) !== JSON.stringify(next)
       ) {
-        const other = {
-          predicate: (query: { queryKey: readonly unknown[] }) =>
-            query.queryKey[0] !== queryKey[0],
-        }
-        await queryClient.cancelQueries(other)
-        queryClient.removeQueries(other)
+        await queryClient.cancelQueries(personal)
+        queryClient.removeQueries(personal)
       }
       return next
     },
@@ -132,8 +138,11 @@ export function createAccess({
   /** Forgets the previous user's data, then asks the server again. */
   async function refresh() {
     await queryClient.cancelQueries()
-    queryClient.removeQueries({
-      predicate: (query) => query.queryKey[0] !== queryKey[0],
+    queryClient.removeQueries(personal)
+    // A brand that couldn't be found may be open to them now. It stays on the
+    // page until there is another answer.
+    void queryClient.invalidateQueries({
+      predicate: ({ meta }) => meta?.public === true,
     })
     await queryClient.refetchQueries({ queryKey })
   }

@@ -19,20 +19,68 @@ To see it work with a module of your own, follow [Build a multi-tenant API](/doc
 
 ## Options
 
-| Option        | Default                          | What it sets                                                                  |
-| ------------- | -------------------------------- | ----------------------------------------------------------------------------- |
-| `ownerRole`   | the built-in `system_admin` role | The ID of the role someone gets in an organization they create                |
-| `allowCreate` | `true`                           | Whether anyone signed in can create one                                       |
-| `inviteDays`  | `7`                              | How long an invite works, from 1 to 90 days                                   |
-| `labels`      | `organization`, `organizations`  | What you call them, as `singular` and `plural`. The admin doesn't use it yet. |
+| Option        | Default                          | What it sets                                                                                    |
+| ------------- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `ownerRole`   | the built-in `system_admin` role | The ID of the role that owners hold in their organization                                       |
+| `allowCreate` | `true`                           | Whether anyone signed in can create one. If not, it takes `organizations:organizations.create`. |
+| `inviteDays`  | `7`                              | How long an invite works, from 1 to 90 days                                                     |
+| `labels`      | `organization`, `organizations`  | What you call them, as `singular` and `plural`. The admin doesn't use it yet.                   |
+
+## Create an organization
+
+Whoever creates an organization becomes its first **owner**, with full access inside it and none outside it. People create theirs in [the admin](/docs/admin), or on a page of yours that calls `createOrganization`. Only the name is required:
+
+| Field  | What it is                                                                                                                   |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `name` | What people call it.                                                                                                         |
+| `slug` | The end of its web address, such as `acme-inc` in `/admin/o/acme-inc/`. It can't change later, so shared links keep working. |
+| `logo` | A PNG, JPEG or WebP image of at most 32 KB, as a `data:` URL. The admin shrinks the image someone picks.                     |
+
+Without a `slug`, Def9 makes one from the name: "Acme, Inc." gets `acme-inc`, or `acme-inc-2` when that one is taken. If you send one that's taken, you get `SLUG_TAKEN`, with a free one in `details.free`.
+
+Each person can create 20 an hour. To allow more or fewer, [set a limit](/docs/rate-limiting#set-defaults-for-an-app) for `organizations.createOrganization`.
+
+### For someone else
+
+You can also set up an organization for a customer, who becomes its first owner. In the admin, open **All organizations**, choose **New organization**, then **Someone else**. You get a link to send them. They open it, sign in or create an account, and join.
+
+It takes `organizations:organizations.create`, which your first admin has. Creating it doesn't make you a member.
+
+Your code can do the same, such as [a script](/docs/handlers#call-another-module) that sets up new customers:
+
+```ts
+const { data } = await app
+  .api(organizations)
+  .asSystem("set up customers")
+  .createOrganizationForOwner({ name: "Acme, Inc." })
+
+data.ownerInvite.token // shown only once
+```
+
+To make the link yourself, put the token after `/organizations/join?invite=` at your admin's address, such as `https://app.example.com/admin/organizations/join?invite=<token>`.
+
+The invite works once, like [any other](/docs/organizations/members#invites). If it gets lost or expires, open the organization and make another one for an owner under **Invites**.
+
+## Show its name and logo
+
+In the admin, an organization's pages show its name and logo in place of your app's. That covers the sign-in page at its address, such as `/admin/o/acme-inc/`, the page an invite link opens, and everything inside it, including the browser tab. Owners change both under **General**.
+
+The sign-in page shows them before anyone signs in. So **anyone who knows an organization's web address can see its name and logo**, and nothing else about it. If that's too much for your app, refuse `getOrganizationBrand` with [an extension](/docs/extensions). Those pages then show your app's brand.
+
+A page of your own can use the same operation:
+
+```ts
+const { data } = await api.organizations.getOrganizationBrand({
+  id: "acme-inc", // its slug or its ID
+})
+// { slug: "acme-inc", name: "Acme, Inc.", logo: null }
+```
 
 ## Say which organization
 
 Operations under `/current` work in the organization named by the `Def9-Tenant` header. [The typed client](/docs/client#organizations) sends it for you.
 
-The header takes the organization's `id` or its `slug`. Def9 makes the slug from the name, so "Acme, Inc." gets `acme-inc`, or `acme-inc-2` when that one is taken. It stays the same when the organization is renamed. The admin uses it in its address, as in `/admin/o/acme-inc/`.
-
-A slug is free again once its organization is removed. Store the `id` wherever you keep a reference to an organization.
+The header takes the organization's `id` or its `slug`. Store the `id` wherever you keep a reference to an organization, because a slug is free again once its organization is removed.
 
 ## Organizations
 

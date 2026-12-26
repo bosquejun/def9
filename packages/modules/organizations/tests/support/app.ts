@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import auth from "@def9/auth"
+import auth, { bearer, session } from "@def9/auth"
 import { defineConfig, defineLogger, type Listener } from "@def9/core"
 import { createApp } from "@def9/core/server"
 import { createRestAdapter } from "@def9/http"
@@ -20,6 +20,8 @@ type RequestOptions = {
   body?: unknown
   /** The signed-in person's cookie. */
   as?: string
+  /** An API key, as the Authorization header. */
+  bearer?: string
   /** The organization, sent as the Def9-Tenant header. */
   org?: string
 }
@@ -40,7 +42,10 @@ export async function startApp(
         },
       }),
       database: testDatabase({ directory }),
-      modules: [auth(), organizations(options)],
+      modules: [
+        auth({ strategies: [session(), bearer()] }),
+        organizations(options),
+      ],
       listeners,
     })
   )
@@ -49,10 +54,11 @@ export async function startApp(
 
   async function call(
     path: string,
-    { method = "GET", body, as, org }: RequestOptions = {}
+    { method = "GET", body, as, bearer, org }: RequestOptions = {}
   ) {
     const headers = new Headers()
     if (as) headers.set("cookie", as)
+    if (bearer) headers.set("authorization", bearer)
     if (org) headers.set("def9-tenant", org)
     const url = `https://example.test/api/v1${path}`
     const adapter = path.startsWith("/auth") ? adapters[0] : adapters[1]
@@ -72,13 +78,32 @@ export async function startApp(
     })
   }
   const signedIn = await call("/auth/sign-in", { method: "POST", body: admin })
+  const adminCookie = signedIn.cookie!
 
   return {
     call,
+    /** Creates a role that grants these permissions, and returns its ID. */
+    async createRole(name: string, permissions: string[]) {
+      const role = await call("/auth/roles", {
+        method: "POST",
+        body: { name },
+        as: adminCookie,
+      })
+      const id: string = role.body.data.id
+      const { status } = await call(`/auth/roles/permissions/${id}`, {
+        method: "PUT",
+        body: { permissions },
+        as: adminCookie,
+      })
+      if (status !== 200) throw new Error(`Granting permissions got ${status}`)
+      return id
+    },
+    /** Calls the module as the app's own code. */
+    asSystem: () => app.api(organizations).asSystem("test"),
     /** Runs what is due in the background. */
     runJobs: () => app.jobs.run(),
     /** The first admin's cookie. */
-    adminCookie: signedIn.cookie!,
+    adminCookie,
     /** Signs up someone new and returns their cookie. */
     async signUp(email: string, name: string) {
       const { cookie, status } = await call("/auth/sign-up", {

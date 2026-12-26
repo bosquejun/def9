@@ -1,18 +1,35 @@
 import type { AuthUser } from "@def9/core"
-import { defaultTenantId } from "@def9/core"
-import { defineService, UniqueConflictError } from "@def9/core/server"
+import { defaultTenantId, ipGroup } from "@def9/core"
+import {
+  defineService,
+  UniqueConflictError,
+  type UserAccess,
+} from "@def9/core/server"
 
+import { permissions } from "../../contract/permissions.ts"
+import type { NewOrganization } from "../../contract/schemas.ts"
+import { slugify } from "../../contract/slug.ts"
 import organizations from "../../index.ts"
+import { isService } from "../caller.ts"
 import { membersService } from "../members/service.ts"
 import { membersModel, organizationsModel } from "../models.ts"
-import { freeSlug } from "./slug.ts"
+import { freeSlug, isOrganizationId } from "./slug.ts"
 
-const organizationFields = ["id", "slug", "name", "createdAt"] as const
+const summaryFields = ["id", "slug", "name", "createdAt"] as const
+const organizationFields = [...summaryFields, "logo"] as const
 const { organizationRemoved } = organizations.contract.events
 
 /** Organizations, and the caller's place in each. */
 export const organizationsService = defineService(organizations, {
-  setup: ({ model, use, options, appError, transaction, events }) => {
+  setup: ({
+    model,
+    use,
+    options,
+    appError,
+    rateLimit,
+    transaction,
+    events,
+  }) => {
     const orgs = model(organizationsModel)
     const memberRows = model(membersModel)
     const members = use(membersService)
@@ -32,17 +49,28 @@ export const organizationsService = defineService(organizations, {
       return describe(id, membership?.roleId ?? null)
     }
 
-    const slugFor = (name: string) =>
-      freeSlug(name, async (slug) => {
-        const [row] = await orgs.findMany({
-          select: ["id"],
-          where: ["slug", slug],
-          limit: 1,
-        })
-        return row !== undefined
+    async function isTaken(slug: string) {
+      const [row] = await orgs.findMany({
+        select: ["id"],
+        where: ["slug", slug],
+        limit: 1,
       })
+      return row !== undefined
+    }
 
-    /** Runs again when someone else takes the chosen slug first. */
+    /** The slug someone chose, or the first free one for the name. */
+    async function slugFor({ name, slug }: NewOrganization) {
+      if (!slug) return freeSlug(slugify(name) || "organization", isTaken)
+      if (!(await isTaken(slug))) return slug
+      const free = await freeSlug(slug, isTaken)
+      throw appError(
+        "SLUG_TAKEN",
+        `Another organization has the web address ${slug}. ${free} is free.`,
+        { free }
+      )
+    }
+
+    /** Runs again when someone else takes the slug first. */
     async function withSlug<T>(write: () => Promise<T>) {
       for (let attempt = 1; ; attempt++) {
         try {
@@ -53,6 +81,22 @@ export const organizationsService = defineService(organizations, {
           }
         }
       }
+    }
+
+    /** Creates an organization, and what has to exist along with it. */
+    function createWith<T>(
+      input: NewOrganization,
+      write: (id: string) => Promise<T>
+    ) {
+      return withSlug(async () => {
+        const { name, logo = null } = input
+        const { id } = await orgs.create({
+          name,
+          slug: await slugFor(input),
+          logo,
+        })
+        return write(id)
+      })
     }
 
     // Existing single-tenant rows stay reserved until an explicit adoption.
@@ -86,21 +130,65 @@ export const organizationsService = defineService(organizations, {
         }))
       },
 
-      create(name: string, user: AuthUser) {
-        if (!options.allowCreate) {
+      /** What anyone may see of the organization with this slug or ID. */
+      async brand(slugOrId: string, ip: string | undefined) {
+        // Only names that nobody has count. Someone who tries many, to find
+        // out who uses the app, runs out, and a busy office never does.
+        const attempt = await rateLimit.attempt(
+          ip === undefined
+            ? []
+            : [
+                {
+                  name: "unknown-brand",
+                  key: ipGroup(ip),
+                  max: 30,
+                  window: "15m",
+                },
+              ]
+        )
+        const [org] = await orgs.findMany({
+          select: ["slug", "name", "logo"],
+          where: [isOrganizationId(slugOrId) ? "id" : "slug", slugOrId],
+          limit: 1,
+        })
+        if (!org) {
+          throw appError(
+            "ORGANIZATION_NOT_FOUND",
+            `No organization has the web address ${slugOrId}.`
+          )
+        }
+        await attempt.succeeded()
+        return org
+      },
+
+      /** What the caller may create. `access` is what they may do app-wide. */
+      async rules(user: AuthUser, access: UserAccess) {
+        const allowed = await access.can(permissions.organizations.create)
+        return {
+          ownerRoleId: options.ownerRole,
+          canCreate: !isService(user) && (options.allowCreate || allowed),
+          canCreateForOthers: allowed,
+        }
+      },
+
+      /** Makes the caller the first member, with the owner role. */
+      async create(input: NewOrganization, user: AuthUser, access: UserAccess) {
+        const allowed =
+          options.allowCreate ||
+          (await access.can(permissions.organizations.create))
+        if (!allowed) {
           throw appError(
             "CREATE_DISABLED",
             "This app doesn't let people create organizations."
           )
         }
-        return withSlug(async () => {
-          const { id } = await orgs.create({ name, slug: await slugFor(name) })
+        return createWith(input, async (id) => {
           await members.join(id, user, options.ownerRole)
           return describe(id, options.ownerRole)
         })
       },
 
-      adoptDefault(name: string, user: AuthUser) {
+      adoptDefault(input: NewOrganization, user: AuthUser) {
         return withSlug(async () => {
           const existing = await unclaimedDefault()
           if (!existing)
@@ -109,14 +197,20 @@ export const organizationsService = defineService(organizations, {
               "The default organization already has members or no longer exists."
             )
           const { id } = existing
-          await orgs.update(id, { name, slug: await slugFor(name) })
+          const { name, logo } = input
+          await orgs.update(id, { name, slug: await slugFor(input), logo })
           await members.join(id, user, options.ownerRole)
           return describe(id, options.ownerRole)
         })
       },
 
-      async rename(id: string, name: string, user: AuthUser) {
-        await orgs.update(id, { name })
+      /** Changes what is given, and keeps the rest. */
+      async update(
+        id: string,
+        changes: { name?: string; logo?: string | null },
+        user: AuthUser
+      ) {
+        await orgs.update(id, changes)
         return current(id, user)
       },
 
@@ -126,7 +220,7 @@ export const organizationsService = defineService(organizations, {
         search?: string
       ) {
         return orgs.findMany({
-          select: organizationFields,
+          select: summaryFields,
           ...(search && { search }),
           orderBy: [["name", "asc"]],
           pagination,
@@ -142,6 +236,7 @@ export const organizationsService = defineService(organizations, {
         return { id }
       },
 
+      createWith,
       describe,
     }
   },

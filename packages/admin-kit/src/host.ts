@@ -24,3 +24,4 @@ export {
   type SearchRecords,
 } from "./search.ts"
 export { modulePath, settingsPath } from "./navigation.tsx"
+export { tenantBrandSchema, type TenantBrand } from "./tenant-brand.ts"
