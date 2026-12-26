@@ -1,6 +1,6 @@
 {
   "name": "@def9/plan-limits",
-  "version": "0.3.0",
+  "version": "0.2.2",
   "description": "Holds the member limit of a billing plan in Def9 apps, by refusing invites once an organization is full",
   "keywords": [
     "def9",

@@ -1,36 +1,5 @@
 # @def9/admin
 
-## 0.3.0
-
-### Patch Changes
-
-- 88f8427: People can sign in with Google and GitHub. Turn it on with `auth({ signInWith: [google(), github()] })` and set each one's client ID and secret. The admin's sign-in page then has a button for both. A page of your own can use `startProviderSignIn` and `session.finishProviderSignIn()`. See [Google and GitHub](https://def9.dev/docs/auth/google-and-github).
-
-  In the admin's settings, **Password** is now **Sign-in methods**, where people also connect and disconnect accounts. **Its address changed** from `/settings/auth/password` to `/settings/auth/sign-in-methods`.
-
-  A user may now have no password, and sets a first one with `setPassword`. Auth adds a migration, which runs when the app starts. **If your app owns auth's tables** (`migrations: "app"`), create `auth__identities` in a migration of your own.
-
-  - `account.pages` in `defineAdmin()` adds pages that anyone can open to the admin, for a module that supplies its sign-in.
-  - `ProviderMark` in `@def9/ui` draws Google's and GitHub's logos.
-  - Short messages in the corner of the built admin, such as billing's after a payment, look right again. The admin's own security policy blocked their styles.
-
-- f8ca6f5: Every Def9 module now says what it's for in its `package.json`, such as `"def9": { "category": "payments" }`, so a directory can read it without running the module.
-- 552c630: Every Def9 module and adapter now has the npm keyword `def9`, so one search finds them all, and its `package.json` says which of the two it is, its ID and what it extends.
-- 263148f: Creating the first admin takes one step less. With the admin installed, the app now logs a setup link that already holds the token, and `def9 develop` opens it in your browser. While an app has no system admin, `/admin` leads to the setup page instead of a sign-in form that can't work yet. **The log message changed**: with the admin installed, the token is at the end of the link, after `#token=`. An app without the admin still logs `Setup token: …`.
-
-  - Set `DEF9_APP_URL`, or `url` in `defineConfig()`, to your app's public address to get the whole link on a server.
-  - `GET /api/v1/auth/setup` (`getSetup`) says whether the app still needs its first system admin, for a setup page of your own.
-  - The token stays the same while `def9 develop` runs, so saving a file no longer breaks a setup page you have open.
-
-- Updated dependencies [88f8427]
-- Updated dependencies [a928990]
-- Updated dependencies [04aa268]
-- Updated dependencies [263148f]
-  - @def9/admin-kit@0.3.0
-  - @def9/ui@0.3.0
-  - @def9/core@0.3.0
-  - @def9/client@0.3.0
-
 ## 0.2.2
 
 ### Patch Changes
