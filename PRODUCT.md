@@ -20,7 +20,7 @@ Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth
 
 ## Positioning
 
-**A TypeScript framework for SaaS apps, with auth, teams, billing and an admin as modules you install instead of a boilerplate you maintain.** Never call it a starter kit: it has no email or social sign-in, and no pages for the app's own customers.
+**A TypeScript framework for SaaS apps, with auth, teams, billing and an admin as modules you install instead of a boilerplate you maintain.** Never call it a starter kit: it has no email, and no pages for the app's own customers.
 
 The promise is building your SaaS one feature at a time. Its test is adding a second feature to a working application without rebuilding its admin, permissions, transport or data access.
 

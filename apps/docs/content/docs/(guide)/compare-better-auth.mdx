@@ -17,7 +17,7 @@ Better Auth is a library: it handles accounts, and the rest of the app is yours.
 | What it is                       | A framework for the whole server            | [An auth library][ba-intro]                                                                     |
 | Server framework                 | [Its own Fastify server][fastify]           | [Any][ba-compare]                                                                               |
 | Database                         | [SQLite][deploy] or [Postgres][postgres]    | [SQLite, PostgreSQL, MySQL and more][ba-databases]                                              |
-| Sign-in                          | [Email and password][auth]                  | Password, [Google, GitHub][ba-social], [passkeys][ba-passkey], [magic links][ba-magic] and more |
+| Sign-in                          | Password, [Google, GitHub][providers]       | Password, [Google, GitHub][ba-social], [passkeys][ba-passkey], [magic links][ba-magic] and more |
 | Two-factor codes                 | [Not yet][roadmap]                          | [Yes][ba-2fa]                                                                                   |
 | Organizations                    | [Members, roles and invites][organizations] | [Members, roles, invites and teams][ba-org]                                                     |
 | Your data, kept per organization | [Yes][tenants]                              | [Its page doesn't say][ba-org]                                                                  |
@@ -52,7 +52,7 @@ In Def9, you [mark a model as belonging to an organization][tenants]. Every read
 ## When Better Auth is the better choice
 
 - You **already have an app**. Better Auth goes into it, with guides for [Next.js][ba-next], [Hono][ba-hono], [Fastify][ba-fastify] and others. Def9 starts its own Fastify server, apart from the one you have.
-- You need **Google, GitHub, passkeys, two-factor codes or [single sign-on][ba-sso]** now. Def9 has email and password, and API keys for programs.
+- You need **passkeys, two-factor codes or [single sign-on][ba-sso]** now. Def9 has passwords, [Google and GitHub][providers], and API keys for programs.
 - You want **MySQL or several servers**. A Def9 app keeps its data in SQLite or [Postgres][postgres] and runs on [one machine][deploy].
 - You need to **ban people, or sign in as them** to see what they see. Def9 can't do either.
 - You want **a stable release**. Def9 is still in preview.
@@ -85,12 +85,12 @@ In Def9, you [mark a model as belonging to an organization][tenants]. Every read
 </Cards>
 
 [admin]: /docs/admin
-[auth]: /docs/auth#ways-to-sign-in
 [billing]: /docs/billing
 [deploy]: /docs/deploy#whats-supported
 [postgres]: /docs/postgres
 [fastify]: /docs/fastify
 [organizations]: /docs/organizations
+[providers]: /docs/auth/google-and-github
 [roadmap]: /docs/roadmap
 [tenants]: /docs/organizations/tenants
 [ba-2fa]: https://better-auth.com/docs/plugins/2fa

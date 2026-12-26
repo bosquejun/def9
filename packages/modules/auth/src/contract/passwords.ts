@@ -20,6 +20,11 @@ export const passwords = defineContract({
     }),
     INVALID_TOKEN: sharedErrors.INVALID_TOKEN,
     SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
+    RECENT_SIGN_IN_REQUIRED: sharedErrors.RECENT_SIGN_IN_REQUIRED,
+    PASSWORD_SET: error({
+      kind: "conflict",
+      message: "This account has a password already. Change it instead.",
+    }),
   },
   operations: {
     changePassword: mutation({
@@ -34,6 +39,22 @@ export const passwords = defineContract({
         "WEAK_PASSWORD",
         "USER_NOT_FOUND",
         "RATE_LIMITED",
+        "SIGN_IN_REQUIRED",
+      ],
+    }),
+    setPassword: mutation({
+      path: "/set-password",
+      rateLimit: { max: 10, window: "1h", by: "caller" },
+      label: "Set Password",
+      description:
+        "Gives an account without a password its first one, so its owner can also sign in with their email. They must have signed in within the last 15 minutes.",
+      input: z.object({ password }),
+      output: successOutput,
+      errors: [
+        "PASSWORD_SET",
+        "WEAK_PASSWORD",
+        "RECENT_SIGN_IN_REQUIRED",
+        "USER_NOT_FOUND",
         "SIGN_IN_REQUIRED",
       ],
     }),
@@ -56,7 +77,7 @@ export const passwords = defineContract({
       rateLimit: { max: 10, window: "15m", by: "ip" },
       label: "Reset Password",
       description:
-        "Sets a new password with a token from createResetToken and ends all of the user's sessions. With session() installed it also starts a new one.",
+        "Sets a new password with a token from createResetToken. It ends all of the user's sessions and disconnects their accounts at Google and GitHub, so that nobody else keeps a way in. With session() installed it also starts a new session.",
       input: z.object({ token: z.string().min(1).max(512), password }),
       output: Session,
       errors: ["INVALID_TOKEN", "WEAK_PASSWORD"],

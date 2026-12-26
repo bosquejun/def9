@@ -250,6 +250,30 @@ const migrations: Record<string, Migration> = {
         .execute()
     },
   },
+  "0009_identities": {
+    async up(db) {
+      await db.schema
+        .createTable("auth__identities")
+        .addColumn("id", "text", (column) => column.primaryKey().notNull())
+        .addColumn("userId", "text", (column) =>
+          column.notNull().references("auth__users.id").onDelete("cascade")
+        )
+        .addColumn("provider", "text", (column) => column.notNull())
+        .addColumn("providerUserId", "text", (column) => column.notNull())
+        .addColumn("email", "text")
+        .addColumn("createdAt", "text", (column) => column.notNull())
+        .addUniqueConstraint("auth__identities_provider_providerUserId", [
+          "provider",
+          "providerUserId",
+        ])
+        .execute()
+      await db.schema
+        .createIndex("auth__identities_userId")
+        .on("auth__identities")
+        .column("userId")
+        .execute()
+    },
+  },
 }
 
 export default migrations

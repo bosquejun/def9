@@ -1,0 +1,6 @@
+{
+  "title": "Auth",
+  "icon": "auth",
+  "defaultOpen": true,
+  "pages": ["google-and-github"]
+}

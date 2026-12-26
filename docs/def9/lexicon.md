@@ -27,6 +27,8 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Permission | A named capability an operation can require: `{ label?, description }`, optionally inside one group | `definePermissions`, `crud()` |
 | Grant | An app's decision that a role holds a permission; stored by the auth module | auth module |
 | Role | A named set of grants assigned to users; `system_admin` is built in and seeded with every permission as normal grants | auth module |
+| Sign-in provider | A service whose accounts people can sign in with, such as Google | `signInWith` in `auth()` |
+| Identity | The link from a user to their account at a sign-in provider | auth module |
 | Policy | A resource's server-side ownership rules: a `scope` and per-row `can` checks | `defineResourcePolicy` |
 | Gap | Something a module asks the app for because it can't know or do it alone, such as the name a new customer gets in Stripe. It has exactly one answer, from a binding or the module's default | `gap` |
 | Job | Background work a module queues from a service or runs on a schedule | `defineJob` |

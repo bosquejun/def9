@@ -1,5 +1,6 @@
 import { combineContracts } from "@def9/core"
 
+import { identities } from "./contract/identities.ts"
 import { passwords } from "./contract/passwords.ts"
 import { roles } from "./contract/roles.ts"
 import { User } from "./contract/schemas.ts"
@@ -8,6 +9,11 @@ import { setup } from "./contract/setup.ts"
 import { apiKeys } from "./contract/api-keys.ts"
 import { users } from "./contract/users.ts"
 
+export {
+  Identity,
+  SignInMethods,
+  SignInProvider,
+} from "./contract/identities.ts"
 export { permissions } from "./contract/permissions.ts"
 export { Permission, Role, RolePermissions } from "./contract/roles.ts"
 export { Session, User } from "./contract/schemas.ts"
@@ -18,5 +24,5 @@ export { ApiKey } from "./contract/api-keys.ts"
 export const contract = combineContracts({
   api: { baseSegment: "auth" },
   entity: User,
-  contracts: { setup, sessions, passwords, apiKeys, users, roles },
+  contracts: { setup, sessions, identities, passwords, apiKeys, users, roles },
 })

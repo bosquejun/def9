@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { password, startServer, type Server } from "./support/app.ts"
+import { returnTo } from "./support/providers.ts"
 
 /**
  * Who may call each route: "public", "signed-in", or the permission it needs.
@@ -14,8 +15,15 @@ const access: Record<string, string> = {
   "POST /api/v1/auth/sign-up": "public",
   "POST /api/v1/auth/sign-in": "public",
   "POST /api/v1/auth/reset-password": "public",
+  "GET /api/v1/auth/sign-in-providers": "public",
+  "POST /api/v1/auth/provider-sign-in": "public",
+  "POST /api/v1/auth/provider-sign-in/finish": "public",
   "GET /api/v1/auth/session": "signed-in",
   "POST /api/v1/auth/change-password": "signed-in",
+  "POST /api/v1/auth/set-password": "signed-in",
+  "GET /api/v1/auth/sign-in-methods": "signed-in",
+  "POST /api/v1/auth/identities/connect": "signed-in",
+  "DELETE /api/v1/auth/identities/{id}": "signed-in",
   "GET /api/v1/auth/api-keys": "auth:apiKeys.manage",
   "POST /api/v1/auth/api-keys": "auth:apiKeys.manage",
   "POST /api/v1/auth/api-keys/revoke": "auth:apiKeys.manage",
@@ -100,6 +108,10 @@ const peopleOnly: Record<string, Record<string, unknown> | undefined> = {
     currentPassword: password,
     newPassword: "another long password",
   },
+  "POST /api/v1/auth/set-password": { password },
+  "GET /api/v1/auth/sign-in-methods": undefined,
+  "POST /api/v1/auth/identities/connect": { provider: "google", returnTo },
+  "DELETE /api/v1/auth/identities/{id}": {},
   "POST /api/v1/auth/password-resets": { userId: "missing" },
   "GET /api/v1/auth/api-keys": undefined,
   "POST /api/v1/auth/api-keys": { name: "minted" },

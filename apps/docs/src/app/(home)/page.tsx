@@ -32,7 +32,7 @@ const modules: { id: ModuleId; name: string; brings: string[] }[] = [
     id: "auth",
     name: "Auth",
     brings: [
-      "Sign-up and sign-in",
+      "Sign-in with Google or GitHub",
       "Sessions people can end",
       "Limits on wrong passwords",
       "Roles and permissions",

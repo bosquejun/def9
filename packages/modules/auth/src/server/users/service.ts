@@ -70,10 +70,11 @@ export const usersService = defineService(auth, {
         return user
       },
 
+      /** Stores a new user. Without a password hash, they sign in some other way. */
       async create(input: {
         email: string
-        name?: string
-        passwordHash: string
+        name?: string | null
+        passwordHash: string | null
       }) {
         try {
           const { passwordHash: _, ...user } = await users.create({

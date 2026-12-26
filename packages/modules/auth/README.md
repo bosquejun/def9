@@ -1,6 +1,6 @@
 # @def9/auth
 
-Accounts for [Def9](https://def9.dev) apps: sign-up and sign-in, sessions, roles, permissions and API keys. Every app made with `npx @def9/cli create` already has it. In a project without it:
+Accounts for [Def9](https://def9.dev) apps: sign-in with a password, Google or GitHub, sessions, roles, permissions and API keys. Every app made with `npx @def9/cli create` already has it. In a project without it:
 
 ```sh
 npx def9 add auth
@@ -35,6 +35,7 @@ Browser code imports `@def9/auth/contract` and `@def9/auth/client`, which contai
 ## Read more
 
 - [Auth guide](https://def9.dev/docs/auth)
+- [Google and GitHub](https://def9.dev/docs/auth/google-and-github)
 - [Permissions](https://def9.dev/docs/permissions)
 
 Def9 is a developer preview, so expect changes between versions. All its packages share one version, and `npx def9 upgrade` moves them together.

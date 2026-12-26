@@ -13,7 +13,8 @@ import {
 import { z } from "zod"
 
 import { AccountPage } from "@/components/account-page.tsx"
-import { memberships, session } from "@/lib/api.ts"
+import { memberships, session, signInProviders } from "@/lib/api.ts"
+import { pageLeft, providerAnswer } from "@/lib/provider-page.ts"
 import { AppLayout } from "@/routes/app-layout.tsx"
 
 /** Shown when a page can't load its data, such as while the API is down. */
@@ -58,9 +59,29 @@ const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-in",
   validateSearch: z.object({ redirect: localPath }),
+  // The form works without them, so a failure only leaves their buttons out.
+  loader: ({ context }) => context.queryClient.prefetchQuery(signInProviders),
   component: lazyRouteComponent(
     () => import("@/routes/sign-in.tsx"),
     "SignInPage"
+  ),
+  pendingComponent: SplashLoader,
+})
+
+/** Where people come back to from Google or GitHub, which know this address. */
+const providerReturnRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sign-in/return",
+  async beforeLoad({ context }) {
+    const { state, code } = providerAnswer()
+    // They canceled there, or opened this page by themselves.
+    if (!state || !code) throw redirect({ to: "/sign-in", replace: true })
+    await session.finishProviderSignIn(context.queryClient, { state, code })
+    throw redirect({ href: pageLeft(), replace: true })
+  },
+  errorComponent: lazyRouteComponent(
+    () => import("@/routes/sign-in-failed.tsx"),
+    "SignInFailed"
   ),
   pendingComponent: SplashLoader,
 })
@@ -123,6 +144,7 @@ export const queryClient = new QueryClient({
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     signInRoute,
+    providerReturnRoute,
     setupRoute,
     appRoute.addChildren([feedbackRoute]),
   ]),

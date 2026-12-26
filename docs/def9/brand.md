@@ -22,7 +22,7 @@ The tagline is for playful spots, such as social posts and the CLI banner. Never
 
 The site reads the first three from [shared.ts](../../apps/docs/src/lib/shared.ts). READMEs open with the sentence and add (pronounced "define"). The home page introduction stays shorter, because the headline and the sections below it do the rest.
 
-- **Framework:** not a platform, toolkit or starter kit. Def9 has no email or social sign-in, which people expect from a starter kit.
+- **Framework:** not a platform, toolkit or starter kit. Def9 has no email and no pages for an app's own customers, which people expect from a starter kit.
 - **Module:** the name for an installable part. Name the modules where you can, because people search for auth, billing and admin, not for modules. The title leaves billing out, because search results cut it off after about 60 characters.
 - **Teams:** only when introducing Def9 to newcomers. Everywhere else, write "organizations", as [the glossary](../../GLOSSARY.md) says.
 - **Boilerplate:** the thing to compare Def9 with. A boilerplate is a copy you maintain, and Def9's modules are packages you update.

@@ -37,6 +37,7 @@ import StepGuideDemo from "./ui-examples/step-guide.tsx"
 import SidebarDemo from "./ui-examples/sidebar.tsx"
 import SeparatorDemo from "./ui-examples/separator.tsx"
 import IconDemo from "./ui-examples/icon.tsx"
+import ProviderMarkDemo from "./ui-examples/provider-mark.tsx"
 import LogoDemo from "./ui-examples/brand.tsx"
 import LogomarkDemo from "./ui-examples/logo-mark.tsx"
 import LogowordmarkDemo from "./ui-examples/wordmark.tsx"
@@ -75,6 +76,7 @@ const examples: Record<PreviewName, ComponentType> = {
   sidebar: SidebarDemo,
   separator: SeparatorDemo,
   icon: IconDemo,
+  "provider-mark": ProviderMarkDemo,
   brand: LogoDemo,
   "logo-mark": LogomarkDemo,
   wordmark: LogowordmarkDemo,

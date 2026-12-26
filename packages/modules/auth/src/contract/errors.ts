@@ -28,4 +28,21 @@ export const sharedErrors = {
     kind: "bad_request",
     message: "The token is unknown, used or expired.",
   }),
+  SIGN_UP_DISABLED: error({
+    kind: "forbidden",
+    message: "Sign-up is turned off for this app.",
+  }),
+  SETUP_REQUIRED: error({
+    kind: "forbidden",
+    message: "Create the first system admin before using accounts.",
+  }),
+  SESSIONS_DISABLED: error({
+    kind: "forbidden",
+    message: "Cookie sessions are turned off for this app.",
+  }),
+  RECENT_SIGN_IN_REQUIRED: error({
+    kind: "forbidden",
+    message:
+      "Sign in again first. This takes a sign-in from the last 15 minutes.",
+  }),
 }

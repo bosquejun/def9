@@ -76,6 +76,17 @@ node scripts/try-billing.mjs
 
 It starts a copy of the sample with a stand-in for Stripe and customers in every state, prints the accounts to sign in with, and removes everything when you stop it.
 
+### Google and GitHub
+
+People can sign in to the sample with Google and GitHub once you [register it there and set the keys](https://def9.dev/docs/auth/google-and-github). To try it without that, run
+
+```sh
+bun run build --filter=@def9/sample
+node scripts/try-sign-in.mjs
+```
+
+It starts a copy of the sample with a stand-in for both and some made-up accounts, and removes everything when you stop it.
+
 ### Web app
 
 `apps/web` is a React app that uses the sample's API through [`@def9/client`](docs/def9/client.md). Start the API, then run this in another terminal and open `http://localhost:5173`.

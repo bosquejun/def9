@@ -1,7 +1,7 @@
 import { Button } from "@def9/ui/components/button"
 import { SplashLoader } from "@def9/ui/components/loader"
 import { Skeleton } from "@def9/ui/components/skeleton"
-import { GrantsContext, TenantContext } from "@def9/admin-kit/host"
+import { GrantsContext, TenantContext, type Load } from "@def9/admin-kit/host"
 import { useQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 
@@ -12,17 +12,23 @@ import { useShell } from "../shell/context.ts"
 import { lastTenant } from "../tenants.ts"
 import { SignInLayout } from "./sign-in-layout.tsx"
 
-/** Decides between the admin, the sign-in screen, and a reason for neither. */
-export function Gate() {
-  const { access, tenant, open, home } = useShell()
-  const { data, error, refetch, isFetching } = useQuery(access.options)
-  const inTenant = (staff: boolean, children: ReactNode) => (
+/** Gives a screen the open tenant, and where the admin is. */
+function useInTenant() {
+  const { tenant, open, home } = useShell()
+  return (staff: boolean, children: ReactNode) => (
     <TenantContext
       value={{ id: tenant, staff, open, home, last: lastTenant() }}
     >
       {children}
     </TenantContext>
   )
+}
+
+/** Decides between the admin, the sign-in screen, and a reason for neither. */
+export function Gate() {
+  const { access } = useShell()
+  const { data, error, refetch, isFetching } = useQuery(access.options)
+  const inTenant = useInTenant()
 
   if (data?.kind === "allowed" && !error)
     return inTenant(
@@ -31,7 +37,7 @@ export function Gate() {
         <AdminLayout key={JSON.stringify([data.userId, data.grants])} />
       </GrantsContext>
     )
-  if (data?.kind === "signed-out") return <SignIn />
+  if (data?.kind === "signed-out") return inTenant(false, <SignIn />)
   if (data?.kind === "denied") return <Denied />
   if (data?.kind === "choose") return inTenant(false, <ChooseTenant />)
   if (data?.kind === "tenant-denied") return <TenantDenied />
@@ -66,6 +72,19 @@ function SignIn() {
     <ModuleView id={account.id} fallback={<SplashLoader />}>
       <SignInLayout>
         <Screen onSignedIn={access.refresh} />
+      </SignInLayout>
+    </ModuleView>
+  )
+}
+
+/** One of the pages that a module opens to anyone, such as the way back from Google. */
+export function AccountPage({ id, load }: { id: string; load: Load }) {
+  const Page = loadedComponent(load)
+  return useInTenant()(
+    false,
+    <ModuleView id={id} fallback={<SplashLoader />}>
+      <SignInLayout>
+        <Page />
       </SignInLayout>
     </ModuleView>
   )

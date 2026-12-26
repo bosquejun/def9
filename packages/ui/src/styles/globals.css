@@ -2,6 +2,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Sonner adds these to the page itself, which the admin's CSP doesn't allow. */
+@import "sonner/dist/styles.css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 /* Browsers download a font only when a page uses it. */

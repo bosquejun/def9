@@ -37,6 +37,29 @@ export const sessionsModel = defineModel(auth, {
   foreignKeys: { userId: fk(usersModel, { onDelete: "cascade" }) },
 })
 
+/** An account elsewhere that a user signs in with, by the provider's own ID for it. */
+export const identitiesModel = defineModel(auth, {
+  name: "identities",
+  primaryKey: { column: "id", prefix: "idn" },
+  schema: z.object({
+    id: id("idn"),
+    userId: z.string(),
+    provider: z
+      .string()
+      .describe("ID of the sign-in provider, such as google."),
+    providerUserId: z
+      .string()
+      .describe("The provider's ID for the account, which never changes."),
+    email: z
+      .string()
+      .nullable()
+      .describe("The account's address there, so its owner can tell it apart."),
+    createdAt: timestamp,
+  }),
+  unique: [["provider", "providerUserId"]],
+  foreignKeys: { userId: fk(usersModel, { onDelete: "cascade" }) },
+})
+
 export const apiKeysModel = defineModel(auth, {
   name: "api-keys",
   primaryKey: { column: "id", prefix: "key" },

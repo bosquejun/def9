@@ -9,6 +9,14 @@ export const passwordHandlers: AuthHandlers = {
     await use(passwordsService).change(authUser.id, input, session.token)
     return { success: true }
   },
+  async setPassword({ input, authUser, use, session, error }) {
+    if (isService(authUser)) throw error("SIGN_IN_REQUIRED")
+    await use(passwordsService).setFirst(
+      { authUser, token: session.token },
+      input.password
+    )
+    return { success: true }
+  },
   createResetToken({ input, authUser, use, error }) {
     // A stolen key could otherwise turn itself into a user's password.
     if (isService(authUser)) throw error("SIGN_IN_REQUIRED")

@@ -14,6 +14,7 @@ import { z } from "zod"
 
 import { noteHandlers, notes } from "./notes.ts"
 import { startPayments } from "./payments.ts"
+import { startProviders } from "./providers.ts"
 import { readReference } from "./reference.ts"
 
 export const password = "a long enough password"
@@ -55,6 +56,7 @@ export async function startServer(
   const directory = mkdtempSync(join(tmpdir(), "def9-security-"))
   const logs: string[] = []
   const payments = await startPayments(t)
+  const providers = await startProviders(t)
   const app = createApp(
     defineConfig({
       // Stripe's events are handled when a test says so.
@@ -72,7 +74,11 @@ export async function startServer(
       }),
       security: limits ? undefined : { rateLimit: false },
       modules: [
-        auth({ strategies: [session(), bearer(), basic()], setupToken }),
+        auth({
+          strategies: [session(), bearer(), basic()],
+          signInWith: providers.signInWith,
+          setupToken,
+        }),
         notes(),
         ...(tenants ? [organizations()] : []),
         payments.module,
@@ -215,6 +221,8 @@ export async function startServer(
     must,
     admin,
     stripe,
+    /** The stand-in for Google and GitHub. */
+    providers,
     deliver,
 
     /** Subscribes the caller to the paid plan, as if they paid on Stripe's page. */

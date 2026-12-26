@@ -15,14 +15,6 @@ export const signInService = defineService(auth, {
     const sessions = use(sessionsService)
     const setup = use(setupService)
 
-    async function requireSetup() {
-      if (await setup.isDone()) return
-      throw appError(
-        "SETUP_REQUIRED",
-        "Create the first system admin before using accounts."
-      )
-    }
-
     return {
       async signUp({ password, ...input }: NewUser, client: Client = {}) {
         if (!options.signUp) {
@@ -31,7 +23,7 @@ export const signInService = defineService(auth, {
             "Sign-up is turned off for this app."
           )
         }
-        await requireSetup()
+        await setup.requireDone()
         passwords.requireStrong(password)
         if (await users.findByEmail(input.email)) {
           throw users.emailTaken()
@@ -48,13 +40,8 @@ export const signInService = defineService(auth, {
 
       async signIn(email: string, password: string, client: Client = {}) {
         // Checked first so the response never reveals whether the password was right.
-        if (!sessions.enabled) {
-          throw appError(
-            "SESSIONS_DISABLED",
-            "Cookie sessions are turned off for this app. Use an API key or Basic credentials."
-          )
-        }
-        await requireSetup()
+        sessions.requireEnabled()
+        await setup.requireDone()
         const signedIn = await passwords.signIn(email, password, client)
         if (!signedIn) {
           throw appError(

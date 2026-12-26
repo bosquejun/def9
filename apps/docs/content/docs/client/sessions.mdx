@@ -34,3 +34,5 @@ const signOut = useMutation(session.signOut())
 They clear what was loaded for the previous person, so the next one never sees it.
 
 Create `session` in [the query options file](/docs/client/tanstack-query).
+
+`session.finishProviderSignIn()` does the same for someone who comes back from Google or GitHub. See [Build your own page](/docs/auth/google-and-github#build-your-own-page).

@@ -14,6 +14,7 @@ import {
   Organizations,
   PlanLimits,
   Plans,
+  ProviderSignIn,
   Screens,
   Tenants,
 } from "./module-pages.tsx"
@@ -66,6 +67,7 @@ const drawings: Record<string, ComponentType> = {
   client: Client,
   deploy: Server,
   auth: Auth,
+  "auth/google-and-github": ProviderSignIn,
   admin: Admin,
   "admin/screens": Screens,
   organizations: Organizations,

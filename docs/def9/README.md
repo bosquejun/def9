@@ -17,7 +17,7 @@ Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth
 | [organizations.md](organizations.md) | Single- and multi-tenant apps, tenants in the core, and the organizations module |
 | [client.md](client.md) | The typed client, TanStack Query options, forms and sessions |
 | [admin.md](admin.md) | The admin module, and how modules add screens to it |
-| [auth.md](auth.md) | The auth module: users, sessions, passwords, roles |
+| [auth.md](auth.md) | The auth module: users, sessions, passwords, Google and GitHub, roles |
 | [billing.md](billing.md) | The billing module: customers, syncing with Stripe, and which plan applies |
 | [security.md](security.md) | Security defaults the core enforces |
 | [ai-native.md](ai-native.md) | Agent tools at runtime and agent-friendly development |
