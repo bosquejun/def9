@@ -1,6 +1,6 @@
 {
   "name": "@def9/redis",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Share cached values between a Def9 app's servers in Redis or Valkey",
   "keywords": [
     "def9",
