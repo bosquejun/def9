@@ -3,6 +3,7 @@
   "version": "0.2.2",
   "description": "Holds the member limit of a billing plan in Def9 apps, by refusing invites once an organization is full",
   "keywords": [
+    "def9",
     "def9-module",
     "typescript",
     "saas",
@@ -11,7 +12,15 @@
     "multi-tenant"
   ],
   "def9": {
-    "category": "payments"
+    "type": "module",
+    "id": "plan-limits",
+    "category": "payments",
+    "extends": [
+      "organizations.createInvite"
+    ],
+    "needs": [
+      "billing"
+    ]
   },
   "license": "MIT",
   "homepage": "https://def9.dev",

@@ -1,16 +1,16 @@
 ---
-title: "Modules and extensions"
+title: "Modules, extensions and adapters"
 description: "Everything you can add to a Def9 app, and how to list your own."
 seo:
   title: "Def9 modules and extensions: auth, teams, billing, admin"
-  description: "Find a module or an extension for your Def9 app: auth, organizations, billing, plan limits and an admin. See what each one does, or list your own."
+  description: "Find modules, extensions and adapters for your Def9 app: auth, organizations, billing, an admin, Postgres and Redis. Or list your own."
 ---
 
 <DirectoryOpening>
 
 Install a feature instead of building it.
 
-Auth is in every new app, and each other Def9 module takes one command. It can bring tables, an API, permissions and admin screens. To add to a module, install an [extension](/docs/extensions). Its page lists what it needs first.
+Auth is in every new app, and each other Def9 module takes one command. It can bring tables, an API, permissions and admin screens. To add to a module, install an [extension](/docs/extensions). Its page lists what it needs first. [Adapters](/docs/adapters) connect an app to a server, database or cache. Install one with npm, then set it in your config.
 
 </DirectoryOpening>
 
@@ -34,19 +34,19 @@ Build [a module](/docs/modules) or [an extension](/docs/extensions) for what onl
 
 ## List your own
 
-1. **Publish it on npm**
+1. **Describe it in `package.json`**
+
+   Two keywords and a short `def9` field, like the ones here.
+
+2. **Publish it on npm**
 
    Its code has to be somewhere people can read it.
 
-2. **Add your entry**
+3. **Wait for its card**
 
-   One short block, like the one here.
+   Once a week we look for new packages on npm. Someone looks at each one before it's listed.
 
-3. **Open a pull request**
-
-   Once that's merged, it has a card here.
-
-[Add yours on GitHub](https://github.com/bosquejun/def9/edit/main/apps/docs/content/directory.json) [How to share a module](/docs/modules#share-a-module)
+[Prepare your package](/docs/modules#share-a-module) [See every listed file](https://github.com/bosquejun/def9/tree/main/directory)
 
 <include>../../generated/directory/example.mdx</include>
 

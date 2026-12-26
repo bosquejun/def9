@@ -3,7 +3,7 @@
 
 /** What can be looked up about a card. */
 export type CardFacts = {
-  /** Module or Extension. */
+  /** Module, Extension or Adapter. */
   type: string
   category: string
   /** What the search looks through. */

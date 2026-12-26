@@ -64,7 +64,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Term | Meaning | Defined with |
 | --- | --- | --- |
 | Core | The framework itself: definitions, pipeline, startup checks | `@def9/core` |
-| Adapter | Connects the core to a server, database or agent protocol | `@def9/adapter-*` |
+| Adapter | A package that connects the core to a server, database or cache, set in the app's config instead of `modules` | a provider interface, such as `CacheProvider` |
 | Integration | Connects module pages to a React router | `@def9/client-*` |
 | Auth provider | The core interface that resolves who is calling | `AuthProvider` |
 | Strategy | One way the auth module signs people in: local, OIDC, Clerk | `defineAuthStrategy` |

@@ -8,8 +8,14 @@ import { directoryRoute } from "@/lib/shared"
 
 import { Command } from "./command.tsx"
 import { ShortDownloads } from "./downloads.tsx"
-import { ExtensionDrawing, ModuleDrawing, PlaceDrawing } from "./drawing.tsx"
+import {
+  AdapterDrawing,
+  ExtensionDrawing,
+  ModuleDrawing,
+  PlaceDrawing,
+} from "./drawing.tsx"
 import { entryParts, parts, textOf } from "./parts.ts"
+import { CardWarning } from "./release.tsx"
 import { TypeBadge } from "./tags.tsx"
 
 const card =
@@ -20,7 +26,7 @@ const about = "text-sm text-pretty text-secondary-foreground"
 const small =
   "text-xs wrap-anywhere text-muted-foreground [&_a]:relative [&_a]:py-space-xsmall"
 
-/** One module or extension in the directory. */
+/** One package in the directory. */
 export function DirectoryEntry({
   id,
   addsTo,
@@ -45,6 +51,8 @@ export function DirectoryEntry({
         <div className="flex w-18 shrink-0">
           {addsTo ? (
             <ExtensionDrawing id={id} addsTo={addsTo} />
+          ) : textOf(type) === "Adapter" ? (
+            <AdapterDrawing id={id} />
           ) : (
             <ModuleDrawing id={id} />
           )}
@@ -74,6 +82,7 @@ export function DirectoryEntry({
         </div>
       </div>
       <p className={about}>{entry.description}</p>
+      <CardWarning id={id} />
       {/* At the bottom, so that a row of cards lines up. The category and the
           type each keep a side, so people can compare a column of them. */}
       <div
@@ -88,7 +97,7 @@ export function DirectoryEntry({
           </li>
           <li>{author}</li>
         </ul>
-        <TypeBadge extension={Boolean(addsTo)}>{type}</TypeBadge>
+        <TypeBadge type={textOf(type)}>{type}</TypeBadge>
       </div>
       <Command command={textOf(entry.command)} />
     </li>

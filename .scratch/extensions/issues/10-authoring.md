@@ -13,3 +13,7 @@ How does someone go from nothing to a package they can trust, and how does code 
 - What authors test with. `@def9/test-support`, which runs our own modules on SQLite and Postgres, isn't published.
 - Whether the template can publish from GitHub Actions without a stored npm token. npm plans to end direct publishing with tokens that skip two-factor authentication on 28 February 2027.
 - Whether a command checks a package before it's published: its entry points, its peer dependencies, its migrations on both databases, and that no server code reaches the browser.
+
+## Notes
+
+[A Def9 command writes the `def9` block](09-package.md) in `package.json` from the code. Decide here which command, and when it runs.

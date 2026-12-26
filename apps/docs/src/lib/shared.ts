@@ -14,5 +14,5 @@ export const siteUrl = "https://def9.dev"
 export const githubUrl = "https://github.com/bosquejun/def9"
 export const npmUrl = "https://www.npmjs.com/org/def9"
 export const docsRoute = "/docs"
-/** The directory of modules and extensions, a page of its own beside the docs. */
+/** The directory of modules, extensions and adapters, a page of its own beside the docs. */
 export const directoryRoute = "/directory"

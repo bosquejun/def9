@@ -7,6 +7,7 @@ import type { ReactNode } from "react"
 import { Command } from "@/components/directory/command"
 import { PackageHeader } from "@/components/directory/header"
 import { Readme } from "@/components/directory/readme"
+import { ReleaseLine } from "@/components/directory/release"
 import { links } from "@/components/home/text"
 import {
   directoryPackage,
@@ -24,6 +25,13 @@ type Props = { params: Promise<{ id: string }> }
 async function packageIn({ params }: Props) {
   const { id } = await params
   return directoryPackage(id)!
+}
+
+/** What each type is called in a sentence. */
+const kinds = {
+  Module: "A module",
+  Extension: "An extension",
+  Adapter: "An adapter",
 }
 
 const and = new Intl.ListFormat("en-GB")
@@ -78,10 +86,17 @@ export default async function PackagePage(props: Props) {
             </p>
           )}
           <Command command={entry.command} />
+          <ReleaseLine name={entry.package} />
           {!entry.official && (
             <p className={text}>
               Then{" "}
-              <Link href={`${docsRoute}/modules#install-a-module`}>
+              <Link
+                href={
+                  entry.type === "Adapter"
+                    ? `${docsRoute}/adapters`
+                    : `${docsRoute}/modules#install-a-module`
+                }
+              >
                 add it to your config
               </Link>
               . {appName} doesn’t make or check this package, so read its code
@@ -131,7 +146,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     ...pageMetadata({
       title: `${name} ${type.toLowerCase()}`,
-      description: `${description} ${type === "Module" ? "A module" : "An extension"} for ${appName}.`,
+      description: `${description} ${kinds[type]} for ${appName}.`,
       path: `${directoryRoute}/${id}`,
     }),
     // The docs answer the same searches, and say more.

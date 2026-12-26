@@ -11,7 +11,7 @@ export type DirectoryPackage = {
   /** Who makes it. */
   author: string
   description: string
-  type: "Module" | "Extension"
+  type: "Module" | "Extension" | "Adapter"
   category: string
   /** Its name on npm. */
   package: string
@@ -26,6 +26,16 @@ export type DirectoryPackage = {
   adds: { id: string; name: string; operations: string[] }[]
   /** The modules an app needs before this one. */
   first: { id: string; name: string }[]
+}
+
+/** A package's newest release on npm. */
+export type Release = {
+  version: string
+  /** When it was released, as an ISO date. */
+  released?: string | undefined
+  /** The Def9 versions it works with, such as ^0.2.0. */
+  def9?: string | undefined
+  deprecated: boolean
 }
 
 /** A file that scripts/generate.ts writes. */
@@ -49,6 +59,20 @@ const downloads = cache(
 /** A package's downloads in the month before the site was built, if any. */
 export const downloadsOf = (name = "") => downloads()[name]
 
-/** One of them, by its module ID. */
+const releases = cache(
+  () => generated("releases.json") as Record<string, Release>
+)
+
+/** A package's newest release when the site was built, if npm answered. */
+export const releaseOf = (name = ""): Release | undefined => releases()[name]
+
+const warnings = cache(
+  () => generated("warnings.json") as Record<string, string>
+)
+
+/** What to warn people about before they install a package, if anything. */
+export const warningOf = (name = ""): string | undefined => warnings()[name]
+
+/** One of them, by its ID. */
 export const directoryPackage = (id: string) =>
   directoryPackages().find((entry) => entry.id === id)

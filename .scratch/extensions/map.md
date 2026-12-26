@@ -22,7 +22,7 @@ A written spec, `docs/specs/extensions.md`, that's ready to build from. It lets 
   - **Plan limits:** refuses another module's operation, such as inviting an eleventh member on a ten-member plan.
   - **User profiles:** adds fields such as a photo and job title to auth's users, shows them on the user's admin page, and deletes them with the user.
 - Plan only. When no tickets are left and **Not yet specified** is empty, write the spec from the decisions. Building it happens afterwards, in its own sessions.
-- Built ahead of the spec on 24 December 2026, because the user asked for it: [the declaration](issues/04-declaration.md), and a first version of `before()` that its example needs. [05](issues/05-open-places.md) says what its answer changes in that code. [06](issues/06-operations.md) says what the code does, and is still open. On 25 December 2026 the user asked to start on the directory too. [13](issues/13-directory.md) says what its first version does, and is still open.
+- Built ahead of the spec on 24 December 2026, because the user asked for it: [the declaration](issues/04-declaration.md), and a first version of `before()` that its example needs. [05](issues/05-open-places.md) says what its answer changes in that code. [06](issues/06-operations.md) says what the code does, and is still open. On 25 December 2026 the user asked to start on the directory too. [13](issues/13-directory.md) says what it does.
 - [Search the admin from one dialog](../admin-search/map.md) decides how a module adds entries to the admin's search. An extension should add its entries the same way.
 - This repository is public, and so are this map and its research branches.
 - Starting point on 23 December 2026:
@@ -39,6 +39,8 @@ A written spec, `docs/specs/extensions.md`, that's ready to build from. It lets 
 - [How other ecosystems publish, check and list packages](issues/03-publishing-patterns.md): a job that searches npm by keyword is the least work for one person, and reviewing by hand breaks first. One slow author could keep an app from moving to a new Def9 version.
 - [How an extension is written and installed](issues/04-declaration.md): an extension is a module that also lists, by name, what it adds to other modules and where. An app installs it like any module, can turn each addition off, and doesn't start when the module or the place is missing.
 - [Which places are open on every module, and which its author opens](issues/05-open-places.md): every operation and every record's admin page is open on every module, and in the first version nobody can close one or open another kind. What a module asks the app for is now called a gap.
+- [What a published package must declare, and how names stay unique](issues/09-package.md): two keywords, Def9 versions in `peerDependencies`, and a small `def9` block with its type, ID, category and what it extends. The directory lists each module ID once, and an app can't rename a module.
+- [What the directory lists, and who gets in](issues/13-directory.md): a weekly job proposes the packages it finds on npm by keyword, with one file each, and that is the only way in. Someone merges it, without reviewing code.
 
 ## Not yet specified
 
@@ -54,4 +56,4 @@ A written spec, `docs/specs/extensions.md`, that's ready to build from. It lets 
 - A sandbox for extension code. Installing a package means trusting it.
 - Accounts, ratings, payments and paid listings in the directory. It's one page on the docs site.
 - Copying a module's source into an app with `def9 eject`. It's planned separately, for changes that an extension can't make.
-- Adapters for databases, server frameworks and job stores. They have their own contracts in `@def9/core/adapters`. The directory may still list them.
+- Adapters for databases, server frameworks and job stores. They have their own contracts in `@def9/core/adapters`. [The directory](issues/13-directory.md) lists them.

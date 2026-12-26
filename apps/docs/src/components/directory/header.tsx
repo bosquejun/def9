@@ -5,8 +5,9 @@ import Link from "fumadocs-core/link"
 import type { DirectoryPackage } from "@/lib/directory"
 
 import { Downloads } from "./downloads.tsx"
-import { ExtensionDrawing, ModuleDrawing } from "./drawing.tsx"
+import { AdapterDrawing, ExtensionDrawing, ModuleDrawing } from "./drawing.tsx"
 import { IconLink } from "./icon-link.tsx"
+import { Warning } from "./release.tsx"
 import { TypeBadge } from "./tags.tsx"
 
 const drawing = "h-24 w-auto shrink-0 sm:h-34"
@@ -27,10 +28,11 @@ export function PackageHeader({ entry }: { entry: DirectoryPackage }) {
         </div>
         <p className="text-lg text-pretty">{entry.description}</p>
         <div className="flex flex-wrap items-center gap-space-small text-xs text-muted-foreground">
-          <TypeBadge extension={Boolean(extended)}>{entry.type}</TypeBadge>
+          <TypeBadge type={entry.type} />
           <Badge>{entry.category}</Badge>
           <span>By {entry.author}</span>
           <Downloads name={entry.package} />
+          <Warning name={entry.package} />
         </div>
         <div className="flex flex-wrap items-center gap-space-small">
           {entry.docs && (
@@ -53,6 +55,8 @@ export function PackageHeader({ entry }: { entry: DirectoryPackage }) {
           tone="accent"
           className={drawing}
         />
+      ) : entry.type === "Adapter" ? (
+        <AdapterDrawing id={entry.id} tone="accent" className={drawing} />
       ) : (
         <ModuleDrawing id={entry.id} tone="accent" className={drawing} />
       )}

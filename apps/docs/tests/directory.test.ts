@@ -10,12 +10,18 @@ import organizations from "@def9/organizations"
 import { MailValidation01Icon } from "@hugeicons/core-free-icons"
 import { createElement as element } from "react"
 
-import { official as known } from "../../cli/src/commands/add.ts"
+import { official as commands } from "../../cli/src/commands/add.ts"
 import {
   directoryCards,
-  exampleListing as example,
-  readListings,
-} from "../scripts/directory.ts"
+  examplePackage,
+  ownSchema,
+  parseListing,
+  propose,
+  visibleListings,
+  type Listing,
+  type OwnAdapter,
+} from "../scripts/directory/index.ts"
+import { knownFrom } from "../scripts/directory/cards.ts"
 import { entryFacts } from "../src/components/directory/parts.ts"
 import { matches } from "../src/lib/directory-filters.ts"
 
@@ -30,6 +36,14 @@ const cards = Array.from(
 )
 /** The ones that Def9 makes. */
 const official = cards.filter(({ html }) => html.includes("npx def9 add "))
+const adapterIds = ["fastify", "postgres", "sqlite", "redis", "upstash"]
+const redis = ownSchema.parse({
+  name: "@def9/redis",
+  keywords: ["def9", "def9-adapter"],
+  description: "Keeps cached values in Redis.",
+  repository: { directory: "packages/stores/redis" },
+  def9: { type: "adapter", id: "redis", category: "cache" },
+}) as OwnAdapter
 
 const own = [
   { module: auth as Module, title: "Auth", category: "identity" as const },
@@ -49,19 +63,42 @@ const own = [
   page: { title, description: `${title} for an app.` },
 }))
 
-function refuses(entries: unknown[], reason: RegExp, message?: string) {
-  assert.throws(() => readListings(entries, own), reason, message)
+const name = examplePackage.name
+/** The file that the package shown to authors gets. */
+const file = {
+  type: "module",
+  id: "allowed-domains",
+  name: "Allowed domains",
+  author: "Your name",
+  description: "Only lets people with your company's email sign up.",
+  category: "identity",
+  icon: "MailValidation01Icon",
+  source: "https://github.com/you/def9-allowed-domains",
+  extends: ["auth.signUp"],
 }
+const listing = (changes: object = {}, npm = name): Listing =>
+  parseListing(npm, { ...file, ...changes })
+const example = listing()
 
-test("the entry shown to authors is one the site accepts", () => {
+const known = knownFrom(own, [redis])
+const refuses = (listings: Listing[], reason: RegExp) =>
+  assert.throws(() => visibleListings(listings, known), reason)
+
+test("the package.json shown to authors is one the job accepts", () => {
   for (const copy of ["out/directory.md", "out/docs/modules.md"]) {
-    const block =
-      /```json title="apps\/docs\/content\/directory\.json"(.*?)```/s.exec(
-        read(copy)
-      )
-    assert.deepEqual(JSON.parse(block![1]!), [example], copy)
+    const block = /```json title="package\.json"(.*?)```/s.exec(read(copy))
+    assert.deepEqual(JSON.parse(block![1]!), examplePackage, copy)
   }
-  assert.deepEqual(readListings([example], own), [{ ...example, needs: [] }])
+  const { listing: proposed, problems } = propose(name, {
+    manifest: { ...examplePackage, version: "1.0.0" },
+    created: undefined,
+    released: undefined,
+    publisher: "you",
+    readme: "# Allowed domains",
+  })
+  assert.equal(problems, undefined)
+  assert.deepEqual(JSON.parse(JSON.stringify(proposed)), example)
+  assert.deepEqual(visibleListings([example], known), [example])
 })
 
 test("an entry can't bring code, markup or hidden characters", () => {
@@ -93,62 +130,90 @@ test("an entry can't bring code, markup or hidden characters", () => {
       undefined,
     ],
     description: [...text, "let people in by domain.", "Let people in"],
-    category: ["", "Identity", "{payments}", ["identity"]],
+    type: ["", "extension", "adapter"],
+    category: ["", "Identity", "{payments}", ["identity"], "cache"],
     icon: ["", "mail-01", "Mail01", "NoSuchIcon", "__proto__", "https://a.com"],
-    package: ["@def9/domains", "domains && curl example.com", "../domains"],
+    hidden: ["", "because", true],
     source: addresses,
     docs: addresses,
-    adds: [["auth"], ["auth.{signUp}"], ["auth.signUp`"]],
+    extends: [["auth"], ["auth.{signUp}"], ["auth.signUp`"]],
     needs: [["{auth}"]],
     stars: [5],
   }
   for (const [field, values] of Object.entries(bad))
     for (const value of values)
-      refuses(
-        [{ ...example, [field]: value }],
-        /Fix content\/directory\.json/,
+      assert.throws(
+        () => listing({ [field]: value }),
+        /Fix directory\/def9-allowed-domains\.json/,
         `${field}: ${JSON.stringify(value)}`
       )
+  for (const npm of ["@def9/domains", "domains && curl a.com", "../domains"])
+    assert.throws(() => listing({}, npm), /Fix directory/, npm)
 })
 
 test("an entry has to fit the modules it names", () => {
-  refuses([{ ...example, id: "auth" }], /auth is taken/)
-  refuses([{ ...example, name: "Auth" }], /Auth is taken/)
-  refuses([example, example], /def9-allowed-domains is taken/)
-  refuses([{ ...example, adds: ["auth.fly"] }], /auth has no operation fly/)
-  for (const names of [{ needs: ["comments"] }, { adds: ["comments.create"] }])
-    refuses([{ ...example, ...names }], /comments isn't in the directory/)
+  refuses([listing({ id: "auth" })], /auth is taken/)
+  refuses([listing({ name: "Auth" })], /Auth is taken/)
+  refuses([example, listing({}, "def9-other")], /allowed-domains is taken/)
+  refuses([listing({ extends: ["auth.fly"] })], /auth has no operation fly/)
+  for (const names of [
+    { needs: ["comments"] },
+    { extends: ["comments.create"] },
+  ])
+    refuses([listing(names)], /comments isn't in the directory/)
 
   // Another author's module can come later in the list.
-  const comments = {
-    ...example,
-    id: "comments",
-    name: "Comments",
-    package: "def9-comments",
-    adds: undefined,
-  }
+  const comments = listing(
+    { id: "comments", name: "Comments", extends: [] },
+    "def9-comments"
+  )
   const both = [
-    { ...example, adds: ["comments.create"], needs: ["comments"] },
+    listing({ extends: ["comments.create"], needs: ["comments"] }),
     comments,
   ]
-  assert.equal(readListings(both, own).length, 2)
+  assert.equal(visibleListings(both, known).length, 2)
+})
+
+test("hiding a package takes the ones that build on it off too", () => {
+  const comments = listing(
+    { id: "comments", name: "Comments", extends: [], hidden: "harmful" },
+    "def9-comments"
+  )
+  const mentions = listing(
+    { id: "mentions", name: "Mentions", extends: ["comments.create"] },
+    "def9-mentions"
+  )
+  const digest = listing(
+    { id: "digest", name: "Digest", extends: [], needs: ["mentions"] },
+    "def9-digest"
+  )
+  assert.deepEqual(
+    visibleListings([digest, mentions, comments, example], known),
+    [example]
+  )
+  // Someone else can then use its id, and nobody can hide one of Def9's.
+  const again = listing(
+    { id: "comments", name: "Comments", extends: [] },
+    "@acme/comments"
+  )
+  assert.equal(visibleListings([comments, again, mentions], known).length, 2)
+  const copy = listing({ id: "auth", hidden: "impersonation" }, "def9-auth")
+  assert.equal(visibleListings([copy, example], known).length, 1)
 })
 
 test("a category starts with Def9's own, then other authors' by name", () => {
-  const accounts = {
-    ...example,
-    id: "accounts",
-    name: "Account export",
-    package: "def9-accounts",
-  }
-  const seats = {
-    ...example,
-    id: "seats",
-    name: "A seat for everyone",
-    package: "def9-seats",
-    category: "payments",
-  }
-  const { cards } = directoryCards(own, [seats, example, accounts])
+  const accounts = listing(
+    { id: "accounts", name: "Account export" },
+    "def9-accounts"
+  )
+  const old = listing({ id: "aliases", name: "Aliases" }, "def9-aliases")
+  const seats = listing(
+    { id: "seats", name: "A seat for everyone", category: "payments" },
+    "def9-seats"
+  )
+  const { cards } = directoryCards(own, [seats, old, example, accounts], [], {
+    "def9-aliases": "Deprecated",
+  })
   assert.deepEqual(
     Array.from(cards.matchAll(/^## (.*) \[#/gm), ([, name]) => name),
     [
@@ -156,10 +221,13 @@ test("a category starts with Def9's own, then other authors' by name", () => {
       "Organizations",
       "Account export",
       "Allowed domains",
+      // One with a warning goes after the others.
+      "Aliases",
       "Billing",
       "A seat for everyone",
     ]
   )
+  assert.match(cards, /- Deprecated\n- Adds to/)
   assert.match(cards, /Adds to \[Auth\]\(\/directory#auth\): `signUp`/)
 })
 
@@ -169,7 +237,7 @@ test("a card names who makes the package, and the page says what Def9 makes", ()
   assert.equal(without.note, "")
   assert.equal(without.cards.split("\n- By Def9\n").length - 1, own.length)
 
-  const { cards, note } = directoryCards(own, [{ ...example, author: "Acme" }])
+  const { cards, note } = directoryCards(own, [listing({ author: "Acme" })])
   assert.match(note, /doesn't check the others/)
   const marked = cards
     .split("</DirectoryEntry>")
@@ -187,7 +255,7 @@ test("a search finds a package by who makes it", () => {
       { key },
       items.map((item) => element("li", { key: item }, item))
     )
-  // The parts of an entry, in the order that scripts/directory.ts writes them.
+  // The parts of an entry, in the order that scripts/directory/cards.ts writes them.
   const comments = entryFacts([
     element("h2", { key: "name" }, "Comments"),
     element("p", { key: "npm" }, "@acme/comments"),
@@ -206,7 +274,7 @@ test("a search finds a package by who makes it", () => {
 test("the page has every module that def9 add knows", () => {
   assert.deepEqual(
     official.map(({ id }) => id).sort(),
-    [...known.options].sort()
+    [...commands.options].sort()
   )
   for (const { id, html } of official) {
     assert.match(html, new RegExp(`<code[^>]*>npx def9 add ${id}</code>`))
@@ -238,8 +306,56 @@ test("every card leads to the package's page here, whoever makes it", () => {
   }
 })
 
+test("the page has every adapter that Def9 publishes, after the modules", () => {
+  assert.deepEqual(
+    cards.slice(-adapterIds.length).map(({ id }) => id),
+    adapterIds
+  )
+  for (const { id, html } of cards.slice(-adapterIds.length)) {
+    assert.match(html, new RegExp(`<code[^>]*>npm install @def9/${id}</code>`))
+    // Its link to the docs opens the part about it.
+    const [, path, hash] =
+      /href="(\/docs\/[^"#]+)#?([^"]*)"[^>]*>Read the docs</.exec(
+        read(`out/directory/${id}.html`)
+      )!
+    const docs = read(`out${path}.html`)
+    if (hash) assert.ok(docs.includes(` id="${hash}"`), `${path}#${hash}`)
+  }
+})
+
+test("another author's entry can't take an adapter's place or need one", () => {
+  refuses([listing({ id: "redis" })], /redis is taken/)
+  refuses([listing({ name: "Redis" })], /Redis is taken/)
+  refuses([listing({ needs: ["redis"] })], /redis is an adapter, not a module/)
+  refuses(
+    [listing({ extends: ["redis.get"] })],
+    /redis is an adapter, not a module/
+  )
+})
+
+test("another author's adapter gets a card with its type", () => {
+  const valkey = listing(
+    {
+      type: "adapter",
+      id: "valkey",
+      name: "Valkey",
+      category: "cache",
+      extends: [],
+    },
+    "def9-valkey"
+  )
+  const { packages } = directoryCards(own, [valkey], [redis])
+  assert.deepEqual(
+    packages.slice(-2).map(({ id, type, category }) => [id, type, category]),
+    [
+      ["redis", "Adapter", "Cache"],
+      ["valkey", "Adapter", "Cache"],
+    ]
+  )
+})
+
 test("a package's page shows how to use it, from its README", () => {
-  for (const { id } of official) {
+  for (const id of [...official.map(({ id }) => id), ...adapterIds]) {
     const about = read(`out/directory/${id}.html`)
     const [, usage] = /<h2[^>]*>Use it<\/h2>(.*?)<\/section>/s.exec(about)!
     assert.match(usage!, /src\/def9\.config\.ts/, id)
@@ -251,7 +367,7 @@ test("a package's page shows how to use it, from its README", () => {
 
 test("a package's page says what to install first, and links to its code", () => {
   const { packages } = directoryCards(own, [
-    { ...example, needs: ["billing"], docs: "https://example.com/docs" },
+    listing({ needs: ["billing"], docs: "https://example.com/docs" }),
   ])
   const domains = packages.find(({ id }) => id === example.id)!
   assert.deepEqual(domains, {
@@ -280,23 +396,26 @@ test("a package's page says what to install first, and links to its code", () =>
   }
 })
 
-test("a card says whether it's a module or an extension", () => {
+test("a card says whether it's a module, an extension or an adapter", () => {
   const entries = read("content/generated/directory/cards.mdx").split(
     "</DirectoryEntry>"
   )
   for (const { id, html } of cards) {
     const entry = entries.find((text) => text.includes(`[#${id}]`))!
-    const type = entry.includes("- Adds to ") ? "Extension" : "Module"
+    const type = adapterIds.includes(id)
+      ? "Adapter"
+      : entry.includes("- Adds to ")
+        ? "Extension"
+        : "Module"
     assert.match(html, new RegExp(`data-slot="badge"[^>]*>${type}<`), id)
   }
 })
 
 test("the page has a search and filters, before any script runs", () => {
   const [controls] = /<form role="search".*?<\/form>/s.exec(page)!
-  const [, field] =
-    /<label[^>]* for="([^"]+)"[^>]*>Search modules and extensions</.exec(
-      controls
-    )!
+  const [, field] = /<label[^>]* for="([^"]+)"[^>]*>Search the directory</.exec(
+    controls
+  )!
   assert.match(controls, new RegExp(`<input id="${field}"[^>]* type="search"`))
   assert.match(
     controls,
@@ -306,7 +425,7 @@ test("the page has a search and filters, before any script runs", () => {
     controls.matchAll(/ role="tab"[^>]*>(\w+)</g),
     ([, name]) => name
   )
-  assert.deepEqual(types, ["All", "Modules", "Extensions"])
+  assert.deepEqual(types, ["All", "Modules", "Extensions", "Adapters"])
 })
 
 test("people can find a card by its type, its category and what it says", () => {
@@ -343,7 +462,7 @@ test("the categories are the sidebar's groups, in the same order", () => {
   let group = ""
   for (const entry of pages) {
     group = /^---(.*)---$/.exec(entry)?.[1] ?? group
-    if (known.safeParse(entry).success) groups.push(`${entry}: ${group}`)
+    if (commands.safeParse(entry).success) groups.push(`${entry}: ${group}`)
   }
   assert.deepEqual(
     official.map(
@@ -373,7 +492,7 @@ test("authors get links to files that exist", () => {
   )
   assert.equal(files.length, 2)
   const [, list] =
-    /href="https:\/\/github\.com\/bosquejun\/def9\/edit\/main\/([^"]+)"[^>]*>Add yours on GitHub</.exec(
+    /href="https:\/\/github\.com\/bosquejun\/def9\/tree\/main\/([^"]+)"[^>]*>See every listed file</.exec(
       page
     )!
   for (const file of [...files, list!])

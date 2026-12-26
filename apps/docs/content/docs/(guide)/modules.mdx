@@ -121,12 +121,22 @@ modules: [auth(), { ...tasks(), admin: false }]
 
 A module is an npm package like any other, so publish it the way you publish those. List the modules it imports in `peerDependencies`, so an app never gets two copies of one. The code of [Plan limits](https://github.com/bosquejun/def9/tree/main/packages/modules/plan-limits) is a whole package to compare with.
 
-Once it's on npm and people can read its code, it can have a card in [the directory](/directory). Edit [`directory.json`](https://github.com/bosquejun/def9/edit/main/apps/docs/content/directory.json) on GitHub, and propose the change as a pull request:
+To get a card in [the directory](/directory), describe the package in its `package.json`:
 
 <include>../../generated/directory/example.mdx</include>
 
+- **Keywords:** `def9`, and `def9-module` for a module or an extension. An [adapter](/docs/adapters) has `def9-adapter` instead.
+- **`peerDependencies`:** `@def9/core`, with the versions your package works with. The directory shows them.
+- **`description`:** one plain sentence of 20 to 120 characters, which goes on the card.
+- **`repository`:** where people can read the code.
+- **A license and a README**, which people look for before they install something.
+
+The `def9` field says the rest. For a module, [`npx def9 describe`](/docs/cli/describe) prints the `id`, `needs` and what it adds to, which goes in `extends`.
+
 <include>../../generated/directory/fields.mdx</include>
 
-[`npx def9 describe`](/docs/cli/describe) prints the `id`, `adds` and `needs` of everything in an app.
+Then publish it. You don't have to register it anywhere: once a week, Def9 looks on npm for new packages with these keywords. Someone looks at each one before it's listed, and corrects its name or category if needed. If yours isn't there after two weeks, [open an issue](https://github.com/bosquejun/def9/issues).
 
-Def9 doesn't check the code of the packages people list, and the directory says so. To change or remove your entry, edit the same file. If a package turns out to be broken or harmful, [open an issue](https://github.com/bosquejun/def9/issues).
+New versions show up within a day. To change the words on your card, or to take it off, edit [your package's file](https://github.com/bosquejun/def9/tree/main/directory) in a pull request.
+
+A card isn't a safety check. Def9 doesn't review the code of other authors' packages, and the directory says so. If a package turns out to be broken or harmful, [open an issue](https://github.com/bosquejun/def9/issues).

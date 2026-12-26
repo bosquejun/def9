@@ -3,12 +3,15 @@
   "version": "0.2.2",
   "description": "An admin for Def9 apps, made of the screens their modules provide",
   "keywords": [
+    "def9",
     "def9-module",
     "typescript",
     "saas",
     "admin"
   ],
   "def9": {
+    "type": "module",
+    "id": "admin",
     "category": "administration"
   },
   "license": "MIT",

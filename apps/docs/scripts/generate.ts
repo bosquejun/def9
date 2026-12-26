@@ -12,13 +12,11 @@ import { listOperations } from "@def9/core/adapters"
 import { fastifyEnv } from "@def9/fastify"
 import { createRouteTable } from "@def9/http/routes"
 import organizations from "@def9/organizations"
-import planLimits from "@def9/plan-limits"
 import { postgresEnv } from "@def9/postgres"
 import { redisEnv } from "@def9/redis"
 import { sqliteEnv } from "@def9/sqlite"
 import { upstashEnv } from "@def9/upstash"
 
-import { frontmatter } from "fumadocs-core/content/md/frontmatter"
 import ts from "typescript"
 import { z } from "zod"
 
@@ -33,12 +31,15 @@ import { githubUrl } from "../src/lib/shared.ts"
 import { buildRegistry } from "../../../packages/registry/build.ts"
 import { pageDates } from "./dates.ts"
 import {
+  blockSchema,
+  countDownloads,
   directoryCards,
-  exampleListing,
-  listingSchema,
-  manifestSchema,
-} from "./directory.ts"
-import { countDownloads } from "./downloads.ts"
+  examplePackage,
+  readListings,
+  readReleases,
+  warningOf,
+} from "./directory/index.ts"
+import { readOwn } from "./directory/own.ts"
 
 const content = join(import.meta.dirname, "../content")
 const output = join(content, "generated")
@@ -165,17 +166,6 @@ function facts({ id, contract }: Module) {
   }
 }
 
-/** What a module's own page says about it, wherever the page's file is. */
-async function modulePage(id: string) {
-  const folder = join(content, "docs/(modules)")
-  const text = await readFile(join(folder, `${id}.mdx`), "utf8").catch(() =>
-    readFile(join(folder, id, "index.mdx"), "utf8")
-  )
-  return z
-    .object({ title: z.string(), description: z.string() })
-    .parse(frontmatter(text).data)
-}
-
 const modules = [auth, organizations, billing, admin] as Module[]
 
 await rm(output, { recursive: true, force: true })
@@ -274,46 +264,46 @@ for (const [page, path] of Object.entries({
   await write("navigation/" + page, table(["Export", "Kind"], rows))
 }
 
-// The directory has every module that Def9 publishes.
-const published = await Promise.all(
-  packages
-    .filter(({ cwd }) => dirname(cwd).endsWith("modules"))
-    .map(async ({ manifest }) => {
-      const module = [...modules, planLimits as Module].find(
-        ({ id }) => manifest.name === `@def9/${id}`
-      )
-      if (!module) throw new Error(`Add ${manifest.name} to the directory`)
-      const { data, error } = manifestSchema.safeParse(manifest)
-      if (error)
-        throw new Error(
-          `Fix the package.json of ${manifest.name}:\n${z.prettifyError(error)}`
-        )
-      const page = await modulePage(module.id)
-      return { module, page, category: data.def9.category }
-    })
+const own = await readOwn()
+const listings = await readListings()
+const releases = await readReleases([
+  "@def9/core",
+  ...listings.flatMap(({ hidden, package: name }) => (hidden ? [] : [name])),
+  ...[...own.modules, ...own.adapters].map(({ name }) => name),
+])
+// Def9's own packages are released together, so only others can fall behind.
+const warnings = Object.fromEntries(
+  listings.flatMap(({ package: name }) => {
+    const warning = warningOf(releases[name], releases["@def9/core"]?.version)
+    return warning ? [[name, warning]] : []
+  })
 )
 const { packages: listed, ...directory } = directoryCards(
-  published,
-  JSON.parse(await readFile(join(content, "directory.json"), "utf8"))
+  own.modules,
+  listings,
+  own.adapters,
+  warnings
 )
 for (const [name, text] of Object.entries(directory))
   await write(`directory/${name}`, text)
-await writeFile(
-  join(output, "directory/packages.json"),
-  JSON.stringify(listed, null, 2) + "\n"
-)
-await writeFile(
-  join(output, "directory/downloads.json"),
-  JSON.stringify(await countDownloads(listed.map((entry) => entry.package)))
-)
+for (const [name, data] of Object.entries({
+  packages: listed,
+  releases,
+  warnings,
+  downloads: await countDownloads(listed.map((entry) => entry.package)),
+}))
+  await writeFile(
+    join(output, `directory/${name}.json`),
+    JSON.stringify(data, null, 2) + "\n"
+  )
 await write(
   "directory/example",
   [
-    '```json title="apps/docs/content/directory.json"',
-    // One short list reads better on one line.
-    JSON.stringify([exampleListing], null, 2).replace(
-      /\[\s+("[^"]+")\s+\]/,
-      "[$1]"
+    '```json title="package.json"',
+    // Short lists read better on one line.
+    JSON.stringify(examplePackage, null, 2).replace(
+      /\[\s+("[^\]]+")\s+\]/g,
+      (_, items: string) => `[${items.replace(/\s*\n\s*/g, " ")}]`
     ),
     "```",
   ].join("\n")
@@ -322,9 +312,13 @@ await write(
   "directory/fields",
   table(
     ["Field", "Required", "What goes in it"],
-    Object.entries(listingSchema.shape).map(([name, field]) => [
+    Object.entries(blockSchema.shape).map(([name, field]) => [
       code(name),
-      field.safeParse(undefined).success ? "No" : "Yes",
+      name === "category"
+        ? "For an adapter"
+        : field.safeParse(undefined).success
+          ? "No"
+          : "Yes",
       cell(field.description ?? ""),
     ])
   )
