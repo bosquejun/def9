@@ -1,15 +1,20 @@
 name: Release
 
-# Runs after CI passes on main. While changesets are waiting, it keeps a release
-# pull request up to date. Once that is merged, it publishes to npm.
+# Runs after every push to main, and when CI finishes there or on the release
+# pull request. It publishes a merged version once CI has passed on it, and keeps
+# a pull request for the next version up to date.
 on:
+  push:
+    branches: [main]
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [main, changeset-release/main]
 
 permissions: {}
 
+# A newer run replaces one that waits. That loses nothing, because every run
+# looks at all that is left to do.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -19,53 +24,106 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
 
 jobs:
+  plan:
+    name: See what is next
+    if: github.repository == 'bosquejun/def9'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # Reads what CI said about a merged version.
+      actions: read
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      propose: ${{ steps.plan.outputs.propose }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The newest main, not the commit that started this run.
+          ref: main
+          persist-credentials: false
+          # The plan reads the history, the tags and the release branch.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Plan the release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Piping the script itself into tee would hide that it failed.
+          plan="$(node scripts/release.mjs --plan)"
+          echo "$plan" | tee -a "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish to npm
+    needs: plan
+    if: needs.plan.outputs.publish
+    runs-on: ubuntu-latest
+    # Holds NPM_TOKEN, so no other job can read it.
+    environment: prod
+    timeout-minutes: 15
+    permissions:
+      # Creates the GitHub release and its tag.
+      contents: write
+      # Proves on npm that the packages were built here.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.publish }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Build
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+      - name: Publish the packages and the release notes
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::Add the NPM_TOKEN secret to the prod environment, then run this job again."
+            exit 1
+          fi
+          node scripts/release.mjs
+
   propose:
     name: Update the release pull request
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.repository == 'bosquejun/def9'
+    needs: [plan, publish]
+    # Also runs when there was nothing to publish, but not when publishing failed.
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.propose }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
-    outputs:
-      publish: ${{ steps.state.outputs.publish }}
     steps:
-      # The newest main. A commit that CI hasn't passed yet waits for its own run.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.plan.outputs.propose }}
           persist-credentials: false
           # Changesets reads the history to find each change's commit.
           fetch-depth: 0
-      - name: See what is waiting
-        id: state
-        env:
-          TESTED: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          if [ "$(git rev-parse HEAD)" != "$TESTED" ]; then
-            echo "A newer commit is on main. Its own CI run continues the release."
-          elif ls .changeset/*.md > /dev/null 2>&1; then
-            echo "propose=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.state.outputs.propose
         with:
           node-version: 24
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: steps.state.outputs.propose
         with:
           bun-version-file: package.json
       - name: Raise the versions and write the changelogs
-        if: steps.state.outputs.propose
         run: |
           bun install --frozen-lockfile
           bun run version-packages
       - name: Open or update the pull request
-        if: steps.state.outputs.propose
         env:
           # GitHub holds CI for approval when its own token opens or updates a
           # pull request. Without the secret this still works, but CI waits.
@@ -74,7 +132,7 @@ jobs:
         run: |
           version="$(node -p "require('./packages/def9/package.json').version")"
           {
-            echo "Merging this publishes Def9 $version to npm once CI passes on main."
+            echo "Merging this publishes Def9 $version to npm, as soon as CI has passed on it. Changes that reach main after its last update go into the next version."
             echo
             node scripts/release.mjs --notes
           } > "$RUNNER_TEMP/body.md"
@@ -91,54 +149,3 @@ jobs:
           else
             gh pr create --base main --head "$BRANCH" --title "Release $version" --body-file "$RUNNER_TEMP/body.md"
           fi
-
-  publish:
-    name: Publish to npm
-    needs: propose
-    if: needs.propose.outputs.publish
-    runs-on: ubuntu-latest
-    # Holds NPM_TOKEN, so no other job can read it.
-    environment: prod
-    timeout-minutes: 15
-    permissions:
-      # Creates the GitHub release and its tag.
-      contents: write
-      # Proves on npm that the packages were built here from this commit.
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-      - name: See if this version is published
-        id: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TESTED: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          if [ "$(git rev-parse HEAD)" = "$TESTED" ]; then
-            node scripts/release.mjs --status | tee -a "$GITHUB_OUTPUT"
-          fi
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: steps.release.outputs.needed == 'true'
-        with:
-          bun-version-file: package.json
-      - name: Build
-        if: steps.release.outputs.needed == 'true'
-        run: |
-          bun install --frozen-lockfile
-          bun run build
-      - name: Publish the packages and the release notes
-        if: steps.release.outputs.needed == 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::Add the NPM_TOKEN secret to the prod environment, then run this job again."
-            exit 1
-          fi
-          node scripts/release.mjs

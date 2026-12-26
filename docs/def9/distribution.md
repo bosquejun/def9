@@ -59,12 +59,23 @@ Run `bun run changeset status` to see what is waiting.
 
 ## Releases
 
-The [release workflow](../../.github/workflows/release.yml) runs after CI passes on `main`.
+The [release workflow](../../.github/workflows/release.yml) runs after every push to `main`, and when CI finishes there or on the release pull request. Each run looks at everything that is left to do, so it makes up for one that failed or never started.
 
-1. While changesets are waiting, it keeps a pull request named after the next version up to date. The pull request raises the versions, writes the changelogs and shows the release notes.
-2. Merging it runs CI on `main` once more. Then the workflow packs the packages with Bun, publishes them, and creates one GitHub release with the notes from every changelog.
+1. While changesets are waiting, it keeps a pull request named after the next version up to date, about a minute behind `main`. The pull request raises the versions, writes the changelogs and shows the release notes.
+2. Merging it publishes what it showed, as soon as CI has passed on it. The workflow packs the packages with Bun, publishes them, and creates one GitHub release with the notes from every changelog.
+3. A change that reached `main` after the pull request was updated isn't in that version. The workflow proposes it for the next one, once this one is out.
 
-CI checks the pull request, and checks the release again after the merge, before anything is published. If publishing stops partway, run the failed job again. It skips what npm already has.
+A release doesn't wait for CI to pass on `main` again. That run checks the same files, unless something else was merged in between, and then it can fail over a change that isn't in the release, or be cancelled by the next push. The workflow used to wait for it, and 0.1.3, 0.1.6, 0.2.0 and 0.3.0 were merged but never published.
+
+A merged version holds back the next one until it's published. When it can't be, the run fails and says why:
+
+- **CI didn't pass on the release.** Run it again on the release pull request. If it can't pass, revert that pull request with its Revert button. Its changesets come back, and the workflow proposes them again.
+- **Publishing stopped partway.** Run the failed job again. It skips what npm already has.
+- **GitHub refused to create the release.** Workflows can't tag a commit once `main` has newer workflow files. By then npm has the packages, so check out the commit that the error names and run `node scripts/release.mjs` yourself, which only creates the release. Your `gh` login needs the `workflow` scope.
+
+npm's provenance names the commit that `main` was at when the run started, which can be newer than the one with the release's tag.
+
+To see what the workflow would do next, run `git fetch --tags` and `node scripts/release.mjs --plan` on `main`. [release-plan.mjs](../../scripts/release-plan.mjs) makes the decision, and `node --test scripts/release-plan.test.mjs` replays the lost versions without GitHub.
 
 The `prod` environment on GitHub holds the `NPM_TOKEN` secret, which must be able to publish `@def9/*`. The repository also needs the Actions setting that lets workflows create pull requests.
 
