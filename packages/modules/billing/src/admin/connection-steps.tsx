@@ -4,6 +4,7 @@ import { contract } from "../contract.ts"
 import { brokenPrices, lacksAppUrl, type Setup } from "./attention.ts"
 import { countOf } from "./format.ts"
 import { linkStyle } from "./parts.tsx"
+import { PricesWaiting } from "./prices-waiting.tsx"
 import { restart, variable, type Step } from "./steps.tsx"
 import { stripeSteps } from "./stripe/steps.tsx"
 
@@ -33,7 +34,7 @@ function pricesStep(setup: Setup): Step {
     return {
       ...step,
       state: "waiting",
-      text: `They’re read from ${setup.provider.name} once the key works. There’s nothing to do here.`,
+      more: <PricesWaiting setup={setup} />,
     }
   }
   return broken
