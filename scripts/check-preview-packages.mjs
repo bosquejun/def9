@@ -20,6 +20,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { followAdminPanel } from "./check-admin-panel.mjs"
 import { checkAgentDocs } from "./check-agent-docs.mjs"
 import { followBilling } from "./check-billing-pages.mjs"
+import { followSignIn } from "./check-sign-in-pages.mjs"
 import { useTasksAdmin } from "./check-tasks-admin.mjs"
 import { followConcepts } from "./check-tasks.mjs"
 import { followTeams } from "./check-teams.mjs"
@@ -143,6 +144,13 @@ try {
       DEF9_SQLITE_PATH: "plans.sqlite",
     })
   )
+  const signIn = join(sandbox, "sign-in")
+  const inSignIn = (...args) =>
+    run(process.execPath, args, signIn, { DEF9_SQLITE_PATH: "sign-in.sqlite" })
+  followSignIn(signIn, manifest, {
+    command: (...args) => inSignIn(cli, ...args),
+    node: inSignIn,
+  })
   writeWaitlist(sandbox)
   registerFeedback(join(sandbox, "src/def9.config.ts"))
   command("add", "organizations")
@@ -176,7 +184,7 @@ try {
     `await (${exerciseWaitlist.toString()})()`,
   ])
   console.log(
-    "Packed Def9 modules passed init, the bundled docs, add, check, describe, build, migrations, the waitlist, multi-tenant and admin panel tutorials, the billing pages, and the task list from the Concepts and Guides pages."
+    "Packed Def9 modules passed init, the bundled docs, add, check, describe, build, migrations, the waitlist, multi-tenant and admin panel tutorials, the billing and sign-in pages, and the task list from the Concepts and Guides pages."
   )
 } finally {
   rmSync(sandbox, { recursive: true, force: true })

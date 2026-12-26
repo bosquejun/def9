@@ -1,8 +1,13 @@
 import { defineService } from "@def9/core/server"
 
 import auth from "../../index.ts"
+import { identitiesService } from "../identities/service.ts"
 import { usersService } from "../users/service.ts"
-import { sessionsService, type Client } from "../sessions/service.ts"
+import {
+  sessionsService,
+  type Caller,
+  type Client,
+} from "../sessions/service.ts"
 import { createPasswordHasher, pepperFromEnv } from "./hasher.ts"
 import { signInRules } from "./limits.ts"
 import { resetsService } from "./resets.ts"
@@ -15,6 +20,7 @@ export const passwordsService = defineService(auth, {
     const hasher = createPasswordHasher(options.pepper ?? pepperFromEnv())
     const users = use(usersService)
     const sessions = use(sessionsService)
+    const identities = use(identitiesService)
     const resets = use(resetsService)
     const roles = use(rolesService)
 
@@ -132,6 +138,28 @@ export const passwordsService = defineService(auth, {
         })
       },
 
+      /** Gives an account that has no password its first one. */
+      async setFirst(caller: Caller, password: string) {
+        const alreadySet = () =>
+          appError(
+            "PASSWORD_SET",
+            "This account has a password already. Change it instead."
+          )
+        const { id, passwordHash } = await users.getWithHash(
+          caller.authUser?.id ?? ""
+        )
+        if (passwordHash !== null) throw alreadySet()
+        await sessions.requireRecent(caller)
+        requireStrong(password)
+        const newHash = await hasher.hash(password)
+        await transaction(async () => {
+          // Another tab or a reset may have set one while this one was hashed.
+          if ((await users.findPasswordHash(id)) !== null) throw alreadySet()
+          await users.setPasswordHash(id, newHash)
+          await resets.cancel(id)
+        })
+      },
+
       async createResetToken(issuerId: string, userId: string) {
         const { id } = await users.getWithHash(userId)
         if (!(await roles.canActOn(issuerId, id))) {
@@ -158,6 +186,9 @@ export const passwordsService = defineService(auth, {
           const { id } = await users.getWithHash(reset.userId)
           await users.setPasswordHash(id, passwordHash)
           await sessions.endAll(id)
+          // Whoever got in may have connected an account of their own, which
+          // would still open this one after the new password.
+          await identities.removeAll(id)
           const { passwordHash: _, ...user } = await users.getWithHash(id)
           return {
             authUser: await users.toAuthUser(user),

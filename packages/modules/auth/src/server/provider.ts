@@ -6,6 +6,7 @@ import { z } from "zod"
 import auth, { type AuthStrategy } from "../index.ts"
 import { storedSessionSchema } from "../strategies.ts"
 import { isExpired } from "./expiry.ts"
+import { signInProvidersService } from "./identities/providers.ts"
 import { passwordsService } from "./passwords/service.ts"
 import { rolesService } from "./roles/service.ts"
 import { apiKeyPrefix, hashToken } from "./secrets.ts"
@@ -81,6 +82,7 @@ const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
     const roles = use(rolesService)
     await roles.registerPermissions(permissions)
     await use(setupService).start()
+    use(signInProvidersService).reportMissing()
     if (options.provider) return options.provider
     const lookups = {
       passwords: use(passwordsService),

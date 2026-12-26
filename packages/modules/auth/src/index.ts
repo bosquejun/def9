@@ -5,9 +5,12 @@ import { z } from "zod"
 import { contract } from "./contract.ts"
 import { authEnv } from "./env.ts"
 import { pepperSchema } from "./pepper.ts"
-import { session, strategySchema } from "./strategies.ts"
+import { signInProviderSchema } from "./sign-in-providers/provider.ts"
+import { findStrategy, session, strategySchema } from "./strategies.ts"
 
 export { authEnv } from "./env.ts"
+export { github } from "./sign-in-providers/github.ts"
+export { google } from "./sign-in-providers/google.ts"
 export { basic, bearer, session, type AuthStrategy } from "./strategies.ts"
 
 const authOptionsSchema = z
@@ -24,6 +27,17 @@ const authOptionsSchema = z
       .default(() => [session()])
       .describe(
         "How callers authenticate, tried in order: session(), bearer(), basic(). Defaults to cookie sessions."
+      ),
+    signInWith: z
+      .array(signInProviderSchema)
+      .refine(
+        (providers) =>
+          new Set(providers.map(({ id }) => id)).size === providers.length,
+        "List each provider once"
+      )
+      .default([])
+      .describe(
+        "Accounts elsewhere that people can sign in with: google(), github(). Needs session(). Defaults to none."
       ),
     hasPermission: z
       .custom<
@@ -57,7 +71,7 @@ const authOptionsSchema = z
       .boolean()
       .default(() => authEnv.values().DEF9_AUTH_ALLOW_SIGN_UP ?? true)
       .describe(
-        "Whether signUp creates accounts. Defaults to DEF9_AUTH_ALLOW_SIGN_UP, else true."
+        "Whether visitors can create an account, with a password or through a sign-in provider. Defaults to DEF9_AUTH_ALLOW_SIGN_UP, else true."
       ),
     passwords: z
       .strictObject({
@@ -95,6 +109,14 @@ const authOptionsSchema = z
         "How many wrong passwords signIn and basic() accept before refusing with 429 RATE_LIMITED. Only failures count."
       ),
   })
+  .refine(
+    ({ signInWith, strategies }) =>
+      signInWith.length === 0 || findStrategy(strategies, "session"),
+    {
+      path: ["signInWith"],
+      message: "Add session() to strategies, which keeps people signed in",
+    }
+  )
   .describe("Options for installing the auth module.")
 
 export type AuthOptions = z.output<typeof authOptionsSchema>

@@ -39,6 +39,7 @@ Every failure is a `Def9Error`. `isError()` takes the operation because only the
 `@def9/auth/client` adds options for who is signed in, in any UI framework.
 
 - **`signIn()`, `signUp()`, `signOut()` and `completeSetup()`** update the session and drop everything else in the cache, so the next user never sees the last one's data.
+- **`finishProviderSignIn(queryClient, { state, code })`** does it for someone who comes back from [Google or GitHub](auth.md#google-and-github). It's a function, not options, because it runs when the page opens. React may run that twice, so a second call with the same `state` waits for the first.
 - **`expire(queryClient)`** does the same when a call fails with `UNAUTHENTICATED`. Call it from `onError` of the `QueryCache` and the `MutationCache`, to catch sessions that end while the app is open.
 - **Passwords** leave TanStack Query's cache as soon as the form closes.
 

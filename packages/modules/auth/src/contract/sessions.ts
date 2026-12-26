@@ -32,14 +32,8 @@ export const sessions = defineContract({
   errors: {
     EMAIL_TAKEN: sharedErrors.EMAIL_TAKEN,
     WEAK_PASSWORD: sharedErrors.WEAK_PASSWORD,
-    SIGN_UP_DISABLED: error({
-      kind: "forbidden",
-      message: "Sign-up is turned off for this app.",
-    }),
-    SETUP_REQUIRED: error({
-      kind: "forbidden",
-      message: "Create the first system admin before using accounts.",
-    }),
+    SIGN_UP_DISABLED: sharedErrors.SIGN_UP_DISABLED,
+    SETUP_REQUIRED: sharedErrors.SETUP_REQUIRED,
     INVALID_CREDENTIALS: error({
       kind: "unauthenticated",
       message: "The email or password is incorrect.",
@@ -49,10 +43,7 @@ export const sessions = defineContract({
       kind: "not_found",
       message: "You have no session with this ID.",
     }),
-    SESSIONS_DISABLED: error({
-      kind: "forbidden",
-      message: "Cookie sessions are turned off for this app.",
-    }),
+    SESSIONS_DISABLED: sharedErrors.SESSIONS_DISABLED,
   },
   operations: {
     signUp: mutation({

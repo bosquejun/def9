@@ -15,7 +15,7 @@ import { contract, failure, startLibrary } from "./support/app.ts"
  */
 async function startUnreliable(t: TestContext) {
   const network = { dropping: 0, dropped: 0 }
-  const library = await startLibrary(t, async (address) => {
+  const through = async (address: string) => {
     const { hostname, port } = new URL(address)
     const proxy = createServer((client) => {
       const app = connect(Number(port), hostname)
@@ -35,7 +35,8 @@ async function startUnreliable(t: TestContext) {
     await new Promise<void>((resolve) => proxy.listen(0, hostname, resolve))
     t.after(() => proxy.close())
     return `http://${hostname}:${(proxy.address() as AddressInfo).port}`
-  })
+  }
+  const library = await startLibrary(t, { through })
   await library.setUpAdmin()
   const titles = async () =>
     (await library.api.library.books.list()).data.map(({ title }) => title)

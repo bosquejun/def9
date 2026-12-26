@@ -28,11 +28,13 @@ export async function startApp(
 ) {
   const directory = shared ?? mkdtempSync(join(tmpdir(), "def9-auth-"))
   let setupToken: string | undefined
+  const logs: { level: string; message: string; fields: object }[] = []
   const app = createApp(
     defineConfig({
       logger: defineLogger({
-        write({ message }) {
-          setupToken ??= /Setup token: (\S+)$/.exec(message)?.[1]
+        write(record) {
+          logs.push(record)
+          setupToken ??= /Setup token: (\S+)$/.exec(record.message)?.[1]
         },
       }),
       database: testDatabase({ directory }),
@@ -82,6 +84,8 @@ export async function startApp(
     setupToken,
     /** Errors the REST adapter reported behind 500 responses. */
     errors,
+    /** What the app logged at a level, such as warn. */
+    logged: (level: string) => logs.filter((record) => record.level === level),
     async close() {
       await app.close()
       if (!shared) rmSync(directory, { recursive: true, force: true })

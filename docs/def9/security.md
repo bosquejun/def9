@@ -20,7 +20,7 @@ A browser sends the session cookie with requests that other sites start, so the 
 
 ### Origins
 
-Any request other than a `GET` is refused with `403 ORIGIN_NOT_ALLOWED` when a page on another origin sent it. This also holds for public operations, so another site can't sign a visitor in to its own account. Def9 trusts the browser's `Sec-Fetch-Site` header, and compares `Origin` with the request's host when it is missing. Clients that send neither, such as `curl` and servers, pass. Another subdomain counts as another origin.
+Any request other than a `GET` is refused with `403 ORIGIN_NOT_ALLOWED` when a page on another origin sent it. This also holds for public operations, so another site can't sign a visitor in to its own account. People do come back from [Google or GitHub](auth.md#google-and-github) through a link, so there a value in their own cookie proves that this browser started the sign-in. Def9 trusts the browser's `Sec-Fetch-Site` header, and compares `Origin` with the request's host when it is missing. Clients that send neither, such as `curl` and servers, pass. Another subdomain counts as another origin.
 
 Name the other origins that may write, exactly as browsers send them:
 
@@ -180,6 +180,7 @@ Resource operations are generated and have no service of their own, so they take
 | [Access](../../tests/security/tests/access.test.ts)           | API5       | Every route as an anonymous caller, a user, a system admin, an API key, and a user and a key with each single permission                                                              |
 | [Ownership](../../tests/security/tests/ownership.test.ts)     | API1, API3 | Other callers' records look like unknown IDs, and callers can't set owners, roles, hashes or read-only fields                                                                         |
 | [Credentials](../../tests/security/tests/credentials.test.ts) | API2       | Cookie attributes, sign-out, removed users, revoked keys, misplaced and malformed credentials, and password guessing                                                                  |
+| [Google and GitHub](../../tests/security/tests/provider-sign-in.test.ts) | API2 | Finishing a sign-in in another browser or twice, someone else's email address at a provider, other users' connected accounts, an intruder's account after a password reset, what is stored and logged, and pages on other sites |
 | [Leaks](../../tests/security/tests/leaks.test.ts)             | API3, API8 | No secrets or internal errors in responses, logs or the database file, and no injection through IDs or cursors                                                                        |
 | [Input](../../tests/security/tests/input.test.ts)             | API4, API8 | About 1,900 requests with one thing wrong each, to every route: malformed and deeply nested JSON, wrong types, huge values, bad cursors, IDs and content types. None may return a 500 |
 | [Races](../../tests/security/tests/races.test.ts)             | API2       | Setup, sign-up and reset tokens used several times at once, and sign-ins during a password change or a removal                                                                        |
@@ -187,7 +188,7 @@ Resource operations are generated and have no service of their own, so they take
 
 The access suite reads the routes from the app's own OpenAPI document and compares them with a table written by hand. A new auth route fails it until someone adds the route with who may call it. Every response in every suite is also checked against that document, with a JSON Schema validator Def9 doesn't use, so an undocumented status, field or error code fails.
 
-The other risks are covered elsewhere or still open: [rate limits](#rate-limits) (API4) and [browser requests](#browser-requests) (API8) have their own package tests, and Def9 makes no outgoing requests from user input (API7).
+The other risks are covered elsewhere or still open: [rate limits](#rate-limits) (API4) and [browser requests](#browser-requests) (API8) have their own package tests, and Def9 makes no outgoing requests to an address from user input (API7).
 
 ### In CI
 

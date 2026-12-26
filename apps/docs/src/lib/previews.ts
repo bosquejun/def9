@@ -34,6 +34,7 @@ export const previewNames = [
   "sidebar",
   "separator",
   "icon",
+  "provider-mark",
   "brand",
   "logo-mark",
   "wordmark",

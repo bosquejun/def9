@@ -51,6 +51,15 @@ export const setupService = defineService(auth, {
     return {
       isDone,
 
+      /** Refuses until the app has a system admin. Nobody else can use accounts before. */
+      async requireDone() {
+        if (await isDone()) return
+        throw appError(
+          "SETUP_REQUIRED",
+          "Create the first system admin before using accounts."
+        )
+      },
+
       /** Issues the setup token on a start without a system admin. Only its digest is stored. */
       async start() {
         if (!usesRoles) return

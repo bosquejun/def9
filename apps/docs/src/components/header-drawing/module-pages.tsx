@@ -35,6 +35,42 @@ export function Auth() {
   )
 }
 
+/** Two other services each have the person's card, and either one lets them in. */
+export function ProviderSignIn() {
+  const cards = [
+    [-41, 24],
+    [41, 24],
+  ] as const
+  return (
+    <Figure top={46} bottom={52}>
+      <g fill="none" className="stroke-blueprint-hover">
+        {cards.map(([x, y], index) => (
+          <path
+            key={x}
+            d={`M${x} ${y}L0 -6`}
+            pathLength={1}
+            className={motion.trace}
+            style={{ animationDelay: `${900 + index * 320}ms` }}
+            {...line}
+          />
+        ))}
+      </g>
+      <Place at={[0, -20]} scale={0.6}>
+        <ModuleBlock id="auth" />
+      </Place>
+      {cards.map((at, index) => (
+        <Slide key={at[0]} from={[0, 14]} after={120 + index * 320}>
+          <Slab at={at} width={42} height={28} depth={5}>
+            <circle cx={-12} cy={0} r={5} className="fill-blueprint-solid" />
+            <Row x={-3} y={-6} width={18} after={520 + index * 320} />
+            <Row x={-3} y={2} width={12} after={620 + index * 320} />
+          </Slab>
+        </Slide>
+      ))}
+    </Figure>
+  )
+}
+
 /** The frame, toolbar, and sidebar of the admin layout. */
 export function Admin() {
   return (

@@ -12,14 +12,17 @@ import {
   createRouter,
   lazyRouteComponent,
   Link,
+  Outlet,
   redirect,
   useLocation,
+  useMatches,
 } from "@tanstack/react-router"
 
-import { Gate } from "./access/gate.tsx"
+import { AccountPage, Gate } from "./access/gate.tsx"
 import { Message } from "./shell/messages.tsx"
 import { contentId } from "./shell/layout.tsx"
 import { loadedComponent, ModuleView } from "./modules/module-view.tsx"
+import { parseSearch, stringifySearch } from "./navigation/address.ts"
 import {
   appearance,
   settingsHome,
@@ -48,8 +51,16 @@ export function createAdminRouter({
   path: string
   modules: Record<string, ModuleAdmin>
 }) {
+  /** The pages that open before anyone has signed in. */
+  const openToAll = new Set<string>()
   const root = createRootRoute({
-    component: Gate,
+    component: function Root() {
+      const open = useMatches({
+        select: (matches) =>
+          matches.some(({ routeId }) => openToAll.has(routeId)),
+      })
+      return open ? <Outlet /> : <Gate />
+    },
     notFoundComponent: NotFound,
     pendingComponent: SplashLoader,
   })
@@ -104,6 +115,17 @@ export function createAdminRouter({
       pageRoute(id, "settings", page, load)
     ),
   ])
+  const accountPages = Object.entries(modules).flatMap(([id, { account }]) =>
+    Object.entries(account?.pages ?? {}).map(([page, load]) => {
+      const route = createRoute({
+        getParentRoute: () => root,
+        path: modulePath(id, page),
+        component: () => <AccountPage id={id} load={load} />,
+      })
+      openToAll.add(modulePath(id, page))
+      return route
+    })
+  )
   // Settings has no page of its own: it opens the first one.
   const settings = createRoute({
     getParentRoute: () => root,
@@ -122,7 +144,15 @@ export function createAdminRouter({
   })
   return createRouter({
     basepath: path,
-    routeTree: root.addChildren([home, settings, appearancePage, ...pages]),
+    parseSearch,
+    stringifySearch,
+    routeTree: root.addChildren([
+      home,
+      settings,
+      appearancePage,
+      ...accountPages,
+      ...pages,
+    ]),
     defaultPreload: "intent",
     defaultPendingComponent: PageLoader,
     // Only the page area scrolls, so a new page has to start at its top.

@@ -13,22 +13,34 @@ import { useState } from "react"
 
 import { contract } from "../contract.ts"
 import { PasswordField } from "./password-field.tsx"
+import { ProviderButtons, useSignInProviders } from "./providers/buttons.tsx"
+import { useProviderPage } from "./providers/page.ts"
 import { Setup } from "./setup.tsx"
 
 export default function SignIn({ onSignedIn }: SignInProps) {
   const [settingUp, setSettingUp] = useState(false)
+  const providers = useSignInProviders()
   return settingUp ? (
     <Setup onSignedIn={onSignedIn} onCancel={() => setSettingUp(false)} />
   ) : (
-    <SignInForm onSignedIn={onSignedIn} onSetup={() => setSettingUp(true)} />
+    <SignInForm
+      providers={providers}
+      onSignedIn={onSignedIn}
+      onSetup={() => setSettingUp(true)}
+    />
   )
 }
 
 function SignInForm({
+  providers,
   onSignedIn,
   onSetup,
-}: SignInProps & { onSetup: () => void }) {
+}: SignInProps & {
+  providers: ReturnType<typeof useSignInProviders>
+  onSetup: () => void
+}) {
   const { api, q } = useModule(contract)
+  const page = useProviderPage(api.startProviderSignIn)
   const signIn = useMutation({
     ...q.signIn.mutationOptions({ invalidate: false }),
     // The cache would otherwise keep the password for minutes.
@@ -43,7 +55,9 @@ function SignInForm({
     },
     onSubmit: onSignedIn,
   })
-  const needsSetup = isError(signIn.error, api.signIn, "SETUP_REQUIRED")
+  const needsSetup =
+    isError(signIn.error, api.signIn, "SETUP_REQUIRED") ||
+    isError(page.error, api.startProviderSignIn, "SETUP_REQUIRED")
 
   return (
     <div className="grid gap-space-large">
@@ -93,6 +107,7 @@ function SignInForm({
           )}
         </form.Subscribe>
       </form>
+      <ProviderButtons providers={providers} page={page} />
       {needsSetup ? (
         <Button
           variant="link"

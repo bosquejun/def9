@@ -30,7 +30,7 @@ The [decision map](../../.scratch/preview/map.md) has every scope decision for t
 
 - **Links:** `link.bind()` with `onMissing`, link widgets in admin, and the link startup checks. Billing shipped without them.
 
-- Auth strategies: generic OIDC (Auth0, Okta, Keycloak, Cognito), presets for Clerk and Better Auth, Auth.js once a Next.js integration exists. They first need [a link from an outside account to a Def9 user](auth.md#later)
+- More sign-in: generic OIDC (Auth0, Okta, Keycloak, Cognito) next to [Google and GitHub](auth.md#google-and-github), presets for Clerk and Better Auth, Auth.js once a Next.js integration exists
 - `@def9/docs` preset: `DocsLayout`, MDX content models, search. This tests whether the core is really generic.
 - Express and Next.js server adapters, and a Next.js client integration
 - Cascading deletes across links, built on events, gaps that several bindings fill in turn, workflows (only if a module needs them)
@@ -45,7 +45,7 @@ Email waits until we choose a provider. Until then, the work below avoids it: in
 
 | Module | What it covers | Needs first |
 | --- | --- | --- |
-| `auth`, next stage | Listing and revoking your own sessions has shipped, with an admin screen. Next: TOTP two-factor with recovery codes, OAuth sign-in (Google, GitHub), passkeys | OAuth needs an `identities` table that links a user to their outside accounts. It isn't built yet. |
+| `auth`, next stage | Listing and revoking your own sessions has shipped, with an admin screen, and so has [sign-in with Google and GitHub](auth.md#google-and-github). Next: TOTP two-factor with recovery codes, passkeys | A second step between a right password and a session, in the API and on every sign-in screen. |
 | `organizations` | Organizations, members holding an auth role in each, single-use invite links, and tenants in the core (`tenant` on operations and models, the `Def9-Tenant` header) have shipped. See [organizations.md](organizations.md). Admin screens and switching are implemented. Later work includes tenant jobs and personal organizations | Done: `ctx.tenant` and grants scoped to an org. |
 | `billing` | Plans, Stripe checkout and customer portal, subscriptions, invoices and admin screens have shipped. See [billing.md](billing.md). Next: prices per member and by usage, and hiding a plan | Nothing |
 | `jobs` | Shipped in the core as `defineJob`, with memory, SQLite and Postgres stores. See [jobs.md](jobs.md). A module may later add admin screens for failed jobs. | Nothing |
