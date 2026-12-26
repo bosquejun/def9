@@ -9,6 +9,7 @@ import type { ModuleRunner } from "./runner.ts"
 /** Starts reporting usage data, as the app's admin decided when it has one. */
 export async function startUsage(
   config: AppConfig,
+  root: string,
   runners: readonly ModuleRunner[],
   logger: Logger
 ) {
@@ -16,6 +17,7 @@ export async function startUsage(
   const runner = runners.find(({ id }) => id === admin?.module.id)
   const { usageReporter } = admin?.app ?? {}
   return reportApp({
+    root,
     moduleIds: config.modules.map((entry) => unwrapModule(entry).id),
     write: (text) => logger.info(text),
     readReporter:

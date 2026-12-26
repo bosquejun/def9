@@ -10,8 +10,6 @@ const settingsSchema = z.object({
   enabled: z.boolean().optional(),
   /** Whether this computer has shown the notice. */
   noticed: z.boolean().optional(),
-  /** The last day an app reported a start in development. */
-  reportedOn: z.string().optional(),
 })
 type Settings = z.infer<typeof settingsSchema>
 

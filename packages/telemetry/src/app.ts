@@ -4,8 +4,8 @@ import {
   type ScreenOwner,
   type UsageEvent,
 } from "./events.ts"
+import { markReported, projectId } from "./project.ts"
 import { isReporting, report, showNotice } from "./report.ts"
-import { readSettings, saveSettings } from "./settings.ts"
 
 const dayMs = 24 * 60 * 60 * 1000
 
@@ -19,14 +19,6 @@ export function countScreen(owner: ScreenOwner) {
 
 const isBuiltIn = (id: string): id is BuiltInModule =>
   (builtInModules as readonly string[]).includes(id)
-
-/** In development every change restarts the app, so one report a day is enough. */
-function isFirstToday() {
-  const today = new Date().toISOString().slice(0, 10)
-  if (readSettings().reportedOn === today) return false
-  saveSettings({ reportedOn: today })
-  return true
-}
 
 /** The running apps that wait for, or have, an admin's choice. */
 const waiting = new Set<() => void>()
@@ -46,35 +38,45 @@ export function appAgreed() {
  *
  * With `readReporter`, the app's admin decides, so there's no notice. It's
  * asked before every report, because the choice can change on another server,
- * and nothing is sent while it resolves with undefined.
+ * and nothing is sent while it resolves with undefined. Without it, the app
+ * reports under the ID of the project in `root`.
  */
 export function reportApp(app: {
+  root: string
   moduleIds: readonly string[]
   write: (text: string) => void
   readReporter?: (() => Promise<string | undefined>) | undefined
 }): { close(): Promise<void> } {
   if (!isReporting()) return { close: async () => {} }
-  const { readReporter } = app
+  const { root, readReporter } = app
   if (!readReporter) showNotice(app.write)
   const environment =
     process.env.NODE_ENV === "production" ? "production" : "development"
   const modules = app.moduleIds.filter(isBuiltIn)
 
-  async function send(event: UsageEvent) {
-    if (!readReporter) return report(event)
-    // An unreadable choice isn't a yes.
-    const from = await readReporter().catch(() => undefined)
-    if (from) await report(event, { from })
+  /** Whether a report is due is only asked once the app may send it. */
+  async function send(event: UsageEvent, isDue = () => true) {
+    const from = readReporter
+      ? // An unreadable choice isn't a yes.
+        await readReporter().catch(() => undefined)
+      : projectId(root)
+    if (from && isDue()) await report(event, { from })
   }
-  const sendApp = (name: "app started" | "app running") =>
-    send({
-      name,
-      properties: {
-        environment,
-        modules,
-        customModules: app.moduleIds.length - modules.length,
+  const sendApp = (
+    name: "app started" | "app running",
+    isDue?: () => boolean
+  ) =>
+    send(
+      {
+        name,
+        properties: {
+          environment,
+          modules,
+          customModules: app.moduleIds.length - modules.length,
+        },
       },
-    })
+      isDue
+    )
   async function sendScreens() {
     if (!screens.size) return
     const counts = Object.fromEntries(screens)
@@ -85,14 +87,20 @@ export function reportApp(app: {
     })
   }
 
-  if (environment === "production" || isFirstToday())
-    void sendApp("app started")
+  /** In development every change restarts the app, so one report a day is enough. */
+  const sendStart = ({ agreed = false } = {}) =>
+    sendApp("app started", () => {
+      if (environment === "production") return true
+      const reported = markReported(root)
+      return agreed || !reported
+    })
+  void sendStart()
   const timer = setInterval(() => {
     void sendApp("app running")
     void sendScreens()
   }, dayMs)
   timer.unref()
-  const start = () => void sendApp("app started")
+  const start = () => void sendStart({ agreed: true })
   waiting.add(start)
   return {
     async close() {

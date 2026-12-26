@@ -36,16 +36,28 @@ DEF9_TELEMETRY_DISABLED=true
 
 ## What it sends
 
-Every report has a random ID, made for the computer or for an app with the admin, the time, the Def9 version, Node.js or Bun and its version, the operating system, and the processor type, such as `arm64`.
+Every report has [a random ID](#where-the-ids-are-kept), the time, the Def9 version, Node.js or Bun and its version, the operating system, and the processor type, such as `arm64`.
 
-| Report        | When                                             | What it adds                                                                                                 |
-| ------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `cli command` | A `def9` command ends, or `def9 develop` starts  | The command's name, and whether it worked                                                                    |
-| `app started` | An app starts, at most once a day in development, or its admin agrees to share | Development or production, which of Def9's own modules are installed, and how many others                    |
-| `app running` | Once a day while an app runs                     | The same                                                                                                     |
-| `admin used`  | Once a day, and when the app stops               | How many times screens of each of Def9's modules were opened. Other modules are counted together as `custom` |
+| Report        | When                                                                                            | What it adds                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `cli command` | A `def9` command ends, or `def9 develop` starts                                                 | The command's name, and whether it worked                                                                    |
+| `app started` | An app starts, at most once a day for each project in development, or its admin agrees to share | Development or production, which of Def9's own modules are installed, and how many others                    |
+| `app running` | Once a day while an app runs                                                                    | The same                                                                                                     |
+| `admin used`  | Once a day, and when the app stops                                                              | How many times screens of each of Def9's modules were opened. Other modules are counted together as `custom` |
 
 The admin sends its counts to your app, which only keeps totals. The browser never contacts us, and the totals say nothing about who opened what.
+
+### Where the IDs are kept
+
+The IDs are random, so they say nothing about you. They only let us count reports from the same place together.
+
+| Reports from          | The ID is for | Kept in                                                                        |
+| --------------------- | ------------- | ------------------------------------------------------------------------------ |
+| `def9` commands       | Your computer | `~/.config/def9/telemetry.json`, or `%APPDATA%\def9\telemetry.json` on Windows |
+| An app with the admin | The app       | Its database                                                                   |
+| Any other app         | The project   | `.def9/telemetry.json` in its folder                                           |
+
+Every app also keeps the day of its last report in `.def9/telemetry.json` while you develop. Def9 keeps that file out of git with a `.gitignore` beside it. You can still commit the rest of `.def9`.
 
 ## What it never sends
 

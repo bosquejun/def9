@@ -59,7 +59,7 @@ function system() {
 
 /**
  * Turns an event into what PostHog's batch endpoint takes. It's from this
- * computer, or from an app with a random ID of its own.
+ * computer, or from a project with a random ID of its own.
  */
 export function envelope(
   event: UsageEvent,
