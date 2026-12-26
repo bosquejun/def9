@@ -155,6 +155,8 @@ export type FrameworkContext = {
   logger: Logger
   /** Other origins whose pages may send writes, from `security.allowedOrigins`. */
   allowedOrigins?: readonly string[]
+  /** Whether browsers may call the app from those origins, from `security.cors`. */
+  cors?: boolean
   /**
    * Throws the reason when the app can't serve requests. Tell callers only
    * that it can't, and log the reason.

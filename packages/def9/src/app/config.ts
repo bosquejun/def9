@@ -18,20 +18,16 @@ import { adminEnv, findAdminSources } from "./admin.ts"
 import { bindingIssues, bindingSchema } from "./bindings.ts"
 import { listenerIssues, listenerSchema } from "./listeners.ts"
 import { loggerAdapterSchema } from "./logger.ts"
-import { originSchema } from "./origins.ts"
 import {
   authProviderSchema,
   missingAuthProviderMessage,
   type AuthProvider,
 } from "./auth.ts"
-import {
-  operationRateLimitSchema,
-  type OperationRateLimit,
-} from "../rate-limit/rules.ts"
+import type { OperationRateLimit } from "../rate-limit/rules.ts"
 import { cacheConfigSchema } from "../cache/store.ts"
-import { rateLimitProviderSchema } from "../rate-limit/store.ts"
 import { idempotencySchema } from "../idempotency/rules.ts"
 import { jobProviderSchema } from "../jobs/store.ts"
+import { securitySchema } from "./security.ts"
 import {
   appSetupSchema,
   databaseProviderSchema,
@@ -143,47 +139,6 @@ export function configEnvDeclarations(config: {
     ]),
   ]
 }
-
-const securitySchema = z
-  .strictObject({
-    allowedOrigins: z
-      .array(originSchema)
-      .readonly()
-      .optional()
-      .describe(
-        "Other origins whose pages may send writes, such as https://admin.example.com. Pages on the app's own origin always may. This does not turn on CORS."
-      ),
-    rateLimit: z
-      .union([
-        z.literal(false),
-        z.strictObject({
-          store: rateLimitProviderSchema
-            .optional()
-            .describe(
-              "Where rate limit counters live. Defaults to memoryRateLimit(), which counts in this process."
-            ),
-          default: operationRateLimitSchema
-            .optional()
-            .describe(
-              "Limit for every operation that doesn't have its own. Each operation is counted separately. Off unless set."
-            ),
-          operations: z
-            .record(
-              z.string(),
-              z.union([z.literal(false), operationRateLimitSchema])
-            )
-            .optional()
-            .describe(
-              "Limits to set, replace, or turn off with false, by full operation name such as auth.signUp. They win over the contract and the default."
-            ),
-        }),
-      ])
-      .optional()
-      .describe(
-        "Rate limits, which are on by default. Set false to turn all of them off."
-      ),
-  })
-  .describe("App-wide security settings. Every protection is on by default.")
 
 export const jobsSchema = z
   .strictObject({

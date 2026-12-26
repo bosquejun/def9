@@ -55,7 +55,7 @@ Access comes before input, so someone who isn't allowed in learns nothing about 
 
 - **Size.** A body can be up to 1 MB, and the headers up to 16 KB.
 - **Time.** A request has 30 seconds to arrive, so slow senders can't use up the server. Your own code can take longer.
-- **Browser protection.** Every response has headers that stop other sites from showing it in a frame or loading it as a script.
+- **Browser protection.** Every response has headers that stop other sites from showing it in a frame or loading it as a script. Pages elsewhere can't read it unless you [allow their address](/docs/deploy#allow-pages-on-another-address).
 - **Errors.** They all have [the same JSON format](/docs/http#responses), and never say what broke inside.
 
 ## Check that it's running

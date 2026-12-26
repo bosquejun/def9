@@ -16,7 +16,9 @@ The core enforces security by default, so module authors can't forget it.
 
 ## Browser requests
 
-A browser sends the session cookie with requests that other sites start, so the REST adapter and the Fastify host check where a request comes from. None of this needs setup when the pages and the API share an origin.
+A browser sends the session cookie with requests that other sites start, so Def9 checks where a request comes from. None of this needs setup when the pages and the API share an origin.
+
+The settings are app-wide, under `security`. The rules live in `@def9/http`: the REST adapter checks the origin of writes, and `createHostProtection()` decides the hostname check, the headers and CORS. A framework adapter only applies its answer to every response, and proves it with the [shared adapter tests](../../packages/http/tests/support/host-protection.ts).
 
 ### Origins
 
@@ -30,7 +32,17 @@ defineConfig({
 })
 ```
 
-This doesn't turn on CORS, so it covers pages whose requests reach the API without a preflight, such as through a proxy that changes `Host`.
+Origins are matched exactly, so a wildcard is refused at startup. On its own this doesn't turn on CORS, so it covers pages whose requests reach the API without a preflight, such as through a proxy that changes `Host`.
+
+### CORS
+
+`cors: true` lets pages on `allowedOrigins` call the API directly and read its answers, with cookies. It is off by default, and refuses to start without an origin to allow.
+
+- **One list.** An origin that may read may also write, so nobody can allow an origin in one place and forget the other.
+- **Preflights** are answered by the host, before routing, for the headers the REST adapter reads. Browsers keep the answer for 10 minutes.
+- **Every answer** to an allowed origin carries the headers, errors included, so the client can read why a call failed. Scripts can also read `X-Request-Id`, `Retry-After` and `Idempotent-Replayed`.
+- **Other origins** get no CORS headers. Every response has `Vary: Origin`, so a shared cache can't mix them up.
+- **Cookies** stay `SameSite=Lax`, so a session works from another subdomain of the same site, but not from an unrelated domain. Those callers need an API key.
 
 ### Local servers
 
@@ -38,18 +50,27 @@ Fastify listens on `127.0.0.1` by default. Such a server only answers to `localh
 
 ### Response headers
 
-The Fastify host sets these on every response, errors included:
+Every host sets these on every response, errors included:
 
-| Header                         | Value                                                                                                                               |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `X-Content-Type-Options`       | `nosniff`                                                                                                                           |
-| `X-Frame-Options`              | `DENY`                                                                                                                              |
-| `Referrer-Policy`              | `no-referrer`                                                                                                                       |
-| `Cross-Origin-Resource-Policy` | `same-origin`                                                                                                                       |
+| Header                         | Value                                                                                                                                                                                                                                        |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-Content-Type-Options`       | `nosniff`                                                                                                                                                                                                                                    |
+| `X-Frame-Options`              | `DENY`                                                                                                                                                                                                                                       |
+| `Referrer-Policy`              | `no-referrer`                                                                                                                                                                                                                                |
+| `Cross-Origin-Resource-Policy` | `same-origin`                                                                                                                                                                                                                                |
 | `Content-Security-Policy`      | `default-src 'none'; frame-ancestors 'none'`. The API reference gets only `frame-ancestors 'none'`, because it runs its own scripts. The [admin](admin.md) may load scripts, styles and fonts, and call APIs, from the app's own origin only |
-| `Strict-Transport-Security`    | `max-age=31536000`, only when the request arrived over HTTPS. Behind a proxy this needs `trustProxy`                                |
+| `Strict-Transport-Security`    | `max-age=31536000`, only when the request arrived over HTTPS. Behind a proxy this needs `trustProxy`                                                                                                                                         |
 
-An app that calls `mountFastify()` on its own Fastify instance gets the origin check, and sets its own headers and host rules.
+An app that calls `mountFastify()` on its own Fastify instance gets the origin check. `protectFastify()` adds the rest to one scope, so the server's own pages keep their scripts:
+
+```ts
+server.register(async (scope) => {
+  protectFastify(scope, { allowedOrigins, cors: true })
+  mountFastify(scope, adapter)
+})
+```
+
+Give `createRestAdapter()` the same `allowedOrigins`, so they may write. Pass `listenHost` for the hostname check, unless a trusted proxy is in front.
 
 ## Rate limits
 
@@ -175,16 +196,16 @@ Resource operations are generated and have no service of their own, so they take
 
 `bun run --filter @def9/security-tests test` starts a real app on its own port and database and attacks it over HTTP. The app installs auth with every strategy and a [notes module](../../tests/security/tests/support/notes.ts) with public, signed-in, permission and owned routes. The suites follow the [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/):
 
-| Suite                                                         | Risks      | Checks                                                                                                                                                                                |
-| ------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Access](../../tests/security/tests/access.test.ts)           | API5       | Every route as an anonymous caller, a user, a system admin, an API key, and a user and a key with each single permission                                                              |
-| [Ownership](../../tests/security/tests/ownership.test.ts)     | API1, API3 | Other callers' records look like unknown IDs, and callers can't set owners, roles, hashes or read-only fields                                                                         |
-| [Credentials](../../tests/security/tests/credentials.test.ts) | API2       | Cookie attributes, sign-out, removed users, revoked keys, misplaced and malformed credentials, and password guessing                                                                  |
-| [Google and GitHub](../../tests/security/tests/provider-sign-in.test.ts) | API2 | Finishing a sign-in in another browser or twice, someone else's email address at a provider, other users' connected accounts, an intruder's account after a password reset, what is stored and logged, and pages on other sites |
-| [Leaks](../../tests/security/tests/leaks.test.ts)             | API3, API8 | No secrets or internal errors in responses, logs or the database file, and no injection through IDs or cursors                                                                        |
-| [Input](../../tests/security/tests/input.test.ts)             | API4, API8 | About 1,900 requests with one thing wrong each, to every route: malformed and deeply nested JSON, wrong types, huge values, bad cursors, IDs and content types. None may return a 500 |
-| [Races](../../tests/security/tests/races.test.ts)             | API2       | Setup, sign-up and reset tokens used several times at once, and sign-ins during a password change or a removal                                                                        |
-| [Failures](../../tests/security/tests/failures.test.ts) | API8 | A database that breaks while the app runs: every request fails without details, nobody is signed out, and the app recovers with it |
+| Suite                                                                    | Risks      | Checks                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Access](../../tests/security/tests/access.test.ts)                      | API5       | Every route as an anonymous caller, a user, a system admin, an API key, and a user and a key with each single permission                                                                                                        |
+| [Ownership](../../tests/security/tests/ownership.test.ts)                | API1, API3 | Other callers' records look like unknown IDs, and callers can't set owners, roles, hashes or read-only fields                                                                                                                   |
+| [Credentials](../../tests/security/tests/credentials.test.ts)            | API2       | Cookie attributes, sign-out, removed users, revoked keys, misplaced and malformed credentials, and password guessing                                                                                                            |
+| [Google and GitHub](../../tests/security/tests/provider-sign-in.test.ts) | API2       | Finishing a sign-in in another browser or twice, someone else's email address at a provider, other users' connected accounts, an intruder's account after a password reset, what is stored and logged, and pages on other sites |
+| [Leaks](../../tests/security/tests/leaks.test.ts)                        | API3, API8 | No secrets or internal errors in responses, logs or the database file, and no injection through IDs or cursors                                                                                                                  |
+| [Input](../../tests/security/tests/input.test.ts)                        | API4, API8 | About 1,900 requests with one thing wrong each, to every route: malformed and deeply nested JSON, wrong types, huge values, bad cursors, IDs and content types. None may return a 500                                           |
+| [Races](../../tests/security/tests/races.test.ts)                        | API2       | Setup, sign-up and reset tokens used several times at once, and sign-ins during a password change or a removal                                                                                                                  |
+| [Failures](../../tests/security/tests/failures.test.ts)                  | API8       | A database that breaks while the app runs: every request fails without details, nobody is signed out, and the app recovers with it                                                                                              |
 
 The access suite reads the routes from the app's own OpenAPI document and compares them with a table written by hand. A new auth route fails it until someone adds the route with who may call it. Every response in every suite is also checked against that document, with a JSON Schema validator Def9 doesn't use, so an undocumented status, field or error code fails.
 

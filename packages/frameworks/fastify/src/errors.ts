@@ -22,7 +22,22 @@ export function sendError(
   message: string,
   err?: unknown
 ) {
-  const response = errorResponse(status, code, message)
+  return sendHostResponse(
+    request,
+    reply,
+    errorResponse(status, code, message),
+    err
+  )
+}
+
+/** Sends what the host answers itself, and logs it as operations are logged. */
+export function sendHostResponse(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  response: Response,
+  err?: unknown
+) {
+  const { status } = response
   const [path] = request.url.split("?")
   request.log[status < 500 ? "info" : "error"](
     {
