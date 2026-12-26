@@ -1,21 +1,5 @@
 # @def9/fastify
 
-## 0.3.0
-
-### Patch Changes
-
-- 881e3ab: Every Def9 adapter has the npm keyword `def9-adapter`, and says what it connects an app to in its `package.json`, such as `"def9": { "category": "cache" }`.
-- a928990: Call your API from a frontend on another address. Name it in `security.allowedOrigins` and set `security: { cors: true }`, and browsers may call the app from it, with cookies. CORS stays off by default. An origin with a wildcard, which never matched anything, now stops the app at startup.
-
-  If you mount Def9 on your own Fastify server, `protectFastify()` adds the security headers, the hostname check and CORS. Framework adapters get the same rules from `createHostProtection()` in `@def9/http`.
-
-- 552c630: Every Def9 module and adapter now has the npm keyword `def9`, so one search finds them all, and its `package.json` says which of the two it is, its ID and what it extends.
-- Updated dependencies [a928990]
-- Updated dependencies [04aa268]
-- Updated dependencies [263148f]
-  - @def9/core@0.3.0
-  - @def9/http@0.3.0
-
 ## 0.2.2
 
 ### Patch Changes
