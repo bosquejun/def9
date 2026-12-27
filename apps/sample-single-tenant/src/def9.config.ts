@@ -1,10 +1,13 @@
 import admin from "@def9/admin"
-import auth from "@def9/auth"
+import auth, { github, google } from "@def9/auth"
+import billing from "@def9/billing"
 import { defineConfig, defineEnv } from "@def9/core"
 import { fastify, fastifyEnv } from "@def9/fastify"
 import feedback from "@def9/feedback"
 import { postgres, postgresEnv, postgresJobs } from "@def9/postgres"
-import { sqlite } from "@def9/sqlite"
+import { sqlite, sqliteJobs } from "@def9/sqlite"
+
+import { plans } from "./config/plans.ts"
 
 const env = defineEnv({
   // Optional here, but a mistyped address still stops the app.
@@ -23,7 +26,15 @@ export default defineConfig({
     scalar: { title: "Def9 Single-Tenant Sample API" },
   }),
   database: usesPostgres ? postgres() : sqlite(),
-  ...(usesPostgres && { jobs: { store: postgresJobs() } }),
+  // Payments and events wait in the database, so a restart loses none.
+  jobs: { store: usesPostgres ? postgresJobs() : sqliteJobs() },
   // Nothing here supplies tenants, so everyone shares one feedback board.
-  modules: [auth(), feedback(), admin({ title: "Single-Tenant Sample" })],
+  modules: [
+    // Their buttons appear once their client IDs and secrets are set.
+    auth({ signInWith: [google(), github()] }),
+    feedback(),
+    // Without organizations, each person has a subscription of their own.
+    billing({ plans }),
+    admin({ title: "Single-Tenant Sample" }),
+  ],
 })

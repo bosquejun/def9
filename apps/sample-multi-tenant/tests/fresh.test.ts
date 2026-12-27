@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { defineLogger } from "@def9/core"
 import { createApp } from "@def9/core/server"
 import { createRestAdapter } from "@def9/http"
-import { testDatabase } from "@def9/test-support"
+import { testDatabase, testJobs } from "@def9/test-support"
 
 import config from "../src/def9.config.ts"
 
@@ -14,6 +14,7 @@ test("a new app gives each organization its own empty board", async (t) => {
     ...config,
     framework: undefined,
     database: testDatabase(),
+    jobs: { store: testJobs() },
     logger: defineLogger({
       write({ message }) {
         token ??= /#token=(\S+)$/.exec(message)?.[1]
@@ -84,4 +85,15 @@ test("a new app gives each organization its own empty board", async (t) => {
     tenant: beta,
   })
   assert.equal(elsewhere.status, 404)
+
+  // Each organization has a plan of its own, and starts on the free one.
+  const account = await call("billing", "billing/account", {
+    cookie,
+    tenant: beta,
+  })
+  assert.equal(account.data?.plan.id, "free")
+  assert.equal(
+    (await call("billing", "billing/account", { cookie })).error.code,
+    "TENANT_REQUIRED"
+  )
 })

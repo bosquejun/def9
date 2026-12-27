@@ -1,11 +1,18 @@
 import admin from "@def9/admin"
-import auth from "@def9/auth"
+import auth, { github, google } from "@def9/auth"
+import billing from "@def9/billing"
 import { defineConfig, defineEnv } from "@def9/core"
 import { fastify, fastifyEnv } from "@def9/fastify"
 import feedback from "@def9/feedback"
 import organizations from "@def9/organizations"
 import { postgres, postgresEnv, postgresJobs } from "@def9/postgres"
-import { sqlite } from "@def9/sqlite"
+import { sqlite, sqliteJobs } from "@def9/sqlite"
+
+import {
+  billingCustomer,
+  cancelRemovedOrganization,
+  plans,
+} from "./config/billing.ts"
 
 const env = defineEnv({
   // Optional here, but a mistyped address still stops the app.
@@ -24,12 +31,17 @@ export default defineConfig({
     scalar: { title: "Def9 Multi-Tenant Sample API" },
   }),
   database: usesPostgres ? postgres() : sqlite(),
-  ...(usesPostgres && { jobs: { store: postgresJobs() } }),
+  // Payments and events wait in the database, so a restart loses none.
+  jobs: { store: usesPostgres ? postgresJobs() : sqliteJobs() },
   modules: [
-    auth(),
+    // Their buttons appear once their client IDs and secrets are set.
+    auth({ signInWith: [google(), github()] }),
     // Makes the app multi-tenant: each organization gets its own feedback.
     organizations(),
     feedback(),
+    billing({ plans }),
     admin({ title: "Multi-Tenant Sample" }),
   ],
+  bindings: [billingCustomer],
+  listeners: [cancelRemovedOrganization],
 })

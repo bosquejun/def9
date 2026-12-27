@@ -43,10 +43,10 @@ Optional demo rows from `bun run seed:sample` are existing data, from before the
 
 `apps/sample` started as a single-tenant app and gained organizations later, so it carries that upgrade in its migrations. Two smaller samples start from an empty database instead, with no migrations of their own.
 
-| Sample                                                        | Modules                              | Admin                          |
-| ------------------------------------------------------------- | ------------------------------------ | ------------------------------ |
-| [Single-tenant](apps/sample-single-tenant/src/def9.config.ts) | auth, feedback, admin                | `http://localhost:39470/admin` |
-| [Multi-tenant](apps/sample-multi-tenant/src/def9.config.ts)   | auth, organizations, feedback, admin | `http://localhost:39480/admin` |
+| Sample                                                        | Modules                                       | Admin                          |
+| ------------------------------------------------------------- | --------------------------------------------- | ------------------------------ |
+| [Single-tenant](apps/sample-single-tenant/src/def9.config.ts) | auth, feedback, admin                         | `http://localhost:39470/admin` |
+| [Multi-tenant](apps/sample-multi-tenant/src/def9.config.ts)   | auth, organizations, feedback, billing, admin | `http://localhost:39480/admin` |
 
 ```sh
 bun run --filter @def9/sample-single-tenant start
@@ -55,9 +55,11 @@ bun run --filter @def9/sample-multi-tenant start
 
 Each logs the setup path for its first admin. Add it to the address, as in `http://localhost:39470/admin/auth/setup#token=…`. Delete the app's `.data` folder to start over. For hot reload use `bunx turbo dev --filter=@def9/sample-single-tenant`, or the other name, one at a time. Browsers share cookies between ports, so signing in to one on `localhost` signs you out of the other. Use a private window to have both open.
 
-### Deploy the samples to Render
+Both offer paid plans and sign-in with Google and GitHub, which stay off until their keys are set. In the single-tenant sample each person has a subscription, and in the multi-tenant one each organization does. Set the keys from [Connect Stripe](https://def9.dev/docs/billing/stripe) and [Google and GitHub](https://def9.dev/docs/auth/google-and-github) in the app's `.env`, or under **Environment** on Render.
 
-[`render.yaml`](render.yaml) deploys the original sample and both fresh ones to Render's free plan, each as its own service. A service without `DEF9_POSTGRES_URL` loses its data on every deploy, restart or sleep. To keep it, create one Postgres database per service and set each address under **Environment** in Render. Then open `/admin/auth/setup` on the service and create the first admin with its `DEF9_AUTH_SETUP_TOKEN` from the same page.
+### Deploy the fresh samples to Render
+
+[`render.yaml`](render.yaml) deploys both fresh samples to Render's free plan, each as its own service. A service without `DEF9_POSTGRES_URL` loses its data on every deploy, restart or sleep. To keep it, create one Postgres database per service and set each address under **Environment** in Render. Then open `/admin/auth/setup` on the service and create the first admin with its `DEF9_AUTH_SETUP_TOKEN` from the same page.
 
 ## Build your own feature
 
