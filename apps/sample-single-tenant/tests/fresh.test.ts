@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { defineLogger } from "@def9/core"
 import { createApp } from "@def9/core/server"
 import { createRestAdapter } from "@def9/http"
-import { testDatabase } from "@def9/test-support"
+import { testDatabase, testJobs } from "@def9/test-support"
 
 import config from "../src/def9.config.ts"
 
@@ -14,6 +14,7 @@ test("a new app has one board that everyone shares", async (t) => {
     ...config,
     framework: undefined,
     database: testDatabase(),
+    jobs: { store: testJobs() },
     logger: defineLogger({
       write({ message }) {
         token ??= /#token=(\S+)$/.exec(message)?.[1]
@@ -70,8 +71,7 @@ test("a new app has one board that everyone shares", async (t) => {
     data.map(({ title }: { title: string }) => title),
     ["Dark mode"]
   )
-  assert.equal(
-    app.modules.some(({ id }) => id === "organizations"),
-    false
-  )
+  // Each person has a plan of their own, and starts on the free one.
+  const account = await call("billing", "billing/account", member.cookie)
+  assert.equal(account.data?.plan.id, "free")
 })
