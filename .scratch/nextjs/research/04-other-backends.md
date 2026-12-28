@@ -23,7 +23,7 @@ Most of them keep the Next.js side thin: one module that holds the config, one c
 - a separate way to read public data that never sees the visitor, and caching only there
 - access checks in pages, routes and actions, not in the proxy
 - one place that turns "not found" and "not allowed" into Next.js pages, since there's nothing to copy
-- a protected route that runs waiting jobs, for Cron or anything else to call, with claims that expire
+- a protected route that runs waiting jobs, for Cron or anything else to call, with claims that expire, as Def9's already do
 
 ## Comparison
 
