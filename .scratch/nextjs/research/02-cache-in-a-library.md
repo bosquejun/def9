@@ -76,10 +76,11 @@ All of these were run:
 
 - **Closures are in it.** They arrive encrypted and are [decrypted for the key](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/use-cache/use-cache-wrapper.ts#L2452-L2475). I could read `token-of-ana`.
 - **Order matters.** `{ a, b }` and `{ b, a }` are two entries. So are a missing property and an `undefined` one.
-- **Functions, class instances and symbols all become `"$T"`.** Two visitors passed as class instances shared one entry. The function can't call them or read a property, so using one fails instead of leaking.
+- **Functions, class instances and symbols all become `"$T"`.** Two visitors passed as class instances shared one entry. Calling one or reading its property throws. Spreading an instance silently gives `{}`.
 - **Module variables aren't in it.**
 - **Imported code is in the hash.** A change to a file behind a lazy `import()` gave a new key. So did a new version of a package outside the bundle.
-- **Code that's looked up isn't.** My package's cached function found the app's function by name. Changing the app's function didn't change the key. **Inference:** that's harmless in memory. In a store that outlives a deployment, new code gets the old code's answers.
+- **Code that's looked up isn't in it.** My package's cached function found the app's function by name. Changing the app's function didn't change the key. **Inference:** that's harmless in memory. In a store that outlives a deployment, new code gets the old code's answers.
+- **The build's encryption key changes the cache key.** A clean build makes a new one, and then every cache key differs, even with the same code. Keeping `.next/cache` keeps it [for 14 days](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/app-render/encryption-utils-server.ts#L11-L14) (read). So does a fixed `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`. The docs on [reuse between deployments](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/01-directives/use-cache-remote.mdx#when-entries-are-not-reused) don't mention this.
 
 The plain text is in the server's memory, and goes to any cache handler as it is. A prebuilt page also has a `.meta` file with its tags. If part of that page is rendered per request, the file holds the arguments and results of its cached calls too, compressed but not encrypted (run). The docs [warn against secrets and emails in both](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/02-guides/authentication-with-cache-components.mdx).
 
@@ -118,7 +119,7 @@ When a cached function throws, the caller gets this (run):
 | ----------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Whatever was built ahead      | Files in `.next`. Refreshes replace them, and they survive a restart | [ISR storage](https://vercel.com/docs/incremental-static-regeneration) in one region, and the CDN. Each deployment has its own. Dropped after 31 days without a visit                              |
 | `"use cache"` on a request    | The process's memory. Gone after a restart                          | [One function instance's memory](https://vercel.com/docs/runtime-cache#using-use-cache:-remote). Gone when it stops                                                                               |
-| `"use cache: remote"`         | The same memory, unless the app sets a handler                      | [Runtime Cache](https://vercel.com/docs/runtime-cache#limits-and-usage), one per region. 2 MB and 128 tags per item. Can be dropped early. Outlives a deployment if the code stays the same       |
+| `"use cache: remote"`         | The same memory, unless the app sets a handler                      | [Runtime Cache](https://vercel.com/docs/runtime-cache#limits-and-usage), one per region. 2 MB and 128 tags per item. Can be dropped early. Outlives a deployment if the cache key stays the same  |
 | `"use cache: private"`        | One request                                                         | One request, then [the visitor's browser](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/01-directives/use-cache-private.mdx)                                         |
 | React's `cache()`             | One page render. It does nothing in a route handler                 | The same                                                                                                                                                                                          |
 | `unstable_cache`              | Files in `.next/cache`. They survive a restart                      | [Data Cache or Runtime Cache](https://vercel.com/docs/runtime-cache#how-a-new-deployment-affects-cached-data). Outlives deployments. 2 MB                                                          |
@@ -178,7 +179,7 @@ These are options with their evidence. A person decides. Everything here without
 
 ## What I didn't check
 
-- Anything on Vercel itself, including whether an app's `cacheHandlers` replace its Runtime Cache.
+- Anything on Vercel itself, including whether its builds keep the encryption key, and whether an app's `cacheHandlers` replace its Runtime Cache.
 - A real Postgres server, and a connection pool that's first opened inside a cached function.
 - Def9 itself in a Next.js app. I used small stand-ins.
 - Server Actions, Draft Mode, and several servers behind one address.
