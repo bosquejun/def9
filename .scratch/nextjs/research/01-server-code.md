@@ -42,7 +42,7 @@ Some server code runs in another process or thread, where `globalThis` is a diff
 | `next dev`   | `generateStaticParams`                                 | A new process each time         | Never                    |
 | `next dev`   | A `"use cache"` function that is silent for 10 seconds | Another process                 | Never                    |
 
-The second thread loaded every file of the route again and rendered its Client Components. My page's own code didn't run in it. [`experimental.devValidationWorker: false`](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/config-shared.ts#L1603) turns it off (read).
+The second thread loaded every file of the route again, external packages included, and rendered its Client Components. My page's own code didn't run in it. [`experimental.devValidationWorker: false`](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/config-shared.ts#L1603) turns it off (read).
 
 ## Packages
 
@@ -95,6 +95,7 @@ An app's own module fails because Def9 [compares the module object](../../../pac
 - **`globalThis` survives every edit.** Of the files I changed, only `next.config.ts` restarted the process.
 - **`register()` isn't called again**, not even after `instrumentation.ts` itself changes.
 - **So Def9 on `globalThis` goes stale.** With the ID comparison in place, I edited a service, a page, the Def9 config, `instrumentation.ts` and `.env`. The old service kept answering until a change to `next.config.ts` restarted the server. It made no difference whether `register()` or a page had started Def9.
+- **Old code can come back in a Route Handler.** I edited one file, then another that `proxy.ts` also imports. The Route Handler returned to the old version of the first file, in all six tries. It didn't happen without `proxy.ts`, or with `next dev --no-server-fast-refresh`. Three short searches of Next.js's issues found no report of it.
 
 How others keep one instance (read):
 
@@ -144,7 +145,7 @@ These are options with their evidence. The developer decides. Everything here wi
 1. **Where the packages load.** The evidence favors leaving every Def9 package outside the bundle, including modules and adapters by others. A `withDef9()` in `next.config.ts` could build that list. The other way, making everything safe to bundle, needs the comment on every `admin` loader, a fixed list of migrations instead of a folder, and an answer to each check that compares objects.
 2. **How a page names the app's own module.** Something has to change here, whatever is decided about packages. Comparing IDs is the smallest change that I saw work. It gives up catching two versions of one package, which the check does today.
 3. **Where Def9 starts.** `register()` runs once and before any request, but never in a build or in the extra development processes. Starting on first use covers those too, as long as a build is told apart. [`instrumentationInject`](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/05-config/01-next-config-js/instrumentationInject.mdx), new in 16.5, is meant for wrappers like `withDef9()`, and adds a `register()` without the app writing the file (read).
-4. **Edits in development.** One app on `globalThis` needs a way to notice them. Payload's way relies on messages that I didn't find in the Next.js docs.
+4. **Edits in development.** One app on `globalThis` needs a way to notice them. Payload's way relies on messages that I didn't find in the Next.js docs. Keeping Def9's code out of `proxy.ts` avoids old code coming back in the API's Route Handler.
 5. **Stopping on one server.** Unfinished jobs are cut off unless they can be picked up again later, or the app takes over with `NEXT_MANUAL_SIG_HANDLE` and then has to finish open requests itself.
 6. **Files.** `withDef9()` could add the tracing setting. A missing `migrations` folder should probably say something in a deployed app.
 7. **A sample in this repository** uses workspace packages, so it won't behave like an app that installs Def9 from npm.
@@ -156,4 +157,3 @@ These are options with their evidence. The developer decides. Everything here wi
 - Calling Def9 from `proxy.ts`. I only tried a stand-in there.
 - Building or serving the real admin in Next.js.
 - What requests get when `register()` fails.
-- Whether a file can come back in an older version after an edit. A Route Handler once loaded one, and I didn't find out why.
