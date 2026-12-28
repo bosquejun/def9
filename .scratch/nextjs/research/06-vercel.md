@@ -5,10 +5,10 @@ Researched 28 December 2026 from the docs and source code of Vercel, Next.js and
 ## Answer
 
 - **The Edge runtime isn't needed.** Vercel and Next.js both use Node.js by default, and Next.js has deprecated Edge. Def9 couldn't run on Edge as it is (**Inference**).
-- **Background jobs can stay, but they run differently.** Vercel pauses a copy between requests, so Def9's worker can't be relied on. A job can run right after the response, and a schedule can pick up the rest: at most every 15 minutes on Hobby, every minute on Pro. Schedules are in beta.
+- **Background jobs can stay, but they run differently.** Vercel pauses a copy between requests, so Def9's worker can't be relied on. A job can run right after the response. A schedule can pick up the rest, such as retries: at most every 15 minutes on Hobby, every minute on Pro. Schedules are in beta.
 - **That needs two changes in Def9's core** (**Inference**). Jobs with their own schedule never fire on a copy that has just started, and `app.jobs.run()` has no time limit.
 - **Requests can reach Postgres through a connection pooler, migrations can't** (**Inference**). So an app needs two addresses, and Def9 has a setting for one.
-- **Rate limits stop holding.** Each copy counts in its own memory, and Def9 has no store that copies could share.
+- **Rate limits stop holding.** Each copy counts in its own memory. An app can plug in a shared store, but Def9 doesn't have one yet.
 - **SQLite doesn't work.** The file is lost with the copy.
 
 ## Def9's features on Vercel
@@ -19,10 +19,10 @@ The verdicts are **Inference** from the findings below.
 | --- | --- | --- |
 | API, modules, services | As it is | They run on Node.js |
 | Edge runtime | Doesn't work, isn't needed | `pg`, files and password hashing need Node.js |
-| Jobs a request queues, and event listeners | Differently | `after()` runs them, a schedule picks up what's left. Needs `postgresJobs()` |
+| Jobs a request queues, and event listeners | Differently | `after()` can run them, and a schedule what's left. Needs `postgresJobs()` |
 | Jobs with their own schedule | Doesn't work yet | Def9 counts from the moment a copy starts |
 | Long jobs | Differently | 300 s on Hobby, 800 s on Pro, not Def9's 1 hour |
-| The worker inside the app | Doesn't work | Its timer stops while a copy is paused |
+| The worker inside the app | Doesn't work | Its timer stops while a copy is paused. Set `worker: false` |
 | Rate limits | Differently | Counted per copy until there's a shared store |
 | Postgres, for requests | Differently | Pooled address, small pool, idle connections closed early |
 | Migrations | Differently | Before the release, over a direct address |
@@ -63,8 +63,8 @@ The verdicts are **Inference** from the findings below.
 | --- | --- | --- | --- | --- |
 | [`after()`](https://nextjs.org/docs/app/api-reference/functions/after) | After any response | What's left of the request's time | Lost | Stable |
 | [Schedules](https://vercel.com/docs/schedules/limits) (16 December 2026) | Hobby: every 15 minutes. Pro: every minute | One function call | The next run | Beta |
-| [Queues](https://vercel.com/docs/queues/concepts) (8 November 2026) | For each message | One function call | Tried again every 60 s, for up to 7 days | Beta |
-| [Workflows](https://vercel.com/docs/workflows/pricing) (15 December 2026) | When started | One function call per step, no limit in all | Steps are tried again | Stable for TypeScript |
+| [Queues](https://vercel.com/docs/queues/concepts) (8 November 2026) | For each message | One function call | Tried again every 60 s by default, for up to 7 days | Beta |
+| [Workflows](https://vercel.com/docs/workflows/pricing) (15 December 2026) | When started | One function call per step, no limit in all | A step is tried 3 more times | Stable for TypeScript |
 | [Daemons](https://vercel.com/docs/daemons) (15 December 2026) | Always on | No limit | Restarted | Beta, no previews |
 
 All five are on every plan.
@@ -81,7 +81,9 @@ All five are on every plan.
 All of this is **Inference** from Def9's code.
 
 - **Any of the five could call it.** [`postgresJobs()`](../../../packages/databases/postgres/src/jobs.ts) hands each job to one caller, so overlapping calls are safe. The default store keeps jobs in memory and loses them.
-- **`after()` is good enough for queued jobs.** The job is already in the database. If `after()` is cut off, the next scheduled run finds it.
+- **`after()` is good enough for queued jobs.** The job is already in the database. If `after()` is cut off, a later scheduled run finds it.
+- **Retries and delayed jobs wait for the schedule**, unless a request wakes the queue first: up to 30 minutes on Hobby and 2 on Pro, when Vercel is on time.
+- **The worker has to be off.** Otherwise it can start a job just before a pause, and the job stands still.
 - **Scheduled jobs never fire on a fresh copy.** [`start()` sets the last check to now](../../../packages/def9/src/jobs/queue.ts#L256-L262), and only later times count. So a schedule that wakes a new copy finds nothing due. That hits billing's hourly catch-up and the hourly cleanup of idempotency records. The store remembers each job's last run, but nothing reads it at the start.
 - **It has no time limit.** [`run()`](../../../packages/def9/src/jobs/queue.ts#L319-L334) goes on until nothing is due, so Vercel may cut it off. A job cut off that way waits for its lease to end: 10.5 minutes with billing installed. Vercel's [`getDeadline()`](https://vercel.com/docs/functions/functions-api-reference/vercel-functions-package#getdeadline) says when time is up.
 - **Billing's catch-up may take [10 minutes](../../../packages/modules/billing/src/server/events/catch-up.ts)**, more than Hobby allows. It saves its place only at the end, so a run that is cut off starts over.
@@ -89,10 +91,11 @@ All of this is **Inference** from Def9's code.
 ## Postgres
 
 - **Why a pooler.** Every copy opens its own pool, [10 connections](../../../packages/databases/postgres/src/provider.ts) by default, and [old versions keep theirs](https://vercel.com/blog/the-real-serverless-compute-to-database-connection-problem-solved) after a release. Neon's smallest database takes [112 direct connections, its pooler 10,000](https://neon.com/docs/connect/connection-pooling) (22 December 2026).
-- **How many.** Neon advises [1 or 2 per copy, closed after 5 s idle](https://neon.com/docs/guides/serverless-connection-pooling). Supabase advises [1](https://supabase.com/docs/guides/database/connecting-to-postgres). Vercel [advises against 1](https://vercel.com/blog/the-real-serverless-compute-to-database-connection-problem-solved), because requests share a copy.
+- **How many.** Neon advises [1 or 2 per copy, closed after 5 s idle](https://neon.com/docs/guides/serverless-connection-pooling) (15 December 2026). Supabase advises [1](https://supabase.com/docs/guides/database/connecting-to-postgres). Vercel [advises against 1](https://vercel.com/blog/the-real-serverless-compute-to-database-connection-problem-solved), because requests share a copy. Def9 [keeps one free for reads](../../../packages/databases/postgres/src/transactions.ts) while a transaction runs, so it wants at least 2 (**Inference**).
 - **[`attachDatabasePool(pool)`](https://vercel.com/docs/functions/functions-api-reference/vercel-functions-package#attachdatabasepool)** closes idle connections before a pause. Its [source](https://github.com/vercel/vercel/blob/main/packages/functions/src/db-connections/index.ts) marks it experimental. It needs the `pg` pool, which [Def9's adapter creates](../../../packages/databases/postgres/src/dialect.ts#L92) and keeps to itself. So no app can use it today (**Inference**).
-- **Def9's requests should work through a pooler (Inference).** Neon's and Supabase's poolers lend a connection for one transaction. [Session settings and session locks don't work, `SET LOCAL` does](https://neon.com/docs/connect/connection-pooling). Def9 only uses `SET LOCAL`, and Kysely sends [statements without a name](https://github.com/kysely-org/kysely/blob/v0.29.9/src/dialect/postgres/postgres-driver.ts), as [Supabase asks](https://supabase.com/kb/troubleshooting/disabling-prepared-statements-qL8lEL).
-- **Migrations don't.** Kysely holds [a session lock](https://github.com/kysely-org/kysely/blob/v0.29.9/src/dialect/postgres/postgres-adapter.ts) around them, which [never works](https://www.pgbouncer.org/features.html) in such a pooler. [Neon](https://neon.com/docs/connect/connection-pooling) and [Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) both say to migrate over a direct connection.
+- **Def9's requests should work through a pooler (Inference).** Neon's pooler, and Supabase's on port 6543, lend a connection for one transaction. [Session settings and session locks don't work, `SET LOCAL` does](https://neon.com/docs/connect/connection-pooling). Def9 only uses `SET LOCAL`, and Kysely sends [statements without a name](https://github.com/kysely-org/kysely/blob/v0.29.9/src/dialect/postgres/postgres-driver.ts), as [Supabase asks](https://supabase.com/kb/troubleshooting/disabling-prepared-statements-qL8lEL).
+- **Busy rows.** Def9 repeats a transaction that Postgres refuses, and [runs the last tries alone](../../../packages/databases/postgres/src/transactions.ts), but only within one copy. **Inference:** with many copies, writes to the same rows can fail more often.
+- **Migrations don't work through one.** Kysely holds [a session lock](https://github.com/kysely-org/kysely/blob/v0.29.9/src/dialect/postgres/postgres-adapter.ts) around them, which [never works](https://www.pgbouncer.org/features.html) in such a pooler. [Neon](https://neon.com/docs/connect/connection-pooling) and [Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) both say to migrate over a direct connection.
 - **Looking for changed tables doesn't either.** Def9 [opens a second connection with a startup option](../../../packages/databases/postgres/src/dialect.ts#L72), which [Neon's pooler refuses](https://neon.com/docs/connect/connection-errors#unsupported-startup-parameter). Def9 catches the error and logs a warning.
 - **Supabase's direct address is IPv6**, and [Vercel only reaches IPv4](https://supabase.com/docs/guides/platform/ipv4-address). Its session pooler on port 5432 has IPv4, and so does a paid add-on.
 
@@ -100,6 +103,7 @@ All of this is **Inference** from Def9's code.
 
 - **When.** Vercel's guides say to [migrate from CI before the release](https://vercel.com/kb/guide/migrate-a-python-api-from-heroku-to-vercel) (16 December 2026), never at app start or in a preview build that can reach production data. [Another guide](https://vercel.com/kb/guide/python-backend-on-vercel) migrates in the build, with a lock and a direct address.
 - **Holding a release back.** [Deployment Checks](https://vercel.com/docs/deployment-checks) wait for CI. Or CI builds with [`vercel --prod --skip-domain`](https://vercel.com/docs/deployments/promoting-a-deployment), migrates, then promotes.
+- **When the build reads the database** to make pages, migrations have to come before the build, because Def9 refuses to start there too (**Inference**).
 - **The old version runs on the new tables for a while** either way, so a migration has to suit both (**Inference**).
 - **Previews.** Next.js builds and serves with [`NODE_ENV=production`](https://nextjs.org/docs/app/guides/environment-variables), so a preview also refuses to start until its database is migrated (**Inference**). Neon can [make a database for each preview branch](https://neon.com/docs/guides/vercel-managed-integration) and suggests migrating it in the build (23 December 2026).
 - **Rollback** [doesn't undo migrations](https://vercel.com/kb/guide/migrate-a-python-api-from-heroku-to-vercel). Hobby can go back [one deployment, Pro to any](https://vercel.com/docs/instant-rollback) (4 December 2026). **Inference:** the older version still starts, because Def9 checks for pending migrations, not for unknown ones.
@@ -122,10 +126,10 @@ All of this is **Inference** from Def9's code.
 
 ## Requests
 
-- **The visitor's address.** Trust [`x-forwarded-for`](https://vercel.com/docs/headers/request-headers), which Vercel overwrites so that nobody can forge it (20 November 2026). `x-real-ip` holds the same. **Inference:** off Vercel, neither is safe unless a proxy you trust sets it.
-- **Size.** [4.5 MB per request and response](https://vercel.com/docs/functions/limitations), and 20 MiB requests in beta on Pro (11 December 2026). A Server Action takes [1 MB](https://nextjs.org/docs/app/api-reference/config/next-config-js/serverActions) unless changed. Fastify, Def9's host today, takes [1 MiB](https://fastify.dev/docs/v5.0.x/Reference/Server/).
+- **The visitor's address.** Trust [`x-forwarded-for`](https://vercel.com/docs/headers/request-headers), which Vercel overwrites so that nobody can forge it (20 November 2026). `x-real-ip` holds the same. Behind another proxy, both hold that proxy's address. **Inference:** off Vercel, neither is safe unless a proxy you trust sets it.
+- **Size.** [4.5 MB per request and response](https://vercel.com/docs/functions/limitations), and 20 MiB requests in beta on Pro (11 December 2026). A Server Action takes [1 MB](https://nextjs.org/docs/app/api-reference/config/next-config-js/serverActions) unless changed (11 November 2026). Fastify, Def9's host today, takes [1 MiB](https://fastify.dev/docs/v5.0.x/Reference/Server/).
 - **Changing addresses.** Each commit gets [a new address, each branch a lasting one](https://vercel.com/docs/deployments/generated-urls). `vercel.app` is on the [public suffix list](https://publicsuffix.org/list/public_suffix_list.dat), so browsers treat each address as a separate site. **Inference:** Def9's cookie works on all of them, but isn't shared. Its [origin check](../../../packages/http/src/rest/origin.ts) compares with the request's own host, so it needs no setting.
-- **Google and GitHub.** Google wants [the exact address, with no wildcards](https://developers.google.com/identity/protocols/oauth2/web-server#uri-validation). GitHub [allows any subdomain](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#redirect-urls), but only for someone who controls them all, which nobody does on `vercel.app` (**Inference**). So a preview needs a fixed address: its branch's, or a [custom environment](https://vercel.com/docs/deployments/environments#custom-environments) with its own domain (Pro).
+- **Google and GitHub.** Google wants [the exact address, with no wildcards](https://developers.google.com/identity/protocols/oauth2/web-server#uri-validation). GitHub [can allow every subdomain](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#redirect-urls), but warns against it unless you control them all, which nobody does on `vercel.app` (**Inference**). So a preview needs a fixed address: its branch's, or a [custom environment](https://vercel.com/docs/deployments/environments#custom-environments) with its own domain (Pro).
 - **Protected previews.** [Standard Protection](https://vercel.com/docs/deployment-protection), on all plans, asks for a sign-in everywhere but on production domains (24 November 2026). **Inference:** it also turns away Stripe's webhooks.
 
 ## What I didn't check
@@ -134,4 +138,5 @@ All of this is **Inference** from Def9's code.
 - Nothing ran through a real pooler. Supabase's may treat the startup option differently from Neon's.
 - Prices beyond the free plans, and what Def9's own traffic would cost.
 - How Queues or Workflows could replace Def9's job store instead of only waking it.
+- How the admin's files are served there. Another ticket covers that.
 - Bun and containers on Vercel, other hosts, and other Redis providers.
