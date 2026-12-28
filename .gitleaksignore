@@ -2,3 +2,6 @@
 
 # The docs' example of an Idempotency-Key, a made-up UUID.
 f76f91da757f19e85020154782e49120f3ee8903:apps/docs/content/docs/(reference)/http.mdx:generic-api-key:75
+
+# Public sessionStorage key "def9.billing.return" for same-tab checkout intent.
+8416f4e3f585b6ba4aeb42bfe97c51da68e168fd:packages/modules/billing/src/client/return.ts:generic-api-key:5
