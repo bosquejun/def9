@@ -50,6 +50,14 @@ const handlers: ReturnType<typeof defineHandlers<typeof organizations>> =
       ),
     browseOrganizations: ({ use, input }) =>
       use(organizationsService).browse(input.pagination, input.search),
+    getOrganizationById: ({ use, input }) =>
+      use(organizationsService).managed(input.id),
+    updateOrganizationById: ({ use, input: { id, ...changes } }) =>
+      use(organizationsService).updateManaged(id, changes),
+    removeOrganizationById: ({ use, input }) =>
+      use(organizationsService).removeManaged(input.id),
+    createOwnerInvite: ({ use, authUser, input }) =>
+      use(invitesService).renewOwnerInvite(input.id, authUser.id),
     getOrganization: ({ use, authUser, tenant }) =>
       use(organizationsService).current(tenantOf(tenant), authUser),
     updateOrganization: ({ use, authUser, tenant, input }) =>

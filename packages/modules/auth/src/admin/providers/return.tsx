@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { contract } from "../../contract.ts"
 import { failed, readAnswer } from "./answer.ts"
-import { returnToPage } from "./page.ts"
+import { rememberedInvite, returnToPage } from "./page.ts"
 
 /**
  * Where people come back to from a provider, to sign in or to connect an
@@ -21,7 +21,7 @@ export default function ProviderReturn() {
   useEffect(() => {
     if (answer.problem || started.current) return
     started.current = true
-    api.finishProviderSignIn(answer).then(
+    api.finishProviderSignIn({ ...answer, invite: rememberedInvite() }).then(
       () => returnToPage(home),
       (error: Error) => setProblem(failed(error.message))
     )

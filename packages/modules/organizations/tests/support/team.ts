@@ -2,14 +2,14 @@ import assert from "node:assert/strict"
 
 import { startApp } from "./app.ts"
 
-export const ownerRole = "rol_system_admin-built-in"
+export const ownerRole = "rol_tenant_owner-built-in"
 const membersPath = "/organizations/current/members"
 const invitesPath = "/organizations/current/invites"
 
 /** An organization with an owner, a member manager and a viewer. */
 export async function startTeam() {
   const app = await startApp()
-  const { call, createRole } = app
+  const { call } = app
 
   const owner = await app.signUp("owner@example.test", "Owner")
   const created = await call("/organizations", {
@@ -34,10 +34,16 @@ export async function startTeam() {
     return as
   }
 
+  /** Creates a role that belongs to the organization. */
+  const createOwnRole = (name: string, permissions: string[]) =>
+    app.createRole(name, permissions, { as: owner, org })
+
   const roles = {
-    manager: await createRole("manager", ["organizations:members.manage"]),
-    renamer: await createRole("renamer", ["organizations:organization.manage"]),
-    viewer: await createRole("viewer", []),
+    manager: await createOwnRole("manager", ["organizations:members.manage"]),
+    renamer: await createOwnRole("renamer", [
+      "organizations:organization.manage",
+    ]),
+    viewer: await createOwnRole("viewer", []),
   }
   const manager = await join("manager", roles.manager)
   const viewer = await join("viewer", roles.viewer)
@@ -52,6 +58,7 @@ export async function startTeam() {
 
   return {
     ...app,
+    createOwnRole,
     org,
     owner,
     manager,

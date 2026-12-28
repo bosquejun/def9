@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import type { AuthUser } from "../../app/auth.ts"
+import type { Tenant } from "../../app/tenant.ts"
 import { moduleSchema, type Module } from "../../contract/module.ts"
 import type { DeclaredPermission } from "../../contract/permissions.ts"
 import { isResource, type Resource } from "../../contract/resource.ts"
@@ -62,6 +63,10 @@ type PolicyContext<Definition extends Module, Name extends string> = {
       NonNullable<Definition["contract"]["permissions"]>
     >
   ): Promise<boolean>
+  /** The tenant the operation runs in, when the resource declares `tenant`. */
+  tenant: Tenant | undefined
+  /** Whether the caller may give these roles to someone, or take them away. */
+  canGrantRoles(roles: readonly string[]): Promise<boolean>
 }
 
 /** True for every row, false for none, or the field values a row must have. */

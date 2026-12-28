@@ -42,7 +42,7 @@ Start with developers who maintain their own products. Small agencies and intern
 ## Brand Commitments
 
 - **Name:** "Def9" in prose, `def9` in code and commands, `@def9/*` for packages. Pronounced "define".
-- **Tagline:** *Def9 once. Ship everywhere.* Use it only in playful spots, never as a description.
+- **Tagline:** _Def9 once. Ship everywhere._ Use it only in playful spots, never as a description.
 - **Personality:** confident, built for developers, a tool rather than a corporation.
 - **Voice by surface:** product UI, CLI output and error messages are plain and exact. Marketing (landing page, README hero, social) may be confident and playful. Approved copy is in [docs/def9/brand.md](docs/def9/brand.md).
 - **Look:** Graphite Blueprint, quiet on every page. Def9 is an app you assemble, so its drawings show modules as blocks on a drafting sheet. [DESIGN.md](DESIGN.md) §12 says what each line means and how much each page gets.

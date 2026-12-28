@@ -67,21 +67,21 @@ Every form of `defineModel()` takes `foreignKeys`, `unique` and `indexes`:
 
 ```ts
 export const comments = defineModel(blog, {
-  name: 'comments',
-  primaryKey: { column: 'id', prefix: 'cmt' },
+  name: "comments",
+  primaryKey: { column: "id", prefix: "cmt" },
   schema: z.object({
-    id: id('cmt'),
-    postId: id('pst'),
-    parentId: id('cmt').nullable(),
+    id: id("cmt"),
+    postId: id("pst"),
+    parentId: id("cmt").nullable(),
     position: z.int(),
     createdAt: z.iso.datetime(),
   }),
   foreignKeys: {
     postId: fk(posts),
-    parentId: fk('self', { onDelete: 'cascade' }),
+    parentId: fk("self", { onDelete: "cascade" }),
   },
-  unique: [['postId', 'position']],
-  indexes: ['createdAt'],
+  unique: [["postId", "position"]],
+  indexes: ["createdAt"],
 })
 ```
 
@@ -94,16 +94,16 @@ export const comments = defineModel(blog, {
 
 ### Type mapping
 
-| Zod | SQLite | Postgres |
-| --- | --- | --- |
-| `z.string()` | `text` | `text` |
-| `z.number().int()` | `integer` | `bigint` |
-| `z.number()` | `real` | `double precision` |
-| `z.boolean()` | `integer` (0/1) | `bigint` (0/1) |
-| `z.date()` | `text` (ISO 8601, UTC) | `text` (ISO 8601, UTC) |
-| `z.enum([...])` | `text` + CHECK | `text` + CHECK |
-| object / array | `text` (JSON) | `text` (JSON) |
-| `id()` | `text` | `text` |
+| Zod                | SQLite                 | Postgres               |
+| ------------------ | ---------------------- | ---------------------- |
+| `z.string()`       | `text`                 | `text`                 |
+| `z.number().int()` | `integer`              | `bigint`               |
+| `z.number()`       | `real`                 | `double precision`     |
+| `z.boolean()`      | `integer` (0/1)        | `bigint` (0/1)         |
+| `z.date()`         | `text` (ISO 8601, UTC) | `text` (ISO 8601, UTC) |
+| `z.enum([...])`    | `text` + CHECK         | `text` + CHECK         |
+| object / array     | `text` (JSON)          | `text` (JSON)          |
+| `id()`             | `text`                 | `text`                 |
 
 Services work with the model's values: `create({ published: true, dueAt: new Date() })` stores `1` and ISO text, and a read returns the boolean and the `Date`. `where`, `orderBy`, pagination and a resource policy's `scope` take booleans and dates too.
 
@@ -153,14 +153,14 @@ An adapter implements `transaction(run)` on its connection and passes `run` the 
 
 ### Lifetimes
 
-| Lifetime | Created | Use for |
-| --- | --- | --- |
-| `'context'` (default) | At first use in an operation invocation | Business logic |
-| `'module'` | At first use in a module runner | Shared, request-independent clients |
+| Lifetime              | Created                                 | Use for                             |
+| --------------------- | --------------------------------------- | ----------------------------------- |
+| `'context'` (default) | At first use in an operation invocation | Business logic                      |
+| `'module'`            | At first use in a module runner         | Shared, request-independent clients |
 
 ```ts
 export const billingClient = defineService(billing, {
-  lifetime: 'module',
+  lifetime: "module",
   setup: () => ({ invoices: createInvoiceClient() }),
 })
 ```
@@ -191,14 +191,14 @@ apps/sample/migrations/
 Start the app from its root. Def9 discovers numbered files in `migrations/` and passes a Kysely migration provider to the configured database adapter before handler setup. The sample ships TypeScript migrations that Node 24 loads directly. Deploy the migration directory alongside the app.
 
 ```ts
-import { addEntityColumns, type Migration } from '@def9/core/migrations'
+import { addEntityColumns, type Migration } from "@def9/core/migrations"
 
 export default {
   async up(db) {
     await db.schema
-      .createTable('feedbacks')
+      .createTable("feedbacks")
       .$call(addEntityColumns)
-      .addColumn('title', 'text', (column) => column.notNull())
+      .addColumn("title", "text", (column) => column.notNull())
       .execute()
   },
 } satisfies Migration
@@ -212,10 +212,10 @@ Run `bun run seed:sample` from the repo root to insert optional demo feedback se
 
 ### Applying migrations
 
-| Where | What startup does with pending migrations |
-| --- | --- |
-| Development | Applies them |
-| Production, when `NODE_ENV=production` | Refuses to start, and lists them |
+| Where                                  | What startup does with pending migrations |
+| -------------------------------------- | ----------------------------------------- |
+| Development                            | Applies them                              |
+| Production, when `NODE_ENV=production` | Refuses to start, and lists them          |
 
 In production, run `def9 migrate` before starting the new version. [Deploy](../../apps/docs/content/docs/%28guide%29/deploy.mdx) has the steps.
 
@@ -240,17 +240,17 @@ It compiles the app, writes the next numbered file in `migrations/`, such as `00
 
 There is no snapshot to keep in sync. Def9 replays the existing migrations in a temporary database, compares the tables with the models, and runs the new file there before keeping it. It never reads or changes the app's own database, and hand-written migrations count like generated ones.
 
-| Change in the model | What it does |
-| --- | --- |
-| New model | Creates the table |
-| New field that is `.nullable()` or has a fixed `.default()` | Adds the column. Existing rows get `NULL` or the default. |
-| New required field with no default | Stops and explains, because existing rows have no value for it |
-| New index or unique constraint | Creates it. A unique one fails to apply if existing rows repeat a value, and Def9 says so. |
-| New foreign key on a new `.nullable()` field | Adds both |
-| New or changed foreign key on an existing field | Says so. Write that migration by hand. |
-| Renamed field | Keeps the data with `--rename feedbacks.title=headline` |
-| Removed field | Leaves the column and says so. `--drop feedbacks.title` removes it, its data and its indexes. |
-| Changed type, nullability or primary key | Says so. Write that migration by hand. |
+| Change in the model                                         | What it does                                                                                  |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| New model                                                   | Creates the table                                                                             |
+| New field that is `.nullable()` or has a fixed `.default()` | Adds the column. Existing rows get `NULL` or the default.                                     |
+| New required field with no default                          | Stops and explains, because existing rows have no value for it                                |
+| New index or unique constraint                              | Creates it. A unique one fails to apply if existing rows repeat a value, and Def9 says so.    |
+| New foreign key on a new `.nullable()` field                | Adds both                                                                                     |
+| New or changed foreign key on an existing field             | Says so. Write that migration by hand.                                                        |
+| Renamed field                                               | Keeps the data with `--rename feedbacks.title=headline`                                       |
+| Removed field                                               | Leaves the column and says so. `--drop feedbacks.title` removes it, its data and its indexes. |
+| Changed type, nullability or primary key                    | Says so. Write that migration by hand.                                                        |
 
 - **Declare the keys and indexes you wrote by hand.** They count as they are, whatever their names. Def9 reports the ones a model doesn't declare and leaves them in place. Partial indexes, indexes on expressions and `CHECK` constraints can't be declared, so it says nothing about those.
 - **Generated columns follow the [type mapping](#type-mapping).** For a type it lacks, write the migration yourself.

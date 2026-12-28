@@ -21,6 +21,7 @@ import {
 } from "./permissions.ts"
 import type { paginatedInput } from "../data/pagination.ts"
 import { searchInput } from "../data/search.ts"
+import { tenantScopeSchema, type TenantScope } from "../app/tenant.ts"
 
 const resourceOperationNames = [
   "list",
@@ -52,6 +53,11 @@ export const resourceOptionsSchema = z.strictObject({
     .optional()
     .describe(
       "Limit for each generated operation, which is counted separately. Set false to skip the app's default limit. The app config can override it."
+    ),
+  tenant: tenantScopeSchema
+    .optional()
+    .describe(
+      "Whether every generated operation runs inside a tenant, such as an organization. Define the model with tenant: true to keep each tenant's rows apart, or limit them in the policy's scope."
     ),
   readOnly: z
     .array(z.string())
@@ -141,6 +147,8 @@ interface ResourceOptions<Field extends string> {
   path?: string
   auth?: z.input<typeof resourceAuthSchema>
   rateLimit?: DeclaredRateLimit
+  /** Runs the operations inside a tenant, such as an organization. */
+  tenant?: TenantScope
   readOnly?: readonly Field[]
   // Any name, since the model can keep the owner in a column of its own.
   // Listing the fields too makes editors suggest them.
@@ -314,8 +322,16 @@ export function resource<
     GroupCoverage<NoInfer<Options>>
 ): ResourceDefinition<Entity, Options>
 export function resource(entity: ZodObject, options: unknown = {}): unknown {
-  const { path, auth, rateLimit, readOnly, ownedBy, operations, search } =
-    resourceOptionsSchema.parse(options)
+  const {
+    path,
+    auth,
+    rateLimit,
+    tenant,
+    readOnly,
+    ownedBy,
+    operations,
+    search,
+  } = resourceOptionsSchema.parse(options)
   const { shape } = entitySchema.parse(entity)
   const locked = new Set([...generatedFields, ...readOnly])
   for (const field of locked) {
@@ -410,7 +426,12 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
         .filter(([name]) => names.has(name))
         .map(([name, operation]) => [
           name,
-          { ...operation, auth: resourceOperationAuth(auth, name), rateLimit },
+          {
+            ...operation,
+            auth: resourceOperationAuth(auth, name),
+            rateLimit,
+            ...(tenant && { tenant }),
+          },
         ])
     ),
   })

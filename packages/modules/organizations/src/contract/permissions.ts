@@ -9,17 +9,30 @@ export const permissions = definePermissions({
     create: {
       label: "Create",
       description:
-        "Create organizations for yourself or for someone else, who gets an invite to be the first owner. App-wide only",
+        "Create organizations for yourself or for someone else, who gets an invite to be the first owner",
+      scope: "app",
     },
     adopt: {
       label: "Adopt existing data",
       description:
-        "Turn data from before the app had organizations into one, and become its owner. App-wide only.",
+        "Turn data from before the app had organizations into one, and become its owner",
+      scope: "app",
     },
-    enter: {
-      label: "Open any",
+    read: {
+      label: "View",
       description:
-        "List every organization and open any of them with your own roles, such as to support its members. App-wide only",
+        "List every organization, with its name, logo and whether it has an owner. Opens none of them",
+      scope: "app",
+    },
+    update: {
+      label: "Update",
+      description: "Change any organization's name and logo",
+      scope: "app",
+    },
+    remove: {
+      label: "Remove",
+      description: "Remove any organization, with its members and invites",
+      scope: "app",
     },
   },
   organization: {

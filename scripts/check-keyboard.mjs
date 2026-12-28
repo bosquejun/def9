@@ -243,8 +243,12 @@ async function handOver(page, base) {
     await owner.tabTo('button "Change logo"')
     await owner.tabTo('button "Remove organization"')
     await says(owner, "Members")
+    await says(owner, "API keys")
+    await says(owner, "Roles")
     assert.ok(
-      await owner.run(() => !/API keys/.test(document.body.innerText)),
+      await owner.run(
+        () => !/\b(Users|Usage data)\b/.test(document.body.innerText)
+      ),
       "An owner sees the settings of the whole app"
     )
     await owner.go("/admin/o/harbor-coffee/")
@@ -295,17 +299,26 @@ async function switchOrganizations(page, call) {
   const app = await tab()
   assert.ok(app.loader, "The whole app's loader isn't its own")
 
-  // The first admin belongs to this one, which has no logo.
+  // Setting one up for someone else doesn't let the admin in.
+  await assert.rejects(
+    call("organizations/current", undefined, "GET", {
+      tenant: "harbor-coffee",
+    }),
+    /aren't a member/
+  )
+  // The first admin belongs to these two, and only the first has a logo.
+  const { logo } = await call("organizations/brands/harbor-coffee")
+  await call("organizations", { name: "Canal Books", logo })
   await call("organizations", { name: "Rivera Studio" })
-  await page.go("/admin/o/harbor-coffee/")
-  await checkBrand(page, "Harbor Coffee")
-  const coffee = await tab()
-  await choose("Harbor Coffee", "Rivera Studio")
+  await page.go("/admin/o/canal-books/")
+  await checkBrand(page, "Canal Books")
+  const books = await tab()
+  await choose("Canal Books", "Rivera Studio")
   const studio = await tab()
   assert.equal(studio.name, "Rivera Studio")
   assert.match(studio.icon, /^data:image\/svg/)
-  assert.ok(![coffee.icon, app.icon].includes(studio.icon))
-  assert.ok(!studio.loader && !coffee.loader)
+  assert.ok(![books.icon, app.icon].includes(studio.icon))
+  assert.ok(!studio.loader && !books.loader)
   await choose("Rivera Studio", "Platform")
   assert.deepEqual(await tab(), app, "An organization's brand stayed behind")
 }

@@ -136,9 +136,49 @@ const adminTasks = {
   },
 }
 
-/** Runs one person's tasks in an app of their own, so both can work at once. */
-async function usedBy(person, tasks, pages) {
-  const app = await startSignInApp()
+/** Sign-up is off in their app, so only their invite lets them in. */
+const invitedTasks = {
+  async "see no way to sign up without an invite"(page) {
+    await page.go("/admin")
+    await page.lands('input "Email"')
+    assert.ok(
+      await page.run(
+        () => !document.body.innerText.includes("Create an account")
+      )
+    )
+  },
+  async "create an account with an invite and Google, then join"(
+    page,
+    { app }
+  ) {
+    await page.go(await app.inviteOwner("Harbor Coffee"))
+    await press(page, 'button "Create an account"')
+    await continueWith(page, "Google", "Maya Chen")
+    await press(page, 'button "Join"')
+    await isAt(page, "/admin/o/harbor-coffee/")
+  },
+  async "create an account with an invite and a password"(
+    page,
+    { app, password }
+  ) {
+    await signOut(page, "Maya Chen")
+    await page.go(await app.inviteOwner("Canal Books"))
+    await press(page, 'button "Create an account"')
+    await page.lands('input "Name"')
+    await page.type("Noor Haddad")
+    await page.tabTo('input "Email"')
+    await page.type("noor@example.test")
+    await page.tabTo('input "Password"')
+    await page.type(password)
+    await page.press("Enter")
+    await press(page, 'button "Join"')
+    await isAt(page, "/admin/o/canal-books/")
+  },
+}
+
+/** Runs one person's tasks in an app of their own, so all can work at once. */
+async function usedBy(person, tasks, pages, options) {
+  const app = await startSignInApp(options)
   let page
   try {
     page = await openChrome({ base: app.base })
@@ -163,6 +203,12 @@ async function usedBy(person, tasks, pages) {
 const results = await Promise.allSettled([
   usedBy("A visitor", visitorTasks, [`/admin/o/harbor-coffee${settings}`]),
   usedBy("The admin", adminTasks, [`/admin${settings}`]),
+  usedBy(
+    "An invited owner",
+    invitedTasks,
+    [`/admin/o/canal-books${settings}`],
+    { signUp: false }
+  ),
 ])
 const failures = results.flatMap(({ reason }) => reason ?? [])
 if (failures.length)
@@ -170,5 +216,5 @@ if (failures.length)
     failures,
     "Provider sign-in doesn't work by keyboard"
   )
-const names = [visitorTasks, adminTasks].flatMap(Object.keys)
+const names = [visitorTasks, adminTasks, invitedTasks].flatMap(Object.keys)
 console.log(`Provider sign-in works by keyboard: ${names.join(", ")}.`)

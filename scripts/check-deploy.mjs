@@ -267,6 +267,7 @@ try {
   })
   const role = await call("auth/roles", 201, {
     cookie,
+    tenant,
     body: { name: "guest" },
   })
   const { token } = await call("organizations/current/invites", 200, {

@@ -55,6 +55,11 @@ export type Handler<
    */
   accessOf(userId: string, tenant?: ResolvedTenant): UserAccess
   /**
+   * Whether an invite to a tenant, such as an organization, would still work.
+   * Asking doesn't use it up. Always false in an app without tenants.
+   */
+  isInvited(invite: string): Promise<boolean>
+  /**
    * Whether any installed module keeps data in a tenant, by the tenant's ID.
    * For the module that provides tenants, such as to offer data from before
    * the app had any.

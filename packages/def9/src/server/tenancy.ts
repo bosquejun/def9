@@ -55,7 +55,11 @@ export function createTenancy(
     /** Roles held in a tenant grant their permissions there and nowhere else. */
     permissionScope(tenant: ResolvedTenant | undefined) {
       return tenant && provider
-        ? { tenant: tenant.id, roles: tenant.roles }
+        ? {
+            tenant: tenant.id,
+            roles: tenant.roles,
+            shared: provider.sharedRoles ?? [],
+          }
         : undefined
     },
   }

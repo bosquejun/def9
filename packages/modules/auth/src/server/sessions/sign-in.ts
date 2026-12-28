@@ -4,6 +4,7 @@ import auth from "../../index.ts"
 import { passwordsService } from "../passwords/service.ts"
 import { setupService } from "../setup/service.ts"
 import { usersService, type NewUser } from "../users/service.ts"
+import { admissionService, type Invitation } from "./admission.ts"
 import { sessionsService, type Client } from "./service.ts"
 
 /** Signs users up and in. */
@@ -14,20 +15,23 @@ export const signInService = defineService(auth, {
     const passwords = use(passwordsService)
     const sessions = use(sessionsService)
     const setup = use(setupService)
+    const { admit } = use(admissionService)
 
     return {
-      /** Whether signUp() accepts people now. */
+      /** Whether signUp() accepts people without an invite now. */
       async signUpOpen() {
         return options.signUp && (await setup.isDone())
       },
 
-      async signUp({ password, ...input }: NewUser, client: Client = {}) {
-        if (!options.signUp) {
-          throw appError(
-            "SIGN_UP_DISABLED",
-            "Sign-up is turned off for this app."
-          )
-        }
+      async signUp(
+        { password, ...input }: NewUser,
+        invitation: Invitation,
+        client: Client = {}
+      ) {
+        const claim = await admit(
+          invitation,
+          "Sign-up is turned off for this app."
+        )
         await setup.requireDone()
         passwords.requireStrong(password)
         if (await users.findByEmail(input.email)) {
@@ -35,6 +39,7 @@ export const signInService = defineService(auth, {
         }
         const passwordHash = await passwords.hash(password)
         return transaction(async () => {
+          await claim()
           const user = await users.create({ ...input, passwordHash })
           return {
             authUser: await users.toAuthUser(user),

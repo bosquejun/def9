@@ -9,6 +9,7 @@ import { daysFromNow, isExpired } from "../expiry.ts"
 import { apiKeysModel } from "../models.ts"
 import { rolesService } from "../roles/service.ts"
 import { createKey, hashToken } from "../secrets.ts"
+import { appItself } from "../tenant.ts"
 
 type Operations = typeof contract.operations
 type Pagination = z.output<Operations["listApiKeys"]["input"]>["pagination"]
@@ -28,7 +29,7 @@ export const apiKeysService = defineService(auth, {
       /** Resolves the service an unexpired API key belongs to. */
       async findService(key: string): Promise<AuthUser | null> {
         const [row] = await apiKeys.findMany({
-          select: ["id", "name", "expiresAt"],
+          select: ["id", "name", "tenantId", "expiresAt"],
           where: ["keyHash", hashToken(key)],
           limit: 1,
         })
@@ -37,18 +38,25 @@ export const apiKeysService = defineService(auth, {
           await apiKeys.delete(row.id)
           return null
         }
-        const held = await roles.rolesOf(row.id)
+        const held = await roles.rolesOf(row.id, row.tenantId)
         return {
           id: row.id,
           principal: "service",
           name: row.name,
           roles: held.map(({ name }) => name),
+          ...(row.tenantId !== appItself && {
+            tenantAccess: {
+              id: row.tenantId,
+              roles: held.map(({ id }) => id),
+            },
+          }),
         }
       },
 
-      async list(pagination: Pagination) {
+      async list(tenantId: string, pagination: Pagination) {
         const found = await apiKeys.findMany({
           select: keyFields,
+          where: ["tenantId", tenantId],
           orderBy: [["createdAt", "desc"]],
           pagination,
         })
@@ -60,7 +68,15 @@ export const apiKeysService = defineService(auth, {
       },
 
       async create(
-        creatorId: string,
+        {
+          creatorId,
+          tenantId,
+          canGrantRoles,
+        }: {
+          creatorId: string
+          tenantId: string
+          canGrantRoles: (roles: readonly string[]) => Promise<boolean>
+        },
         { name, roleIds, expiresInDays }: NewKey
       ) {
         // A custom verify replaces the lookup, so nothing would accept the key.
@@ -79,11 +95,16 @@ export const apiKeysService = defineService(auth, {
             { maxDays }
           )
         }
+        const granted = await roles.findGrantable(
+          roleIds,
+          canGrantRoles,
+          tenantId
+        )
         return transaction(async () => {
-          const granted = await roles.findGrantable(creatorId, roleIds)
           const { key, keyHash } = createKey()
           const { id, createdAt, expiresAt } = await apiKeys.create({
             name,
+            tenantId,
             createdBy: creatorId,
             keyHash,
             expiresAt: daysFromNow(days),
@@ -101,9 +122,14 @@ export const apiKeysService = defineService(auth, {
         })
       },
 
-      async revoke(id: string) {
+      async revoke(tenantId: string, id: string) {
         const parsed = apiKeysModel.schema.shape.id.safeParse(id)
-        if (!parsed.success || !(await apiKeys.delete(parsed.data))) {
+        const revoked =
+          parsed.success &&
+          (await apiKeys.delete(parsed.data, {
+            where: ["tenantId", tenantId],
+          }))
+        if (!revoked) {
           throw appError("API_KEY_NOT_FOUND", `No API key with ID ${id}`)
         }
       },

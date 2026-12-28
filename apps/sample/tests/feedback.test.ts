@@ -162,7 +162,8 @@ test("a single-tenant board survives an upgrade without becoming the first signu
     const access = await call("admin/access", user, a)
     assert.equal(access.status, 200)
     assert.ok(access.data.permissions.includes("organizations:members.manage"))
-    assert.equal((await call("auth/roles", user, a)).status, 403)
+    assert.equal((await call("auth/roles", user)).status, 403)
+    assert.equal((await call("auth/roles", user, a)).status, 200)
     assert.equal((await call("admin/access", user, "default")).status, 404)
     assert.ok(
       (await call("admin/access", admin)).data.permissions.includes(
@@ -184,10 +185,8 @@ test("a single-tenant board survives an upgrade without becoming the first signu
       )
     assert.equal(await waiting(), true)
     assert.deepEqual(await listed(), ["Alpha", "Beta"])
-    assert.equal(
-      (await call("feedbacks", admin, "default")).data[0].title,
-      "Prior work"
-    )
+    // It has no members yet, so not even the admin can open it.
+    assert.equal((await call("feedbacks", admin, "default")).status, 404)
     const adopted = await call(
       "organizations/default/adopt",
       admin,

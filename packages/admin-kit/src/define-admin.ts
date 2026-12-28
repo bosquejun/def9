@@ -177,6 +177,15 @@ export const adminSchema = z
           .describe(
             "Shown below the sign-in screen's heading to a visitor, such as what the link they followed invites them to. It renders nothing when there is nothing to say."
           ),
+        invite: z
+          .custom<() => string | null>(
+            (value) => typeof value === "function",
+            "Expected a function that reads the invite in the address"
+          )
+          .optional()
+          .describe(
+            "Reads the invite in the page's address. It goes to the sign-in screen while brand finds the tenant it's for, because an open one lets someone sign up in an app that turned that off."
+          ),
       })
       .optional()
       .describe(
@@ -223,6 +232,8 @@ export type SignInProps = {
    * or create one.
    */
   offerSignUp?: boolean
+  /** The open invite they came with, which lets them sign up even if that's turned off. */
+  invite?: string | undefined
   /** What to say below the heading, such as what a link invites someone to. */
   children?: ReactNode
 }

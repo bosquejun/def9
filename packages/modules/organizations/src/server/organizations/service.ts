@@ -20,6 +20,8 @@ const summaryFields = ["id", "slug", "name", "createdAt"] as const
 const organizationFields = [...summaryFields, "logo"] as const
 const { organizationRemoved } = organizations.contract.events
 
+type OrganizationChanges = { name?: string; logo?: string | null }
+
 /** Organizations, and the caller's place in each. */
 export const organizationsService = defineService(organizations, {
   setup: ({
@@ -43,11 +45,33 @@ export const organizationsService = defineService(organizations, {
 
     /**
      * The organization a tenant operation runs in, with the caller's role.
-     * Staff who opened it without belonging to it have none.
+     * The app's own code has none.
      */
     async function current(id: string, user: AuthUser) {
       const membership = await members.find(id, user.id)
       return describe(id, membership?.roleId ?? null)
+    }
+
+    /** One organization as whoever runs the app sees it, from outside. */
+    async function managed(id: string) {
+      const org = await orgs.findById(id, { select: organizationFields })
+      if (!org) {
+        throw appError(
+          "ORGANIZATION_NOT_FOUND",
+          `No organization has the ID ${id}.`
+        )
+      }
+      await requireAdopted(id)
+      return { ...org, hasOwner: (await members.owned([id])).has(id) }
+    }
+
+    async function remove(id: string) {
+      const org = await orgs.findById(id, { select: ["name"] })
+      // Of two people who remove it at once, one gets to tell about it.
+      if ((await orgs.delete(id)) && org) {
+        await events.emit(organizationRemoved, { id, name: org.name })
+      }
+      return { id }
     }
 
     async function isTaken(slug: string) {
@@ -219,11 +243,7 @@ export const organizationsService = defineService(organizations, {
       },
 
       /** Changes what is given, and keeps the rest. */
-      async update(
-        id: string,
-        changes: { name?: string; logo?: string | null },
-        user: AuthUser
-      ) {
+      async update(id: string, changes: OrganizationChanges, user: AuthUser) {
         await orgs.update(id, changes)
         return current(id, user)
       },
@@ -242,27 +262,35 @@ export const organizationsService = defineService(organizations, {
           orderBy: [["name", "asc"]],
           pagination,
         })
-        if (!(await isUnadopted(defaultTenantId))) return page
+        const waiting = await isUnadopted(defaultTenantId)
+        const shown = page.data.filter(
+          ({ id }) => !(waiting && id === defaultTenantId)
+        )
+        const owned = await members.owned(shown.map(({ id }) => id))
         return new Page(
-          page.data.filter(({ id }) => id !== defaultTenantId),
+          shown.map((org) => ({ ...org, hasOwner: owned.has(org.id) })),
           page.pagination
         )
       },
 
-      async remove(id: string) {
-        await requireAdopted(id)
-        const org = await orgs.findById(id, { select: ["name"] })
-        // Of two people who remove it at once, one gets to tell about it.
-        if ((await orgs.delete(id)) && org) {
-          await events.emit(organizationRemoved, { id, name: org.name })
-        }
-        return { id }
+      managed,
+
+      async updateManaged(id: string, changes: OrganizationChanges) {
+        await managed(id)
+        await orgs.update(id, changes)
+        return managed(id)
       },
+
+      async removeManaged(id: string) {
+        await managed(id)
+        return remove(id)
+      },
+
+      remove,
 
       createWith,
       describe,
       isUnadopted,
-      requireAdopted,
     }
   },
 })

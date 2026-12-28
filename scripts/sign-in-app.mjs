@@ -17,7 +17,7 @@ export const people = {
 }
 
 /** Starts the app with its first admin, and accounts to pick at the stand-in. */
-export async function startSignInApp({ port = 0 } = {}) {
+export async function startSignInApp({ port = 0, signUp = true } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "def9-sign-in-"))
   const providers = await startSignInProviders()
   const google = providers.options("google")
@@ -30,6 +30,7 @@ export async function startSignInApp({ port = 0 } = {}) {
     env: {
       DEF9_PORT: String(port),
       DEF9_SQLITE_PATH: filename,
+      DEF9_AUTH_ALLOW_SIGN_UP: String(signUp),
       DEF9_SAMPLE_SIGN_IN_URL: providers.url,
       DEF9_AUTH_GOOGLE_CLIENT_ID: google.clientId,
       DEF9_AUTH_GOOGLE_CLIENT_SECRET: google.clientSecret,
@@ -38,7 +39,8 @@ export async function startSignInApp({ port = 0 } = {}) {
     },
   })
   const { base } = server
-  await apiClient(base)("auth/setup", { ...people.admin, token })
+  const admin = apiClient(base)
+  await admin("auth/setup", { ...people.admin, token })
   // What someone would register at Google and GitHub.
   providers.returnAddresses.add(`${base}/admin/auth/return`)
   providers.returnAddresses.add("http://localhost:5173/sign-in/return")
@@ -52,6 +54,11 @@ export async function startSignInApp({ port = 0 } = {}) {
   return {
     base,
     providers,
+    /** Creates an organization, and returns the address of its first owner's invite. */
+    async inviteOwner(name) {
+      const { ownerInvite } = await admin("organizations/all", { name })
+      return `/admin/organizations/join?invite=${ownerInvite.token}`
+    },
     /** Makes everyone's sign-in an hour older than it is. */
     ageSessions() {
       const database = new DatabaseSync(filename)

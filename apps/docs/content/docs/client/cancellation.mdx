@@ -32,7 +32,6 @@ async function latest<T>(read: (signal: AbortSignal) => Promise<T>) {
 
 The client propagates the abort reason if fetch rejects after cancellation. Check the signal before presenting an [error](/docs/client/error-handling). Aborting a [mutation](/docs/client/mutations) can leave the server-side change in place.
 
-
 ## Task list example
 
 Use the [task client](/docs/client/configuration) from the module guide.

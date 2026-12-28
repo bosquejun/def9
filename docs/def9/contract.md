@@ -8,25 +8,25 @@ The Def9 build uses Zod `.describe()` metadata to generate the TypeScript hover 
 
 **The contract describes the module; the app configures it.** The contract holds everything that's the same in every app that installs the module. It never holds anything an app or environment decides.
 
-| In the contract (fixed by the module author) | Outside it (decided per app) |
-| --- | --- |
-| Schemas, error codes and statuses | Config values and secrets |
-| `auth: 'public'`, `auth: permissions.export` | Who holds which permission (grants) |
-| Operation names, labels, descriptions, `invalidates` | The module `id` |
+| In the contract (fixed by the module author)         | Outside it (decided per app)        |
+| ---------------------------------------------------- | ----------------------------------- |
+| Schemas, error codes and statuses                    | Config values and secrets           |
+| `auth: 'public'`, `auth: permissions.export`         | Who holds which permission (grants) |
+| Operation names, labels, descriptions, `invalidates` | The module `id`                     |
 
 The contract has these parts:
 
-| Part | What it declares |
-| --- | --- |
-| `entity` | Optional primary public record schema from `defineEntity()`. Queries and the default storage model can derive their schemas from it. |
-| `config` | The shape of the module's config. Values come from the app. |
-| `permissions` | Validated permission declarations that operations can require. See [Permissions](#permissions). |
-| `api.baseSegment` | Optional REST base segment shared by every operation and installation of the contract |
-| `naming` | Optional defaults for collection, table, and singular resource names |
-| `operations` | Every query, mutation and resource |
-| `errors` | Module-specific errors with a kind, default public message, and optional details schema. See [http.md](http.md). |
-| `gaps` | Gaps from `gap()`, which the module asks the app to fill. Defaults live on the server. See [composition.md](composition.md#gaps-and-bindings). |
-| `events` | Events from `event()` that the module's services emit. The app reacts to them with listeners. See [composition.md](composition.md#events-and-listeners). |
+| Part              | What it declares                                                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity`          | Optional primary public record schema from `defineEntity()`. Queries and the default storage model can derive their schemas from it.                     |
+| `config`          | The shape of the module's config. Values come from the app.                                                                                              |
+| `permissions`     | Validated permission declarations that operations can require. See [Permissions](#permissions).                                                          |
+| `api.baseSegment` | Optional REST base segment shared by every operation and installation of the contract                                                                    |
+| `naming`          | Optional defaults for collection, table, and singular resource names                                                                                     |
+| `operations`      | Every query, mutation and resource                                                                                                                       |
+| `errors`          | Module-specific errors with a kind, default public message, and optional details schema. See [http.md](http.md).                                         |
+| `gaps`            | Gaps from `gap()`, which the module asks the app to fill. Defaults live on the server. See [composition.md](composition.md#gaps-and-bindings).           |
+| `events`          | Events from `event()` that the module's services emit. The app reacts to them with listeners. See [composition.md](composition.md#events-and-listeners). |
 
 The module's `id` identifies a mounted instance and goes in `defineModule()`. Declare shared naming defaults in `defineContract({ naming, operations })`. The `singular` value sets the singular resource name, and `plural` sets the collection and table name.
 
@@ -36,11 +36,11 @@ Use `api.baseSegment` in `defineContract()` to override the REST base for all op
 
 [Contracts](../../apps/docs/content/docs/%28guide%29/contracts.mdx) walks through a whole one.
 
-| Declared as | HTTP method | Input sent as | [Query options](client.md#tanstack-query) |
-| --- | --- | --- | --- |
-| `query` | GET | [query string](http.md#query-inputs) | `queryOptions()` |
-| `mutation` | POST, or an optional `method` override | body | `mutationOptions()` |
-| `resource` | GET, POST, PATCH, DELETE by convention | derived per operation | both |
+| Declared as | HTTP method                            | Input sent as                        | [Query options](client.md#tanstack-query) |
+| ----------- | -------------------------------------- | ------------------------------------ | ----------------------------------------- |
+| `query`     | GET                                    | [query string](http.md#query-inputs) | `queryOptions()`                          |
+| `mutation`  | POST, or an optional `method` override | body                                 | `mutationOptions()`                       |
+| `resource`  | GET, POST, PATCH, DELETE by convention | derived per operation                | both                                      |
 
 ## Rules
 
@@ -50,7 +50,7 @@ Use `api.baseSegment` in `defineContract()` to override the REST base for all op
 - **Paths** use the REST base and the operation path. The sample declares `path: "/"` on `listTopFeedbacks` and `path: "/{id}"` on `getFeedback` in the module contract. See the [REST API standards](../api-standards.md) for resource routes and naming.
 - **Pagination** uses `paginate: true` on an array query. Def9 accepts `limit` and `cursor` as flat query parameters and groups their parsed values under `input.pagination` for the handler. An optional Zod object can declare other inputs such as filters. See [cursor pagination](http.md#pagination).
 - **Resources** generate `list`, `get`, `getMany`, `create`, `update` and `remove` over one entity. See [Resources](#resources).
-- **Resources** can name their owner column with `ownedBy`, which the core fills on `create`. See [The owner](#the-owner).
+- **Resources** take a `tenant` of their own, which overrides the contract's, and can name their owner column with `ownedBy`, which the core fills on `create`. See [The owner](#the-owner).
 - **Naming, enforced by lint:** query names start with `get`, `list`, `search` or `count`. Mutation names are domain verbs such as `submitVote` or `syncRepos`, never HTTP verbs. The core never renames anything.
 - **Expected operation errors** go in the operation’s `errors` list. Use built-in codes such as `NOT_FOUND` or declare module-specific codes under `defineContract({ errors })`. See [HTTP errors](http.md#errors).
 - **Every operation declares `auth`.** Mutations declare `output`. A query can omit `output` when its contract declares an entity. Def9 uses that entity for an ordinary query and `entity.array()` for a paginated query. An explicit `output` always takes precedence. See [security.md](security.md).
@@ -82,14 +82,16 @@ The model must belong to the module, use `id` as its primary key, and have a col
 
 `ownedBy` names the column where `create` stores the caller's ID. The entity decides whether anyone sees it:
 
-| `ownedBy` names | Responses | Declared in |
-| --- | --- | --- |
-| An entity field | Show the owner | The entity |
+| `ownedBy` names  | Responses           | Declared in                                        |
+| ---------------- | ------------------- | -------------------------------------------------- |
+| An entity field  | Show the owner      | The entity                                         |
 | Any other column | Leave the owner out | The model, with `columns: { ownerId: z.string() }` |
 
 ```ts
 // contract.ts
-const Bookmark = defineEntity({ schema: { url: z.string(), title: z.string() } })
+const Bookmark = defineEntity({
+  schema: { url: z.string(), title: z.string() },
+})
 items: resource(Bookmark, { ownedBy: "ownerId" })
 
 // server/models.ts
@@ -146,8 +148,8 @@ feedback:comments.moderate
 An operation's `auth` takes the permission itself, not its name. Policies do the same with `can(permissions.items.moderate)`:
 
 ```ts
-exportCsv: query({ auth: permissions.export, /* ... */ })
-hideItem: mutation({ auth: permissions.items.moderate, /* ... */ })
+exportCsv: query({ auth: permissions.export /* ... */ })
+hideItem: mutation({ auth: permissions.items.moderate /* ... */ })
 items: resource(Item, { auth: permissions.items })
 ```
 

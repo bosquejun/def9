@@ -219,6 +219,7 @@ export function createApp<const Config extends AppConfig>(
       configuredModules.flatMap(({ id, contract }) =>
         installedPermissions(id, contract.permissions)
       ),
+      tenantSource !== undefined,
       await findAdminLinks(config)
     )
   }

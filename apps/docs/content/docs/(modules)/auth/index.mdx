@@ -139,9 +139,9 @@ A role is a set of [permissions](/docs/permissions). People hold any number of r
 
 <include>../../../generated/auth/roles.mdx</include>
 
-Whoever holds `auth:roles.manage` can give themselves every other permission, so treat it as full access.
+Outside organizations, whoever holds `auth:roles.manage` can give themselves every other permission, so treat it as full access.
 
-The built-in `system_admin` role can't be renamed or removed, and someone always holds it.
+The built-in `system_admin` role can't be renamed or removed, and someone always holds it. With [organizations](/docs/organizations/members), there's also a built-in `Owner` role, which people only hold inside an organization, and each organization can have [roles of its own](/docs/organizations/members#roles).
 
 ## API keys
 
@@ -155,6 +155,7 @@ Authorization: Bearer def9_…
 
 - **A key has its own roles.** It isn't a stand-in for whoever made it, and it keeps working after they leave. Without a role, it can only call operations that need no permission.
 - **You can't give a key more access than you have.**
+- **It works in one place.** A key created inside [an organization](/docs/organizations#api-keys) works only there. Any other belongs to the app and works only outside organizations.
 - **It expires** after 90 days, or what you choose. `bearer({ ttlDays })` sets the longest a key can last.
 - **It can't manage accounts or keys**, so a stolen one can't renew itself. One that holds `auth:roles.manage` can still make an account an admin. Don't give a key that permission.
 

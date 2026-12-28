@@ -34,12 +34,13 @@ async function startTeam(t: TestContext) {
     const { body: role } = await app.post(
       "/auth/roles",
       { name },
-      { as: app.adminCookie }
+      { as: owner, org }
     )
     await app.call(`/auth/roles/permissions/${role.data.id}`, {
       method: "PUT",
       body: { permissions },
-      as: app.adminCookie,
+      as: owner,
+      org,
     })
     const { body: invite } = await app.post(
       "/organizations/current/invites",
@@ -209,17 +210,22 @@ test("an app's first organization pays for itself, not for whoever runs it", asy
   assert.deepEqual(account.customer, { id: "default", type: "organization" })
 })
 
-test("a program can work for an organization, but isn't a customer itself", async (t) => {
-  const mint = async (app: BillingApp) => {
+test("an organization's program works for it, but isn't a customer itself", async (t) => {
+  const mint = async (
+    app: BillingApp,
+    roleId: string,
+    caller: { as: string; org?: string }
+  ) => {
     const { body } = await app.post(
       "/auth/api-keys",
-      { name: "reporter", roleIds: ["rol_system_admin-built-in"] },
-      { as: app.adminCookie }
+      { name: "reporter", roleIds: [roleId] },
+      caller
     )
     return body.data.key as string
   }
   const alone = await startBilling(t)
-  const key = await mint(alone)
+  const adminRole = "rol_system_admin-built-in"
+  const key = await mint(alone, adminRole, { as: alone.adminCookie })
   for (const answer of [
     await alone.call("/billing/account", { key }),
     await alone.checkout({ key }),
@@ -231,7 +237,22 @@ test("a program can work for an organization, but isn't a customer itself", asyn
 
   const team = await startTeam(t)
   await team.subscribe({ as: team.owner, org: team.org })
-  const account = await team.account({ key: await mint(team), org: team.org })
+  const own = { as: team.owner, org: team.org }
+  const account = await team.account({
+    key: await mint(team, "rol_tenant_owner-built-in", own),
+    org: team.org,
+  })
   assert.deepEqual(account.customer, { id: team.org, type: "organization" })
   assert.equal(account.plan.id, "pro")
+
+  // The app's own key works outside organizations only.
+  const robot = await mint(team, adminRole, { as: team.adminCookie })
+  const inside = await team.call("/billing/account", {
+    key: robot,
+    org: team.org,
+  })
+  assert.equal(inside.body.error.code, "TENANT_NOT_FOUND")
+  // It sees every customer from outside, like the people who run the app.
+  const customers = await team.call("/billing/customers", { key: robot })
+  assert.equal(customers.body.data.length, 1)
 })

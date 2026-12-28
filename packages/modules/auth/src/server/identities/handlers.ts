@@ -24,11 +24,13 @@ export const identityHandlers: AuthHandlers = {
     session,
     ip,
     userAgent,
+    isInvited,
   }) {
     const { authUser, session: started } = await use(
       providerSignInService
     ).finish(
       input,
+      { invite: input.invite, isInvited },
       { authUser: caller, token: session.token },
       { ip, userAgent }
     )

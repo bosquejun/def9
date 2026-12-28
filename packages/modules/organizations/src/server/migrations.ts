@@ -165,6 +165,22 @@ const migrations: Record<string, Migration> = {
         .execute()
     },
   },
+  "0007_owner_role": {
+    // Owners held auth's system_admin role, inside their organization. Auth
+    // has a role for them now, and adds it when the app starts.
+    async up(db) {
+      for (const table of [
+        "organizations__members",
+        "organizations__invites",
+      ]) {
+        await db
+          .updateTable(table)
+          .set({ roleId: "rol_tenant_owner-built-in" })
+          .where("roleId", "=", "rol_system_admin-built-in")
+          .execute()
+      }
+    },
+  },
 }
 
 export default migrations

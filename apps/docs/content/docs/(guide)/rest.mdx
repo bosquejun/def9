@@ -89,7 +89,7 @@ curl "http://127.0.0.1:39490/api/v1/tasks?limit=100" \
 
 ## Work in an organization
 
-Some operations work inside [an organization](/docs/organizations), like the notes in [Build a multi-tenant API](/docs/multi-tenant-api). Say which one with a header:
+Some operations work inside [an organization](/docs/organizations), like the notes in [Build a multi-tenant API](/docs/multi-tenant-api). They take a key that belongs to the organization, and a header that names it:
 
 ```bash
 curl http://127.0.0.1:39490/api/v1/notes \
@@ -97,6 +97,6 @@ curl http://127.0.0.1:39490/api/v1/notes \
   -H "Def9-Tenant: $ORGANIZATION_ID"
 ```
 
-An API key can't be a member of an organization. Give it a role with the `organizations:organizations.enter` permission, which lets it into every one. Without it, the answer is `404 TENANT_NOT_FOUND`.
+An owner creates that key in the admin with the organization open, under **Settings → API keys**, or with the same `createApiKey` call and header. It works in that organization only. A key made outside any organization belongs to the app and gets `404 TENANT_NOT_FOUND` inside one.
 
 [Errors and HTTP format](/docs/http) has the rest: how each type of value goes in the URL, every error code, and how to repeat a request without running it twice.

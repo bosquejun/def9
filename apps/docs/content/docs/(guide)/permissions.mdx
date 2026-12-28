@@ -54,6 +54,20 @@ A **role** is a named set of permissions, and people hold roles. There are no pe
 
 The built-in `system_admin` role gets each new permission when the app starts with it for the first time. It isn't a way around the checks: it passes them because it holds the permissions.
 
+With [organizations](/docs/organizations/members), the built-in `Owner` role gets each new permission too, for use inside an organization. If yours reaches beyond one organization, such as listing every customer, give it `scope: "app"`:
+
+```ts
+export const permissions = definePermissions({
+  customers: {
+    read: { description: "See every customer", scope: "app" },
+  },
+})
+```
+
+Owners don't get that one, and a role held inside an organization never grants it. Someone whose app-wide role has it can still use it.
+
+The default is `scope: "tenant"`, which lets a role held inside an organization grant the permission there. So check each new permission: without `scope: "app"`, every owner gets it.
+
 Def9 looks at a person's roles on every request, so a change works at once.
 
 ## Only their own records
@@ -95,5 +109,5 @@ A policy covers only the operations a resource generates. In your own, check in 
 
 Not every caller is a person:
 
-- **An API key** is a caller of its own with its own roles. `authUser.principal` is `"service"`, and its ID starts with `key_`. See [API keys](/docs/auth#api-keys).
+- **An API key** is a caller of its own with its own roles. An organization's key works in that organization only, and the app's own keys only outside them. `authUser.principal` is `"service"`, and its ID starts with `key_`. See [API keys](/docs/auth#api-keys).
 - **The system** runs jobs, listeners and `app.api(module).asSystem(reason)`. Its ID is `system`, and it has the permissions of `system_admin`. Policies apply to it too, so a scope that only allows owners hides everything from it unless a permission says otherwise.

@@ -7,9 +7,17 @@ export const sessionHandlers: AuthHandlers = {
   async getSignUp({ use }) {
     return { open: await use(signInService).signUpOpen() }
   },
-  async signUp({ input, use, session, ip, userAgent }) {
+  async signUp({
+    input: { invite, ...input },
+    use,
+    session,
+    ip,
+    userAgent,
+    isInvited,
+  }) {
     const { authUser, session: started } = await use(signInService).signUp(
       input,
+      { invite, isInvited },
       { ip, userAgent }
     )
     if (started) session.set(started.token, { expiresAt: started.expiresAt })

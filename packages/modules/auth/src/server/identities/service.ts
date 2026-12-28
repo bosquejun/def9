@@ -4,6 +4,7 @@ import { email as emailSchema } from "../../contract/schemas.ts"
 import auth from "../../index.ts"
 import type { ProviderProfile } from "../../sign-in-providers/provider.ts"
 import { identitiesModel } from "../models.ts"
+import { admissionService, type Invitation } from "../sessions/admission.ts"
 import {
   sessionsService,
   type Caller,
@@ -18,11 +19,12 @@ const maxNameLength = 100
 /** Connects users to the accounts elsewhere that they sign in with. */
 export const identitiesService = defineService(auth, {
   lifetime: "module",
-  setup: ({ model, options, appError, use, transaction }) => {
+  setup: ({ model, appError, use, transaction }) => {
     const identities = model(identitiesModel)
     const users = use(usersService)
     const sessions = use(sessionsService)
     const providers = use(signInProvidersService)
+    const { admit } = use(admissionService)
 
     async function find(provider: string, { id }: ProviderProfile) {
       const [identity] = await identities.findMany({
@@ -57,6 +59,7 @@ export const identitiesService = defineService(auth, {
     async function signUp(
       provider: string,
       profile: ProviderProfile,
+      invitation: Invitation,
       client: Client
     ) {
       const { name } = providers.describe(provider)
@@ -71,14 +74,13 @@ export const identitiesService = defineService(auth, {
           `An account with the email ${email} already exists. Sign in to it, then connect ${name} in your settings.`
         )
       }
-      if (!options.signUp) {
-        throw appError(
-          "SIGN_UP_DISABLED",
-          `No account here is connected to your ${name} account, and sign-up is turned off.`
-        )
-      }
+      const claim = await admit(
+        invitation,
+        `No account here is connected to your ${name} account, and sign-up is turned off.`
+      )
       if (!email) throw providers.emailNotVerified(name)
       return transaction(async () => {
+        await claim()
         const user = await users.create({
           email,
           name: profile.name?.trim().slice(0, maxNameLength).trim() || null,
@@ -102,16 +104,18 @@ export const identitiesService = defineService(auth, {
       async signIn(
         provider: string,
         profile: ProviderProfile,
+        invitation: Invitation,
         client: Client = {}
       ) {
         const known = await signInKnown(provider, profile, client)
         if (known) return known
         try {
-          return await signUp(provider, profile, client)
+          return await signUp(provider, profile, invitation, client)
         } catch (error) {
           const isTaken =
             error instanceof UniqueConflictError ||
-            (error instanceof AppError && error.code === "EMAIL_TAKEN")
+            (error instanceof AppError &&
+              ["EMAIL_TAKEN", "SIGN_UP_DISABLED"].includes(error.code))
           // The same person may have finished in another tab meanwhile.
           const created =
             isTaken && (await signInKnown(provider, profile, client))

@@ -77,7 +77,7 @@ The **Tenant** the organizations module provides, which people create and join.
 _Avoid_: company, org (in prose), team (except when introducing Def9 to newcomers)
 
 **Existing data**:
-What an app stored before it had **Organizations**. It has no **Members** until someone adopts it, which makes it an Organization with them as its owner.
+What an app stored before it had **Organizations**. It has no **Members**, so nobody can open it, until someone adopts it, which makes it an Organization with them as its owner.
 _Avoid_: default organization, legacy data
 
 **Member**:

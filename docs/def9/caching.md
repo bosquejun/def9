@@ -18,11 +18,11 @@ Only services use a cache. Responses aren't cached by operation, because what a 
 
 ## Stores
 
-| Store | Package | Notes |
-| --- | --- | --- |
-| `memoryCache()` | `@def9/core` | The default. Each process has its own, up to 10,000 values |
-| `redisCache()` | `@def9/redis` | One connection, through `@redis/client`. Fails at once while disconnected, and reconnects on its own. Clusters aren't supported |
-| `upstashCache()` | `@def9/upstash` | One HTTPS request per command, with `fetch` and no client library |
+| Store            | Package         | Notes                                                                                                                           |
+| ---------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `memoryCache()`  | `@def9/core`    | The default. Each process has its own, up to 10,000 values                                                                      |
+| `redisCache()`   | `@def9/redis`   | One connection, through `@redis/client`. Fails at once while disconnected, and reconnects on its own. Clusters aren't supported |
+| `upstashCache()` | `@def9/upstash` | One HTTPS request per command, with `fetch` and no client library                                                               |
 
 The packages are named after the service, not the cache, so each can also hold other stores, such as [rate limit counters](security.md#where-counts-are-kept).
 

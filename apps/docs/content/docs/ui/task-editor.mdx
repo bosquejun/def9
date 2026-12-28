@@ -25,7 +25,11 @@ This replaces the entire detail view, including its delete action. The list and 
 
 ```tsx title="src/modules/tasks/admin/detail.tsx"
 import {
-  AdminPage, UnsavedChanges, submitErrors, useModule, useModuleParams,
+  AdminPage,
+  UnsavedChanges,
+  submitErrors,
+  useModule,
+  useModuleParams,
 } from "@def9/admin-kit"
 import { LabelledInput } from "@def9/ui/components/labelled-input"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
@@ -43,7 +47,8 @@ function Editor({ id }: { id: string }) {
   const { data: task } = useSuspenseQuery(q.items.get.queryOptions({ id }))
   const update = useMutation(q.items.update.mutationOptions())
   const [draft, setDraft] = useState<string>()
-  const [errors, setErrors] = useState<Awaited<ReturnType<typeof submitErrors>>>()
+  const [errors, setErrors] =
+    useState<Awaited<ReturnType<typeof submitErrors>>>()
   const title = draft ?? task.title
 
   function reset() {
@@ -58,7 +63,11 @@ function Editor({ id }: { id: string }) {
   }
 
   return (
-    <AdminPage title="Edit task" width="narrow" back={{ to: "/", label: "Tasks" }}>
+    <AdminPage
+      title="Edit task"
+      width="narrow"
+      back={{ to: "/", label: "Tasks" }}
+    >
       <LabelledInput
         label="Title"
         value={title}

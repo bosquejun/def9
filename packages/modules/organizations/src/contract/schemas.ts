@@ -81,7 +81,7 @@ export const Organization = z.object({
     .string()
     .nullable()
     .describe(
-      "The role the caller holds in the organization, or null for staff who opened it without belonging to it."
+      "The role the caller holds in the organization, or null when they don't belong to it."
     ),
   createdAt: z.iso.datetime(),
 })
@@ -94,12 +94,32 @@ export const OrganizationBrand = Organization.pick({
   logo: true,
 })
 
-/** An organization as staff see it in the list of every one, without its logo. */
+/** An organization in the list of every one, for whoever runs the app, without its logo. */
 export const OrganizationSummary = z.object({
   id: organizationId,
   slug: organizationSlug,
   name: z.string(),
+  hasOwner: z
+    .boolean()
+    .describe(
+      "Whether someone owns it. One created for someone else has no owner until they join."
+    ),
   createdAt: z.iso.datetime(),
+})
+
+/** An organization as whoever runs the app manages it, from outside. */
+export const ManagedOrganization = OrganizationSummary.extend({
+  logo: Organization.shape.logo,
+})
+export type ManagedOrganization = z.output<typeof ManagedOrganization>
+
+/** What can change about an organization. What is left out stays. */
+export const organizationChanges = z.object({
+  name: organizationName.optional(),
+  logo: newLogo
+    .nullable()
+    .optional()
+    .describe("The new logo, or null to go back to none."),
 })
 
 /** Data from before the app had organizations. */

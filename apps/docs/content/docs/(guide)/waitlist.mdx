@@ -111,7 +111,11 @@ The table's name is the plural of the module's ID. Once a migration has run anyw
 A service holds the logic and is the only place that touches the database.
 
 ```ts title="src/modules/waitlist/server/services.ts"
-import { defineModel, defineService, UniqueConflictError } from "@def9/core/server"
+import {
+  defineModel,
+  defineService,
+  UniqueConflictError,
+} from "@def9/core/server"
 import type { z } from "zod"
 import type { contract } from "../contract.ts"
 import waitlist from "../index.ts"

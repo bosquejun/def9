@@ -21,7 +21,6 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense, useId, useState } from "react"
 
 import { contract } from "../contract.ts"
-import { OnceAdopted } from "./existing-data.tsx"
 import { formatDate } from "./format.ts"
 import { InviteLink } from "./invite-link.tsx"
 import { RoleSelect } from "./role-select.tsx"
@@ -38,9 +37,7 @@ export default function Invites() {
       description="Each link lets one person join with the role you pick. It stops working once used, when it expires, or if its creator can no longer invite people with that role."
     >
       <Suspense fallback={<InvitesSkeleton />}>
-        <OnceAdopted>
-          <OpenInvites />
-        </OnceAdopted>
+        <OpenInvites />
       </Suspense>
     </AdminPage>
   )
@@ -187,6 +184,12 @@ function NewInvite({ roles }: { roles: Roles }) {
           {create.isPending ? "Creating…" : "Create invite link"}
         </Button>
       </form>
+      {roles.choices.length === 1 ? (
+        <p className="max-w-prose text-sm text-pretty text-muted-foreground">
+          {roles.choices[0].name} is the only role you can give. Add others
+          under Roles, with just the permissions each job needs.
+        </p>
+      ) : null}
       {roles.error ? (
         <p role="alert" className="text-sm text-error">
           {roles.error.message}

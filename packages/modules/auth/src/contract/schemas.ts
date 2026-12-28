@@ -27,3 +27,13 @@ export const password = z
   .describe("Account password.")
 
 export const recordId = z.string().min(1)
+
+/** Lets someone new in while the app's sign-up is turned off. */
+export const invite = z
+  .string()
+  .min(1)
+  .max(200)
+  .optional()
+  .describe(
+    "An open invite, such as the token of one to an organization. It lets one person create an account while sign-up is turned off, and stays open for them to accept."
+  )

@@ -46,7 +46,8 @@ const authAdmin = defineAdmin(contract, {
         icon: ShieldKeyIcon,
         to: "/api-keys",
         group: "Access",
-        staffOnly: true,
+        // The open organization's keys, or the app's own outside any.
+        inTenant: "optional",
       },
       {
         label: "Roles",
@@ -54,9 +55,8 @@ const authAdmin = defineAdmin(contract, {
         icon: UserLock01Icon,
         to: "/roles",
         group: "Access",
-        // Roles are app-wide, so someone who runs one organization can't
-        // manage them.
-        staffOnly: true,
+        // The open organization's roles, or the app's own outside any.
+        inTenant: "optional",
       },
     ],
     pages: {
@@ -76,7 +76,7 @@ const authAdmin = defineAdmin(contract, {
         to: "/roles/new",
         area: "settings",
         requires: permissions.roles.manage,
-        staffOnly: true,
+        inTenant: "optional",
       },
       {
         label: "Sign out",

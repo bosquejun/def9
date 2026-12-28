@@ -49,8 +49,8 @@ test("a member manager can't demote or remove someone with more access", async (
 test("managing roles inside an organization doesn't open every role", async () => {
   const team = await startTeam()
   try {
-    // Roles are app-wide, so this permission does nothing inside a tenant.
-    const role = await team.createRole("role manager", [
+    // Outside organizations, this permission lets its holder give any role.
+    const role = await team.createOwnRole("role manager", [
       "organizations:members.manage",
       "auth:roles.manage",
     ])
@@ -80,13 +80,10 @@ test("roles held in one organization grant nothing in another", async () => {
   }
 })
 
-test("staff grant any role, and anyone may leave", async () => {
+test("anyone may leave an organization", async () => {
   const team = await startTeam()
   try {
-    const { adminCookie, manager, org } = team
-    assert.equal((await team.invite(adminCookie, ownerRole)).status, 200)
-    const promoted = await team.changeRole(adminCookie, "viewer", ownerRole)
-    assert.equal(promoted.status, 200)
+    const { manager, org } = team
     const left = await team.call("/organizations/current/leave", {
       method: "POST",
       as: manager,
@@ -116,16 +113,27 @@ test("people choose only from roles they may give, and see names of known ones",
       ["viewer", true],
     ])
     assert.deepEqual(await choices(owner), [
+      ["Owner", true],
       ["manager", true],
       ["renamer", true],
-      ["system_admin", true],
       ["viewer", true],
     ])
     // Knowing an ID, such as another member's role, reveals its name only.
-    const known = `?ids=${ownerRole},${roles.manager},rol_missing`
+    // Roles of the app, or of another organization, stay unnamed.
+    await team.createRole("secret project", [])
+    const other = await call("/organizations", {
+      method: "POST",
+      body: { name: "Other" },
+      as: viewer,
+    })
+    const foreign = await team.createRole("foreign", [], {
+      as: viewer,
+      org: other.body.data.id,
+    })
+    const known = `?ids=${ownerRole},${roles.manager},rol_missing,${foreign}`
     assert.deepEqual(await choices(viewer, known), [
+      ["Owner", false],
       ["manager", false],
-      ["system_admin", false],
       ["viewer", true],
     ])
   } finally {

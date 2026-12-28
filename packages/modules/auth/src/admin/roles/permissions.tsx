@@ -14,7 +14,9 @@ type EditorProps = {
   installed: readonly PermissionInfo[]
   granted: readonly string[]
   /** Whether the role is system_admin, which keeps some permissions locked on. */
-  builtIn: boolean
+  keepsAccess: boolean
+  /** Why the viewer can't change the role, if so. */
+  fixed?: string | undefined
 }
 
 /**
@@ -23,7 +25,7 @@ type EditorProps = {
  * role grants.
  */
 export function PermissionEditor(props: EditorProps) {
-  const { roleId, installed, builtIn } = props
+  const { roleId, installed, keepsAccess, fixed } = props
   const { q } = useModule(contract)
   const [saved, setSaved] = useState(() => new Set(props.granted))
   const [chosen, setChosen] = useState(saved)
@@ -37,7 +39,15 @@ export function PermissionEditor(props: EditorProps) {
     setChosen(next)
   }
   const save = useMutation(q.setRolePermissions.mutationOptions())
-  const locked = (name: string) => builtIn && keptBySystemAdmin.includes(name)
+  const ungrantable = new Set(
+    installed
+      .filter(({ grantable }) => grantable === false)
+      .map(({ name }) => name)
+  )
+  const locked = (name: string) =>
+    fixed !== undefined ||
+    ungrantable.has(name) ||
+    (keepsAccess && keptBySystemAdmin.includes(name))
   const changes =
     [...chosen].filter((name) => !saved.has(name)).length +
     [...saved].filter((name) => !chosen.has(name)).length
@@ -59,15 +69,22 @@ export function PermissionEditor(props: EditorProps) {
         chosen={chosen}
         saved={saved}
         locked={locked}
+        lockLabel={
+          fixed
+            ? undefined
+            : keepsAccess
+              ? "Always kept"
+              : "You don\u2019t have it"
+        }
         onToggle={(names, on) =>
           setChosen((current) => toggled(current, names, on, locked))
         }
         note={
-          builtIn ? (
+          fixed || keepsAccess ? (
             <p className="flex items-center gap-space-small text-pretty text-muted-foreground">
               <Icon icon={LockIcon} className="size-3.5 shrink-0" />
-              Permissions marked always kept stay on, so someone can always open
-              the admin and manage roles.
+              {fixed ??
+                "Permissions marked always kept stay on, so someone can always open the admin and manage roles."}
             </p>
           ) : null
         }

@@ -24,9 +24,13 @@ const access: Record<string, string> = {
   [`GET ${base}`]: "signed-in",
   [`POST ${base}`]: "signed-in",
   [`POST ${base}/default/adopt`]: "organizations:organizations.adopt",
-  [`GET ${base}/all`]: "organizations:organizations.enter",
-  [`GET ${base}/default`]: "organizations:organizations.enter",
+  [`GET ${base}/all`]: "organizations:organizations.read",
+  [`GET ${base}/default`]: "organizations:organizations.read",
   [`POST ${base}/all`]: "organizations:organizations.create",
+  [`GET ${base}/all/{id}`]: "organizations:organizations.read",
+  [`PATCH ${base}/all/{id}`]: "organizations:organizations.update",
+  [`DELETE ${base}/all/{id}`]: "organizations:organizations.remove",
+  [`POST ${base}/all/owner-invites/{id}`]: "organizations:organizations.create",
   [`GET ${base}/rules`]: "signed-in",
   // An organization's sign-in page shows its name and logo.
   [`GET ${base}/brands/{id}`]: "public",
@@ -109,12 +113,27 @@ test("full access inside an organization reaches nothing app-wide", async (t) =>
   const appWide = Object.keys(access).filter((route) =>
     access[route].startsWith("organizations:organizations.")
   )
-  assert.equal(appWide.length, 4)
+  assert.equal(appWide.length, 8)
   const routes = Object.fromEntries(appWide.map((route) => [route, true]))
   for (const headers of [owner.session, inside(owner.session)]) {
     assert.deepEqual(
       Object.values(await outcomes(routes, headers)),
       appWide.map(() => "forbidden")
+    )
+  }
+})
+
+test("full access to the app reaches nothing inside an organization", async (t) => {
+  const { server, inside, outcomes } = await startOrganization(t)
+  const key = await server.createKey("robot", ["rol_system_admin-built-in"])
+  const within = Object.keys(access).filter((route) =>
+    route.includes("/current")
+  )
+  const routes = Object.fromEntries(within.map((route) => [route, true]))
+  for (const headers of [server.admin.session, key.bearer]) {
+    assert.deepEqual(
+      Object.values(await outcomes(routes, inside(headers))),
+      within.map(() => "no tenant")
     )
   }
 })
@@ -231,4 +250,61 @@ test("someone removed can't return with an invite they made", async (t) => {
     body: { token: tokenSchema.parse(invite.data).token },
   })
   assert.deepEqual([status, code], [400, "INVALID_INVITE"])
+})
+
+test("an organization's roles are out of everyone else's reach", async (t) => {
+  const { server, owner, id, inside, join } = await startOrganization(t)
+  const roles = "/api/v1/auth/roles"
+  const manager = await join("manager", [manageMembers])
+  const { roleId } = manager
+  const rival = await server.signUp("rival")
+  const made = await server.must("POST", base, {
+    headers: rival.session,
+    body: { name: "Rival" },
+  })
+  const rivalId = z.object({ id: z.string() }).parse(made.data).id
+  const key = await server.createKey("robot", ["rol_system_admin-built-in"])
+  const outsiders = [
+    { ...rival.session, "def9-tenant": rivalId },
+    server.admin.session,
+    key.bearer,
+  ]
+  const attacks = [
+    ["GET", `${roles}/${roleId}`, undefined],
+    ["PATCH", `${roles}/${roleId}`, { name: "taken" }],
+    ["DELETE", `${roles}/${roleId}`, {}],
+    ["GET", `${roles}/permissions/${roleId}`, undefined],
+    ["PUT", `${roles}/permissions/${roleId}`, { permissions: [] }],
+  ] as const
+  for (const headers of outsiders) {
+    for (const [method, path, body] of attacks) {
+      const { status, text } = await server.call(method, path, {
+        headers,
+        body,
+      })
+      assert.equal(status, 404, `${method} ${path}`)
+      assert.doesNotMatch(text, /manager-role/)
+    }
+    for (const path of [roles, `${roles}/choices?ids=${roleId}`]) {
+      const { text } = await server.call("GET", path, { headers })
+      assert.doesNotMatch(text, /manager-role/)
+    }
+  }
+  // Naming the organization doesn't help someone who isn't in it.
+  for (const headers of [rival.session, server.admin.session]) {
+    const { code } = await server.call("GET", roles, {
+      headers: { ...headers, "def9-tenant": id },
+    })
+    assert.equal(code, "TENANT_NOT_FOUND")
+  }
+  // Nor can a member who doesn't manage roles change their own.
+  const raised = await server.call("PUT", `${roles}/permissions/${roleId}`, {
+    headers: manager.headers,
+    body: { permissions: [manageMembers, manageOrganization] },
+  })
+  assert.equal(raised.status, 403)
+  const { data } = await server.must("GET", `${roles}/permissions/${roleId}`, {
+    headers: inside(owner.session),
+  })
+  assert.deepEqual(z.looseObject({}).parse(data).permissions, [manageMembers])
 })

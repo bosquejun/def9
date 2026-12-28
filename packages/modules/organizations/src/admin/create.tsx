@@ -5,7 +5,7 @@ import {
   usePermission,
   useTenant,
 } from "@def9/admin-kit"
-import { Button, buttonVariants } from "@def9/ui/components/button"
+import { buttonVariants } from "@def9/ui/components/button"
 import { SkeletonButton, SkeletonField } from "@def9/ui/components/skeleton"
 import { Suspense, useState } from "react"
 
@@ -23,7 +23,7 @@ const title = "New organization"
 /** Staff come from the list of every organization. Others have no list. */
 function useList() {
   const { staff } = useTenant()
-  const browse = usePermission(contract, permissions.organizations.enter)
+  const browse = usePermission(contract, permissions.organizations.read)
   return staff && browse
     ? { to: "/all", label: "All organizations" }
     : undefined
@@ -102,7 +102,6 @@ function Handover({
   created: OrganizationForOwner
 }) {
   const list = useList()
-  const { open } = useTenant()
   return (
     <AdminPage
       title={`${organization.name} is ready`}
@@ -112,13 +111,16 @@ function Handover({
     >
       <InviteLink title="Send this link to its owner" invite={ownerInvite} />
       {list ? (
-        <Button
-          variant="outline"
-          className="justify-self-start"
-          onClick={() => open(organization.slug)}
+        <ModuleLink
+          to="/all/$id"
+          params={{ id: organization.id }}
+          className={buttonVariants({
+            variant: "outline",
+            className: "justify-self-start",
+          })}
         >
-          Open organization
-        </Button>
+          View organization
+        </ModuleLink>
       ) : null}
     </AdminPage>
   )

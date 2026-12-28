@@ -78,35 +78,40 @@ function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
 
 /** Tries the installed strategies in order and checks permissions against stored roles. */
 const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
-  defineAuthProvider(auth, async ({ admin, options, permissions, use }) => {
-    const roles = use(rolesService)
-    await roles.registerPermissions(permissions)
-    await use(setupService).start(admin)
-    use(signInProvidersService).reportMissing()
-    if (options.provider) return options.provider
-    const lookups = {
-      passwords: use(passwordsService),
-      sessions: use(sessionsService),
-      apiKeys: use(apiKeysService),
+  defineAuthProvider(
+    auth,
+    async ({ admin, hasTenants, options, permissions, use }) => {
+      const roles = use(rolesService)
+      await roles.registerPermissions(permissions, hasTenants)
+      await use(setupService).start(admin)
+      use(signInProvidersService).reportMissing()
+      if (options.provider) return options.provider
+      const lookups = {
+        passwords: use(passwordsService),
+        sessions: use(sessionsService),
+        apiKeys: use(apiKeysService),
+      }
+      const resolvers = options.strategies.map((strategy) =>
+        resolver(strategy, lookups)
+      )
+      return {
+        async resolve(credentials) {
+          for (const resolve of resolvers) {
+            const user = await resolve(credentials)
+            if (user) return user
+          }
+          return null
+        },
+        hasPermission: async (user, name, scope) => {
+          // An organization's key can do nothing outside it.
+          if (user.tenantAccess && !scope) return false
+          return options.hasPermission
+            ? (await options.hasPermission(user.id, name, scope)) === true
+            : roles.hasPermission(user.id, name, scope)
+        },
+        canGrantRoles: (user, ids, scope) => roles.covers(user.id, ids, scope),
+      }
     }
-    const resolvers = options.strategies.map((strategy) =>
-      resolver(strategy, lookups)
-    )
-    return {
-      async resolve(credentials) {
-        for (const resolve of resolvers) {
-          const user = await resolve(credentials)
-          if (user) return user
-        }
-        return null
-      },
-      hasPermission: async (user, name, scope) =>
-        options.hasPermission
-          ? (await options.hasPermission(user.id, name, scope)) === true
-          : roles.hasPermission(user.id, name, scope?.roles),
-      canGrantRoles: (user, ids, scope) =>
-        roles.covers(user.id, ids, scope?.roles),
-    }
-  })
+  )
 
 export default provider

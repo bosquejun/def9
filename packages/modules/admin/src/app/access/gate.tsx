@@ -112,6 +112,7 @@ export function Gate() {
 
 function SignIn() {
   const { access, account, tenants, tenant } = useShell()
+  const { brand } = useTenant()
   if (!account) {
     return (
       <Centered>
@@ -133,6 +134,12 @@ function SignIn() {
           onSignedIn={access.refresh}
           // A new account couldn't open a tenant that didn't invite it.
           offerSignUp={tenants !== undefined && tenant === null}
+          // Without an open tenant, only a working invite gives the page a brand.
+          invite={
+            tenant === null && brand
+              ? (tenants?.invite?.() ?? undefined)
+              : undefined
+          }
         >
           {Welcome ? (
             // The form waits for it, since it would move when it arrives.

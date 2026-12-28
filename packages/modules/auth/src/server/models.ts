@@ -60,12 +60,29 @@ export const identitiesModel = defineModel(auth, {
   foreignKeys: { userId: fk(usersModel, { onDelete: "cascade" }) },
 })
 
+/** Invites that let someone in while sign-up was off, so each does it once. */
+export const invitedAccountsModel = defineModel(auth, {
+  name: "invited-accounts",
+  primaryKey: { column: "id", prefix: "ina" },
+  schema: z.object({
+    id: id("ina"),
+    inviteHash: z.string().describe("SHA-256 hex digest of the invite."),
+    createdAt: timestamp,
+  }),
+  unique: ["inviteHash"],
+})
+
 export const apiKeysModel = defineModel(auth, {
   name: "api-keys",
   primaryKey: { column: "id", prefix: "key" },
   schema: z.object({
     id: id("key"),
     name: z.string(),
+    tenantId: z
+      .string()
+      .describe(
+        "The organization the key belongs to. Empty for the app's own."
+      ),
     createdBy: z
       .string()
       .describe("ID of the user who created the key. It outlives the user."),
@@ -74,13 +91,20 @@ export const apiKeysModel = defineModel(auth, {
     createdAt: timestamp,
   }),
   unique: ["keyHash"],
+  indexes: ["tenantId"],
 })
 
 export const rolesModel = defineModel(auth, {
   name: "roles",
   primaryKey: { column: "id", prefix: "rol" },
-  schema: Role,
-  unique: ["name"],
+  schema: Role.extend({
+    tenantId: z
+      .string()
+      .describe(
+        "The organization the role belongs to. Empty for the app's own."
+      ),
+  }),
+  unique: [["tenantId", "name"]],
 })
 
 export const permissionsModel = defineModel(auth, {

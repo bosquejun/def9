@@ -36,6 +36,18 @@ export const Permission = z.object({
   name: z.string(),
   description: z.string(),
   label: z.string().optional(),
+  scope: z
+    .enum(["app", "tenant"])
+    .optional()
+    .describe(
+      'Where a role may grant it: "tenant" also inside a tenant, such as an organization, or "app" only when held app-wide. Missing in an app without tenants.'
+    ),
+  grantable: z
+    .boolean()
+    .optional()
+    .describe(
+      "Inside an organization, whether you may put it in a role: only when you have it there."
+    ),
 })
 
 export const RoleMember = z.object({
@@ -67,10 +79,11 @@ export const roles = defineContract({
       kind: "conflict",
       message: "A role with this name already exists.",
     }),
+    ROLE_NOT_ALLOWED: sharedErrors.ROLE_NOT_ALLOWED,
     ROLE_NOT_FOUND: sharedErrors.ROLE_NOT_FOUND,
     ROLE_PROTECTED: error({
       kind: "forbidden",
-      message: "The built-in system_admin role does not allow this change.",
+      message: "This built-in role does not allow this change.",
     }),
     UNKNOWN_PERMISSION: error({
       kind: "bad_request",
@@ -86,13 +99,16 @@ export const roles = defineContract({
   operations: {
     roles: resource(Role, {
       auth: permissions.roles.manage,
+      tenant: "optional",
       operations: ["list", "get", "getMany", "remove"],
     }),
     createRole: mutation({
       path: "/roles",
       auth: permissions.roles.manage,
+      tenant: "optional",
       label: "Create Role",
-      description: "Creates a role that grants nothing yet.",
+      description:
+        "Creates a role that grants nothing yet. A role created inside an organization belongs to it, and no other can see or use it.",
       input: Role.pick({ name: true }),
       output: Role,
       errors: ["ROLE_NAME_TAKEN"],
@@ -101,17 +117,24 @@ export const roles = defineContract({
       path: "/roles/{id}",
       method: "PATCH",
       auth: permissions.roles.manage,
+      tenant: "optional",
       label: "Rename Role",
       description: "Changes a role's name. The people who hold it keep it.",
       input: Role.pick({ name: true }).extend({ id: recordId }),
       output: Role,
-      errors: ["ROLE_NOT_FOUND", "ROLE_NAME_TAKEN", "ROLE_PROTECTED"],
+      errors: [
+        "ROLE_NOT_FOUND",
+        "ROLE_NAME_TAKEN",
+        "ROLE_NOT_ALLOWED",
+        "ROLE_PROTECTED",
+      ],
     }),
     listRoleNames: query({
       path: "/roles/names",
       auth: permissions.roles.manage,
       label: "List Role Names",
-      description: "Every role's ID and name, by name, to choose one from.",
+      description:
+        "The ID and name of every role that can be held app-wide, by name, to choose one from.",
       input: z.object({}),
       output: z.array(Role.pick({ id: true, name: true })),
     }),
@@ -129,14 +152,17 @@ export const roles = defineContract({
     listPermissions: query({
       path: "/roles/permissions",
       auth: permissions.roles.manage,
+      tenant: "optional",
       label: "List Permissions",
-      description: "Every permission the installed modules declare.",
+      description:
+        "Every permission the installed modules declare, or inside an organization those that count there.",
       input: z.object({}),
       output: z.array(Permission),
     }),
     getRolePermissions: query({
       path: "/roles/permissions/{id}",
       auth: permissions.roles.manage,
+      tenant: "optional",
       label: "Get Role Permissions",
       description: "The permissions a role grants.",
       input: z.object({ id: recordId }),
@@ -147,11 +173,18 @@ export const roles = defineContract({
       path: "/roles/permissions/{id}",
       method: "PUT",
       auth: permissions.roles.manage,
+      tenant: "optional",
       label: "Set Role Permissions",
-      description: "Replaces everything the role grants.",
+      description:
+        "Replaces everything the role grants. Inside an organization, a role can only grant what you may do there.",
       input: RolePermissions.extend({ id: recordId }),
       output: RolePermissions,
-      errors: ["ROLE_NOT_FOUND", "UNKNOWN_PERMISSION", "ROLE_PROTECTED"],
+      errors: [
+        "ROLE_NOT_FOUND",
+        "ROLE_NOT_ALLOWED",
+        "ROLE_PROTECTED",
+        "UNKNOWN_PERMISSION",
+      ],
     }),
     listRoleMembers: query({
       path: "/roles/members/{id}",
@@ -179,7 +212,7 @@ export const roles = defineContract({
       description: "Gives a user a role. Giving it twice is harmless.",
       input: roleAssignment,
       output: successOutput,
-      errors: ["USER_NOT_FOUND", "ROLE_NOT_FOUND"],
+      errors: ["USER_NOT_FOUND", "ROLE_NOT_FOUND", "ROLE_PROTECTED"],
     }),
     removeRole: mutation({
       path: "/roles/assignments/remove",

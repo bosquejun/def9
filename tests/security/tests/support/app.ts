@@ -168,8 +168,12 @@ export async function startServer(
         basic: { authorization: "" },
       }
 
-  async function createRole(name: string, permissions: readonly string[]) {
-    const headers = admin.session
+  /** Creates one of the app's own roles, or of the organization the headers name. */
+  async function createRole(
+    name: string,
+    permissions: readonly string[],
+    headers: Record<string, string> = admin.session
+  ) {
     const { data } = await must("POST", "/api/v1/auth/roles", {
       headers,
       body: { name },

@@ -83,10 +83,16 @@ export function deferredTenantProvider(
   get: () => TenantProvider | undefined
 ): TenantProvider {
   return {
+    get sharedRoles() {
+      return get()?.sharedRoles
+    },
     resolve(request) {
       const current = get()
       if (!current) throw new Error("Start the app before invoking operations")
       return current.resolve(request)
+    },
+    async isInviteOpen(request) {
+      return (await get()?.isInviteOpen?.(request)) === true
     },
   }
 }
@@ -103,5 +109,8 @@ export async function resolveTenant(
   const resolved = await provider.resolve({ user, tenant, can })
   if (!resolved) return null
   // The ID may differ from what the caller named, such as for a slug.
-  return resolvedTenantSchema.parse(resolved)
+  const found = resolvedTenantSchema.parse(resolved)
+  // A caller of one tenant stays in it, whatever the provider says.
+  const own = user?.tenantAccess?.id
+  return own === undefined || own === found.id ? found : null
 }

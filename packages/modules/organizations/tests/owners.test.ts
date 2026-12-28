@@ -125,24 +125,35 @@ test("the first owner's invite stops working once its creator can't make one", a
   }
 })
 
-test("the first owner's invite makes nobody else an owner", async () => {
+test("a new owner invite replaces the one before, until someone owns it", async () => {
   const team = await startTeam()
   try {
     const { as: staff } = await signUpStaff(team, "sales", [createPermission])
     const { body } = await createFor(team, staff)
     const org: string = body.data.organization.id
-    // Someone who may invite owners made another, which is used first.
-    const second = await team.call("/organizations/current/invites", {
-      method: "POST",
-      body: { roleId: ownerRole },
-      as: team.adminCookie,
-      org,
-    })
+    const renew = (id: string) =>
+      team.call(`/organizations/all/owner-invites/${id}`, {
+        method: "POST",
+        as: staff,
+      })
+    const renewed = await renew(org)
+    assert.equal(renewed.status, 200)
     const maria = await team.signUp("maria@example.test", "Maria")
-    const joined = await accept(team, maria, second.body.data.token)
-    assert.equal(joined.status, 200)
-    const guest = await team.signUp("guest@example.test", "Guest")
-    await assertInvalid(team, guest, body.data.ownerInvite.token)
+    await assertInvalid(team, maria, body.data.ownerInvite.token)
+    const joined = await accept(team, maria, renewed.body.data.token)
+    assert.equal(joined.body.data.roleId, ownerRole)
+
+    // From here on only its owner lets people in. The default organization
+    // holds a single-tenant app's data, so it's only ever adopted.
+    for (const [id, code] of [
+      [org, "OWNER_INVITE_UNAVAILABLE"],
+      [team.org, "OWNER_INVITE_UNAVAILABLE"],
+      ["default", "NOT_ADOPTED"],
+    ]) {
+      const { status, body } = await renew(id)
+      assert.deepEqual([status, body.error?.code], [409, code], id)
+    }
+    assert.equal((await renew("org_missing")).status, 404)
   } finally {
     await team.close()
   }
@@ -153,7 +164,7 @@ test("creating organizations opens no way into existing ones", async () => {
   try {
     const { as: staff } = await signUpStaff(team, "support", [
       createPermission,
-      "organizations:organizations.enter",
+      "organizations:organizations.read",
       "organizations:members.manage",
     ])
     const { body } = await createFor(team, staff)
@@ -167,7 +178,7 @@ test("creating organizations opens no way into existing ones", async () => {
       })
       assert.deepEqual(
         [refused.status, refused.body.error?.code],
-        [403, "ROLE_NOT_ALLOWED"],
+        [404, "TENANT_NOT_FOUND"],
         org
       )
     }

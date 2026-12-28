@@ -27,6 +27,7 @@ import {
 } from "../contract/module.ts"
 import { listOperations } from "../contract/listing.ts"
 import type { Operation } from "../contract/operations.ts"
+import { appWidePermissions } from "../contract/permissions.ts"
 import {
   actorLogFields,
   createModuleApi,
@@ -136,6 +137,7 @@ export function buildModuleRunner(
     getJobs,
     getEvents
   )
+  const appWide = appWidePermissions(contract.permissions)
   const registered = new Set<string>()
   const handlers = new Map<
     string,
@@ -153,7 +155,8 @@ export function buildModuleRunner(
       (await authProvider.hasPermission(
         user,
         name,
-        permissionScope(tenant)
+        // Roles held in a tenant don't reach beyond it.
+        appWide.has(permission) ? undefined : permissionScope(tenant)
       )) === true
     )
   }
@@ -288,6 +291,7 @@ export function buildModuleRunner(
               auth: authProvider,
               user: authUser,
               tenant,
+              tenants: tenantProvider,
               permissionScope,
               isPermitted,
               modules: () =>

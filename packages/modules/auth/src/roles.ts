@@ -4,6 +4,20 @@ export const systemAdminRole = Object.freeze({
   name: "system_admin",
 })
 
+/**
+ * The built-in role for people who run a tenant, such as an organization's
+ * owners. Auth adds it to apps with tenants. It's only ever held in one.
+ */
+export const ownerRole = Object.freeze({
+  id: "rol_tenant_owner-built-in",
+  name: "Owner",
+})
+
+const builtInRoles: readonly string[] = [systemAdminRole.id, ownerRole.id]
+
+/** Whether auth added the role, so nobody can remove it. */
+export const isBuiltInRole = (id: string) => builtInRoles.includes(id)
+
 /** The permission that controls roles, which system_admin always keeps. */
 export const manageRolesPermission = "auth:roles.manage"
 

@@ -1,4 +1,9 @@
-import { AdminPageSkeleton, PageTabs, usePermission } from "@def9/admin-kit"
+import {
+  AdminPageSkeleton,
+  PageTabs,
+  usePermission,
+  useTenant,
+} from "@def9/admin-kit"
 import {
   Skeleton,
   SkeletonButton,
@@ -47,6 +52,7 @@ export function RolesSkeleton({
 }
 
 function RoleTableSkeleton() {
+  const { id: tenant } = useTenant()
   return (
     <Table>
       <RoleTableHeader />
@@ -61,12 +67,14 @@ function RoleTableSkeleton() {
                 <SkeletonText className="w-40" />
               </p>
             </TableCell>
-            <TableCell>
-              <span className="flex items-center gap-space-medium">
-                <Skeleton className="size-8 rounded-full" />
-                <SkeletonText className="w-14" />
-              </span>
-            </TableCell>
+            {tenant === null ? (
+              <TableCell>
+                <span className="flex items-center gap-space-medium">
+                  <Skeleton className="size-8 rounded-full" />
+                  <SkeletonText className="w-14" />
+                </span>
+              </TableCell>
+            ) : null}
             <TableCell>
               <span className="flex items-center gap-space-medium">
                 <SkeletonText className="w-12 shrink-0" />
@@ -103,7 +111,10 @@ export function RoleSkeleton({
         width="narrow"
         tabs={tabs.map((tab, index) => ({
           ...tab,
-          meta: index < 2 ? <SkeletonText className="w-4" /> : undefined,
+          meta:
+            index < tabs.length - 1 ? (
+              <SkeletonText className="w-4" />
+            ) : undefined,
           content: <PermissionsSkeleton />,
         }))}
       />
@@ -164,7 +175,9 @@ function PermissionsSkeleton() {
 
 /** Who holds a role, in its People tab. */
 export function RoleMembersSkeleton() {
-  const canListUsers = usePermission(contract, permissions.users.list)
+  const { id: tenant } = useTenant()
+  const listsUsers = usePermission(contract, permissions.users.list)
+  const canListUsers = listsUsers && tenant === null
   return (
     <SkeletonGroup label="Loading people…">
       <div className="grid gap-space-large">

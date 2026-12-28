@@ -31,7 +31,8 @@ export async function startApp(
   options: Parameters<typeof organizations>[0] = {},
   listeners: Listener[] = [],
   /** Reuses the data of an app that was stopped. */
-  directory = mkdtempSync(join(tmpdir(), "def9-orgs-"))
+  directory = mkdtempSync(join(tmpdir(), "def9-orgs-")),
+  authOptions: Parameters<typeof auth>[0] = {}
 ) {
   let setupToken: string | undefined
   const app = createApp(
@@ -43,7 +44,7 @@ export async function startApp(
       }),
       database: testDatabase({ directory }),
       modules: [
-        auth({ strategies: [session(), bearer()] }),
+        auth({ strategies: [session(), bearer()], ...authOptions }),
         organizations(options),
       ],
       listeners,
@@ -61,7 +62,7 @@ export async function startApp(
     if (bearer) headers.set("authorization", bearer)
     if (org) headers.set("def9-tenant", org)
     const url = `https://example.test/api/v1${path}`
-    const adapter = path.startsWith("/auth") ? adapters[0] : adapters[1]
+    const adapter = /^\/(auth|users)\b/.test(path) ? adapters[0] : adapters[1]
     const response = await adapter.handle({ url, method, headers, body })
     return {
       status: response.status,
@@ -82,20 +83,30 @@ export async function startApp(
 
   return {
     call,
-    /** Creates a role that grants these permissions, and returns its ID. */
-    async createRole(name: string, permissions: string[]) {
+    /**
+     * Creates a role that grants these permissions, and returns its ID. It's
+     * the app's own unless the caller names an organization.
+     */
+    async createRole(
+      name: string,
+      permissions: string[],
+      caller: { as: string; org?: string } = { as: adminCookie }
+    ) {
       const role = await call("/auth/roles", {
         method: "POST",
         body: { name },
-        as: adminCookie,
+        ...caller,
       })
       const id: string = role.body.data.id
-      const { status } = await call(`/auth/roles/permissions/${id}`, {
+      const { status, body } = await call(`/auth/roles/permissions/${id}`, {
         method: "PUT",
         body: { permissions },
-        as: adminCookie,
+        ...caller,
       })
-      if (status !== 200) throw new Error(`Granting permissions got ${status}`)
+      if (status !== 200) {
+        const { code, message } = body.error
+        throw new Error(`Granting permissions got ${code}: ${message}`)
+      }
       return id
     },
     /** Calls the module as the app's own code. */

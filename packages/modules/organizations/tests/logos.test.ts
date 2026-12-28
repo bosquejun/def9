@@ -52,7 +52,7 @@ test("an organization shows its logo to its members until someone removes it", a
     assert.equal((await update({ logo: null })).logo, null)
     assert.deepEqual(await listed(), [null, null])
 
-    // Staff list every organization, so those come without their logos.
+    // Admins list every organization, so those come without their logos.
     const all = await app.call("/organizations/all", { as: app.adminCookie })
     for (const organization of all.body.data) {
       assert.ok(!("logo" in organization))

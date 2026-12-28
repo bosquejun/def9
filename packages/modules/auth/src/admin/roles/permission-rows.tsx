@@ -22,6 +22,8 @@ export type RowState = {
   chosen: ReadonlySet<string>
   saved: ReadonlySet<string>
   locked: (name: string) => boolean
+  /** Why rows are locked, shown on each. Leave it out when a note above says so. */
+  lockLabel?: string | undefined
   onToggle: (names: readonly string[], on: boolean) => void
 }
 
@@ -135,6 +137,7 @@ function PermissionRow({
   chosen,
   saved,
   locked: isLocked,
+  lockLabel,
   onToggle,
 }: RowState & { permission: PermissionInfo; resource?: string }) {
   const { name, description } = permission
@@ -166,11 +169,19 @@ function PermissionRow({
               {details(description, title)}
             </span>
           ) : null}
-          {locked ? (
+          {locked && lockLabel ? (
             <span className="flex items-center gap-space-xsmall text-xs text-muted-foreground">
               <Icon icon={LockIcon} className="size-3.5" />
-              Always kept
+              {lockLabel}
             </span>
+          ) : null}
+          {permission.scope === "app" ? (
+            <Badge
+              variant="outline"
+              title="Counts only for someone who holds the role app-wide"
+            >
+              App-wide
+            </Badge>
           ) : null}
           {risky ? (
             <Badge variant="warning">
@@ -190,7 +201,9 @@ function PermissionRow({
         {risky && checked && !locked ? (
           <span className="flex items-center gap-space-xsmall text-warning">
             <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
-            Anyone with this role can give themselves any permission.
+            {permission.grantable === undefined
+              ? "Anyone with this role can give themselves any permission."
+              : "Anyone with this role can change other roles here, up to the permissions they have."}
           </span>
         ) : null}
       </span>

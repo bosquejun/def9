@@ -1,4 +1,10 @@
-import { AdminPage, ModuleLink, PageTabs, useModule } from "@def9/admin-kit"
+import {
+  AdminPage,
+  ModuleLink,
+  PageTabs,
+  useModule,
+  useTenant,
+} from "@def9/admin-kit"
 import { buttonVariants } from "@def9/ui/components/button"
 import { Icon } from "@def9/ui/components/icon"
 import {
@@ -10,15 +16,22 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 
 import { contract } from "../../contract.ts"
+import { isBuiltInRole } from "../../roles.ts"
 import { sortRoles, useRoleGrants } from "./access.ts"
 import { RoleMatrix } from "./matrix.tsx"
 import { RoleTable } from "./role-table.tsx"
 import { RolesSkeleton } from "./skeletons.tsx"
 
-const page = {
-  title: "Roles",
-  description:
-    "A role is a set of permissions. People get everything their roles grant.",
+/** Inside an organization, the page is about the roles that belong to it. */
+function usePage() {
+  const { id } = useTenant()
+  return {
+    title: "Roles",
+    description:
+      id === null
+        ? "A role is a set of permissions. People get everything their roles grant."
+        : "A role is a set of permissions for members and API keys. Roles you add here exist only in this organization.",
+  }
 }
 
 const tabs = {
@@ -31,6 +44,7 @@ const tabs = {
  * add one.
  */
 export default function RolesSettings() {
+  const page = usePage()
   return (
     <Suspense fallback={<RolesSkeleton {...page} tabs={Object.values(tabs)} />}>
       <Roles />
@@ -39,6 +53,7 @@ export default function RolesSettings() {
 }
 
 function Roles() {
+  const page = usePage()
   const { q } = useModule(contract)
   const { data: list } = useSuspenseQuery(
     q.roles.list.queryOptions({ limit: 100 })
@@ -70,13 +85,12 @@ function Roles() {
                 <RoleTable
                   roles={roles}
                   grants={grants}
-                  total={installed.length}
+                  installed={installed}
                 />
-                {roles.length === 1 ? (
+                {roles.every(({ id }) => isBuiltInRole(id)) ? (
                   <p className="max-w-prose text-pretty text-muted-foreground">
-                    Only the built-in role exists. Add a role for each job
-                    people do here, such as support, and give it just what that
-                    job needs.
+                    Only built-in roles exist. Add a role for each job people do
+                    here, such as support, and give it just what that job needs.
                   </p>
                 ) : null}
               </>

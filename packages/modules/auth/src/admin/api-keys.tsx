@@ -3,7 +3,7 @@ import {
   AdminPageSkeleton,
   ConfirmDialog,
   useModule,
-  usePermission,
+  useTenant,
 } from "@def9/admin-kit"
 import { Button } from "@def9/ui/components/button"
 import { Checkbox } from "@def9/ui/components/checkbox"
@@ -22,12 +22,18 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query"
 import { Suspense, useState } from "react"
-import { contract, permissions } from "../contract.ts"
+import { contract } from "../contract.ts"
 
-const page = {
-  title: "API keys",
-  description:
-    "Give programs access through their own roles. Revoking a key stops its access immediately.",
+/** Inside an organization, the page is about the keys that belong to it. */
+function usePage() {
+  const { id } = useTenant()
+  return {
+    title: "API keys",
+    description:
+      id === null
+        ? "Give programs access through their own roles. Revoking a key stops its access immediately."
+        : "Give programs access to this organization, and nothing outside it. Revoking a key stops its access immediately.",
+  }
 }
 
 export default function ApiKeys() {
@@ -42,6 +48,7 @@ const row =
   "flex flex-wrap items-center justify-between gap-space-medium border-b py-space-medium"
 
 function KeysSkeleton() {
+  const page = usePage()
   return (
     <AdminPageSkeleton
       {...page}
@@ -71,6 +78,7 @@ function KeysSkeleton() {
 }
 
 function Keys() {
+  const page = usePage()
   const { q } = useModule(contract)
   const [creating, start] = useState(false)
   const list = useSuspenseInfiniteQuery(
@@ -93,7 +101,7 @@ function Keys() {
           heading={<h2>No API keys yet</h2>}
           actions={create}
         >
-          Create one for each program that calls your app.
+          Create one for each program that needs access.
         </EmptyState>
       )}
       <ul className="divide-y empty:hidden">
@@ -147,7 +155,7 @@ function Keys() {
 
 function RoleChoices() {
   const { q } = useModule(contract)
-  const { data } = useSuspenseQuery(q.listRoleNames.queryOptions({}))
+  const { data } = useSuspenseQuery(q.listRoleChoices.queryOptions({}))
   return (
     <fieldset className="grid gap-space-small text-sm">
       <legend className="mb-space-small font-medium">Roles</legend>
@@ -189,7 +197,6 @@ const focusOnce = (element: HTMLElement | null) => element?.focus()
 function CreateKey({ close }: { close: () => void }) {
   const { api, id } = useModule(contract)
   const client = useQueryClient()
-  const choose = usePermission(contract, permissions.roles.manage)
   const [secret, setSecret] = useState("")
   const [pending, busy] = useState(false)
   const [error, report] = useState("")
@@ -255,16 +262,9 @@ function CreateKey({ close }: { close: () => void }) {
         min={1}
         hint="Leave blank to use the app limit."
       />
-      {choose ? (
-        <Suspense fallback={<RoleChoicesSkeleton />}>
-          <RoleChoices />
-        </Suspense>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          You can create a key without roles. Ask a role manager to issue a key
-          with permissions.
-        </p>
-      )}
+      <Suspense fallback={<RoleChoicesSkeleton />}>
+        <RoleChoices />
+      </Suspense>
       {error && (
         <p role="alert" className="text-sm text-error">
           {error}

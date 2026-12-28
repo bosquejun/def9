@@ -17,7 +17,12 @@ type Mutation<Data, Variables> = {
 }
 
 /** What a provider adds to the address of the page people come back to. */
-type ProviderAnswer = { state: string; code: string }
+type ProviderAnswer = {
+  state: string
+  code: string
+  /** An invite they had before they left, for an app that turned sign-up off. */
+  invite?: string
+}
 
 /** The auth module's options from `createQueryOptions()`, by the shape used here. */
 type AuthQueryOptions<Session, SignIn, SignUp, SignOut, Setup> = {
@@ -134,14 +139,14 @@ export function createSessionOptions<
     finishProviderSignIn(client: QueryClient, answer: ProviderAnswer) {
       const started = finishing.get(client) ?? new Map()
       finishing.set(client, started)
-      const { state, code } = answer
+      const { state } = answer
       const earlier: Promise<Session> | undefined = started.get(state)
       if (earlier) return earlier
       const { mutationFn } = changing(
         auth.finishProviderSignIn.mutationOptions(settings),
         load
       )
-      const finished = mutationFn({ state, code }, { client, meta: undefined })
+      const finished = mutationFn(answer, { client, meta: undefined })
       started.set(state, finished)
       // The code may still be good if the server was out of reach.
       finished.catch(() => started.delete(state))

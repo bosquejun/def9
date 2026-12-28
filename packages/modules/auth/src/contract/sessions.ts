@@ -8,7 +8,7 @@ import {
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
-import { Session, email, password, recordId } from "./schemas.ts"
+import { Session, email, invite, password, recordId } from "./schemas.ts"
 
 /** One of the signed-in user's cookie sessions, such as a browser on a device. */
 export const SignedInSession = z.object({
@@ -57,7 +57,7 @@ export const sessions = defineContract({
         open: z
           .boolean()
           .describe(
-            "Whether signUp accepts people. It doesn't before the app has its first system admin."
+            "Whether signUp accepts anyone. It doesn't before the app has its first system admin. When it's turned off, someone with an open invite can still sign up."
           ),
       }),
     }),
@@ -77,6 +77,7 @@ export const sessions = defineContract({
           .min(1, "Enter your name")
           .max(100, "Use at most 100 characters")
           .optional(),
+        invite,
       }),
       output: Session,
       errors: [

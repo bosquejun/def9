@@ -20,6 +20,8 @@ type AuthProviderFactory<Definition extends Module> = (context: {
   options: ModuleOptions<Definition>
   /** Every permission the installed modules declare, by full name. */
   permissions: readonly InstalledPermission[]
+  /** Whether an installed module provides tenants, such as organizations. */
+  hasTenants: boolean
   /** Resolves the module's own module-lifetime services. */
   use: UseService<Definition, "module">
 }) => AuthProvider | Promise<AuthProvider>
@@ -50,6 +52,7 @@ export async function loadAuthProvider(
   use: UseService<Module, "module">,
   logger: Logger,
   permissions: readonly InstalledPermission[],
+  hasTenants: boolean,
   admin?: AdminLinks
 ) {
   try {
@@ -72,6 +75,7 @@ export async function loadAuthProvider(
         logger,
         options: options as ModuleOptions<Module>,
         permissions,
+        hasTenants,
         use,
       })
     )

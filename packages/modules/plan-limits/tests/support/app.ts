@@ -15,7 +15,7 @@ import { testDatabase } from "@def9/test-support"
 import { z } from "zod"
 
 /** The role that holds every permission inside an organization. */
-export const ownerRole = "rol_system_admin-built-in"
+export const ownerRole = "rol_tenant_owner-built-in"
 
 type RequestOptions = {
   method?: string

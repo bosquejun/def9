@@ -7,8 +7,7 @@ import { test } from "node:test"
 import { testDatabase, testDb } from "@def9/test-support"
 
 import { startApp } from "./support/app.ts"
-
-const ownerRole = "rol_system_admin-built-in"
+import { ownerRole } from "./support/team.ts"
 
 test("a new app shows no existing data, and keeps its place reserved", async () => {
   const app = await startApp()
@@ -24,18 +23,25 @@ test("a new app shows no existing data, and keeps its place reserved", async () 
       403
     )
 
-    // Either would keep anyone from adopting data that a tool adds later.
+    // Nobody can open it, and staff can't manage it as an organization yet.
+    // That would keep anyone from adopting data that a tool adds later.
+    const inside = await app.call("/organizations/current", {
+      as,
+      org: "default",
+    })
+    assert.equal(inside.body.error.code, "TENANT_NOT_FOUND")
     const refused = await Promise.all([
-      app.call("/organizations/current", {
-        method: "DELETE",
+      app.call("/organizations/all/default", { as }),
+      app.call("/organizations/all/default", {
+        method: "PATCH",
+        body: { name: "Renamed" },
         as,
-        org: "default",
       }),
-      app.call("/organizations/current/invites", {
+      app.call("/organizations/all/default", { method: "DELETE", as }),
+      app.call("/organizations/all/owner-invites/default", {
         method: "POST",
-        body: { roleId: ownerRole },
+        body: {},
         as,
-        org: "default",
       }),
     ])
     for (const { status, body } of refused) {

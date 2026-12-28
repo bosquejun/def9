@@ -1,4 +1,4 @@
-import { ModuleLink, useModule } from "@def9/admin-kit"
+import { ModuleLink, useModule, useTenant } from "@def9/admin-kit"
 import { Avatar, AvatarFallback } from "@def9/ui/components/avatar"
 import { Badge } from "@def9/ui/components/badge"
 import { Icon } from "@def9/ui/components/icon"
@@ -15,9 +15,10 @@ import { ShieldKeyIcon } from "@hugeicons/core-free-icons"
 import { useQuery } from "@tanstack/react-query"
 
 import { contract } from "../../contract.ts"
-import { changesAccess, systemAdminRole } from "../../roles.ts"
-import { modulesReached, type RoleSummary } from "./access.ts"
+import { changesAccess, isBuiltInRole, ownerRole } from "../../roles.ts"
+import { modulesReached, permissionsFor, type RoleSummary } from "./access.ts"
 import { formatDate, initials } from "./format.ts"
+import type { PermissionInfo } from "./grouping.ts"
 
 /**
  * Every role with who holds it, how much it grants and where. Roles that can
@@ -26,12 +27,13 @@ import { formatDate, initials } from "./format.ts"
 export function RoleTable({
   roles,
   grants,
-  total,
+  installed,
 }: {
   roles: readonly RoleSummary[]
   grants: ReadonlyMap<string, ReadonlySet<string>>
-  total: number
+  installed: readonly PermissionInfo[]
 }) {
+  const { id: tenant } = useTenant()
   return (
     <Table>
       <RoleTableHeader />
@@ -51,7 +53,7 @@ export function RoleTable({
                   >
                     {role.name}
                   </ModuleLink>
-                  {role.id === systemAdminRole.id ? (
+                  {isBuiltInRole(role.id) ? (
                     <Badge variant="outline">Built in</Badge>
                   ) : null}
                   {changesAccess.some((name) => granted.has(name)) ? (
@@ -65,11 +67,22 @@ export function RoleTable({
                   {modules.length ? modules.join(", ") : "No permissions yet"}
                 </p>
               </TableCell>
+              {tenant === null ? (
+                <TableCell>
+                  {role.id === ownerRole.id ? (
+                    <span className="text-muted-foreground">
+                      Held in organizations
+                    </span>
+                  ) : (
+                    <Members roleId={role.id} />
+                  )}
+                </TableCell>
+              ) : null}
               <TableCell>
-                <Members roleId={role.id} />
-              </TableCell>
-              <TableCell>
-                <Coverage granted={granted.size} total={total} />
+                <Coverage
+                  granted={granted.size}
+                  total={permissionsFor(role.id, installed).length}
+                />
               </TableCell>
               <TableCell className="hidden text-right text-muted-foreground tabular-nums md:table-cell">
                 {formatDate(role.createdAt)}
@@ -82,13 +95,19 @@ export function RoleTable({
   )
 }
 
-/** The table's columns, which its skeleton shares. */
+/**
+ * The table's columns, which its skeleton shares. Who holds an organization's
+ * roles is on its Members page instead.
+ */
 export function RoleTableHeader() {
+  const { id: tenant } = useTenant()
   return (
     <TableHeader>
       <TableRow className="hover:bg-transparent">
         <TableHead className="w-2/5">Role</TableHead>
-        <TableHead className="w-1/4">Members</TableHead>
+        {tenant === null ? (
+          <TableHead className="w-1/4">Members</TableHead>
+        ) : null}
         <TableHead>Permissions</TableHead>
         <TableHead className="hidden w-32 text-right md:table-cell">
           Added

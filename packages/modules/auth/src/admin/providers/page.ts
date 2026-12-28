@@ -5,6 +5,7 @@ import { useEffect } from "react"
 import { contract } from "../../contract.ts"
 
 const leftKey = "def9-admin-left"
+const inviteKey = "def9-admin-invite"
 
 /** Starts with a provider: `startProviderSignIn` or `connectIdentity`. */
 type Ask = (request: {
@@ -14,9 +15,10 @@ type Ask = (request: {
 
 /**
  * Opens a provider's page in this tab, such as Google's. People come back to
- * the module's /return page, whose address the provider has to know.
+ * the module's /return page, whose address the provider has to know. The invite
+ * they came with waits in this tab, so the provider never sees it.
  */
-export function useProviderPage(ask: Ask) {
+export function useProviderPage(ask: Ask, invite?: string) {
   const { id } = useModule(contract)
   const { home } = useTenant()
   const page = useMutation({
@@ -25,7 +27,7 @@ export function useProviderPage(ask: Ask) {
       return data.url
     },
     onSuccess(url) {
-      rememberPage()
+      rememberPage(invite)
       window.location.assign(url)
     },
   })
@@ -48,9 +50,11 @@ export function useProviderPage(ask: Ask) {
   }
 }
 
-function rememberPage() {
+function rememberPage(invite: string | undefined) {
   try {
     sessionStorage.setItem(leftKey, window.location.href)
+    if (invite) sessionStorage.setItem(inviteKey, invite)
+    else sessionStorage.removeItem(inviteKey)
   } catch {
     // Without storage, people come back to the admin's first page.
   }
@@ -69,4 +73,13 @@ export function returnToPage(home: string) {
     // The same as for a new tab.
   }
   window.location.replace(left ?? home)
+}
+
+/** The invite someone had when they left for a provider, if any. */
+export function rememberedInvite() {
+  try {
+    return sessionStorage.getItem(inviteKey) ?? undefined
+  } catch {
+    return undefined
+  }
 }
