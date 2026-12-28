@@ -34,6 +34,7 @@ All ran.
 - **A Route Handler answers before the clear is done.** With a tag store that took 2 seconds, the response came after 5 ms, and a visitor in between got the old page. A Server Action waited for the store.
 - **A Route Handler that fails loses its clears.** They were lost when it threw an error or called `notFound()`. They survived `redirect()` and a returned response with status 500. The [source](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/route-modules/app-route/module.ts#L460-L494) agrees.
 - **`revalidatePath` covers one path.** Another page that showed the same cached data stayed old.
+- **A package can clear too, even one that Next.js leaves outside its bundle**, as long as a request called it.
 
 ## When people see the change
 
@@ -158,7 +159,7 @@ What goes wrong:
 All **Inference**. The choices are still open.
 
 - **App pages, the REST API, the admin and webhooks can clear.** They all arrive in a request. Def9's API [turns errors into responses](../../../packages/http/src/rest/dispatch.ts) instead of throwing them, so its clears survive.
-- **The worker is the gap, and it would fail silently.** Queuing a job [sets a timer](../../../packages/def9/src/jobs/queue.ts) inside the request that queued it. Event listeners run as jobs too.
+- **The worker is the gap, and it would fail silently.** Queuing a job [sets a timer](../../../packages/def9/src/jobs/queue.ts) inside the request that queued it. A small stand-in for that queue reported success, and the page stayed old (ran). Event listeners run as jobs too.
 - **The evidence favors ways that work in both places:** run jobs inside a request, or let the worker send one to the app's own route. A stored clear, like a queued job, could be retried.
 - **Editing an entry and then opening the public page** shows the new version on the first visit only with `{ expire: 0 }`.
 - **If Def9 named the tags**, it could rule out commas, long names and forgotten lists. It knows the module and the record's ID.
@@ -170,6 +171,7 @@ All **Inference**. The choices are still open.
 - **The rebuild bug on Vercel.** [Another reporter asked](https://github.com/vercel/next.js/issues/102542) and got no answer.
 - **Whether a copy on Vercel that keeps `'use cache'` results in memory** hears of a clear made by another copy.
 - **A real browser.** What I say about open tabs comes from the docs and the source.
+- **Apps without Cache Components, and the Edge runtime.**
 - **Def9's own worker and API inside Next.js.**
 - **`'use cache: remote'`, `'use cache: private'` and `next dev`.**
 - **Contentful's own webhook docs.** Their site refused my requests.
