@@ -2,7 +2,7 @@ import { z } from "zod"
 import type { Account } from "../contract/schemas.ts"
 
 export type Snapshot = z.output<typeof Account>
-export const intentKey = "def9.billing.return"
+export const intentStorageName = "def9.billing.return"
 export const intentSchema = z.strictObject({
   customer: z.string().min(1),
   organization: z.boolean(),
@@ -35,7 +35,7 @@ export function billingReturnUrl(
     started: Date.now(),
   })
   try {
-    sessionStorage.setItem(intentKey, JSON.stringify(intent))
+    sessionStorage.setItem(intentStorageName, JSON.stringify(intent))
   } catch {
     // Built-in checkout also carries the server-selected tenant in the URL.
   }

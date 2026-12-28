@@ -4,7 +4,7 @@ import { contract } from "../src/contract.ts"
 import { settingsSchema } from "../src/pages.ts"
 import {
   billingReturnUrl,
-  intentKey,
+  intentStorageName,
   readIntent,
   outcome,
   returnTenant,
@@ -42,7 +42,7 @@ history.replaceState(null, "", path)
 function storedIntent() {
   if (script) return
   try {
-    return readIntent(sessionStorage.getItem(intentKey))
+    return readIntent(sessionStorage.getItem(intentStorageName))
   } catch {
     return
   }
@@ -85,7 +85,7 @@ function render(state: State) {
 function clear() {
   if (intent) {
     try {
-      sessionStorage.removeItem(intentKey)
+      sessionStorage.removeItem(intentStorageName)
     } catch {
       /* Storage may be disabled. */
     }
