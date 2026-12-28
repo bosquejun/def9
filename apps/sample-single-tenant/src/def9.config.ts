@@ -1,6 +1,7 @@
 import admin from "@def9/admin"
 import auth, { github, google } from "@def9/auth"
 import billing from "@def9/billing"
+import { stripe } from "@def9/billing/stripe"
 import { defineConfig, defineEnv } from "@def9/core"
 import { fastify, fastifyEnv } from "@def9/fastify"
 import feedback from "@def9/feedback"
@@ -34,7 +35,7 @@ export default defineConfig({
     auth({ signInWith: [google(), github()] }),
     feedback(),
     // Without organizations, each person has a subscription of their own.
-    billing({ plans }),
+    billing({ plans, provider: stripe({ managedPayments: false }) }),
     admin({ title: "Single-Tenant Sample" }),
   ],
 })

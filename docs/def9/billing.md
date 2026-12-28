@@ -2,6 +2,8 @@
 
 How `@def9/billing` works inside, for people who change it. [Billing](../../apps/docs/content/docs/%28modules%29/billing/index.mdx) on the documentation site covers using it.
 
+See the [single-tenant customer billing plan](../specs/single-tenant-billing.md) for the proposed sample frontend.
+
 ## What it promises
 
 - **Card data never reaches the app.** People pay and make changes on the provider's own pages, such as Stripe's Checkout and customer portal.

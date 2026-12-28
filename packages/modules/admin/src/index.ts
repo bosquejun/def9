@@ -51,6 +51,10 @@ const admin = defineModule({
   contract,
   options: adminOptionsSchema,
   server: () => import("./server/handlers.ts"),
+  publicAppearance: (options: unknown) => {
+    const { title, branding } = adminOptionsSchema.parse(options)
+    return { title, branding }
+  },
   adminApp: () => import("./server/admin-app.ts"),
   migrations: () => import("./server/migrations.ts"),
 })

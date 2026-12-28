@@ -65,7 +65,10 @@ test("Stripe only sends people back to addresses the config lists", async (t) =>
     return page.body.error.code
   }
   for (const [returnTo, expected] of [
-    [undefined, `${appUrl}/?billing=subscribed`],
+    [
+      undefined,
+      `${appUrl}/billing/return?billing=subscribed&checkout_id={CHECKOUT_SESSION_ID}`,
+    ],
     ["/settings/billing", `${appUrl}/settings/billing?billing=subscribed`],
     ["settings#plan", `${appUrl}/settings?billing=subscribed#plan`],
     [`${appUrl}/a?billing=x`, `${appUrl}/a?billing=subscribed`],

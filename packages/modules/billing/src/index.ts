@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { contract } from "./contract.ts"
 import { billingEnv, webAddressSchema } from "./env.ts"
+import { pagesSchema } from "./pages.ts"
 import { plansSchema } from "./plans.ts"
 import { paymentProviderSchema } from "./provider.ts"
 import { stripe } from "./stripe/index.ts"
@@ -28,6 +29,9 @@ const billingOptionsSchema = z
       .describe(
         "Where people come back to after they pay, such as https://app.example.com. Defaults to DEF9_BILLING_APP_URL."
       ),
+    returnPages: pagesSchema.describe(
+      "Built-in payment result screens and optional continueTo path. Set false to serve your own."
+    ),
     returnOrigins: z
       .array(webAddressSchema.transform((value) => new URL(value).origin))
       .default([])
@@ -69,6 +73,8 @@ const billing = defineModule({
   contract,
   options: billingOptionsSchema,
   env: billingEnv,
+  publicFiles: async (options: unknown, appearance?: unknown) =>
+    (await import("./server/pages.ts")).publicFiles(options, appearance),
   server: () => import("./server/handlers.ts"),
   admin: () => import("./admin/index.ts"),
   migrations: () => import("./server/migrations.ts"),

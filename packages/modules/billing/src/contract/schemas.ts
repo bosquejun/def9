@@ -127,7 +127,19 @@ const PaymentDue = z.object({
 })
 
 /** What the caller's organization, or the caller, is subscribed to. */
+export const CheckoutResult = z.enum([
+  "paid",
+  "failed",
+  "trial",
+  "pending",
+  "completed",
+  "unverified",
+])
 export const Account = z.object({
+  organizationName: z.string().optional(),
+  checkoutResult: CheckoutResult.optional().describe(
+    "Outcome for the requested checkout session, verified for the current customer."
+  ),
   customer: z.object({ id: customerId, type: CustomerType }),
   plan: Plan.nullable().describe(
     "The plan that applies now. Null when nothing is paid for and the app has no free plan."
@@ -218,7 +230,7 @@ export const returnTo = z
   .max(2000)
   .optional()
   .describe(
-    "Where the person comes back to: a path of your app, such as /settings/billing, or a full address. Defaults to the app's address from the config."
+    "Where the person comes back to: a path of your app, such as /settings/billing, or a full address. With a root app URL, defaults to /billing/return unless returnPages is false."
   )
 
 /** A customer in the operator's list. */

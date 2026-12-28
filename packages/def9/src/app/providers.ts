@@ -6,7 +6,7 @@ import type { Conditions } from "../data/conditions.ts"
 import type { ModelReadOptions } from "../data/model-access.ts"
 import { envDefinitionSchema } from "./env.ts"
 import type { Logger } from "./logger.ts"
-import type { Module } from "../contract/module.ts"
+import type { publicFilesSchema, Module } from "../contract/module.ts"
 import type { Table } from "../schema/tables.ts"
 import type { ModuleRunner } from "../server/runner.ts"
 
@@ -163,6 +163,7 @@ export type FrameworkContext = {
    */
   checkHealth?: () => Promise<void>
   /** Where the admin is, when one is installed and built. */
+  publicFiles?: z.output<typeof publicFilesSchema>
   admin?: AdminMount
 }
 

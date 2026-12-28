@@ -21,7 +21,7 @@ const types: Record<string, string> = {
 }
 
 /** Only the app's own files and API, so injected markup can't load or send anything. */
-const contentSecurityPolicy = [
+export const contentSecurityPolicy = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",

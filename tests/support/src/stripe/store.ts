@@ -141,6 +141,7 @@ export function createStore(origin: () => string, livemode: boolean) {
         trialDays: trialDays || undefined,
         metadata: nested(details.metadata) as Record<string, string>,
       })
+      session.subscription = subscription.id
       emit("checkout.session.completed", session)
       return { subscription, returnTo: text(session.request.success_url) ?? "" }
     },

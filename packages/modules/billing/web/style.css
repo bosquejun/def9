@@ -1,0 +1,62 @@
+@import "@def9/ui/globals.css";
+@source "./";
+
+.billing-blueprint {
+  --step: clamp(76px, 12vmin, 148px);
+  --line: color-mix(in srgb, var(--border) 42%, transparent);
+  --ink: color-mix(in srgb, var(--primary) 7%, transparent);
+  background: var(--background);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.billing-blueprint::before,
+.billing-blueprint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.billing-blueprint::before {
+  background:
+    linear-gradient(90deg, var(--line) 1px, transparent 1px),
+    linear-gradient(var(--line) 1px, transparent 1px);
+  background-size: calc(var(--step) / 4) calc(var(--step) / 4);
+  mask-image: linear-gradient(
+    125deg,
+    #000,
+    transparent 42%,
+    transparent 58%,
+    #000
+  );
+}
+.billing-blueprint::after {
+  width: var(--step);
+  height: var(--step);
+  background: var(--ink);
+  box-shadow:
+    var(--step) 0 var(--ink),
+    calc(2 * var(--step)) 0 color-mix(in srgb, var(--primary) 4%, transparent),
+    0 var(--step) var(--ink),
+    var(--step) var(--step) color-mix(in srgb, var(--primary) 10%, transparent),
+    0 calc(2 * var(--step)) color-mix(in srgb, var(--primary) 4%, transparent);
+}
+.billing-blueprint > section::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: -1;
+  width: var(--step);
+  height: var(--step);
+  background: var(--ink);
+  box-shadow:
+    calc(-1 * var(--step)) 0 var(--ink),
+    calc(-2 * var(--step)) 0 color-mix(in srgb, var(--primary) 4%, transparent),
+    0 calc(-1 * var(--step)) var(--ink),
+    calc(-1 * var(--step)) calc(-1 * var(--step))
+      color-mix(in srgb, var(--primary) 10%, transparent),
+    0 calc(-2 * var(--step)) color-mix(in srgb, var(--primary) 4%, transparent);
+}

@@ -135,6 +135,10 @@ export const checkoutService = defineService(billing, {
             // Only for the first subscription, or trials would never end.
             trialDays: held.length ? null : (plan.trialDays ?? null),
             promotionCodes: options.checkout.promotionCodes,
+            builtInReturn:
+              !!options.returnPages &&
+              back.pathname === "/billing/return" &&
+              !back.hash,
             successUrl: withOutcome(back, "subscribed"),
             cancelUrl: withOutcome(back, "canceled"),
           })

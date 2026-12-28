@@ -7,9 +7,55 @@ import type { StripeOptions } from "./options.ts"
 
 /** Subscribing to a first plan, on Stripe's own payment page. */
 export const checkoutCalls = (
-  { call }: Connection,
-  { automaticTax, taxIds }: StripeOptions
-): Pick<ProviderClient, "openCheckout"> => ({
+  { call, find }: Connection,
+  { automaticTax, taxIds, managedPayments }: StripeOptions
+): Pick<ProviderClient, "openCheckout" | "readCheckout"> => ({
+  async readCheckout(id, customerId, payerId) {
+    if (!/^cs_[a-zA-Z0-9_]+$/.test(id)) return "unverified"
+    const session = await find((api) =>
+      api.checkout.sessions.retrieve(id, {
+        expand: ["invoice", "subscription"],
+      })
+    )
+    if (
+      !session ||
+      session.customer !== customerId ||
+      session.client_reference_id !== payerId ||
+      session.mode !== "subscription"
+    )
+      return "unverified"
+    const { invoice, subscription } = session
+    if (session.status === "complete") {
+      if (
+        session.payment_status === "paid" &&
+        (session.amount_total ?? 0) > 0 &&
+        typeof invoice === "object" &&
+        invoice?.status === "paid" &&
+        invoice.amount_paid > 0
+      )
+        return "paid"
+      if (
+        typeof subscription === "object" &&
+        subscription?.status === "trialing"
+      )
+        return "trial"
+      if (
+        session.payment_status === "no_payment_required" ||
+        session.payment_status === "paid"
+      )
+        return "completed"
+    }
+    if (
+      typeof invoice === "object" &&
+      invoice?.status === "open" &&
+      invoice.attempt_count > 0 &&
+      invoice.amount_remaining > 0 &&
+      typeof subscription === "object" &&
+      subscription?.status === "past_due"
+    )
+      return "failed"
+    return "pending"
+  },
   async openCheckout({ customerId, payer, plan, priceId, ...request }) {
     const metadata = { def9_customer: payer.id, def9_plan: plan }
     const params = {
@@ -17,9 +63,14 @@ export const checkoutCalls = (
       customer: customerId,
       client_reference_id: payer.id,
       line_items: [{ price: priceId, quantity: 1 }],
-      success_url: request.successUrl,
+      success_url: request.builtInReturn
+        ? request.successUrl + "&checkout_id={CHECKOUT_SESSION_ID}"
+        : request.successUrl,
       cancel_url: request.cancelUrl,
       allow_promotion_codes: request.promotionCodes,
+      ...(managedPayments === false && {
+        managed_payments: { enabled: false },
+      }),
       automatic_tax: { enabled: automaticTax },
       tax_id_collection: { enabled: taxIds },
       // Tax needs an address, and a tax ID the business's name. Stripe only

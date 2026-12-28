@@ -12,6 +12,7 @@ import {
 import Fastify, { LogController } from "fastify"
 import { z } from "zod"
 
+import { mountPublicFiles } from "./public-files.ts"
 import { mountAdmin } from "./admin.ts"
 import { createHostShutdown, requestTimeoutOptions } from "./connections.ts"
 import {
@@ -130,6 +131,7 @@ export function fastify(
         cors,
         checkHealth = async () => {},
         admin,
+        publicFiles = [],
       } = {
         logger: createLogger(),
       }
@@ -193,6 +195,7 @@ export function fastify(
             }
           }
           for (const adapter of adapters) mountFastify(app, adapter)
+          mountPublicFiles(app, publicFiles)
           if (admin) mountAdmin(app, admin)
 
           if (reference) {

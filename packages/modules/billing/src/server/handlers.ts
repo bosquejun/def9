@@ -38,7 +38,9 @@ const handlers: ReturnType<typeof defineHandlers<typeof billing>> =
       getAccount: async (context) =>
         context.use(accountService).get(await payer(context)),
       refreshAccount: async (context) =>
-        context.use(accountService).refresh(await payer(context)),
+        context
+          .use(accountService)
+          .refresh(await payer(context), context.input.checkoutId),
       startCheckout: async (context) => {
         const { use, input } = context
         const who = await payer(context)

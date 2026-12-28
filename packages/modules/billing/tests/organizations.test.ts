@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test, type TestContext } from "node:test"
 
 import billing from "@def9/billing"
-import { on } from "@def9/core"
+import { bind, on } from "@def9/core"
 import organizations from "@def9/organizations"
 
 import { startBilling, type BillingApp } from "./support/app.ts"
@@ -255,4 +255,71 @@ test("an organization's program works for it, but isn't a customer itself", asyn
   // It sees every customer from outside, like the people who run the app.
   const customers = await team.call("/billing/customers", { key: robot })
   assert.equal(customers.body.data.length, 1)
+})
+
+test("built-in returns select the paying organization and recheck access", async (t) => {
+  const team = await startTeam(t)
+  const { owner, org, viewer } = team
+  const page = await team.checkout(
+    { as: owner, org },
+    {
+      ...month("pro"),
+      returnTo:
+        "https://app.example.test/billing/return?organization=other&checkout_id=bad",
+    }
+  )
+  assert.equal(page.status, 200)
+  const [session] = team.stripe.store.sessions.values()
+  for (const address of [
+    session.request.success_url,
+    session.request.cancel_url,
+  ]) {
+    assert.ok(typeof address === "string")
+    const url = new URL(address)
+    assert.deepEqual(url.searchParams.getAll("organization"), [org])
+    assert.deepEqual(
+      url.searchParams.getAll("checkout_id"),
+      url.searchParams.get("billing") === "subscribed"
+        ? ["{CHECKOUT_SESSION_ID}"]
+        : []
+    )
+  }
+  const outsider = await team.signUp("Outsider")
+  const before = team.stripe.requests.length
+  for (const as of [viewer, outsider]) {
+    const response = await team.post(
+      "/billing/account/refresh",
+      { checkoutId: "cs_test_example" },
+      { as, org }
+    )
+    assert.ok([403, 404].includes(response.status))
+    assert.equal(response.body.data, null)
+  }
+  assert.equal(team.stripe.requests.length, before)
+})
+
+test("an owner can't use Acme's paid session to confirm a different workspace", async (t) => {
+  const team = await startBilling(t, {
+    teams: true,
+    bindings: [
+      bind(billing.contract.gaps.resolveCustomer, async (_input, { api }) => ({
+        name: (await api(organizations).getOrganization({})).data.name,
+        email: null,
+      })),
+    ],
+  })
+  const as = await team.signUp("Owner")
+  const acme = await createOrg(team, as, "Acme")
+  const beta = await createOrg(team, as, "Beta")
+  await team.subscribe({ as, org: acme })
+  await team.subscribe({ as, org: beta })
+  const [checkoutId] = team.stripe.store.sessions.keys()
+  const refresh = (org: string) =>
+    team.post("/billing/account/refresh", { checkoutId }, { as, org })
+  const correct = await refresh(acme)
+  assert.equal(correct.body.data?.checkoutResult, "paid")
+  assert.equal(correct.body.data.organizationName, "Acme")
+  const wrong = await refresh(beta)
+  assert.equal(wrong.body.data?.checkoutResult, "unverified")
+  assert.equal(wrong.body.data.organizationName, undefined)
 })
