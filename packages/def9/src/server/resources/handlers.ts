@@ -115,6 +115,7 @@ export function createResourceHandlers(
     use,
     tenant,
     canGrantRoles,
+    leaveTenants,
   }: HandlerContext) {
     return {
       // Operations that aren't public always have a caller.
@@ -123,6 +124,7 @@ export function createResourceHandlers(
       use,
       tenant,
       canGrantRoles,
+      leaveTenants,
       async can(permission: Permission) {
         if (!declaresPermission(module.contract.permissions, permission)) {
           throw new Error(`Unknown module permission "${permission.name}"`)

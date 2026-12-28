@@ -60,6 +60,12 @@ export type Handler<
    */
   isInvited(invite: string): Promise<boolean>
   /**
+   * Takes someone out of every tenant, such as an organization, before their
+   * account is removed. Throws `IN_USE` with the reason when they can't leave
+   * one, such as its only owner, and then changes nothing.
+   */
+  leaveTenants(userId: string): Promise<void>
+  /**
    * Whether any installed module keeps data in a tenant, by the tenant's ID.
    * For the module that provides tenants, such as to offer data from before
    * the app had any.

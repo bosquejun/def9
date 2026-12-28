@@ -2,6 +2,7 @@ import { defineTenantProvider } from "@def9/core/server"
 
 import organizations from "../index.ts"
 import { inviteLookup } from "./invites/lookup.ts"
+import { departuresService } from "./members/departures.ts"
 import { membershipLookup } from "./members/service.ts"
 import { isOrganizationId } from "./organizations/slug.ts"
 
@@ -15,6 +16,7 @@ const provider: ReturnType<typeof defineTenantProvider<typeof organizations>> =
   defineTenantProvider(organizations, ({ options, use }) => {
     const lookup = use(membershipLookup)
     const invites = use(inviteLookup)
+    const departures = use(departuresService)
     return {
       sharedRoles: [options.ownerRole],
       isInviteOpen: ({ invite, accessOf }) =>
@@ -25,6 +27,7 @@ const provider: ReturnType<typeof defineTenantProvider<typeof organizations>> =
             canGrantRoles,
           }
         }),
+      leaveTenants: (userId) => departures.leaveAll(userId),
       async resolve({ user, tenant }) {
         if (!user) return null
         const id = isOrganizationId(tenant)

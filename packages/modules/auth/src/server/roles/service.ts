@@ -4,7 +4,7 @@ import {
   type InstalledPermission,
 } from "@def9/core/server"
 import type { PermissionScope } from "@def9/core/adapters"
-import type { z } from "zod"
+import { z } from "zod"
 
 import type { contract } from "../../contract.ts"
 import auth from "../../index.ts"
@@ -21,6 +21,7 @@ import {
   userRolesModel,
   usersModel,
 } from "../models.ts"
+import { isExpired } from "../expiry.ts"
 import { appItself } from "../tenant.ts"
 import { roleFields, roleGrantsService } from "./grants.ts"
 
@@ -126,13 +127,16 @@ export const rolesService = defineService(auth, {
     /**
      * Whether the roles may be held where the check is made. An organization
      * has its own, and those that all of them share. The app has the rest.
-     * A role that was removed grants nothing, so it fits anywhere.
+     * A role that was removed grants nothing, so it fits anywhere, but an ID
+     * that no role could have fits nowhere.
      */
     async function fit(ids: readonly string[], scope?: PermissionScope) {
       if (!ids.length) return true
+      const known = z.array(rolesModel.schema.shape.id).safeParse(ids)
+      if (!known.success) return false
       const found = await roles.findMany({
         select: ["id", "tenantId"],
-        where: ["id", ids as RoleId[]],
+        where: ["id", known.data],
       })
       const shared = [ownerRole.id, ...(scope?.shared ?? [])]
       return found.every(({ id, tenantId }) =>
@@ -196,11 +200,28 @@ export const rolesService = defineService(auth, {
       })
     }
 
+    /**
+     * Whether an account, or an API key that still works, has this ID. One in
+     * another form comes from an app that keeps its users elsewhere.
+     */
+    async function accountExists(id: string) {
+      const user = usersModel.schema.shape.id.safeParse(id)
+      if (user.success) {
+        return (await users.findById(user.data, { select: ["id"] })) !== null
+      }
+      const key = apiKeysModel.schema.shape.id.safeParse(id)
+      if (!key.success) return true
+      const row = await keys.findById(key.data, { select: ["expiresAt"] })
+      return row !== null && !isExpired(row.expiresAt)
+    }
+
     return {
+      accountExists,
       assign,
       covers,
       rolesOf,
       hasSystemAdmin,
+      isLastSystemAdmin,
       releaseSystemAdmin,
 
       /** Takes in what the installed modules declare, before anyone calls. */

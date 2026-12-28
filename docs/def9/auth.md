@@ -313,13 +313,16 @@ An app that already had users before roles existed goes through setup too. Sendi
 
 ## The auth provider
 
-The provider exposes the core's three hooks. The local strategy implements credential resolution.
+The provider exposes the core's four hooks. The local strategy implements credential resolution.
 
 ```ts
 resolve(credentials) // delegates to the strategy
 hasPermission(user, name) // checks grants by user ID
 canGrantRoles(user, roles, scope) // whether the user may give these roles to someone
+accountExists(userId) // whether the account, or a working API key, is still there
 ```
+
+Def9 asks `accountExists` before something a person left behind acts for them, such as an invite. An ID in another form than auth's own counts as existing, since an app may keep its users elsewhere.
 
 A permission passes only if one of the user's roles has a grant row for it. This also applies to `system_admin`.
 

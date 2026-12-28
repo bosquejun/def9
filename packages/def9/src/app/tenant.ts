@@ -104,6 +104,14 @@ export const tenantProviderSchema = z.strictObject({
     .describe(
       "Whether an invite to a tenant would still work, without using it up. Auth asks it before letting someone new in while sign-up is turned off. Without it, no invite does that."
     ),
+  leaveTenants: z
+    .custom<(userId: string) => Awaitable<string | null>>(
+      (value) => typeof value === "function"
+    )
+    .optional()
+    .describe(
+      "Takes someone out of every tenant, because their account is about to be removed. Resolve to null once done, or to the reason it can't be, for whoever is removing the account, and then change nothing. Without it, whatever the tenants keep about them stays."
+    ),
 })
 /**
  * Decides which tenants a caller may act in. Resolving to null refuses the

@@ -67,6 +67,12 @@ type PolicyContext<Definition extends Module, Name extends string> = {
   tenant: Tenant | undefined
   /** Whether the caller may give these roles to someone, or take them away. */
   canGrantRoles(roles: readonly string[]): Promise<boolean>
+  /**
+   * Takes someone out of every tenant, such as an organization, before their
+   * account is removed. Throws `IN_USE` with the reason when they can't leave
+   * one, such as its only owner, and then changes nothing.
+   */
+  leaveTenants(userId: string): Promise<void>
 }
 
 /** True for every row, false for none, or the field values a row must have. */

@@ -89,13 +89,15 @@ An organization gets its slug when it's created, chosen by whoever creates it or
 
 `isInviteOpen({ invite, accessOf })` says whether an invite would still work, so auth can [let its person in](auth.md#invites-while-sign-up-is-off) while sign-up is off. Check with `accessOf` that whoever made it still could.
 
+`leaveTenants(userId)` takes someone out of every tenant before their account is removed, or answers with the reason they can't go. A module that removes accounts calls `leaveTenants` from its handler or resource policy, which throws `IN_USE` with that reason.
+
 `resolve` also gets `can(name)`, which asks whether the caller holds a permission app-wide. A provider that lets someone in that way returns the roles they act with there.
 
 ### Handing out roles
 
 A module that lets callers give roles to others asks `canGrantRoles(roleIds)` in its handler first and passes the answer to its service. The auth provider's `canGrantRoles(user, roles, scope)` decides. Inside a tenant, only the roles in `scope` count. Without that method the call throws, so a provider that can't compare roles never lets anyone raise their access.
 
-Something that hands out a role later, such as an invite, checks its creator again when it is used. `accessOf(userId, tenant)` answers `can(permission)` and `canGrantRoles(roleIds)` for them as of now. Pass the roles they hold in the tenant as `{ id, roles }`.
+Something that hands out a role later, such as an invite, checks its creator again when it is used. `accessOf(userId, tenant)` answers `can(permission)` and `canGrantRoles(roleIds)` for them as of now. Pass the roles they hold in the tenant as `{ id, roles }`. For an account that was removed, both answer no.
 
 ## The organizations module
 
@@ -143,6 +145,10 @@ From outside, app-wide permissions cover the little it takes to run organization
 | `PATCH /all/{id}`                           | `organizations.update` |
 | `DELETE /all/{id}`                          | `organizations.remove` |
 | `POST /default/adopt`                       | `organizations.adopt`  |
+
+**A password reset crosses this line.** Without email, staff with `auth:users.update` hand reset links to people, and `createResetToken` compares app-wide roles only. So they can sign in as an owner. Closing this takes self-service resets, which need email.
+
+**Removing an account ends its memberships, and an only owner can't be removed.** Letting admins send a new owner link instead would let them into an organization with data. If the owner is gone for good, a password reset for their account is the way out. The memberships end in their own transaction just before the account is removed, because one can't span modules. So if another module's foreign key then stops the removal, the person has already left their organizations.
 
 **API keys belong to one place.** `createApiKey` with the `Def9-Tenant` header makes a key of that organization, for which the creator needs `auth:apiKeys.manage` there. Without it, the key is the app's own. An organization's key acts in it with the roles it was given, and gets `404 TENANT_NOT_FOUND` in any other and `403` for whatever takes a permission outside. The app's own keys, like the people who run it, only manage organizations from outside. `listApiKeys` and `revokeApiKey` see only the keys of the place they're called in.
 

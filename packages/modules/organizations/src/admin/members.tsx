@@ -1,4 +1,8 @@
 import {
+  contract as authContract,
+  permissions as authPermissions,
+} from "@def9/auth/contract"
+import {
   usePermission,
   AdminPage,
   ConfirmDialog,
@@ -21,7 +25,7 @@ import {
   SkeletonGroup,
   SkeletonText,
 } from "@def9/ui/components/skeleton"
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 
 import { contract, permissions } from "../contract.ts"
@@ -101,8 +105,36 @@ function MembersSkeleton() {
   )
 }
 
+/** Keys outlive whoever made them, so say which ones to look at. */
+function KeysTheyMade({ userId }: { userId: string }) {
+  const { q } = useModule(authContract)
+  const { data, error } = useQuery(q.listApiKeys.queryOptions({ limit: 100 }))
+  if (error) return <> Check API keys for any they made, which keep working.</>
+  if (!data) return null
+  const names = data.data
+    .filter(({ createdBy }) => createdBy === userId)
+    .map(({ name }) => name)
+  if (!names.length) return null
+  return (
+    <span className="mt-space-small block">
+      {names.length === 1
+        ? "An API key they made keeps working: "
+        : "API keys they made keep working: "}
+      <span className="font-medium wrap-anywhere text-foreground">
+        {names.join(", ")}
+      </span>
+      . Under API keys, revoke any they still have a copy of.
+    </span>
+  )
+}
+
 function MemberTable() {
   const manage = usePermission(contract, permissions.members.manage, "current")
+  const manageKeys = usePermission(
+    authContract,
+    authPermissions.apiKeys.manage,
+    "current"
+  )
   const { q } = useModule(contract)
   const { data: members } = useSuspenseQuery(q.listMembers.queryOptions({}))
   const roles = useRoles(members.map(({ roleId }) => roleId))
@@ -171,7 +203,13 @@ function MemberTable() {
                         </Button>
                       }
                       title={`Remove ${label}?`}
-                      description="They lose access to this organization from their next request. An invite brings them back."
+                      description={
+                        <>
+                          They lose access to this organization from their next
+                          request. An invite brings them back.
+                          {manageKeys && <KeysTheyMade userId={member.id} />}
+                        </>
+                      }
                       confirmLabel="Remove"
                       pendingLabel="Removing…"
                       onConfirm={() => remove.mutateAsync({ id: member.id })}

@@ -106,6 +106,8 @@ What they can do from outside, under **All organizations** in the admin:
 
 Your first admin has all five. None of them shows an organization's members, invites, keys or data.
 
+**Whoever can reset passwords can still get in**, by making a reset link for a member and signing in as them. That takes `auth:users.update` app-wide, so give it only to people you'd trust with any organization's data.
+
 ## API keys
 
 Programs can work in an organization with a key of its own. Turn on [API keys](/docs/auth#api-keys), then create one with the organization open. That takes `auth:apiKeys.manage` there, which owners have. The key can do what its roles allow in that organization, and nothing anywhere else. Removing the organization stops it.

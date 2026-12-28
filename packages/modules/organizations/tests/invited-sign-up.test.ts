@@ -188,4 +188,18 @@ test("an invite whose maker lost the right to it lets nobody in", async (t) => {
   await app.call(path, { method: "DELETE", as, org: app.org })
   const late = await app.signUp("late@example.test", left)
   assert.equal(late.code, "SIGN_UP_DISABLED")
+
+  // Nor does one from someone whose account is gone.
+  const third = await app.signUp("third@example.test", await invite(as))
+  const joining = await invite(as)
+  await app.accept(third.cookie!, joining)
+  const orphaned = await invite(third.cookie!)
+  const session = await app.call("/auth/session", { as: third.cookie })
+  const gone = await app.call(`/users/${session.body.data.user.id}`, {
+    method: "DELETE",
+    as: app.adminCookie,
+  })
+  assert.equal(gone.status, 200)
+  const last = await app.signUp("last@example.test", orphaned)
+  assert.equal(last.code, "SIGN_UP_DISABLED")
 })
