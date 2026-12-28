@@ -4,7 +4,7 @@ Label: wayfinder:map
 
 ## Destination
 
-A written spec, `docs/specs/nextjs.md`, that's ready to build from. It covers adding Def9 to a Next.js app, so that one app serves its own pages, the API and today's admin. App pages can use SSG, ISR, SSR and Next.js's own cache, and their data still passes every operation's checks. The app deploys to Vercel like any other Next.js app, without a server that stays on. It also runs on one long-running server. An app that uses the Edge runtime is covered too, as far as Next.js still allows it.
+A written spec, `docs/specs/nextjs.md`, that's ready to build from. It covers adding Def9 to a Next.js app, so that one app serves its own pages, the API and today's admin. App pages can use SSG, ISR, SSR and Next.js's own cache, and their data still passes every operation's checks. The app deploys to Vercel like any other Next.js app, without a server that stays on. It also runs on one long-running server.
 
 ## Notes
 
@@ -13,15 +13,14 @@ A written spec, `docs/specs/nextjs.md`, that's ready to build from. It covers ad
 - Follow [AGENTS.md](../../AGENTS.md), [DESIGN.md](../../DESIGN.md), [the philosophy](../../docs/def9/philosophy.md) and [GLOSSARY.md](../../GLOSSARY.md). Add a term to the glossary when its ticket settles it. The [lexicon](../../docs/def9/lexicon.md) gets its new entries with the spec.
 - Settled while charting, on 28 December 2026:
   - Next.js runs Def9, without a custom server. Fastify apps stay as they are.
-  - **Vercel decides.** An answer that needs a server that stays on isn't an answer. A feature may work differently there, such as background jobs, as long as Def9 says how. One long-running server may do more.
+  - **Vercel decides.** An answer that needs a server that stays on isn't an answer. A feature may work differently there, such as background jobs, as long as Def9 says how. That includes long-running jobs, which Def9 doesn't promise there. One long-running server may do more.
   - Next.js 16.5 or newer, with the App Router, Cache Components and the Node.js runtime. At least 16.5.2, because [security advisories](https://github.com/vercel/next.js/security/advisories) cover the two releases before it.
-  - **The Edge runtime is supported too.** The developer decided this after charting, on the same day, knowing that Next.js has deprecated it. One app can't have both: with Cache Components on, a page or route that asks for Edge [stops the build](https://nextjs.org/docs/app/guides/migrating-to-cache-components#runtime--edge). Only the deprecated `middleware.ts` still runs there. So an app that uses Edge is a second kind of app, without Cache Components.
   - The admin stays the same React app at `/admin`, and modules' screens don't change.
   - Modules and contracts know nothing about Next.js, so the same module runs on Fastify and on Next.js. Contracts may gain neutral facts that caching needs, such as which mutations change what a query returns.
   - App pages get data only through operations. A cached result never reaches someone who couldn't have loaded it themselves.
   - The core, the CLI and `@def9/client` stay free of React. Two rules loosen for the Next.js adapter only: [framework adapters contain no React](../../AGENTS.md), and [responses aren't cached by operation](../../docs/def9/caching.md).
   - `npx @def9/cli init` inside a Next.js project is the only way in. `def9 create` and the install guide stay on Fastify, and Next.js gets its own guide.
-- Try every decision against three app pages and the admin, first on Vercel, then on one server, and on Edge as far as [What Def9 does on the Edge runtime](issues/23-edge-support.md) decides:
+- Try every decision against three app pages and the admin, first on Vercel and then on one server:
   - **Pricing:** billing's plans. The same for everyone, and prebuilt.
   - **Changelog:** entries that an app's own module stores and someone edits in the admin. The same for everyone, and cached until an entry changes.
   - **Dashboard:** an organization's own data, for a signed-in member. Rendered for each request.
@@ -56,7 +55,8 @@ A written spec, `docs/specs/nextjs.md`, that's ready to build from. It covers ad
 
 ## Out of scope
 
-- The Pages Router. Also the older ways to cache in an app without Cache Components, unless [What Def9 does on the Edge runtime](issues/23-edge-support.md) brings them in.
+- [The Edge runtime](issues/23-edge-support.md). Next.js on Vercel runs on Node.js, so normal hosting there doesn't need it, and Next.js has deprecated it. The developer ruled it out on 28 December 2026.
+- The Pages Router, and apps without Cache Components.
 - Ready-made app pages, such as sign-in, billing and team settings. They could get a map of their own.
 - An admin made of Next.js pages.
 - A separate Def9 server behind a Next.js frontend. [The typed client](../../docs/def9/client.md) already allows it.

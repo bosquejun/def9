@@ -16,5 +16,4 @@ What does someone write in a Server Component to call an operation as the person
 - **The clock:** Next.js [stops a page that calls `new Date()`](https://nextjs.org/docs/messages/blocking-prerender-current-time) before it has read request data or other uncached data. That reaches modules' services too, such as one that lists entries published before now. [`io()`](02-cache-in-a-library.md#answer) before the call fixes it, inside `<Suspense>`, but throws in an `after()` that a page started. Does Def9 call it before every uncached operation?
 - **Rate limits:** in-process calls [skip them](../../../docs/def9/security.md). Should a page's calls count for its visitor?
 - **What comes back:** is it the same as what the API sends, dates included, and can all of it go to a Client Component?
-- **On an Edge page:** is it the same call, or the typed client? That depends on [What Def9 does on the Edge runtime](23-edge-support.md).
 - **Outside pages:** metadata, sitemaps, `generateStaticParams` and an app's own Route Handlers.

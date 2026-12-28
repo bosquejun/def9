@@ -8,7 +8,7 @@ Blocked by: 07, 08, 18
 
 `npx @def9/cli init` inside a Next.js project is the only way in. What does it add, and which commands still make sense next to `next dev` and `next build`?
 
-- **Noticing Next.js:** what does it ask, and what does it refuse, such as an older version, the Pages Router or Cache Components turned off, which [an app on Edge needs](23-edge-support.md)?
+- **Noticing Next.js:** what does it ask, and what does it refuse, such as an older version, the Pages Router or Cache Components turned off?
 - **The module format:** `init` [stops without `"type": "module"`](../../../apps/cli/src/commands/init.ts) in `package.json`. Does a new Next.js project have it, and can `init` safely add it?
 - **What it writes:** the files that [What someone writes to put Def9 in a Next.js app](07-setup.md) decides, never overwriting one. An existing `next.config.ts` needs a change inside it.
 - **`def9 develop` and `def9 build`:** do they go, call Next.js, or do only what Next.js can't?

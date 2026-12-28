@@ -1,8 +1,8 @@
 # What someone writes to put Def9 in a Next.js app
 
 Type: grilling
-Status: open
-Blocked by: 01, 04, 23
+Status: claimed
+Blocked by: 01, 04
 
 ## Question
 

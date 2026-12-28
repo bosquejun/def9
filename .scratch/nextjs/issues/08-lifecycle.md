@@ -2,7 +2,7 @@
 
 Type: grilling
 Status: open
-Blocked by: 01, 04, 06, 23
+Blocked by: 01, 04, 06
 
 ## Question
 
@@ -15,5 +15,4 @@ Next.js starts the process, so when does Def9 start, and what does starting incl
 - **Stopping:** who calls `close()` on one long-running server, so that running jobs can finish? Next.js exits without waiting for the app's own `SIGTERM` handler, unless the app takes over with `NEXT_MANUAL_SIG_HANDLE`. What gets lost on Vercel, where a copy gets half a second before it's deleted, and no sign before it's paused?
 - **The first admin:** every start without one [replaces the setup token](../../../docs/def9/auth.md#safety), so several copies would keep replacing each other's. `DEF9_AUTH_SETUP_TOKEN` avoids that. Does an app on Next.js have to set it?
 - **`proxy.ts`:** does it get the running app too, or do without? Next.js says [not to rely on shared modules or globals](https://nextjs.org/docs/app/api-reference/file-conventions/proxy) there. Importing the app's code there also brought old code back in `next dev`.
-- **The Edge copy of `instrumentation.ts`:** Next.js builds one in every app, and [importing Def9 at the top of the file stops the build](22-edge-runtime.md#answer), unless a check of the runtime is around the import. Does the app's author write that check, or does a wrapper make the file unnecessary? A comment in Def9's packages would also let apps without Edge code forget the check. Is it worth adding?
-- **In an app that uses Edge,** `register()` runs there as well. What does Def9 start then, if [What Def9 does on the Edge runtime](23-edge-support.md) lets it run there?
+- **The Edge copy of `instrumentation.ts`:** Next.js builds one in every app, and [importing Def9 at the top of the file stops the build](22-edge-runtime.md#answer), unless a check of the runtime is around the import. Does the app's author write that check, or does a wrapper make the file unnecessary? A comment in Def9's packages would also make a forgotten check harmless. Is it worth adding?

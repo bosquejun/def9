@@ -14,5 +14,5 @@ Blocked by: 06, 07
 - **Webhooks** need the exact body that was sent.
 - **The API reference** page lives in the Fastify adapter. Does Next.js get it, and where does its code go?
 - **Leaving it out:** can an app that uses Def9 only in its own pages go without the API? The admin needs it.
-- **Pages that call this API over HTTP,** as on Edge: [that works today](22-edge-runtime.md#answer). How does a page learn the app's own address, when a forged header can send the visitor's session somewhere else? Whose address do rate limits count, the visitor's or that of the server that renders the page?
+- **Pages that call this API over HTTP** with the typed client: [that works today](22-edge-runtime.md#answer). How does a page learn the app's own address, when a forged header can send the visitor's session somewhere else? Whose address do rate limits count, the visitor's or that of the server that renders the page?
 - **Preview deployments** each have their own address. Does anything here expect a fixed one?
