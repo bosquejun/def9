@@ -1,5 +1,15 @@
 # @def9/admin-kit
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [34b7769]
+  - @def9/core@0.5.0
+  - @def9/client@0.5.0
+  - @def9/http@0.5.0
+  - @def9/ui@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes
