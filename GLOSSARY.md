@@ -25,8 +25,16 @@ Something a **Module** asks the app for because it can't know or do it alone, su
 _Avoid_: extension point, hook, port
 
 **Adapter**:
-A package that connects Def9 to a technology it runs on, such as a database, a server framework or a cache.
+A package that connects Def9 to a technology it runs on, such as a database, a **Host framework** or a cache.
 _Avoid_: driver, plugin, integration
+
+**Host framework**:
+The web framework that receives an app's requests and passes them to Def9, such as Fastify or Next.js.
+_Avoid_: framework (which can also mean Def9), host (which can also mean a hosting company), server framework
+
+**App page**:
+A page an app's author makes for the people who use the app. "Page" alone means a **Module**'s screen in the admin.
+_Avoid_: customer page, public page, frontend
 
 **Directory**:
 The public list of **Modules** and **Adapters** that people can install, from Def9 and other authors.
