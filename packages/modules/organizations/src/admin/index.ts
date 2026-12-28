@@ -15,6 +15,7 @@ const organizationsAdmin = defineAdmin(contract, {
     "/all": () => import("./browse.tsx"),
     "/all/$id": () => import("./managed.tsx"),
     "/new": () => import("./create.tsx"),
+    "/adopt": () => import("./adopt.tsx"),
     "/join": () => import("./join.tsx"),
   },
   settings: {

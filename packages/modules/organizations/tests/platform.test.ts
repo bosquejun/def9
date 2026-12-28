@@ -95,10 +95,7 @@ test("whoever runs the app manages organizations from outside", async () => {
     const all = await call("/organizations/all", { as: adminCookie })
     assert.deepEqual(
       all.body.data.map(({ name, hasOwner }: any) => [name, hasOwner]),
-      [
-        ["Acme", true],
-        ["Default organization", false],
-      ]
+      [["Acme", true]]
     )
     const found = await call("/organizations/all?search=CME", { bearer: key })
     assert.deepEqual(names(found), ["Acme"])

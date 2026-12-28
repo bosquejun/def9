@@ -33,20 +33,25 @@ const newOrganizationForm = z.object({
 
 /**
  * Creates an organization with its name, address and logo. The person becomes
- * its owner and it opens, unless they create it for someone else.
+ * its owner and it opens, unless they create it for someone else. It can also
+ * give the app's existing data its name and owner.
  */
 export function CreateOrganizationForm({
   onCreatedForOwner,
+  adopt = false,
   children,
 }: {
   /** Lets the person choose who owns it. Left out, it's always them. */
   onCreatedForOwner?: (created: OrganizationForOwner) => void
+  /** Adopts the existing data in place of creating an empty organization. */
+  adopt?: boolean
   /** Beside the submit button, such as a way back. */
   children?: ReactNode
 }) {
   const { api, q } = useModule(contract)
   const { open, home } = useTenant()
   const create = useMutation(q.createOrganization.mutationOptions())
+  const adoptData = useMutation(q.adoptDefault.mutationOptions())
   const createForOwner = useMutation({
     ...q.createOrganizationForOwner.mutationOptions(),
     // The cache would otherwise keep the owner's invite for minutes.
@@ -68,13 +73,15 @@ export function CreateOrganizationForm({
         const organization = { name, slug: slugify(slug) || undefined, logo }
         try {
           if (owner === "me") {
-            open((await create.mutateAsync(organization)).slug)
+            const { mutateAsync } = adopt ? adoptData : create
+            open((await mutateAsync(organization)).slug)
           } else {
             onCreatedForOwner?.(await createForOwner.mutateAsync(organization))
           }
         } catch (error) {
           if (
             isError(error, api.createOrganization, "SLUG_TAKEN") ||
+            isError(error, api.adoptDefault, "SLUG_TAKEN") ||
             isError(error, api.createOrganizationForOwner, "SLUG_TAKEN")
           ) {
             suggest(error.details.free)
@@ -191,7 +198,13 @@ export function CreateOrganizationForm({
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
             <Button type="submit" disabled={submitting}>
-              {submitting ? "Creating…" : "Create organization"}
+              {adopt
+                ? submitting
+                  ? "Adopting…"
+                  : "Adopt data"
+                : submitting
+                  ? "Creating…"
+                  : "Create organization"}
             </Button>
           )}
         </form.Subscribe>

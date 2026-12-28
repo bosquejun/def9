@@ -12,6 +12,7 @@ import { sharedErrors } from "./errors.ts"
 import { CreatedInvite } from "./invites.ts"
 import { permissions } from "./permissions.ts"
 import {
+  ExistingData,
   ManagedOrganization,
   newOrganization,
   Organization,
@@ -37,6 +38,11 @@ export const organizations = defineContract({
   permissions,
   errors: {
     LAST_OWNER: sharedErrors.LAST_OWNER,
+    NOT_ADOPTED: error({
+      kind: "conflict",
+      message:
+        "This is data from before the app had organizations. Someone has to adopt it first.",
+    }),
     SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED,
     ORGANIZATION_NOT_FOUND: error({
       kind: "not_found",
@@ -45,7 +51,7 @@ export const organizations = defineContract({
     DEFAULT_UNAVAILABLE: error({
       kind: "conflict",
       message:
-        "The default organization already has members or no longer exists.",
+        "The existing data already belongs to someone, or its organization was removed.",
     }),
     CREATE_DISABLED: error({
       kind: "forbidden",
@@ -120,12 +126,21 @@ export const organizations = defineContract({
       output: OrganizationBrand,
       errors: ["ORGANIZATION_NOT_FOUND", "RATE_LIMITED"],
     }),
+    getExistingData: query({
+      path: "/default",
+      auth: permissions.organizations.read,
+      label: "Get Existing Data",
+      description:
+        "Whether the app has data from before it had organizations, which nobody has adopted yet.",
+      input: z.object({}),
+      output: ExistingData,
+    }),
     adoptDefault: mutation({
       path: "/default/adopt",
       auth: permissions.organizations.adopt,
-      label: "Adopt default organization",
+      label: "Adopt Existing Data",
       description:
-        "Take ownership of the unassigned default organization, including existing single-tenant data.",
+        "Turns the data from before the app had organizations into an organization, with you as its owner. It works once.",
       input: newOrganization,
       output: Organization,
       errors: ["DEFAULT_UNAVAILABLE", "SLUG_TAKEN", "SIGN_IN_REQUIRED"],
@@ -137,7 +152,7 @@ export const organizations = defineContract({
       label: "Browse Organizations",
       input: z.object({ search: searchInput }),
       description:
-        "Every organization in the app, by name, for whoever runs it.",
+        "Every organization in the app, by name, for whoever runs it. Leaves out existing data that nobody has adopted, so a page can have one fewer than the limit.",
       output: z.array(OrganizationSummary),
     }),
     getOrganizationById: query({
@@ -148,7 +163,7 @@ export const organizations = defineContract({
         "One organization as whoever runs the app sees it, without its members or data.",
       input: byId,
       output: ManagedOrganization,
-      errors: ["ORGANIZATION_NOT_FOUND"],
+      errors: ["ORGANIZATION_NOT_FOUND", "NOT_ADOPTED"],
     }),
     updateOrganizationById: mutation({
       path: "/all/{id}",
@@ -159,7 +174,7 @@ export const organizations = defineContract({
         "Changes any organization's name or logo, and keeps what you leave out. You don't need to belong to it.",
       input: byId.extend(organizationChanges.shape),
       output: ManagedOrganization,
-      errors: ["ORGANIZATION_NOT_FOUND"],
+      errors: ["ORGANIZATION_NOT_FOUND", "NOT_ADOPTED"],
     }),
     removeOrganizationById: mutation({
       path: "/all/{id}",
@@ -170,7 +185,7 @@ export const organizations = defineContract({
         "Removes any organization, its members and its invites. Data other modules keep for it stays until they remove it.",
       input: byId,
       output: z.object({ id: z.string() }),
-      errors: ["ORGANIZATION_NOT_FOUND"],
+      errors: ["ORGANIZATION_NOT_FOUND", "NOT_ADOPTED"],
     }),
     createOwnerInvite: mutation({
       path: "/all/owner-invites/{id}",
@@ -180,7 +195,11 @@ export const organizations = defineContract({
         "Makes a new invite for the first owner of an organization that has none yet, such as when the first one expired. The earlier one stops working.",
       input: byId,
       output: CreatedInvite,
-      errors: ["ORGANIZATION_NOT_FOUND", "OWNER_INVITE_UNAVAILABLE"],
+      errors: [
+        "ORGANIZATION_NOT_FOUND",
+        "NOT_ADOPTED",
+        "OWNER_INVITE_UNAVAILABLE",
+      ],
     }),
     getOrganization: query({
       path: "/current",

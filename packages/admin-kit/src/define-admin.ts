@@ -60,7 +60,7 @@ const navItemSchema = z.strictObject({
     .boolean()
     .optional()
     .describe(
-      "Shown only to people who may open the admin app-wide, such as staff, and not to someone who only runs their own organization. The API still decides what anyone can do."
+      "Shown only to people who may open the admin app-wide, such as staff, and not to someone who only runs their own organization. Unless it runs in a tenant, it's about the whole app, so it's hidden while a tenant is open. Set inTenant to \"optional\" to keep it there. The API still decides what anyone can do."
     ),
   inTenant: z
     .union([z.boolean(), z.literal("optional")])

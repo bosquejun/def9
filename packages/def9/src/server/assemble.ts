@@ -12,11 +12,12 @@ import {
   type ModuleRunner,
   type RunnerParts,
 } from "./runner.ts"
+import { tenantHasData } from "./tenant-data.ts"
 
 /** What the runners of one app share, and what differs by module. */
 export type AppParts = Omit<
   RunnerParts,
-  "getDatabase" | "options" | "getRunners" | "getSteps"
+  "getDatabase" | "options" | "getRunners" | "getSteps" | "tenantHasData"
 > & {
   getDatabase: (module: Module) => DatabaseConnection | undefined
   getOptions: (module: Module) => unknown
@@ -51,6 +52,8 @@ export function assembleModules(
         options: getOptions(module),
         getRunners: () => runners,
         getSteps: (operation) => steps.get(operation),
+        tenantHasData: (tenant) =>
+          tenantHasData(tenant, configuredModules, getDatabase),
       })
     )
   )

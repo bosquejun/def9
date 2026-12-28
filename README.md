@@ -37,7 +37,29 @@ Feedback requests need both a session and a `Def9-Tenant` header. The React app 
 
 By default the database is `apps/sample/.data/app.sqlite`. Copy `apps/sample/.env.example` to `apps/sample/.env` for [configuration](docs/def9/environment.md). Use a separate `DEF9_SQLITE_PATH` for disposable data. For API hot reload use `bun run dev --filter=@def9/sample`.
 
-Optional demo rows from `bun run seed:sample` belong to the reserved default organization. Staff can browse it in the admin. [Adopt existing data](docs/def9/organizations.md#upgrading-a-single-tenant-app) to make it a membership. New organizations always start empty.
+Optional demo rows from `bun run seed:sample` are existing data, from before the app had organizations. The admin shows them under **All organizations**. [Adopt existing data](docs/def9/organizations.md#upgrading-a-single-tenant-app) to make it a membership. New organizations always start empty.
+
+### Fresh single-tenant and multi-tenant samples
+
+`apps/sample` started as a single-tenant app and gained organizations later, so it carries that upgrade in its migrations. Two smaller samples start from an empty database instead, with no migrations of their own.
+
+| Sample                                                        | Modules                                       | Admin                          |
+| ------------------------------------------------------------- | --------------------------------------------- | ------------------------------ |
+| [Single-tenant](apps/sample-single-tenant/src/def9.config.ts) | auth, feedback, admin                         | `http://localhost:39470/admin` |
+| [Multi-tenant](apps/sample-multi-tenant/src/def9.config.ts)   | auth, organizations, feedback, billing, admin | `http://localhost:39480/admin` |
+
+```sh
+bun run --filter @def9/sample-single-tenant start
+bun run --filter @def9/sample-multi-tenant start
+```
+
+Each logs the setup path for its first admin. Add it to the address, as in `http://localhost:39470/admin/auth/setup#token=…`. Delete the app's `.data` folder to start over. For hot reload use `bunx turbo dev --filter=@def9/sample-single-tenant`, or the other name, one at a time. Browsers share cookies between ports, so signing in to one on `localhost` signs you out of the other. Use a private window to have both open.
+
+Both offer paid plans and sign-in with Google and GitHub, which stay off until their keys are set. In the single-tenant sample each person has a subscription, and in the multi-tenant one each organization does. Set the keys from [Connect Stripe](https://def9.dev/docs/billing/stripe) and [Google and GitHub](https://def9.dev/docs/auth/google-and-github) in the app's `.env`, or under **Environment** on Render.
+
+### Deploy the fresh samples to Render
+
+[`render.yaml`](render.yaml) deploys both fresh samples to Render's free plan, each as its own service. A service without `DEF9_POSTGRES_URL` loses its data on every deploy, restart or sleep. To keep it, create one Postgres database per service and set each address under **Environment** in Render. Then open `/admin/auth/setup` on the service and create the first admin with its `DEF9_AUTH_SETUP_TOKEN` from the same page.
 
 ## Build your own feature
 

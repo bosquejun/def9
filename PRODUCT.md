@@ -42,7 +42,7 @@ Start with developers who maintain their own products. Small agencies and intern
 ## Brand Commitments
 
 - **Name:** "Def9" in prose, `def9` in code and commands, `@def9/*` for packages. Pronounced "define".
-- **Tagline:** *Def9 once. Ship everywhere.* Use it only in playful spots, never as a description.
+- **Tagline:** _Def9 once. Ship everywhere._ Use it only in playful spots, never as a description.
 - **Personality:** confident, built for developers, a tool rather than a corporation.
 - **Voice by surface:** product UI, CLI output and error messages are plain and exact. Marketing (landing page, README hero, social) may be confident and playful. Approved copy is in [docs/def9/brand.md](docs/def9/brand.md).
 - **Look:** Graphite Blueprint, quiet on every page. Def9 is an app you assemble, so its drawings show modules as blocks on a drafting sheet. [DESIGN.md](DESIGN.md) §12 says what each line means and how much each page gets.
@@ -52,6 +52,7 @@ Start with developers who maintain their own products. Small agencies and intern
 ## Evidence on Hand
 
 - A working sample app (`apps/sample`) with a feedback module, plans to subscribe to, seed data, admin screens and a Scalar API reference.
+- Two smaller samples that start from an empty database, one single-tenant (`apps/sample-single-tenant`) and one multi-tenant (`apps/sample-multi-tenant`).
 - A React web sample (`apps/web`) that uses the API through `@def9/client`.
 - A documentation site (`apps/docs`) whose code runs in the checks. It's live at [def9.dev](https://def9.dev). Its counts of operations and permissions come from the contracts, so quote those instead of writing your own.
 - A v0.1 progress log: [docs/milestones/v0.1.md](docs/milestones/v0.1.md).

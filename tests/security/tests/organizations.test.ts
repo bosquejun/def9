@@ -25,6 +25,7 @@ const access: Record<string, string> = {
   [`POST ${base}`]: "signed-in",
   [`POST ${base}/default/adopt`]: "organizations:organizations.adopt",
   [`GET ${base}/all`]: "organizations:organizations.read",
+  [`GET ${base}/default`]: "organizations:organizations.read",
   [`POST ${base}/all`]: "organizations:organizations.create",
   [`GET ${base}/all/{id}`]: "organizations:organizations.read",
   [`PATCH ${base}/all/{id}`]: "organizations:organizations.update",
@@ -112,7 +113,7 @@ test("full access inside an organization reaches nothing app-wide", async (t) =>
   const appWide = Object.keys(access).filter((route) =>
     access[route].startsWith("organizations:organizations.")
   )
-  assert.equal(appWide.length, 7)
+  assert.equal(appWide.length, 8)
   const routes = Object.fromEntries(appWide.map((route) => [route, true]))
   for (const headers of [owner.session, inside(owner.session)]) {
     assert.deepEqual(

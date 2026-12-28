@@ -1,4 +1,4 @@
-import { defaultTenantId, type AuthUser } from "@def9/core"
+import type { AuthUser } from "@def9/core"
 import { defineService } from "@def9/core/server"
 
 import organizations from "../../index.ts"
@@ -78,15 +78,10 @@ export const invitesService = defineService(organizations, {
        */
       async renewOwnerInvite(organizationId: string, createdBy: string) {
         await orgs.managed(organizationId)
-        if (
-          organizationId === defaultTenantId ||
-          (await hasOwner(organizationId))
-        ) {
+        if (await hasOwner(organizationId)) {
           throw appError(
             "OWNER_INVITE_UNAVAILABLE",
-            organizationId === defaultTenantId
-              ? "The default organization holds the app's earlier data, so adopt it instead."
-              : "This organization already has an owner, who invites others."
+            "This organization already has an owner, who invites others."
           )
         }
         return transaction(async () => {

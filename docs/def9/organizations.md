@@ -51,9 +51,13 @@ The [planned design](../specs/deferred-tenancy.md) keeps new single-tenant table
 
 ### Upgrading a single-tenant app
 
-Without a provider, tenant-scoped rows use the ID `default`. After installing organizations, those rows stay in a reserved organization. Ordinary creation always allocates a new ID, including for the first signup.
+Without a provider, tenant-scoped rows use the ID `default`. After installing organizations, those rows stay in a reserved one, which the admin calls **Existing data**. Ordinary creation always allocates a new ID, including for the first signup.
 
 Back up the database and verify who should own the existing rows. A signed-in person with the **global** `organizations:organizations.adopt` permission can call `POST /api/v1/organizations/default/adopt` with `{"name":"Original team"}`. The transaction names the reserved organization and grants that person the owner role. This is a separate administrative action even when self-service creation is disabled. The operation returns 409 if the organization is missing or already has members.
+
+The admin offers the same under **All organizations**. The notice there shows only when an installed module keeps rows in the `default` tenant, which `GET /api/v1/organizations/default` answers with `waiting`. It asks the tables each time through `tenantHasData()` in the handler, because the migration that reserves the organization runs before the app's own and can't know. So every app has that row, and `GET /all` leaves it out until someone adopts it.
+
+Until then nobody can open it, whoever they are, since it has no members. Managing it by ID, or making an owner invite for it, fails with `409 NOT_ADOPTED`. Removing it would strand the rows, since no other organization can have the ID `default`, and a member would keep anyone from adopting it. Invites made before that don't work either.
 
 An existing membership remains unchanged on upgrade. Review previous assignments separately, especially if the previous release already assigned the default organization. Nobody opens it without a membership.
 
@@ -156,7 +160,7 @@ Accepting checks the invite's creator again. If they were removed, or their role
 
 The invite that comes with an organization made for someone else follows a rule of its own, because its creator may hold nothing but `organizations.create`. It works while they still hold that and the organization has no owner. After that, the usual check applies. So the permission makes one first owner per organization, and never opens a way into one that has an owner.
 
-`POST /all/owner-invites/{id}` replaces that invite when it was lost or expired. It fails with `409 OWNER_INVITE_UNAVAILABLE` once the organization has an owner, and always for the default organization, which holds a single-tenant app's data and is only ever adopted.
+`POST /all/owner-invites/{id}` replaces that invite when it was lost or expired. It fails with `409 OWNER_INVITE_UNAVAILABLE` once the organization has an owner, and with `409 NOT_ADOPTED` for the default organization, which holds a single-tenant app's data and is only ever adopted.
 
 `previewInvite` says which organization an invite is for and whether it makes an owner, without signing in, because the person may have no account yet. It gives nothing else away, doesn't use the invite up, and fails the way accepting would.
 
@@ -184,7 +188,7 @@ See the [Organizations page](../../apps/docs/content/docs/%28modules%29/organiza
 
 The open organization is part of the admin's address, `/admin/o/<slug>/…`, so a shared link opens in it, and every call the admin makes sends it in the `Def9-Tenant` header. The switcher, in the logo's place at the top of the sidebar, shows the open one, opens another, or creates one. An organization's logo, or its initials, stand for it wherever it shows.
 
-- **Staff** may open the admin app-wide. They start outside any organization, see the app-wide screens, such as Users and All organizations, and open any organization from that list. With `organizations.create`, they also choose who owns a new one: themselves, or someone else who gets a link.
+- **Staff** may open the admin app-wide. They start on the **Platform**, outside any organization, which has the app-wide screens, such as Users and All organizations. That list manages organizations from outside. Staff open only those they belong to, and see only its screens inside one. A link to an app-wide page there offers to open it on the platform. With `organizations.create`, they also choose who owns a new one: themselves, or someone else who gets a link.
 - **Owners** may open the admin only inside their organization, through the roles they hold there. The admin takes them back to the one they opened last, or their only one, or asks them to create their first. Screens that are app-wide are hidden from them, and the API still refuses their calls.
 - **Someone with an invite link** gets a sign-in page with the organization's [brand](#brand), which says what they're invited as, and can create an account there. The link stays in the address, so it's still there after they sign in, also with Google or GitHub. They then join with one button.
 - **Organization settings** have General, to change its name and logo, leave it or remove it, Members, to change roles or remove people, and Invites, whose link opens a page to join. They offer only the roles the person may give, and no actions on members with more access than they have.

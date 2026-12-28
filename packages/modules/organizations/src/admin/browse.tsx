@@ -21,6 +21,7 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 
 import { contract } from "../contract.ts"
+import { ExistingDataNotice } from "./existing-data.tsx"
 import { formatDate } from "./format.ts"
 import { useRules } from "./rules.ts"
 
@@ -41,6 +42,7 @@ export default function AllOrganizations() {
       }
     >
       <Suspense fallback={<OrganizationsSkeleton />}>
+        <ExistingDataNotice />
         <Organizations />
       </Suspense>
     </AdminPage>

@@ -218,37 +218,3 @@ test("the app hears once that an organization is gone", async () => {
     await app.close()
   }
 })
-
-test("only an app-wide grant can adopt existing data, once", async () => {
-  const app = await startApp()
-  try {
-    const as = await app.signUp("owner@example.test", "Owner")
-    const body = { name: "Existing team" }
-    const own = await app.call("/organizations", { method: "POST", as, body })
-    const path = "/organizations/default/adopt"
-    assert.equal(
-      (await app.call("/organizations/current", { as, org: "default" })).status,
-      404
-    )
-    for (const org of [undefined, own.body.data.id]) {
-      assert.equal(
-        (await app.call(path, { method: "POST", as, body, org })).status,
-        403
-      )
-    }
-    const adopt = () =>
-      app.call(path, { method: "POST", as: app.adminCookie, body })
-    const results = await Promise.all([adopt(), adopt()])
-    assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
-    const mine = await app.call("/organizations", { as: app.adminCookie })
-    assert.equal(mine.body.data.length, 1)
-    assert.equal(mine.body.data[0].id, "default")
-    assert.equal(mine.body.data[0].roleId, ownerRole)
-    assert.equal(
-      (await app.call("/organizations/current", { as, org: "default" })).status,
-      404
-    )
-  } finally {
-    await app.close()
-  }
-})

@@ -145,13 +145,13 @@ test("a new owner invite replaces the one before, until someone owns it", async 
 
     // From here on only its owner lets people in. The default organization
     // holds a single-tenant app's data, so it's only ever adopted.
-    for (const id of [org, team.org, "default"]) {
+    for (const [id, code] of [
+      [org, "OWNER_INVITE_UNAVAILABLE"],
+      [team.org, "OWNER_INVITE_UNAVAILABLE"],
+      ["default", "NOT_ADOPTED"],
+    ]) {
       const { status, body } = await renew(id)
-      assert.deepEqual(
-        [status, body.error?.code],
-        [409, "OWNER_INVITE_UNAVAILABLE"],
-        id
-      )
+      assert.deepEqual([status, body.error?.code], [409, code], id)
     }
     assert.equal((await renew("org_missing")).status, 404)
   } finally {

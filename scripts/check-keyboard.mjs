@@ -319,7 +319,7 @@ async function switchOrganizations(page, call) {
   assert.match(studio.icon, /^data:image\/svg/)
   assert.ok(![books.icon, app.icon].includes(studio.icon))
   assert.ok(!studio.loader && !books.loader)
-  await choose("Rivera Studio", "Whole app")
+  await choose("Rivera Studio", "Platform")
   assert.deepEqual(await tab(), app, "An organization's brand stayed behind")
 }
 

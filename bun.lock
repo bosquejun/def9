@@ -14,7 +14,7 @@
     },
     "apps/cli": {
       "name": "@def9/cli",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "bin": {
         "def9": "./bin/def9.mjs",
       },
@@ -112,6 +112,53 @@
         "@types/react": "^19",
       },
     },
+    "apps/sample-multi-tenant": {
+      "name": "@def9/sample-multi-tenant",
+      "version": "0.0.1",
+      "dependencies": {
+        "@def9/admin": "workspace:*",
+        "@def9/auth": "workspace:*",
+        "@def9/billing": "workspace:*",
+        "@def9/core": "workspace:*",
+        "@def9/fastify": "workspace:*",
+        "@def9/feedback": "workspace:*",
+        "@def9/organizations": "workspace:*",
+        "@def9/postgres": "workspace:*",
+        "@def9/sqlite": "workspace:*",
+        "fastify": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/cli": "workspace:*",
+        "@def9/http": "workspace:*",
+        "@def9/test-support": "workspace:*",
+        "@types/node": "^24",
+        "@types/react": "^19",
+      },
+    },
+    "apps/sample-single-tenant": {
+      "name": "@def9/sample-single-tenant",
+      "version": "0.0.1",
+      "dependencies": {
+        "@def9/admin": "workspace:*",
+        "@def9/auth": "workspace:*",
+        "@def9/billing": "workspace:*",
+        "@def9/core": "workspace:*",
+        "@def9/fastify": "workspace:*",
+        "@def9/feedback": "workspace:*",
+        "@def9/postgres": "workspace:*",
+        "@def9/sqlite": "workspace:*",
+        "fastify": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/cli": "workspace:*",
+        "@def9/http": "workspace:*",
+        "@def9/test-support": "workspace:*",
+        "@types/node": "^24",
+        "@types/react": "^19",
+      },
+    },
     "apps/web": {
       "name": "@def9/web",
       "version": "0.0.1",
@@ -149,7 +196,7 @@
     },
     "packages/admin-kit": {
       "name": "@def9/admin-kit",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@def9/client": "workspace:^",
         "@def9/http": "workspace:^",
@@ -181,7 +228,7 @@
     },
     "packages/client": {
       "name": "@def9/client",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@def9/http": "workspace:^",
         "zod": "catalog:",
@@ -201,7 +248,7 @@
     },
     "packages/databases/postgres": {
       "name": "@def9/postgres",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "kysely": "catalog:",
         "pg": "catalog:",
@@ -218,7 +265,7 @@
     },
     "packages/databases/sqlite": {
       "name": "@def9/sqlite",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "kysely": "catalog:",
         "zod": "catalog:",
@@ -233,7 +280,7 @@
     },
     "packages/def9": {
       "name": "@def9/core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@def9/telemetry": "workspace:^",
         "kysely": "catalog:",
@@ -246,7 +293,7 @@
     },
     "packages/frameworks/fastify": {
       "name": "@def9/fastify",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@def9/http": "workspace:^",
         "@fontsource-variable/geist": "^5.2.0",
@@ -268,7 +315,7 @@
     },
     "packages/http": {
       "name": "@def9/http",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "zod": "catalog:",
       },
@@ -282,7 +329,7 @@
     },
     "packages/modules/admin": {
       "name": "@def9/admin",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@def9/admin-kit": "workspace:^",
         "@def9/client": "workspace:^",
@@ -319,7 +366,7 @@
     },
     "packages/modules/auth": {
       "name": "@def9/auth",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "zod": "catalog:",
       },
@@ -362,7 +409,7 @@
     },
     "packages/modules/billing": {
       "name": "@def9/billing",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "stripe": "^23.4.0",
         "zod": "catalog:",
@@ -437,7 +484,7 @@
     },
     "packages/modules/organizations": {
       "name": "@def9/organizations",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "zod": "catalog:",
       },
@@ -479,7 +526,7 @@
     },
     "packages/modules/plan-limits": {
       "name": "@def9/plan-limits",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "zod": "catalog:",
       },
@@ -514,7 +561,7 @@
     },
     "packages/stores/redis": {
       "name": "@def9/redis",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@redis/client": "^6.4.0",
         "zod": "catalog:",
@@ -529,7 +576,7 @@
     },
     "packages/stores/upstash": {
       "name": "@def9/upstash",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "zod": "catalog:",
       },
@@ -543,7 +590,7 @@
     },
     "packages/telemetry": {
       "name": "@def9/telemetry",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "zod": "catalog:",
       },
@@ -553,7 +600,7 @@
     },
     "packages/ui": {
       "name": "@def9/ui",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@base-ui/react": "^1.10.0",
         "@fontsource-variable/geist": "^5.2.0",
@@ -824,6 +871,10 @@
     "@def9/registry": ["@def9/registry@workspace:packages/registry"],
 
     "@def9/sample": ["@def9/sample@workspace:apps/sample"],
+
+    "@def9/sample-multi-tenant": ["@def9/sample-multi-tenant@workspace:apps/sample-multi-tenant"],
+
+    "@def9/sample-single-tenant": ["@def9/sample-single-tenant@workspace:apps/sample-single-tenant"],
 
     "@def9/security-tests": ["@def9/security-tests@workspace:tests/security"],
 

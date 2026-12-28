@@ -62,8 +62,7 @@ function Manage() {
   const canInvite = usePermission(contract, permissions.organizations.create)
   const canRemove = usePermission(contract, permissions.organizations.remove)
   const update = useMutation(q.updateOrganizationById.mutationOptions())
-  // The default one holds the app's earlier data, so its owner adopts it.
-  const needsOwner = !organization.hasOwner && organization.id !== "default"
+  const needsOwner = !organization.hasOwner
 
   return (
     <AdminPage
