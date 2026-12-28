@@ -110,6 +110,7 @@ const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
             : roles.hasPermission(user.id, name, scope)
         },
         canGrantRoles: (user, ids, scope) => roles.covers(user.id, ids, scope),
+        accountExists: (userId) => roles.accountExists(userId),
       }
     }
   )

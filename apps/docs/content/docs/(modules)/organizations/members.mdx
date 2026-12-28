@@ -17,6 +17,14 @@ Owners hold the built-in **Owner** role, which starts with every permission that
 - **Nobody can give more access than they have.** To invite someone, change their role or remove them, you need every permission in their role and in the new one.
 - **Someone always holds the owner role.** The last owner can't leave, be removed or get another role.
 
+### Owners who leave
+
+Removing someone's account from the app also takes them out of their organizations. That fails with `409 IN_USE` while they're the only owner of one, and the message names it. Have them make someone else an owner first, or remove the organization.
+
+An admin can't put a new owner in, because that would let whoever runs the app into the organization.
+
+**API keys keep working when the person who made them leaves.** When you remove a member, the admin names the keys they made. Revoke any they may still have a copy of.
+
 ## Roles
 
 Each organization makes its own roles, such as one that only manages members. In the admin, open the organization, then **Roles** in the settings. With the API, call the [role operations](/docs/auth#roles) with the `Def9-Tenant` header:
@@ -37,6 +45,6 @@ For a page of your own, put the token from `createInvite` in a link to it. Show 
 
 **With `signUp: false`, an invite still lets a new person in.** Pass its token to `signUp` as `invite`, or to `finishProviderSignIn` after Google or GitHub. It creates one account, which then accepts it. The admin does this for you.
 
-An invite works once. It also stops working if whoever made it leaves, or could no longer give that role.
+An invite works once. It also stops working if whoever made it leaves, loses their account, or could no longer give that role.
 
 To limit how many people a plan includes, install [plan limits](/docs/plan-limits).

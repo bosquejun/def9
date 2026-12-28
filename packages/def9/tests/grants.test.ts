@@ -7,6 +7,7 @@ import {
   defineModule,
   definePermissions,
   mutation,
+  successOutput,
 } from "@def9/core"
 import type { AuthProvider } from "@def9/core/adapters"
 import {
@@ -125,6 +126,33 @@ test("handlers can ask what someone other than the caller may do", async () => {
   }
 })
 
+test("what a removed account left behind may do nothing", async () => {
+  const asked: string[] = []
+  const app = await startApp({
+    ...base,
+    canGrantRoles: () => true,
+    accountExists: (id) => {
+      asked.push(id)
+      return id !== "gone"
+    },
+  })
+  try {
+    const allowed = { invite: true, rename: true, grant: true }
+    const refused = { invite: false, rename: false, grant: false }
+    assert.deepEqual(await app.inspect("gone"), {
+      kind: "success",
+      data: refused,
+    })
+    assert.deepEqual(await app.inspect("bob"), {
+      kind: "success",
+      data: allowed,
+    })
+    assert.deepEqual(new Set(asked), new Set(["gone", "bob"]))
+  } finally {
+    await app.close()
+  }
+})
+
 test("a role held in a tenant never grants an app-wide permission", async () => {
   const declared = definePermissions({
     all: { description: "See every report", scope: "app" },
@@ -188,6 +216,53 @@ test("a role held in a tenant never grants an app-wide permission", async () => 
       data: { granted: ["report:own"] },
     })
     assert.equal((await call("all", "staff")).kind, "success")
+  } finally {
+    await app.close()
+  }
+})
+
+test("removing an account asks the tenants first, and tells why not", async () => {
+  const accounts = defineModule({
+    id: "accounts",
+    contract: defineContract({
+      operations: {
+        close: mutation({
+          auth: "public",
+          input: z.object({ userId: z.string() }),
+          output: successOutput,
+          errors: ["IN_USE"],
+        }),
+      },
+    }),
+    authProvider: async (): Promise<{ default: unknown }> => ({
+      default: defineAuthProvider(accounts, () => base),
+    }),
+    tenantProvider: async (): Promise<{ default: unknown }> => ({
+      default: defineTenantProvider(accounts, () => ({
+        resolve: () => null,
+        leaveTenants: (userId) => (userId === "ada" ? "Ada owns Acme." : null),
+      })),
+    }),
+  })
+  const app = createApp(
+    defineConfig({ modules: [accounts] }),
+    defineHandlers(accounts, {
+      close: async ({ input, leaveTenants }) => {
+        await leaveTenants(input.userId)
+        return { success: true }
+      },
+    })
+  )
+  await app.start()
+  try {
+    const close = (userId: string) => app.modules[0].invoke("close", { userId })
+    assert.deepEqual(await close("ada"), {
+      kind: "operation_error",
+      code: "IN_USE",
+      errorKind: "conflict",
+      message: "Ada owns Acme.",
+    })
+    assert.equal((await close("bob")).kind, "success")
   } finally {
     await app.close()
   }

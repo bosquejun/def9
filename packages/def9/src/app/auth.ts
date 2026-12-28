@@ -98,6 +98,14 @@ export const authProviderSchema = z.strictObject({
     .describe(
       "Whether the caller may give these roles to someone, or take them away: only with every permission the roles grant. Inside a tenant, only the roles in scope count. Modules that let callers hand out roles, such as organizations, need it."
     ),
+  accountExists: z
+    .custom<(userId: string) => Awaitable<boolean>>(
+      (value) => typeof value === "function"
+    )
+    .optional()
+    .describe(
+      "Whether the user, or the program with this ID, still exists. Def9 asks before something they left behind acts for them, such as an invite. Return true for an ID this provider doesn't keep. Without it, everyone counts as existing."
+    ),
 })
 export type AuthProvider = z.infer<typeof authProviderSchema>
 

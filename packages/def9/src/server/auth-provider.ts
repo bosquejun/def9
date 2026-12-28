@@ -102,5 +102,7 @@ export function deferredAuthProvider(get: () => AuthProvider | undefined) {
       const current = provider()
       return current.canGrantRoles?.bind(current)
     },
+    accountExists: async (userId) =>
+      (await provider().accountExists?.(userId)) ?? true,
   } satisfies AuthProvider
 }

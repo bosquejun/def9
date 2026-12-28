@@ -94,6 +94,9 @@ export function deferredTenantProvider(
     async isInviteOpen(request) {
       return (await get()?.isInviteOpen?.(request)) === true
     },
+    async leaveTenants(userId) {
+      return (await get()?.leaveTenants?.(userId)) ?? null
+    },
   }
 }
 

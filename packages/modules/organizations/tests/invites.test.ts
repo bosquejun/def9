@@ -57,3 +57,42 @@ test("a demoted owner's invites stop working", async () => {
     await team.close()
   }
 })
+
+test("a removed account's invites stop working", async () => {
+  const team = await startTeam()
+  try {
+    const { adminCookie, call, roles } = team
+    const second = await team.join("second", ownerRole)
+    const asOwner = await tokenFrom(team, second, ownerRole)
+    const asViewer = await tokenFrom(team, second, roles.viewer)
+    const removed = await call(`/users/${await team.memberId("second")}`, {
+      method: "DELETE",
+      as: adminCookie,
+    })
+    assert.equal(removed.status, 200)
+    const back = await team.signUp("back@example.test", "Back")
+    for (const token of [asOwner, asViewer]) {
+      const preview = await call("/organizations/invites/preview", {
+        method: "POST",
+        body: { token },
+      })
+      assert.equal(preview.body.error?.code, "INVALID_INVITE")
+      await assertInvalid(team, back, token)
+    }
+  } finally {
+    await team.close()
+  }
+})
+
+test("a role ID that no role could have is refused", async () => {
+  const team = await startTeam()
+  try {
+    for (const { status, body } of [
+      await team.invite(team.owner, "rol_nothing"),
+      await team.changeRole(team.owner, "viewer", "rol_nothing"),
+    ])
+      assert.deepEqual([status, body.error.code], [403, "ROLE_NOT_ALLOWED"])
+  } finally {
+    await team.close()
+  }
+})

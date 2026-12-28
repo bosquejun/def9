@@ -5,14 +5,15 @@ import { rolesService } from "../roles/service.ts"
 
 export const usersPolicy = defineResourcePolicy(auth, "users", {
   can: {
-    async remove({ row, authUser, use }) {
+    async remove({ row, authUser, use, leaveTenants }) {
       const roles = use(rolesService)
-      return (
-        (await roles.canActOn(authUser.id, row.id)) &&
-        // Given up before the user is removed, so admins removed at the same
-        // moment can't each count on the other staying.
-        (await roles.releaseSystemAdmin(row.id))
-      )
+      if (!(await roles.canActOn(authUser.id, row.id))) return false
+      // Checked first, so nobody who stays loses their organizations.
+      if (await roles.isLastSystemAdmin(row.id)) return false
+      // Both are given up before the user is removed, so two admins or owners
+      // removed at the same moment can't each count on the other staying.
+      await leaveTenants(row.id)
+      return roles.releaseSystemAdmin(row.id)
     },
   },
 })

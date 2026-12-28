@@ -1,5 +1,6 @@
 import type { AuthProvider, AuthUser } from "../app/auth.ts"
 import type { ResolvedTenant, TenantProvider } from "../app/tenant.ts"
+import { PublicAppError } from "../contract/errors.ts"
 import type { Module } from "../contract/module.ts"
 import {
   installedPermissions,
@@ -53,6 +54,11 @@ export function operationGrants({
     return (await auth.canGrantRoles(holder, roles, scope)) === true
   }
 
+  /** What a removed account left behind, such as an invite, does nothing. */
+  async function exists(userId: string) {
+    return !auth?.accountExists || (await auth.accountExists(userId)) === true
+  }
+
   return {
     async grantedPermissions() {
       if (!user || !auth) return []
@@ -72,9 +78,15 @@ export function operationGrants({
     accessOf(userId: string, where?: ResolvedTenant): UserAccess {
       const holder = { id: userId }
       return {
-        can: ({ name }) => isPermitted(holder, name, where),
-        canGrantRoles: (roles) => mayGrant(holder, roles, where),
+        can: async ({ name }) =>
+          (await exists(userId)) && isPermitted(holder, name, where),
+        canGrantRoles: async (roles) =>
+          (await exists(userId)) && mayGrant(holder, roles, where),
       }
+    },
+    async leaveTenants(userId: string) {
+      const reason = await tenants?.leaveTenants?.(userId)
+      if (reason) throw new PublicAppError("IN_USE", reason)
     },
     async isInvited(invite: string) {
       if (!tenants?.isInviteOpen || !auth) return false
@@ -85,8 +97,10 @@ export function operationGrants({
           const scope = permissionScope(where)
           return {
             can: async (name) =>
+              (await exists(userId)) &&
               (await auth.hasPermission(holder, name, scope)) === true,
-            canGrantRoles: (roles) => mayGrant(holder, roles, where),
+            canGrantRoles: async (roles) =>
+              (await exists(userId)) && mayGrant(holder, roles, where),
           }
         },
       })
