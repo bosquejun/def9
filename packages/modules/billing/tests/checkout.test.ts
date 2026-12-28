@@ -30,6 +30,7 @@ test("someone subscribes on Stripe's page and has the plan when they come back",
   assert.deepEqual(Object.keys(page.body.data), ["url"])
   const [session] = app.stripe.store.sessions.values()
   const { request } = session
+  assert.equal(request.managed_payments, undefined)
   assert.deepEqual(request.line_items, {
     0: { price: "price_pro_month", quantity: "1" },
   })
@@ -64,6 +65,15 @@ test("someone subscribes on Stripe's page and has the plan when they come back",
 
   await app.deliver()
   assert.deepEqual(await app.account({ as: ada }), body.data)
+})
+
+test("an app can opt out of account-wide Managed Payments for checkout", async (t) => {
+  const app = await startBilling(t, {
+    stripeOptions: { managedPayments: false },
+  })
+  await app.checkout({ as: await app.signUp("Ada") })
+  const [session] = app.stripe.store.sessions.values()
+  assert.deepEqual(session.request.managed_payments, { enabled: "false" })
 })
 
 test("two clicks at once open one page, for one customer", async (t) => {

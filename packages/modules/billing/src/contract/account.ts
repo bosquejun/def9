@@ -170,7 +170,12 @@ export const account = defineContract({
       label: "Refresh Account",
       description:
         "Reads the subscription from the payment provider again. Call it when someone comes back from one of its pages, so they see the change at once.",
-      input: z.object({}),
+      input: z.object({
+        checkoutId: z
+          .string()
+          .regex(/^[A-Za-z0-9_-]{1,255}$/)
+          .optional(),
+      }),
       output: Account,
       errors: ["PROVIDER_UNAVAILABLE", "MANAGE_REQUIRED", "SIGN_IN_REQUIRED"],
       rateLimit: hourly(60),

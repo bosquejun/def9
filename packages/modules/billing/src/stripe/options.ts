@@ -28,6 +28,12 @@ export const stripeOptionsSchema = z
       .describe(
         "The address of a stand-in for Stripe's API, for tests. With a live key, it has to be on this machine."
       ),
+    managedPayments: z
+      .literal(false)
+      .optional()
+      .describe(
+        "Set false to disable Managed Payments for Checkout sessions created by this app. Omit to use the Stripe account default."
+      ),
     automaticTax: z
       .boolean()
       .default(false)

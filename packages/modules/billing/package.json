@@ -33,8 +33,8 @@
     "./stripe": "./dist/stripe/index.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json && tsc -p web && vite build web",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web",
     "typecheck:tests": "tsc -p tsconfig.tests.json",
     "test": "turbo build --filter=@def9/billing && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
@@ -74,6 +74,7 @@
   "devDependencies": {
     "@def9/admin-kit": "workspace:*",
     "@def9/auth": "workspace:*",
+    "@def9/client": "workspace:*",
     "@def9/core": "workspace:*",
     "@def9/http": "workspace:*",
     "@def9/organizations": "workspace:*",
@@ -81,10 +82,15 @@
     "@def9/ui": "workspace:*",
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",
+    "@tailwindcss/vite": "^4",
     "@tanstack/react-query": "^5.108.7",
     "@types/node": "^24",
     "@types/react": "^19",
-    "react": "catalog:"
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite": "^8"
   },
   "files": [
     "dist"

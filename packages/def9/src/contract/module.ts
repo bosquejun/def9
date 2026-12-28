@@ -4,6 +4,22 @@ import { envDefinitionSchema } from "../app/env.ts"
 import { additionsSchema, neededModulesSchema } from "./additions.ts"
 import { contractSchema, routeSegment } from "./contract.ts"
 
+export const publicFilesSchema = z.array(
+  z.strictObject({
+    path: z
+      .string()
+      .regex(/^\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*$/),
+    type: z.enum([
+      "text/html",
+      "text/css",
+      "text/javascript",
+      "font/woff2",
+      "image/svg+xml",
+    ]),
+    body: z.instanceof(Uint8Array),
+  })
+)
+
 const moduleFieldsSchema = z
   .strictObject({
     id: routeSegment.describe(
@@ -35,6 +51,25 @@ const moduleFieldsSchema = z
       .optional()
       .describe(
         'Loads the module\'s tenant provider on demand, as () => import("./server/tenant.ts"). Its default export is a defineTenantProvider() result. Installing it makes the app multi-tenant. At most one installed module may supply a tenant provider.'
+      ),
+    publicAppearance: z
+      .custom<(options: unknown) => unknown>(
+        (value) => typeof value === "function"
+      )
+      .optional()
+      .describe(
+        "Public identity supplied by the admin app, without private install options."
+      ),
+    publicFiles: z
+      .custom<
+        (
+          options: unknown,
+          appearance?: unknown
+        ) => Promise<z.input<typeof publicFilesSchema>>
+      >((value) => typeof value === "function")
+      .optional()
+      .describe(
+        "Loads public, account-independent files at startup for hosts that serve module pages."
       ),
     admin: z
       .custom<() => Promise<unknown>>((value) => typeof value === "function")

@@ -88,6 +88,28 @@ export const accountService = defineService(billing, {
         const { appUrl, returnOrigins } = options
         const live = provider.live
         const back = returnAddress(returnTo, { appUrl, returnOrigins, live })
+        // A configured page and a caller's explicit destination always win.
+        if (
+          back &&
+          !returnTo &&
+          options.returnPages &&
+          back.pathname === "/" &&
+          !back.search &&
+          !back.hash
+        ) {
+          back.pathname = "/billing/return"
+        }
+        if (
+          back &&
+          options.returnPages &&
+          back.pathname === "/billing/return" &&
+          !back.hash
+        ) {
+          back.searchParams.delete("checkout_id")
+          back.searchParams.delete("organization")
+          if (payer.type === "organization")
+            back.searchParams.set("organization", payer.id)
+        }
         if (back) return back
         logger.warn(
           "People can't be sent back to an address that billing() doesn't list. Set appUrl, or add its origin to returnOrigins.",
@@ -99,11 +121,31 @@ export const accountService = defineService(billing, {
         )
       },
 
-      async refresh(payer: Payer) {
+      async refresh(payer: Payer, checkoutId?: string) {
         requireManager(payer)
         const customer = await store.find(payer.id)
         if (customer && provider.ready) await sync(customer.id)
-        return get(payer)
+        const account = await get(payer)
+        if (!checkoutId) return account
+        const customerId = customer?.providerCustomerId
+        const checkoutResult =
+          customerId && provider.ready
+            ? await provider.call(
+                async (client) =>
+                  client.readCheckout?.(checkoutId, customerId, payer.id) ??
+                  ("unverified" as const)
+              )
+            : ("unverified" as const)
+        return {
+          ...account,
+          checkoutResult,
+          ...(payer.type === "organization" &&
+          customer?.type === "organization" &&
+          customer.name &&
+          checkoutResult !== "unverified"
+            ? { organizationName: customer.name }
+            : {}),
+        }
       },
 
       async cancel(payer: Payer) {

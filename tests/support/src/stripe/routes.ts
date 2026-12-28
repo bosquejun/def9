@@ -174,6 +174,31 @@ export const routes: Route[] = [
   ],
   [
     "GET",
+    /^\/v1\/checkout\/sessions\/([\w-]+)$/,
+    (store, { id }) => {
+      const session = get(store.sessions, "checkout session", id)
+      const subscription = session.subscription
+        ? store.subscriptions.get(session.subscription)
+        : null
+      const invoice = subscription
+        ? [...store.invoices.values()].find(
+            (row) =>
+              row.parent.subscription_details.subscription === subscription.id
+          )
+        : null
+      return {
+        ...session,
+        mode: session.request.mode,
+        client_reference_id: session.request.client_reference_id,
+        subscription,
+        invoice,
+        amount_total: invoice?.total,
+        payment_status: invoice?.status === "paid" ? "paid" : "unpaid",
+      }
+    },
+  ],
+  [
+    "GET",
     /^\/v1\/checkout\/sessions$/,
     (store, { params }) => {
       const customer = customerOf(store, params)

@@ -1,6 +1,10 @@
 import { z } from "zod"
 
-import { InvoiceStatus, subscriptionStatuses } from "./contract/schemas.ts"
+import {
+  type CheckoutResult,
+  InvoiceStatus,
+  subscriptionStatuses,
+} from "./contract/schemas.ts"
 
 const timestamp = z.iso.datetime()
 
@@ -123,12 +127,18 @@ export type ProviderClient = {
    * Opens a page to pay for a first plan, and closes any other the payer has
    * open. Asking twice for the same gives the same page.
    */
+  readCheckout?(
+    id: string,
+    customerId: string,
+    payerId: string
+  ): Promise<z.output<typeof CheckoutResult>>
   openCheckout(
     request: CustomerOf & {
       plan: string
       priceId: string
       trialDays: number | null
       promotionCodes: boolean
+      builtInReturn?: boolean
       successUrl: string
       cancelUrl: string
     }

@@ -27,7 +27,7 @@ import {
   type AppConfig,
   type ServerModule,
 } from "../app/config.ts"
-import type { Module } from "../contract/module.ts"
+import { publicFilesSchema, type Module } from "../contract/module.ts"
 import { installedPermissions } from "../contract/permissions.ts"
 import { createCache } from "../cache/cache.ts"
 import { memoryCache } from "../cache/store.ts"
@@ -316,10 +316,26 @@ export function createApp<const Config extends AppConfig>(
 
       let address: string | undefined
       if (frameworkProvider) {
+        const adminSource = configuredModules.find((module) => module.adminApp)
+        const appearance = adminSource?.publicAppearance?.(
+          moduleOptions.get(adminSource)
+        )
         framework = frameworkProvider.create({
           logger,
           allowedOrigins: config.security?.allowedOrigins,
           cors: config.security?.cors,
+          publicFiles: (
+            await Promise.all(
+              configuredModules.map(async (module) =>
+                publicFilesSchema.parse(
+                  (await module.publicFiles?.(
+                    moduleOptions.get(module),
+                    appearance
+                  )) ?? []
+                )
+              )
+            )
+          ).flat(),
           admin: await mountAdmin(config, appRoot, logger),
           checkHealth: createHealthCheck(
             databases,

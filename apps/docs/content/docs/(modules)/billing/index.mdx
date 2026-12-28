@@ -80,10 +80,27 @@ The name is a **gap**: something a module asks your app for. `bind()` fills it.
 
 **Don't leave out the listener.** Without it, Stripe keeps charging for an organization that no longer exists. `sqliteJobs()` [keeps it from getting lost](/docs/jobs-and-events#keep-jobs-when-the-app-restarts) if the app stops at the wrong moment.
 
+## Return from checkout
+
+Fastify serves the built-in return pages when you install billing. With a site root as `appUrl`, checkout returns to `/billing/return` by default. Keep an explicit `returnTo` to use your own screen. If your frontend runs on another origin, use your own return page there or serve the built-in routes and API through the same origin.
+
+For a same-tab browser checkout, import `billingReturnUrl` from `@def9/billing/client`. Pass the data from `getAccount` and the plan and interval you send to checkout, for example `billingReturnUrl(account, { action: "subscribed", plan: "pro", interval: "month" })`. Use the result as `returnTo`. Use `"changed"` for a switch or `{ action: "updated" }` for the portal.
+
+The helper remembers the expected change in this tab for 30 minutes. For built-in Stripe Checkout returns, the server also verifies the checkout session against the signed-in payer and Stripe customer. A paid invoice, a free trial, and a checkout with no charge have separate messages. A failed payment requires confirmation. Canceling checkout or opening a result URL directly cannot prove a payment failed or succeeded. A script with its own session can use `/billing/test-return` for a neutral handoff.
+
+The pages inherit the app name and branding from the admin module. **Continue** goes to `/` by default. To change that button, set `returnPages: { continueTo: "/dashboard" }` with a route your app serves. Set `returnPages: false` to leave these paths to your own app. Webhook delivery remains independent of the browser.
+
+### Organization checkout
+
+For built-in returns, billing adds the paying organization’s ID to the callback URL. This lets a new tab request the right account even without the original tab’s session storage. The ID selects the tenant. Def9 checks membership and billing permissions, then matches the Stripe session to both the payer and the Stripe customer. An unverified checkout never gets a workspace link.
+
+If your app has a workspace route, set `returnPages: { organizationContinueTo: "/teams/:organizationId" }`. Use a local path with one `:organizationId` segment. Verified organization checkouts use the organization’s billing name when available. Other returns use `continueTo` (default `/`). The host app must serve the destination and enforce its own access checks.
+
 ## Options
 
 | Option                    | Default                | What it sets                                                                             |
 | ------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
+| `returnPages` | enabled | Continue button destination for built-in return pages, or `false` to disable them |
 | `plans`                   | one free plan          | [What people can subscribe to](/docs/billing/plans)                                      |
 | `provider`                | `stripe()`             | Who takes the payments, with [settings of its own](#stripes-options)                     |
 | `appUrl`                  | `DEF9_BILLING_APP_URL` | Where people come back to after they pay                                                 |
@@ -104,6 +121,7 @@ billing({ provider: stripe({ taxIds: true }) })
 | --------------- | ------------------------------------ | ----------------------------------------------------------------------------------- |
 | `secretKey`     | `DEF9_BILLING_STRIPE_SECRET_KEY`     | [Your Stripe key](/docs/billing/stripe#set-the-key). Keep it out of the code.       |
 | `webhookSecret` | `DEF9_BILLING_STRIPE_WEBHOOK_SECRET` | [What proves that an event is from Stripe](/docs/billing/stripe#hear-about-changes) |
+| `managedPayments` | Stripe account default | Set `false` to opt out of Managed Payments for Checkout sessions when your account enables it by default and you handle taxes yourself. |
 | `automaticTax`  | `false`                              | Whether [Stripe Tax](https://docs.stripe.com/tax/set-up) works out sales tax or VAT |
 | `taxIds`        | `false`                              | Whether businesses can enter a tax ID for their invoices                            |
 | `apiUrl`        | Stripe's own                         | The address of a stand-in for Stripe, for your tests                                |

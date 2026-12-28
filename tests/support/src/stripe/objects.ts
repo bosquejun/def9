@@ -180,6 +180,7 @@ export function newInvoice(
 export type FakeInvoice = ReturnType<typeof newInvoice>
 
 export type FakeSession = {
+  subscription?: string
   id: string
   object: string
   customer: string
