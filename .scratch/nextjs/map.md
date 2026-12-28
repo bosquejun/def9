@@ -45,8 +45,25 @@ A written spec, `docs/specs/nextjs.md`, that's ready to build from. It covers ad
 - [What running on Vercel takes](issues/06-vercel.md): nothing on Vercel needs the Edge runtime, and Def9 can't run there as it is. Background jobs can stay, run after a response or by a schedule, once a copy that has just started can run scheduled jobs. Rate limits need a store that copies share, and Postgres needs two addresses.
 - [What the Edge runtime allows, and what Def9 needs there](issues/22-edge-runtime.md): an Edge page can call the app's API today, with the typed client and the visitor's session. Def9 itself ran there once six parts were replaced, but nobody has tried its Postgres transactions there. In every app, with or without Edge, importing Def9 at the top of `instrumentation.ts` stops the build.
 
+- [What someone writes to put Def9 in a Next.js app](issues/07-setup.md): `framework: nextjs()` in the config, one `def9` object in a file of the app's own, a wrapper in `next.config.ts` and one API route. A page passes the module it wants, and Def9 compares modules by ID.
+- [When Def9 starts, reloads and stops in a Next.js app](issues/08-lifecycle.md): on first use, once per copy, and a failed start is tried again. A job that was cut off runs again. In production, the app sets the token for its first admin.
+- [How an app page reads data as its visitor](issues/11-reading.md): `def9.api(module)` runs as the visitor, and `.asPublic()` as nobody, so that a page can be prebuilt. A failed call throws, and the same query runs once per page.
+- [What an app page may cache, and who decides](issues/12-caching.md): the page's author uses `"use cache"`, for everyone with public operations or for one visitor. Def9 checks the visitor outside the cache, and tags every result so that it can be cleared.
+- [How soon a cached page shows a change](issues/13-freshness.md): the next visitor gets the new version. Def9 clears everything cached from a module when that module changes its data, also after a job. One call covers changes that Def9 can't see.
+- [How an app page changes data](issues/14-changing-data.md): a normal Server Action calls the operation, and `def9.submit()` helps with forms. Def9 sets the session cookie, and these calls count towards rate limits.
+- [How people sign in on app pages](issues/16-sign-in.md): the app writes its own pages with the auth module's operations. `def9.requireVisitor()` keeps a page for signed-in people, and one session covers pages, API and admin.
+- [How an app page knows its organization](issues/17-organizations.md): the page passes it once to `def9.tenant()`, usually from its address. Someone who isn't a member sees "not found".
+- [How Next.js serves the API](issues/10-api.md): one Route Handler under `/api`, where the app's own routes win. The API and the admin get every protection, and app pages the basic headers. On one's own server, the app names the proxy it trusts.
+- [How data gets from the server to TanStack Query in the browser](issues/15-browser-data.md): the typed client works on both sides, through `def9.fetch` on the server, with TanStack Query's own React pieces.
+- [How background jobs run without a server that stays on](issues/19-jobs.md): on Vercel, right after a response and on a schedule, within the time limit of a request. A job may be late, but isn't skipped. One long-running server keeps the worker.
+- [What `next build` needs from Def9](issues/09-build.md): a migrated database when a prebuilt page reads data. A build runs no jobs, makes no setup token and sends no usage data.
+- [How the admin is built and served in a Next.js app](issues/18-admin.md): `withDef9()` builds today's admin into `public/admin`. A prototype with the real admin worked, sign-in and hot reload included.
+- [What an app on Vercel has to set up](issues/20-vercel-setup.md): Postgres with two addresses, a few variables and a schedule. The build stops when the config can't work there. Rate limits get a store in Postgres.
+- [What the CLI does in a Next.js project](issues/21-cli.md): `init` adds the files and shows every change first. `next dev` and `next build` do everything, and Def9's own two commands pass on to them.
+
 ## Not yet specified
 
+- Public pages that a module brings along. Since 28 December 2026 a module can hand the host files to serve through `publicFiles`, as billing does for its pages after a payment. A Next.js app has to serve them too, probably the way it [serves the admin](issues/18-admin.md#answer).
 - Trying the decided parts together in one small app on Vercel, before the spec is written. It also shows whether a page can miss a change there, as it [can on one server](issues/03-changes-from-elsewhere.md#answer).
 - How it's proven afterwards: the sample app and what it shows, which existing test suites also run against a Next.js app, and which Next.js versions are tested. A sample in this repository uses workspace packages, which [Next.js always bundles](issues/01-server-code.md#answer), so it wouldn't behave like an app that installs Def9 from npm.
 - What moving an existing Fastify app to Next.js takes, and whether the docs cover it.

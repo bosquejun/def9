@@ -1,7 +1,7 @@
 # What someone writes to put Def9 in a Next.js app
 
 Type: grilling
-Status: claimed
+Status: resolved
 Blocked by: 01, 04
 
 ## Question
@@ -14,3 +14,38 @@ Which files does an app get, what is in them, and what does the package offer? D
 - **Where modules live:** in `src/modules/` as today, or somewhere else? Not every Next.js project has a `src/` folder.
 - **Naming the app's own module:** a page that imports one holds [a second copy](01-server-code.md#answer), which Def9 refuses today. Does Def9 compare IDs instead, or does a page name the module another way? Comparing IDs no longer catches two versions of one package. Finding a module by name also hides its code from [Next.js's cache key](02-cache-in-a-library.md#answer), so new code can get the old code's answers.
 - **The words:** the [lexicon](../../../docs/def9/lexicon.md#platform) says that an adapter is set in the config. It also keeps "Integration" for a package `@def9/client-*` that doesn't exist. What becomes of both?
+
+## Answer
+
+One `def9` object, made from the config in a file of the app's own. Decided with the developer on 28 December 2026.
+
+```ts
+// src/def9.config.ts
+export default defineConfig({
+  framework: nextjs(),
+  database: postgres(),
+  modules: [auth(), changelog()],
+})
+
+// src/def9.ts
+export const def9 = createDef9(config)
+
+// next.config.ts
+export default withDef9({ cacheComponents: true })
+
+// src/app/api/[...path]/route.ts
+export const { GET, POST, PATCH, PUT, DELETE } = def9.handlers
+```
+
+- **The config names the framework.** `framework: nextjs()` is explicit, even though Next.js starts Def9 and not the other way round. The developer chose this over leaving the line out.
+- **So the contract for a host framework gets two kinds:** one that Def9 starts, such as Fastify, and one that starts Def9, such as Next.js. The core knows the two kinds, not Next.js itself.
+- **A mismatch is an error.** `createDef9()` stops when the config names another framework or none. Starting an app with `framework: nextjs()` outside Next.js stops too, and says to use Next.js's own commands.
+- **A page passes the module,** as `app.api(module)` does today, such as `def9.api(projects).listProjects()`. [How an app page reads data as its visitor](11-reading.md) decides the names of these calls.
+- **Modules are compared by ID,** not by object. The installed copy does the work. When the page's copy asks for an operation that the installed one doesn't have, the error says that their versions differ.
+- **Files:** only the four above. `withDef9()` takes care of the packages outside the bundle, the admin and the migration files. There's no `proxy.ts`. [When Def9 starts, reloads and stops](08-lifecycle.md) decides about `instrumentation.ts`.
+- **One package,** `@def9/nextjs`, with an entry for the server and `/config` for `next.config.ts`. The CLI and `next.config.ts` load `def9.config.ts` outside Next.js's build, so `nextjs()` must not import Next.js. A cache or browser entry waits for its own ticket.
+- **React:** only this adapter may use it. `@def9/fastify`, the core, the CLI and `@def9/client` stay free of it.
+- **Modules** live in `src/modules/`, or in `modules/` when the project has no `src/`.
+- **Words:** `@def9/nextjs` is an Adapter. "Integration" leaves the lexicon, because its package doesn't exist.
+
+The code is a draft, and nothing was run.

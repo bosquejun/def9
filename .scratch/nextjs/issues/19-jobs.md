@@ -1,7 +1,7 @@
 # How background jobs run without a server that stays on
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 06, 08
 
 ## Question
@@ -19,3 +19,18 @@ Today a [worker](../../../docs/def9/jobs.md#stores-and-workers) inside the app l
 - **When nobody set it up:** does the app refuse to start, warn, or let jobs wait without a word?
 - **Jobs that change what a page shows:** a job in the worker [can't clear cached pages, and nothing reports it](03-changes-from-elsewhere.md#answer). It has to run inside a request, or send one to the app. [How soon a cached page shows a change](13-freshness.md) needs the same answer.
 - **On one long-running server** the worker runs jobs as it does now, but has the same trouble with cached pages. Does anything else change there?
+
+## Answer
+
+On Vercel, jobs run right after a response and on a schedule. On one long-running server, the worker runs them as it does today. Decided with the developer on 28 December 2026.
+
+- **After the response:** when a request queues a job, Def9 runs it through `after()` in the same function.
+- **The schedule** calls a Route Handler of the app, inside Next.js, so that a job there can clear cached pages. It picks up scheduled and delayed jobs, and those that didn't finish. The worker is off on Vercel.
+- **How late** a job can be depends on the Vercel plan, and the docs say so. The queue counts from the last run that its store remembers, not from the start of a copy, so a late job still runs.
+- **How long:** a job has to fit in one request. `app.jobs.run()` gets a time limit and stops taking new jobs before Vercel would cut it off. A job that declares a longer limit than the plan allows gets a warning in the log. Billing's catch-up saves its place as it goes.
+- **Protection:** the address takes a secret, and refuses every call without one. When no secret is set, the app still runs, and the log warns that some jobs won't.
+- **The store** has to be the database, as for any app with more than one copy.
+- **Vercel's own queues** aren't used.
+- **On one server,** a job that wrote [sends a request](13-freshness.md#answer) to clear cached pages.
+
+Nothing was run.
