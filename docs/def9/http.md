@@ -90,10 +90,10 @@ Send `meta.pagination.nextCursor` back as the `cursor` input with the same filte
 
 `GET /api/health` says whether the app can serve requests. It is public, isn't versioned, and is never cached.
 
-| Situation | Status | Body |
-| --- | --- | --- |
-| Working | 200 | `data: { "status": "ok" }` |
-| Running, but a database doesn't answer within 3 seconds | 503 | `error.code: "UNAVAILABLE"` |
+| Situation                                               | Status | Body                        |
+| ------------------------------------------------------- | ------ | --------------------------- |
+| Working                                                 | 200    | `data: { "status": "ok" }`  |
+| Running, but a database doesn't answer within 3 seconds | 503    | `error.code: "UNAVAILABLE"` |
 
 The response never says why. The reason is in the app's log, under the response's `requestId`. Successful checks aren't logged, so a monitor's calls don't bury other requests.
 

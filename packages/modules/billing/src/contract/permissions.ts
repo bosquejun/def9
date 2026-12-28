@@ -12,12 +12,14 @@ export const permissions = definePermissions({
     read: {
       label: "View",
       description:
-        "See every customer's subscription and invoices, and how billing is set up. App-wide only",
+        "See every customer's subscription and invoices, and how billing is set up",
+      scope: "app",
     },
     manage: {
       label: "Manage",
       description:
-        "Cancel any customer's subscription and read it from the payment provider again. App-wide only",
+        "Cancel any customer's subscription and read it from the payment provider again",
+      scope: "app",
     },
   },
 })

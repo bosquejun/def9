@@ -2,6 +2,7 @@ import type { AuthUser } from "@def9/core"
 import { defaultTenantId, ipGroup } from "@def9/core"
 import {
   defineService,
+  Page,
   UniqueConflictError,
   type UserAccess,
 } from "@def9/core/server"
@@ -18,6 +19,8 @@ import { freeSlug, isOrganizationId } from "./slug.ts"
 const summaryFields = ["id", "slug", "name", "createdAt"] as const
 const organizationFields = [...summaryFields, "logo"] as const
 const { organizationRemoved } = organizations.contract.events
+
+type OrganizationChanges = { name?: string; logo?: string | null }
 
 /** Organizations, and the caller's place in each. */
 export const organizationsService = defineService(organizations, {
@@ -42,11 +45,32 @@ export const organizationsService = defineService(organizations, {
 
     /**
      * The organization a tenant operation runs in, with the caller's role.
-     * Staff who opened it without belonging to it have none.
+     * The app's own code has none.
      */
     async function current(id: string, user: AuthUser) {
       const membership = await members.find(id, user.id)
       return describe(id, membership?.roleId ?? null)
+    }
+
+    /** One organization as whoever runs the app sees it, from outside. */
+    async function managed(id: string) {
+      const org = await orgs.findById(id, { select: organizationFields })
+      if (!org) {
+        throw appError(
+          "ORGANIZATION_NOT_FOUND",
+          `No organization has the ID ${id}.`
+        )
+      }
+      return { ...org, hasOwner: (await members.owned([id])).has(id) }
+    }
+
+    async function remove(id: string) {
+      const org = await orgs.findById(id, { select: ["name"] })
+      // Of two people who remove it at once, one gets to tell about it.
+      if ((await orgs.delete(id)) && org) {
+        await events.emit(organizationRemoved, { id, name: org.name })
+      }
+      return { id }
     }
 
     async function isTaken(slug: string) {
@@ -205,36 +229,43 @@ export const organizationsService = defineService(organizations, {
       },
 
       /** Changes what is given, and keeps the rest. */
-      async update(
-        id: string,
-        changes: { name?: string; logo?: string | null },
-        user: AuthUser
-      ) {
+      async update(id: string, changes: OrganizationChanges, user: AuthUser) {
         await orgs.update(id, changes)
         return current(id, user)
       },
 
       /** Every organization, by name, a page at a time. */
-      browse(
+      async browse(
         pagination: { limit: number; cursor?: [string | number, string] },
         search?: string
       ) {
-        return orgs.findMany({
+        const page = await orgs.findMany({
           select: summaryFields,
           ...(search && { search }),
           orderBy: [["name", "asc"]],
           pagination,
         })
+        const owned = await members.owned(page.data.map(({ id }) => id))
+        return new Page(
+          page.data.map((org) => ({ ...org, hasOwner: owned.has(org.id) })),
+          page.pagination
+        )
       },
 
-      async remove(id: string) {
-        const org = await orgs.findById(id, { select: ["name"] })
-        // Of two people who remove it at once, one gets to tell about it.
-        if ((await orgs.delete(id)) && org) {
-          await events.emit(organizationRemoved, { id, name: org.name })
-        }
-        return { id }
+      managed,
+
+      async updateManaged(id: string, changes: OrganizationChanges) {
+        await managed(id)
+        await orgs.update(id, changes)
+        return managed(id)
       },
+
+      async removeManaged(id: string) {
+        await managed(id)
+        return remove(id)
+      },
+
+      remove,
 
       createWith,
       describe,

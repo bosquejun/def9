@@ -2,30 +2,30 @@
 
 Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth, teams, billing and an admin as modules instead of maintaining a boilerplate. To learn how to use Def9, read [def9.dev](https://def9.dev/docs), whose pages are in [apps/docs](../../apps/docs/content/docs/%28guide%29/index.mdx) (`bun run dev --filter=@def9/docs-site`). These design notes include proposals. See the [preview scope](../specs/v0.1/README.md) and [implementation tracker](../milestones/v0.1.md) for current availability.
 
-| File | Covers |
-| --- | --- |
-| [overview.md](overview.md) | What Def9 is, who it's for, and how it compares |
-| [philosophy.md](philosophy.md) | The principles every decision is checked against |
-| [lexicon.md](lexicon.md) | One word per concept, and the wording rules |
-| [architecture.md](architecture.md) | Modules, the core, the request pipeline, adapters, headless mode |
-| [composition.md](composition.md) | Links, gaps, extensions, events, app-level calls and actors |
-| [data-layer.md](data-layer.md) | Models, type mapping, migrations, relations |
-| [contract.md](contract.md) | Contracts, operations, handlers, raw routes |
-| [http.md](http.md) | Response envelope, errors, pagination |
-| [jobs.md](jobs.md) | Background jobs, schedules, retries and job stores |
-| [caching.md](caching.md) | Caches in services, and the stores that keep them |
+| File                                 | Covers                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| [overview.md](overview.md)           | What Def9 is, who it's for, and how it compares                                  |
+| [philosophy.md](philosophy.md)       | The principles every decision is checked against                                 |
+| [lexicon.md](lexicon.md)             | One word per concept, and the wording rules                                      |
+| [architecture.md](architecture.md)   | Modules, the core, the request pipeline, adapters, headless mode                 |
+| [composition.md](composition.md)     | Links, gaps, extensions, events, app-level calls and actors                      |
+| [data-layer.md](data-layer.md)       | Models, type mapping, migrations, relations                                      |
+| [contract.md](contract.md)           | Contracts, operations, handlers, raw routes                                      |
+| [http.md](http.md)                   | Response envelope, errors, pagination                                            |
+| [jobs.md](jobs.md)                   | Background jobs, schedules, retries and job stores                               |
+| [caching.md](caching.md)             | Caches in services, and the stores that keep them                                |
 | [organizations.md](organizations.md) | Single- and multi-tenant apps, tenants in the core, and the organizations module |
-| [client.md](client.md) | The typed client, TanStack Query options, forms and sessions |
-| [admin.md](admin.md) | The admin module, and how modules add screens to it |
-| [auth.md](auth.md) | The auth module: users, sessions, passwords, Google and GitHub, roles |
-| [billing.md](billing.md) | The billing module: customers, syncing with Stripe, and which plan applies |
-| [security.md](security.md) | Security defaults the core enforces |
-| [telemetry.md](telemetry.md) | The anonymous usage data Def9 collects, and why |
-| [ai-native.md](ai-native.md) | Agent tools at runtime and agent-friendly development |
-| [distribution.md](distribution.md) | Install by default, eject to own |
-| [tech-stack.md](tech-stack.md) | Libraries, runtimes and tooling |
-| [roadmap.md](roadmap.md) | Step 0, v0.1 and later |
-| [brand.md](brand.md) | Name, tagline, copy and logo brief |
+| [client.md](client.md)               | The typed client, TanStack Query options, forms and sessions                     |
+| [admin.md](admin.md)                 | The admin module, and how modules add screens to it                              |
+| [auth.md](auth.md)                   | The auth module: users, sessions, passwords, Google and GitHub, roles            |
+| [billing.md](billing.md)             | The billing module: customers, syncing with Stripe, and which plan applies       |
+| [security.md](security.md)           | Security defaults the core enforces                                              |
+| [telemetry.md](telemetry.md)         | The anonymous usage data Def9 collects, and why                                  |
+| [ai-native.md](ai-native.md)         | Agent tools at runtime and agent-friendly development                            |
+| [distribution.md](distribution.md)   | Install by default, eject to own                                                 |
+| [tech-stack.md](tech-stack.md)       | Libraries, runtimes and tooling                                                  |
+| [roadmap.md](roadmap.md)             | Step 0, v0.1 and later                                                           |
+| [brand.md](brand.md)                 | Name, tagline, copy and logo brief                                               |
 
 ## Locked decisions
 

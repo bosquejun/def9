@@ -54,6 +54,11 @@ export type Handler<
    * such as an invite they made, since they may have lost access.
    */
   accessOf(userId: string, tenant?: ResolvedTenant): UserAccess
+  /**
+   * Whether an invite to a tenant, such as an organization, would still work.
+   * Asking doesn't use it up. Always false in an app without tenants.
+   */
+  isInvited(invite: string): Promise<boolean>
   /** Calls another installed module's operations as this operation's actor. */
   api: UseApi
   /** Who the operation runs as, or null for an anonymous caller. */

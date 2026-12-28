@@ -31,12 +31,13 @@ import { useRules } from "./rules.ts"
 /**
  * The open organization, in the logo's place at the top of the sidebar. It
  * opens another one the person belongs to, or creates one. Staff also reach
- * every organization, and the admin outside any, which has the app's own logo.
+ * the list of every organization, and the admin outside any, which has the
+ * app's own logo.
  */
 export default function OrganizationSwitcher({ appLogo }: TenantSwitcherProps) {
   const { q } = useModule(contract)
   const tenant = useTenant()
-  const browse = usePermission(contract, permissions.organizations.enter)
+  const browse = usePermission(contract, permissions.organizations.read)
   const navigate = useModuleNavigate("pages")
   const mine = useQuery(q.listOrganizations.queryOptions({}))
   const current = useQuery({

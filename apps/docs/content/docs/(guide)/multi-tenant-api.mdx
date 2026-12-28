@@ -196,15 +196,16 @@ Leave out the header and you get a `400` with `TENANT_REQUIRED`.
 
 ## Invite someone
 
-An invite names the role the person gets. The only role so far is `system_admin`, which can do anything in the organization, so make a smaller one:
+An invite names the role the person gets. You hold the built-in `Owner` role, which can do anything in the organization, so make a smaller one for Acme:
 
 ```bash
 curl http://127.0.0.1:39490/api/v1/auth/roles -b you.txt \
+  -H 'Def9-Tenant: ORG_ID' \
   -H 'content-type: application/json' \
   -d '{"name":"Member"}'
 ```
 
-A new role has no [permissions](/docs/permissions), and this one doesn't need any. Members can read and write notes without them, but can't invite others. As the app's admin, you make a role once, and every organization can use it.
+A new role has no [permissions](/docs/permissions), and this one doesn't need any. Members can read and write notes without them, but can't invite others. It belongs to Acme, so no other organization can see or use it.
 
 Create the invite, with the role's `id` as `ROLE_ID`:
 
@@ -285,10 +286,7 @@ curl http://127.0.0.1:39490/api/v1/notes/NOTE_ID -b cleo.txt \
 
 That's a `404` as well. The note's ID is right, but Def9 only looks among Northwind's notes.
 
-<Callout title="Try this with a new account">
-  Your admin account can open any organization, so you can help its members. See
-  [Your own staff](/docs/organizations#your-own-staff).
-</Callout>
+The app's own admin gets the same answers. Your admin account reads Acme's notes only because it created Acme, so it can't read Northwind's. See [Who runs the app](/docs/organizations#who-runs-the-app).
 
 Delete `you.txt`, `ben.txt` and `cleo.txt` when you're done, because they hold sessions.
 

@@ -28,6 +28,7 @@ import { useWaysIn, type SignInProviders } from "./ways-in.ts"
 export default function SignIn({
   onSignedIn,
   offerSignUp,
+  invite,
   children,
 }: SignInProps) {
   const { id } = useModule(contract)
@@ -43,6 +44,7 @@ export default function SignIn({
     return (
       <SignUp
         providers={providers}
+        invite={invite}
         onSignedIn={onSignedIn}
         onCancel={() => setSigningUp(false)}
       >
@@ -53,9 +55,12 @@ export default function SignIn({
   return (
     <SignInForm
       providers={providers}
+      invite={invite}
       onSignedIn={onSignedIn}
       onSignUp={
-        offerSignUp && signUpOpen ? () => setSigningUp(true) : undefined
+        offerSignUp && (signUpOpen || invite)
+          ? () => setSigningUp(true)
+          : undefined
       }
     >
       {children}
@@ -65,6 +70,7 @@ export default function SignIn({
 
 function SignInForm({
   providers,
+  invite,
   onSignedIn,
   onSignUp,
   children,
@@ -74,7 +80,7 @@ function SignInForm({
   onSignUp: (() => void) | undefined
 }) {
   const { api, q } = useModule(contract)
-  const page = useProviderPage(api.startProviderSignIn)
+  const page = useProviderPage(api.startProviderSignIn, invite)
   const signIn = useMutation({
     ...q.signIn.mutationOptions({ invalidate: false }),
     // The cache would otherwise keep the password for minutes.

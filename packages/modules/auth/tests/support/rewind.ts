@@ -1,4 +1,4 @@
-import { testDb } from "@def9/test-support"
+import { rewindRoleTenants, testDb } from "@def9/test-support"
 
 type Tables = {
   def9_module_auth_migrations: { name: string }
@@ -24,11 +24,18 @@ type Tables = {
 export async function rewindSessionDetails(connection: unknown) {
   const db = testDb<Tables>(connection)
   // Migrations run in order, so every later one has to be undone as well.
+  await rewindRoleTenants(connection)
+  await db.schema.dropIndex("auth__api_keys_tenantId").execute()
+  await db.schema.alterTable("auth__api_keys").dropColumn("tenantId").execute()
   await db.schema.dropTable("auth__identities").execute()
   await db.schema.alterTable("auth__users").dropColumn("searchText").execute()
   await db
     .deleteFrom("def9_module_auth_migrations")
-    .where("name", "in", ["0008_search", "0009_identities"])
+    .where("name", "in", [
+      "0008_search",
+      "0009_identities",
+      "0010_api_key_tenant",
+    ])
     .execute()
   await db.schema
     .createTable("auth__sessions_before")

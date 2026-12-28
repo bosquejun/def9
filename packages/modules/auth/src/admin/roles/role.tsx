@@ -3,6 +3,7 @@ import {
   PageTabs,
   useModule,
   useModuleParams,
+  useTenant,
 } from "@def9/admin-kit"
 import {
   CheckListIcon,
@@ -17,7 +18,8 @@ import {
 import { Suspense } from "react"
 
 import { contract } from "../../contract.ts"
-import { systemAdminRole } from "../../roles.ts"
+import { ownerRole, systemAdminRole } from "../../roles.ts"
+import { fixedReason, permissionsFor } from "./access.ts"
 import { RoleDetails } from "./details.tsx"
 import { RoleMembers } from "./members.tsx"
 import { PermissionEditor } from "./permissions.tsx"
@@ -41,10 +43,12 @@ const tabs = {
  * count, so who a change reaches is known from the Permissions tab too.
  */
 export default function RoleSettings() {
+  const { id: tenant } = useTenant()
+  const shown = Object.values(tabs).filter(
+    (tab) => tenant === null || tab !== tabs.people
+  )
   return (
-    <Suspense
-      fallback={<RoleSkeleton back={back} tabs={Object.values(tabs)} />}
-    >
+    <Suspense fallback={<RoleSkeleton back={back} tabs={shown} />}>
       <Role />
     </Suspense>
   )
@@ -53,6 +57,7 @@ export default function RoleSettings() {
 function Role() {
   const { id } = useModuleParams<"id">()
   const { q } = useModule(contract)
+  const { id: tenant } = useTenant()
   const queries = {
     role: q.roles.get.queryOptions({ id }),
     installed: q.listPermissions.queryOptions({}),
@@ -63,12 +68,18 @@ function Role() {
   usePrefetchQuery(queries.installed)
   usePrefetchQuery(queries.granted)
   const members = useInfiniteQuery(
-    q.listRoleMembers.infiniteQueryOptions({ id, limit: 20 })
+    // An organization's Members page has who holds its roles.
+    {
+      ...q.listRoleMembers.infiniteQueryOptions({ id, limit: 20 }),
+      enabled: tenant === null,
+    }
   )
   const { data: role } = useSuspenseQuery(queries.role)
   const { data: installed } = useSuspenseQuery(queries.installed)
   const { data: granted } = useSuspenseQuery(queries.granted)
-  const builtIn = role.id === systemAdminRole.id
+  const isAdmin = role.id === systemAdminRole.id
+  const isOwner = role.id === ownerRole.id
+  const fixed = fixedReason(id, granted.permissions, installed, tenant)
   const people = members.data?.pages.flatMap((page) => page.data).length
 
   return (
@@ -76,9 +87,13 @@ function Role() {
       back={back}
       title={role.name}
       description={
-        builtIn
+        isAdmin
           ? "The first admin holds this role. It gets each new permission an installed module declares."
-          : "People who hold this role get every permission it grants."
+          : isOwner
+            ? "Owners hold this role inside their organization, and nowhere else. It gets each new permission that counts there."
+            : tenant === null
+              ? "People who hold this role get every permission it grants."
+              : "Members with this role get every permission it grants. Give it to someone under Members."
       }
     >
       <PageTabs
@@ -95,27 +110,33 @@ function Role() {
               <PermissionEditor
                 key={role.id}
                 roleId={role.id}
-                installed={installed}
+                installed={permissionsFor(role.id, installed)}
                 granted={granted.permissions}
-                builtIn={builtIn}
+                keepsAccess={isAdmin}
+                fixed={fixed}
               />
             ),
           },
-          {
-            ...tabs.people,
-            meta:
-              people === undefined
-                ? undefined
-                : `${people}${members.hasNextPage ? "+" : ""}`,
-            content: (
-              <Suspense fallback={<RoleMembersSkeleton />}>
-                <RoleMembers roleId={role.id} />
-              </Suspense>
-            ),
-          },
+          // Whoever holds it is on their organization's Members page.
+          ...(isOwner || tenant !== null
+            ? []
+            : [
+                {
+                  ...tabs.people,
+                  meta:
+                    people === undefined
+                      ? undefined
+                      : `${people}${members.hasNextPage ? "+" : ""}`,
+                  content: (
+                    <Suspense fallback={<RoleMembersSkeleton />}>
+                      <RoleMembers roleId={role.id} />
+                    </Suspense>
+                  ),
+                },
+              ]),
           {
             ...tabs.general,
-            content: <RoleDetails role={role} builtIn={builtIn} />,
+            content: <RoleDetails role={role} fixed={fixed} />,
           },
         ]}
       />

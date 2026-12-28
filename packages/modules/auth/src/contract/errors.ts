@@ -11,6 +11,10 @@ export const sharedErrors = {
     kind: "not_found",
     message: "No user with this ID.",
   }),
+  ROLE_NOT_ALLOWED: error({
+    kind: "forbidden",
+    message: "This role grants permissions you don't have.",
+  }),
   ROLE_NOT_FOUND: error({
     kind: "not_found",
     message: "No role with this ID.",

@@ -19,12 +19,12 @@ To see it work with a module of your own, follow [Build a multi-tenant API](/doc
 
 ## Options
 
-| Option        | Default                          | What it sets                                                                                    |
-| ------------- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `ownerRole`   | the built-in `system_admin` role | The ID of the role that owners hold in their organization                                       |
-| `allowCreate` | `true`                           | Whether anyone signed in can create one. If not, it takes `organizations:organizations.create`. |
-| `inviteDays`  | `7`                              | How long an invite works, from 1 to 90 days                                                     |
-| `labels`      | `organization`, `organizations`  | What you call them, as `singular` and `plural`. The admin doesn't use it yet.                   |
+| Option        | Default                         | What it sets                                                                                    |
+| ------------- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `ownerRole`   | the built-in `Owner` role       | The ID of the role that owners hold in their organization                                       |
+| `allowCreate` | `true`                          | Whether anyone signed in can create one. If not, it takes `organizations:organizations.create`. |
+| `inviteDays`  | `7`                             | How long an invite works, from 1 to 90 days                                                     |
+| `labels`      | `organization`, `organizations` | What you call them, as `singular` and `plural`. The admin doesn't use it yet.                   |
 
 ## Create an organization
 
@@ -59,7 +59,7 @@ data.ownerInvite.token // shown only once
 
 To make the link yourself, put the token after `/organizations/join?invite=` at your admin's address, such as `https://app.example.com/admin/organizations/join?invite=<token>`.
 
-The invite works once, like [any other](/docs/organizations/members#invites). If it gets lost or expires, open the organization and make another one for an owner under **Invites**.
+The invite works once, like [any other](/docs/organizations/members#invites). If it gets lost or expires, choose the organization under **All organizations** and create a new link, which replaces the old one. That works until someone owns it.
 
 ## Show its name and logo
 
@@ -90,9 +90,25 @@ Removing an organization removes its [members and invites](/docs/organizations/m
 
 <include>../../../generated/organizations/events.mdx</include>
 
-## Your own staff
+## Who runs the app
 
-People who hold `organizations:organizations.enter` app-wide, as your first admin does, can open any organization to help its members. They act with their own roles and don't appear in its list of members.
+The people who run the app stay outside organizations, and so do the app's own API keys. An app-wide role counts for nothing inside one, not even `system_admin`. To work in an organization, someone has to be invited like anyone else, and then has only the role they get there.
+
+What they can do from outside, under **All organizations** in the admin:
+
+| Permission                           | What it allows                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| `organizations:organizations.read`   | See the list, with each one's name, logo and web address               |
+| `organizations:organizations.create` | Create one for someone, and send a new owner link while nobody owns it |
+| `organizations:organizations.update` | Change its name and logo                                               |
+| `organizations:organizations.remove` | Remove it                                                              |
+| `organizations:organizations.adopt`  | Take over [data from before organizations](/docs/organizations/adopt)  |
+
+Your first admin has all five. None of them shows an organization's members, invites, keys or data.
+
+## API keys
+
+Programs can work in an organization with a key of its own. Turn on [API keys](/docs/auth#api-keys), then create one with the organization open. That takes `auth:apiKeys.manage` there, which owners have. The key can do what its roles allow in that organization, and nothing anywhere else. Removing the organization stops it.
 
 ## Permissions
 

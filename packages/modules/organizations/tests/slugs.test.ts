@@ -52,11 +52,6 @@ test("an organization gets a unique slug from its name, which names it too", asy
       org: first.slug,
     })
     assert.equal(opened.body.data.id, first.id)
-    const staff = await app.call("/organizations/current", {
-      as: app.adminCookie,
-      org: first.slug,
-    })
-    assert.equal(staff.body.data.id, first.id)
 
     // A stranger reads the same answer whether the slug exists or not.
     for (const org of [first.slug, "nobody-has-this"]) {
@@ -177,7 +172,7 @@ test("an app from before slugs, logos and first owners keeps its data", async ()
         return body.data.map(({ slug }: { slug: string }) => slug).sort()
       }
       assert.deepEqual(await slugs(), ["acme", "acme-2", "default"])
-      // Staff find an organization by the address someone sent them.
+      // Admins find an organization by the address someone sent them.
       assert.deepEqual(await slugs("?search=acme-2"), ["acme-2"])
 
       const sam = await after.signUp("sam@example.test", "Sam")

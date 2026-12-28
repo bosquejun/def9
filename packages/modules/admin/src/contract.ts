@@ -16,6 +16,7 @@ export const permissions = definePermissions({
   manageUsage: {
     label: "Manage usage data",
     description: "Decide whether the app shares usage data with Def9",
+    scope: "app",
   },
 })
 

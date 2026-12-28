@@ -38,12 +38,12 @@ export default defineConfig({
 })
 ```
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `store` | `memoryJobs()` | Where queued jobs live. The memory store loses them when the app stops and doesn't share them between instances, so use `sqliteJobs()` or `postgresJobs()` in production. |
-| `worker` | `true` | Whether this instance runs jobs and fires schedules. Set `false` for instances that only queue them. |
-| `concurrency` | 5 | How many jobs this instance runs at once. |
-| `pollMs` | 1000 | How often the worker checks for due jobs. A job queued in the same instance starts at once. |
+| Setting       | Default        | What it does                                                                                                                                                              |
+| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `store`       | `memoryJobs()` | Where queued jobs live. The memory store loses them when the app stops and doesn't share them between instances, so use `sqliteJobs()` or `postgresJobs()` in production. |
+| `worker`      | `true`         | Whether this instance runs jobs and fires schedules. Set `false` for instances that only queue them.                                                                      |
+| `concurrency` | 5              | How many jobs this instance runs at once.                                                                                                                                 |
+| `pollMs`      | 1000           | How often the worker checks for due jobs. A job queued in the same instance starts at once.                                                                               |
 
 `sqliteJobs()` and `postgresJobs()` keep jobs in the app's database, in tables of their own with their own migrations in the `def9_jobs_migrations` ledger. They apply before module migrations, at startup or with `def9 migrate`, and drift checks know them.
 

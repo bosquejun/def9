@@ -9,6 +9,7 @@ export { CreatedInvite, InvitePreview } from "./contract/invites.ts"
 export { OrganizationForOwner } from "./contract/organizations.ts"
 export {
   Invite,
+  ManagedOrganization,
   Member,
   Organization,
   OrganizationBrand,

@@ -1,5 +1,5 @@
 import type { AuthProvider, AuthUser } from "../app/auth.ts"
-import type { ResolvedTenant } from "../app/tenant.ts"
+import type { ResolvedTenant, TenantProvider } from "../app/tenant.ts"
 import type { Module } from "../contract/module.ts"
 import {
   installedPermissions,
@@ -20,6 +20,7 @@ export function operationGrants({
   auth,
   user,
   tenant,
+  tenants,
   permissionScope,
   isPermitted,
   modules,
@@ -27,6 +28,7 @@ export function operationGrants({
   auth: AuthProvider | undefined
   user: AuthUser | null
   tenant: ResolvedTenant | undefined
+  tenants: TenantProvider | undefined
   permissionScope: ReturnType<typeof createTenancy>["permissionScope"]
   isPermitted: (
     user: AuthUser,
@@ -54,11 +56,13 @@ export function operationGrants({
   return {
     async grantedPermissions() {
       if (!user || !auth) return []
-      const scope = permissionScope(tenant)
+      const inTenant = permissionScope(tenant)
       const granted: string[] = []
       for (const { id, contract } of modules()) {
-        for (const { name } of installedPermissions(id, contract.permissions)) {
-          if ((await auth.hasPermission(user, name, scope)) === true)
+        const declared = installedPermissions(id, contract.permissions)
+        for (const { name, scope } of declared) {
+          const where = scope === "app" ? undefined : inTenant
+          if ((await auth.hasPermission(user, name, where)) === true)
             granted.push(name)
         }
       }
@@ -71,6 +75,22 @@ export function operationGrants({
         can: ({ name }) => isPermitted(holder, name, where),
         canGrantRoles: (roles) => mayGrant(holder, roles, where),
       }
+    },
+    async isInvited(invite: string) {
+      if (!tenants?.isInviteOpen || !auth) return false
+      const open = await tenants.isInviteOpen({
+        invite,
+        accessOf(userId, where) {
+          const holder = { id: userId }
+          const scope = permissionScope(where)
+          return {
+            can: async (name) =>
+              (await auth.hasPermission(holder, name, scope)) === true,
+            canGrantRoles: (roles) => mayGrant(holder, roles, where),
+          }
+        },
+      })
+      return open === true
     },
   }
 }

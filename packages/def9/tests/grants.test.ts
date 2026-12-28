@@ -13,6 +13,7 @@ import {
   createApp,
   defineAuthProvider,
   defineHandlers,
+  defineTenantProvider,
 } from "@def9/core/server"
 import { z } from "zod"
 
@@ -119,6 +120,74 @@ test("handlers can ask what someone other than the caller may do", async () => {
       kind: "success",
       data: { invite: false, rename: false, grant: false },
     })
+  } finally {
+    await app.close()
+  }
+})
+
+test("a role held in a tenant never grants an app-wide permission", async () => {
+  const declared = definePermissions({
+    all: { description: "See every report", scope: "app" },
+    own: { description: "See the tenant's reports" },
+  })
+  assert.equal(declared.all.scope, "app")
+  assert.equal(declared.own.scope, "tenant")
+  const report = defineModule({
+    id: "report",
+    contract: defineContract({
+      permissions: declared,
+      operations: {
+        all: mutation({
+          auth: declared.all,
+          tenant: "required",
+          input: z.object({}),
+          output: z.object({ granted: z.array(z.string()) }),
+        }),
+        own: mutation({
+          auth: declared.own,
+          tenant: "required",
+          input: z.object({}),
+          output: z.object({ granted: z.array(z.string()) }),
+        }),
+      },
+    }),
+    // Staff hold every permission app-wide, and members in the tenant only.
+    authProvider: async (): Promise<{ default: unknown }> => ({
+      default: defineAuthProvider(report, () => ({
+        resolve: ({ authorization: id }) => (id ? { id } : null),
+        hasPermission: ({ id }, _name, scope) =>
+          id === "staff" || scope?.roles.includes("member") === true,
+      })),
+    }),
+    tenantProvider: async (): Promise<{ default: unknown }> => ({
+      default: defineTenantProvider(report, () => ({
+        resolve: ({ tenant }) => ({ id: tenant, roles: ["member"] }),
+      })),
+    }),
+  })
+  const answer = async ({
+    grantedPermissions,
+  }: {
+    grantedPermissions(): Promise<string[]>
+  }) => ({ granted: await grantedPermissions() })
+  const app = createApp(
+    defineConfig({ modules: [report] }),
+    defineHandlers(report, { all: answer, own: answer })
+  )
+  await app.start()
+  try {
+    const call = (name: string, id: string) =>
+      app.modules[0].invoke(
+        name,
+        {},
+        { credentials: { authorization: id, tenant: "acme" } }
+      )
+    assert.equal((await call("all", "ada")).kind, "forbidden")
+    assert.deepEqual(await call("own", "ada"), {
+      kind: "success",
+      data: { granted: ["report:own"] },
+    })
+    assert.equal((await call("all", "staff")).kind, "success")
   } finally {
     await app.close()
   }

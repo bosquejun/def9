@@ -7,7 +7,7 @@ import { startServer } from "./app.ts"
 
 export const base = "/api/v1/organizations"
 /** The role that holds every permission inside an organization. */
-export const ownerRole = "rol_system_admin-built-in"
+export const ownerRole = "rol_tenant_owner-built-in"
 
 const idSchema = z.object({ id: z.string() })
 export const tokenSchema = z.object({ token: z.string() })
@@ -44,7 +44,11 @@ export async function startOrganization(
     const roleId =
       permissions === "owner"
         ? ownerRole
-        : await server.createRole(`${name}-role`, permissions)
+        : await server.createRole(
+            `${name}-role`,
+            permissions,
+            inside(owner.session)
+          )
     const person = await server.signUp(name)
     const invite = await server.must("POST", `${base}/current/invites`, {
       headers: inside(owner.session),

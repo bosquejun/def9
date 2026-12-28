@@ -57,33 +57,3 @@ test("a demoted owner's invites stop working", async () => {
     await team.close()
   }
 })
-
-test("invites from staff stop working once they lose their app-wide role", async () => {
-  const team = await startTeam()
-  try {
-    const { call, adminCookie, roles } = team
-    const staff = await team.signUp("staff@example.test", "Staff")
-    const session = await call("/auth/session", { as: staff })
-    const roleId = await team.createRole("support", [
-      "organizations:organizations.enter",
-      "organizations:members.manage",
-    ])
-    const assignment = {
-      method: "POST",
-      body: { userId: session.body.data.user.id, roleId },
-      as: adminCookie,
-    }
-    const assigned = await call("/auth/roles/assignments", assignment)
-    assert.equal(assigned.status, 200)
-    const used = await tokenFrom(team, staff, roles.viewer)
-    const unused = await tokenFrom(team, staff, roles.viewer)
-    const guest = await team.signUp("guest@example.test", "Guest")
-    assert.equal((await accept(team, guest, used)).status, 200)
-
-    const removed = await call("/auth/roles/assignments/remove", assignment)
-    assert.equal(removed.status, 200)
-    await assertInvalid(team, staff, unused)
-  } finally {
-    await team.close()
-  }
-})

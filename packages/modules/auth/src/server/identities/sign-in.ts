@@ -3,6 +3,7 @@ import { defineService } from "@def9/core/server"
 
 import auth from "../../index.ts"
 import { createSessionToken } from "../secrets.ts"
+import type { Invitation } from "../sessions/admission.ts"
 import {
   sessionsService,
   type Caller,
@@ -72,6 +73,7 @@ export const providerSignInService = defineService(auth, {
        */
       async finish(
         { state, code }: { state: string; code: string },
+        invitation: Invitation,
         caller: Caller,
         client: Client
       ) {
@@ -111,7 +113,7 @@ export const providerSignInService = defineService(auth, {
         })
         const signedIn = connect
           ? await identities.connect(provider, profile, caller)
-          : await identities.signIn(provider, profile, client)
+          : await identities.signIn(provider, profile, invitation, client)
         await attempt.succeeded()
         return signedIn
       },

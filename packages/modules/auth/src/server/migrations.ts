@@ -1,5 +1,9 @@
 import { createId } from "@def9/core"
 import { addEntityColumns, type Migration } from "@def9/core/migrations"
+import {
+  addRoleTenants,
+  copyRolesIntoOrganizations,
+} from "./role-tenant-migration.ts"
 
 const migrations: Record<string, Migration> = {
   "0001_init": {
@@ -271,6 +275,38 @@ const migrations: Record<string, Migration> = {
         .createIndex("auth__identities_userId")
         .on("auth__identities")
         .column("userId")
+        .execute()
+    },
+  },
+  "0010_api_key_tenant": {
+    // Keys that exist belong to the app, which an empty value stands for.
+    async up(db) {
+      await db.schema
+        .alterTable("auth__api_keys")
+        .addColumn("tenantId", "text", (column) =>
+          column.notNull().defaultTo("")
+        )
+        .execute()
+      await db.schema
+        .createIndex("auth__api_keys_tenantId")
+        .on("auth__api_keys")
+        .column("tenantId")
+        .execute()
+    },
+  },
+  "0011_role_tenant": {
+    async up(db) {
+      await addRoleTenants(db)
+      await copyRolesIntoOrganizations(db)
+    },
+  },
+  "0012_invited_accounts": {
+    async up(db) {
+      await db.schema
+        .createTable("auth__invited_accounts")
+        .addColumn("id", "text", (column) => column.primaryKey().notNull())
+        .addColumn("inviteHash", "text", (column) => column.notNull().unique())
+        .addColumn("createdAt", "text", (column) => column.notNull())
         .execute()
     },
   },

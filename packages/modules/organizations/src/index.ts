@@ -2,16 +2,18 @@ import { defineModule } from "@def9/core"
 import { z } from "zod"
 
 import { contract } from "./contract.ts"
-import { authAdminRole } from "./owner-role.ts"
+import { defaultOwnerRole, formerOwnerRole } from "./owner-role.ts"
 
 const organizationsOptionsSchema = z
   .strictObject({
     ownerRole: z
       .string()
       .min(1)
-      .default(authAdminRole)
+      .default(defaultOwnerRole)
+      // The migration moved every member off it, so it can't mark owners.
+      .transform((id) => (id === formerOwnerRole ? defaultOwnerRole : id))
       .describe(
-        "The auth role someone who creates an organization holds in it, and that it always keeps a member with. Defaults to auth's built-in system_admin role, which grants every permission, inside that organization only."
+        "The auth role someone who creates an organization holds in it, and that it always keeps a member with. Defaults to auth's built-in owner role, which grants every permission that counts inside an organization."
       ),
     allowCreate: z
       .boolean()

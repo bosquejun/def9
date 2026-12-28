@@ -12,12 +12,12 @@ import { sharedErrors } from "./errors.ts"
 import { CreatedInvite } from "./invites.ts"
 import { permissions } from "./permissions.ts"
 import {
-  newLogo,
+  ManagedOrganization,
   newOrganization,
   Organization,
   OrganizationBrand,
+  organizationChanges,
   organizationId,
-  organizationName,
   OrganizationRules,
   OrganizationSummary,
 } from "./schemas.ts"
@@ -28,6 +28,10 @@ export const OrganizationForOwner = z.object({
   ownerInvite: CreatedInvite,
 })
 export type OrganizationForOwner = z.output<typeof OrganizationForOwner>
+
+const byId = z.object({
+  id: organizationId.describe("The organization's ID."),
+})
 
 export const organizations = defineContract({
   permissions,
@@ -46,6 +50,10 @@ export const organizations = defineContract({
     CREATE_DISABLED: error({
       kind: "forbidden",
       message: "This app doesn't let people create organizations.",
+    }),
+    OWNER_INVITE_UNAVAILABLE: error({
+      kind: "conflict",
+      message: "This organization already has an owner, who invites others.",
     }),
     SLUG_TAKEN: error({
       kind: "conflict",
@@ -124,12 +132,55 @@ export const organizations = defineContract({
     }),
     browseOrganizations: query({
       path: "/all",
-      auth: permissions.organizations.enter,
+      auth: permissions.organizations.read,
       paginate: true,
       label: "Browse Organizations",
       input: z.object({ search: searchInput }),
-      description: "Every organization in the app, by name, for staff.",
+      description:
+        "Every organization in the app, by name, for whoever runs it.",
       output: z.array(OrganizationSummary),
+    }),
+    getOrganizationById: query({
+      path: "/all/{id}",
+      auth: permissions.organizations.read,
+      label: "Get Organization by ID",
+      description:
+        "One organization as whoever runs the app sees it, without its members or data.",
+      input: byId,
+      output: ManagedOrganization,
+      errors: ["ORGANIZATION_NOT_FOUND"],
+    }),
+    updateOrganizationById: mutation({
+      path: "/all/{id}",
+      method: "PATCH",
+      auth: permissions.organizations.update,
+      label: "Update Organization by ID",
+      description:
+        "Changes any organization's name or logo, and keeps what you leave out. You don't need to belong to it.",
+      input: byId.extend(organizationChanges.shape),
+      output: ManagedOrganization,
+      errors: ["ORGANIZATION_NOT_FOUND"],
+    }),
+    removeOrganizationById: mutation({
+      path: "/all/{id}",
+      method: "DELETE",
+      auth: permissions.organizations.remove,
+      label: "Remove Organization by ID",
+      description:
+        "Removes any organization, its members and its invites. Data other modules keep for it stays until they remove it.",
+      input: byId,
+      output: z.object({ id: z.string() }),
+      errors: ["ORGANIZATION_NOT_FOUND"],
+    }),
+    createOwnerInvite: mutation({
+      path: "/all/owner-invites/{id}",
+      auth: permissions.organizations.create,
+      label: "Create Owner Invite",
+      description:
+        "Makes a new invite for the first owner of an organization that has none yet, such as when the first one expired. The earlier one stops working.",
+      input: byId,
+      output: CreatedInvite,
+      errors: ["ORGANIZATION_NOT_FOUND", "OWNER_INVITE_UNAVAILABLE"],
     }),
     getOrganization: query({
       path: "/current",
@@ -147,13 +198,7 @@ export const organizations = defineContract({
       label: "Update Organization",
       description:
         "Changes the current organization's name or logo, and keeps what you leave out. Its slug never changes.",
-      input: z.object({
-        name: organizationName.optional(),
-        logo: newLogo
-          .nullable()
-          .optional()
-          .describe("The new logo, or null to go back to none."),
-      }),
+      input: organizationChanges,
       output: Organization,
     }),
     removeOrganization: mutation({

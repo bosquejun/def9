@@ -125,6 +125,7 @@ try {
     await call("feedbacks", 404, { cookie: member.cookie, tenant })
     const role = await call("auth/roles", 201, {
       cookie,
+      tenant,
       body: { name: "participant" },
     })
     const { token } = await call("organizations/current/invites", 200, {

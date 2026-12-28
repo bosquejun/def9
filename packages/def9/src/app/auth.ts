@@ -44,6 +44,19 @@ export const authUserSchema = z.looseObject({
     .describe(
       "Whether the caller is a person or another program, such as one using an API key. Defaults to user."
     ),
+  tenantAccess: z
+    .object({
+      id: z.string().min(1).describe("ID of the tenant."),
+      roles: z
+        .array(z.string().min(1))
+        .readonly()
+        .default([])
+        .describe("IDs of the roles the caller holds in it."),
+    })
+    .optional()
+    .describe(
+      "Set for a caller that belongs to one tenant, such as an organization's API key. It works in that tenant only, with these roles."
+    ),
 })
 
 export type AuthCredentials = z.infer<typeof authCredentialsSchema>
@@ -58,6 +71,8 @@ type Awaitable<T> = T | Promise<T>
 export type PermissionScope = Readonly<{
   tenant: string
   roles: readonly string[]
+  /** Roles that any tenant may hold, though they belong to none of them. */
+  shared: readonly string[]
 }>
 
 export const authProviderSchema = z.strictObject({
@@ -81,7 +96,7 @@ export const authProviderSchema = z.strictObject({
     >((value) => typeof value === "function")
     .optional()
     .describe(
-      "Whether the caller may give these roles to someone, or take them away: only with every permission the roles grant. Inside a tenant, the roles in scope count too. Modules that let callers hand out roles, such as organizations, need it."
+      "Whether the caller may give these roles to someone, or take them away: only with every permission the roles grant. Inside a tenant, only the roles in scope count. Modules that let callers hand out roles, such as organizations, need it."
     ),
 })
 export type AuthProvider = z.infer<typeof authProviderSchema>

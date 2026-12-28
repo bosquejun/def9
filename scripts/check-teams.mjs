@@ -165,7 +165,8 @@ async function exerciseTeams(requests) {
       [{ ...as("cleo"), url: accept, body: used }, 400, "INVALID_INVITE"],
       [{ ...as("cleo", "org_none"), url: notes }, 404, "TENANT_NOT_FOUND"],
       [{ ...as("cleo", "NORTHWIND_ID"), url: notes }, 200, []],
-      [{ ...as("you", "NORTHWIND_ID"), url: notes }, 200, []],
+      // Running the app doesn't open the organizations in it.
+      [{ ...as("you", "NORTHWIND_ID"), url: notes }, 404, "TENANT_NOT_FOUND"],
     ])
       assert.deepEqual(await send(request, status), answer ?? "FORBIDDEN")
     const written = { body: "Ben was here" }

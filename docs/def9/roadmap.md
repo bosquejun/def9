@@ -43,39 +43,39 @@ Email waits until we choose a provider. Until then, the work below avoids it: in
 
 **What every SaaS needs on day one**
 
-| Module | What it covers | Needs first |
-| --- | --- | --- |
-| `auth`, next stage | Listing and revoking your own sessions has shipped, with an admin screen, and so has [sign-in with Google and GitHub](auth.md#google-and-github). Next: TOTP two-factor with recovery codes, passkeys | A second step between a right password and a session, in the API and on every sign-in screen. |
-| `organizations` | Organizations, members holding an auth role in each, single-use invite links, and tenants in the core (`tenant` on operations and models, the `Def9-Tenant` header) have shipped. See [organizations.md](organizations.md). Admin screens and switching are implemented. Later work includes tenant jobs and personal organizations | Done: `ctx.tenant` and grants scoped to an org. |
-| `billing` | Plans, Stripe checkout and customer portal, subscriptions, invoices and admin screens have shipped. See [billing.md](billing.md). Next: prices per member and by usage, and hiding a plan | Nothing |
-| `jobs` | Shipped in the core as `defineJob`, with memory, SQLite and Postgres stores. See [jobs.md](jobs.md). A module may later add admin screens for failed jobs. | Nothing |
+| Module             | What it covers                                                                                                                                                                                                                                                                                                                      | Needs first                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `auth`, next stage | Listing and revoking your own sessions has shipped, with an admin screen, and so has [sign-in with Google and GitHub](auth.md#google-and-github). Next: TOTP two-factor with recovery codes, passkeys                                                                                                                               | A second step between a right password and a session, in the API and on every sign-in screen. |
+| `organizations`    | Organizations, members holding an auth role in each, single-use invite links, and tenants in the core (`tenant` on operations and models, the `Def9-Tenant` header) have shipped. See [organizations.md](organizations.md). Admin screens and switching are implemented. Later work includes tenant jobs and personal organizations | Done: `ctx.tenant` and grants scoped to an org.                                               |
+| `billing`          | Plans, Stripe checkout and customer portal, subscriptions, invoices and admin screens have shipped. See [billing.md](billing.md). Next: prices per member and by usage, and hiding a plan                                                                                                                                           | Nothing                                                                                       |
+| `jobs`             | Shipped in the core as `defineJob`, with memory, SQLite and Postgres stores. See [jobs.md](jobs.md). A module may later add admin screens for failed jobs.                                                                                                                                                                          | Nothing                                                                                       |
 
 **What makes an app production-ready**
 
-| Module | What it covers | Needs first |
-| --- | --- | --- |
-| `audit-log` | Who did what to which resource, and when, recorded from the operation runner, with an admin screen | Events |
-| `webhooks` | Outgoing events: endpoints customers subscribe, HMAC signatures, retries with backoff, a log of each delivery, replay from the admin | `jobs` and events |
-| `notifications` | In-app notifications first, with a preference for each user and channel. Email and push come later. | Events |
-| `storage` | Uploads to local disk, S3 or R2, signed URLs, checks on size and type, files linked to the records that own them | Links |
-| `entitlements` | Usage metering and feature flags for each org. Billing already has plan limits. | `billing` and `organizations` |
+| Module          | What it covers                                                                                                                       | Needs first                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| `audit-log`     | Who did what to which resource, and when, recorded from the operation runner, with an admin screen                                   | Events                        |
+| `webhooks`      | Outgoing events: endpoints customers subscribe, HMAC signatures, retries with backoff, a log of each delivery, replay from the admin | `jobs` and events             |
+| `notifications` | In-app notifications first, with a preference for each user and channel. Email and push come later.                                  | Events                        |
+| `storage`       | Uploads to local disk, S3 or R2, signed URLs, checks on size and type, files linked to the records that own them                     | Links                         |
+| `entitlements`  | Usage metering and feature flags for each org. Billing already has plan limits.                                                      | `billing` and `organizations` |
 
 **What sets Def9 apart**
 
-| Module | What it covers | Needs first |
-| --- | --- | --- |
-| `assistant` | Module operations exposed as MCP tools with the same permissions, and an assistant that uses them | The MCP adapter |
-| `waitlist`, `changelog` | Small modules for launch, which also test whether the docs are enough to build a module | Nothing new |
-| `privacy` | A person can export their data or delete their account, and each module adds what it holds | Extension points, and events for cascading deletes |
-| `analytics` | Product events and admin widgets, or an adapter for a hosted service | Events |
+| Module                  | What it covers                                                                                    | Needs first                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `assistant`             | Module operations exposed as MCP tools with the same permissions, and an assistant that uses them | The MCP adapter                                    |
+| `waitlist`, `changelog` | Small modules for launch, which also test whether the docs are enough to build a module           | Nothing new                                        |
+| `privacy`               | A person can export their data or delete their account, and each module adds what it holds        | Extension points, and events for cascading deletes |
+| `analytics`             | Product events and admin widgets, or an adapter for a hosted service                              | Events                                             |
 
 **Once there is an email provider**
 
-| Module | What it covers | Needs first |
-| --- | --- | --- |
-| `email` | A transport contract with provider and console adapters, templates and a log of what was sent | Gaps, `bind()` and a chosen provider |
-| `auth`, email features | Email verification, self-service password reset, magic links | `email` |
-| Email delivery elsewhere | Org invites and notifications sent by email | `email` |
+| Module                   | What it covers                                                                                | Needs first                          |
+| ------------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `email`                  | A transport contract with provider and console adapters, templates and a log of what was sent | Gaps, `bind()` and a chosen provider |
+| `auth`, email features   | Email verification, self-service password reset, magic links                                  | `email`                              |
+| Email delivery elsewhere | Org invites and notifications sent by email                                                   | `email`                              |
 
 ## How to validate it
 

@@ -90,7 +90,7 @@ An organization's slug, such as `acme-inc`, works there too. [The client](/docs/
 
 On each request, Def9 checks that the caller is signed in, then that they belong to the tenant, then what they may do there. Someone who doesn't belong gets `404 TENANT_NOT_FOUND`, whether it exists or not.
 
-Roles held in an organization count only in that organization.
+Roles held in an organization count only in that organization, and app-wide roles count only outside them. So nobody gets in without belonging, [the people who run the app](/docs/organizations#who-runs-the-app) included.
 
 ## Add organizations to a running app
 

@@ -8,10 +8,12 @@ import {
 
 import { contract, permissions } from "../contract.ts"
 import { findBrand } from "./brand.ts"
+import { inviteInAddress } from "./invite.ts"
 
 const organizationsAdmin = defineAdmin(contract, {
   pages: {
     "/all": () => import("./browse.tsx"),
+    "/all/$id": () => import("./managed.tsx"),
     "/new": () => import("./create.tsx"),
     "/join": () => import("./join.tsx"),
   },
@@ -51,7 +53,7 @@ const organizationsAdmin = defineAdmin(contract, {
       // It has no sidebar item, as the switcher opens it, so search lists it.
       {
         label: "All organizations",
-        requires: permissions.organizations.enter,
+        requires: permissions.organizations.read,
         icon: Building06Icon,
         to: "/all",
         staffOnly: true,
@@ -69,16 +71,17 @@ const organizationsAdmin = defineAdmin(contract, {
         icon: Building06Icon,
         staffOnly: true,
         inTenant: false,
-        // Choosing one opens it, where its own records can be searched.
-        row: (organization: { slug: string; name: string }) => ({
+        row: (organization: { id: string; name: string }) => ({
           title: organization.name,
-          tenant: organization.slug,
+          to: "/all/$id",
+          params: { id: organization.id },
         }),
       },
     ],
   },
   tenants: {
     brand: findBrand,
+    invite: inviteInAddress,
     switcher: () => import("./switcher.tsx"),
     start: () => import("./start.tsx"),
     welcome: () => import("./welcome.tsx"),

@@ -129,17 +129,17 @@ export const membersService = defineService(organizations, {
     return {
       find,
 
-      /** One that was created for someone else has none until they join. */
-      async hasOwner(organizationId: string) {
-        const [owner] = await members.findMany({
-          select: ["id"],
+      /** Which of these have an owner. One made for someone else waits for them. */
+      async owned(organizationIds: readonly string[]) {
+        if (!organizationIds.length) return new Set<string>()
+        const owners = await members.findMany({
+          select: ["organizationId"],
           where: [
-            ["organizationId", organizationId],
+            ["organizationId", [...organizationIds]],
             ["roleId", options.ownerRole],
           ],
-          limit: 1,
         })
-        return owner !== undefined
+        return new Set(owners.map(({ organizationId }) => organizationId))
       },
 
       /** Everyone in the organization, by when they joined. */

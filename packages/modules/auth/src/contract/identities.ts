@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { webAddressSchema } from "../web-address.ts"
 import { sharedErrors } from "./errors.ts"
-import { Session, recordId } from "./schemas.ts"
+import { Session, invite, recordId } from "./schemas.ts"
 
 /** Where people can have an account to sign in with, such as Google. */
 export const SignInProvider = z.object({
@@ -128,6 +128,7 @@ export const identities = defineContract({
           .min(1)
           .max(2000)
           .describe("The code in the address they came back to."),
+        invite,
       }),
       output: Session,
       errors: [

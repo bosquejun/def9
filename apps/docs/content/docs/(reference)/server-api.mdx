@@ -10,17 +10,17 @@ seo:
 
 Use this entry point in server code that implements a contract or runs the app.
 
-| Function | Purpose |
-| --- | --- |
-| `createApp` | Assemble the app from its [configuration](/docs/configuration) |
-| `defineHandlers` | Implement operations declared by a contract, and what an [extension](/docs/extensions) adds |
-| `defineService` | Share server logic between operations |
-| `defineJob` | Define [background work](/docs/jobs-and-events) |
-| `defineCache` | Keep [slow results](/docs/caching) for a while |
-| `findMissingHandlers` | List operations and additions that nothing implements |
-| `pendingMigrations` | List unapplied migrations |
-| `databaseDrift` | Inspect supported differences between the model and database |
-| `applyPendingMigrations` | Run unapplied migrations |
+| Function                 | Purpose                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `createApp`              | Assemble the app from its [configuration](/docs/configuration)                              |
+| `defineHandlers`         | Implement operations declared by a contract, and what an [extension](/docs/extensions) adds |
+| `defineService`          | Share server logic between operations                                                       |
+| `defineJob`              | Define [background work](/docs/jobs-and-events)                                             |
+| `defineCache`            | Keep [slow results](/docs/caching) for a while                                              |
+| `findMissingHandlers`    | List operations and additions that nothing implements                                       |
+| `pendingMigrations`      | List unapplied migrations                                                                   |
+| `databaseDrift`          | Inspect supported differences between the model and database                                |
+| `applyPendingMigrations` | Run unapplied migrations                                                                    |
 
 For a release pipeline, [`def9 migrate status`](/docs/cli/migrate-status) and [`def9 migrate`](/docs/cli/migrate) expose the migration workflow from the command line.
 

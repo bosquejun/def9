@@ -3,6 +3,10 @@ export type PermissionInfo = {
   name: string
   description: string
   label?: string | undefined
+  /** Set in an app with organizations, where "app" counts nowhere inside one. */
+  scope?: "app" | "tenant" | undefined
+  /** Set inside an organization: whether the viewer may put it in a role. */
+  grantable?: boolean | undefined
 }
 
 export type PermissionSet = {

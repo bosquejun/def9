@@ -6,7 +6,7 @@ import organizations from "@def9/organizations"
 
 import { startApp } from "./support/app.ts"
 
-const ownerRole = "rol_system_admin-built-in"
+const ownerRole = "rol_tenant_owner-built-in"
 
 test("people create organizations, invite others and hold roles inside each one", async () => {
   const app = await startApp()
@@ -52,7 +52,8 @@ test("people create organizations, invite others and hold roles inside each one"
     const viewer = await call("/auth/roles", {
       method: "POST",
       body: { name: "viewer" },
-      as: app.adminCookie,
+      as: alice,
+      org: acmeId,
     })
     assert.equal(viewer.status, 201)
     const viewerRole: string = viewer.body.data.id
@@ -155,7 +156,7 @@ test("people create organizations, invite others and hold roles inside each one"
     assert.equal((await call("/auth/roles", { as: bob })).status, 403)
     assert.equal(
       (await call("/auth/roles", { as: bob, org: acmeId })).status,
-      403
+      200
     )
 
     const removed = await call(current, {
@@ -213,62 +214,6 @@ test("the app hears once that an organization is gone", async () => {
     assert.equal(first.status, 200)
     await app.runJobs()
     assert.deepEqual(heard, [{ id: org, name: "Acme" }])
-  } finally {
-    await app.close()
-  }
-})
-
-test("staff open any organization with their own roles, and only they can list every one", async () => {
-  const app = await startApp()
-  try {
-    const dana = await app.signUp("dana@example.test", "Dana")
-    const created = await app.call("/organizations", {
-      method: "POST",
-      body: { name: "Delta" },
-      as: dana,
-    })
-    const delta: string = created.body.data.id
-
-    // The first admin holds system_admin app-wide, which can open any.
-    const opened = await app.call("/organizations/current", {
-      as: app.adminCookie,
-      org: delta,
-    })
-    assert.equal(opened.status, 200)
-    assert.equal(opened.body.data.roleId, null)
-    const members = await app.call("/organizations/current/members", {
-      as: app.adminCookie,
-      org: delta,
-    })
-    assert.equal(members.body.data.length, 1)
-    // Opening one that doesn't exist reads the same as for anyone else.
-    const missing = await app.call("/organizations/current", {
-      as: app.adminCookie,
-      org: "org_missing",
-    })
-    assert.equal(missing.body.error.code, "TENANT_NOT_FOUND")
-
-    const all = await app.call("/organizations/all", { as: app.adminCookie })
-    assert.deepEqual(
-      all.body.data.map(({ name }: { name: string }) => name),
-      ["Default organization", "Delta"]
-    )
-    const found = await app.call("/organizations/all?search=ELT", {
-      as: app.adminCookie,
-    })
-    assert.deepEqual(
-      found.body.data.map(({ name }: { name: string }) => name),
-      ["Delta"]
-    )
-    // Owning an organization doesn't make someone staff.
-    assert.equal(
-      (await app.call("/organizations/all", { as: dana })).status,
-      403
-    )
-    assert.equal(
-      (await app.call("/organizations/all", { as: dana, org: delta })).status,
-      403
-    )
   } finally {
     await app.close()
   }

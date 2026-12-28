@@ -352,3 +352,29 @@ test("a scope with a missing or empty filter fails instead of allowing every row
     )
   }
 })
+
+test("a resource can say itself that it runs inside a tenant", () => {
+  const define = (tenant?: "required" | "optional") =>
+    defineModule({
+      id: "scoped",
+      contract: defineContract({
+        entity: Item,
+        operations: { items: resource(Item, { tenant }) },
+      }),
+    })
+  for (const tenant of [undefined, "optional", "required"] as const) {
+    const { operations } = define(tenant).contract.operations.items
+    for (const operation of Object.values(operations)) {
+      const scope = "tenant" in operation ? operation.tenant : undefined
+      assert.equal(scope, tenant)
+    }
+  }
+  const register = (tenant?: "required" | "optional") => {
+    const scoped = define(tenant)
+    return defineHandlers(scoped, {
+      items: { model: defineModel(scoped, { tenant: true }) },
+    })
+  }
+  assert.doesNotThrow(() => register("required"))
+  assert.throws(() => register("optional"), /so every call needs one/)
+})

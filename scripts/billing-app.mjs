@@ -167,11 +167,14 @@ async function addCustomers({ base, stripe: { store }, admin, settled }) {
   await owner("billing/subscription/cancel", {}, "POST", { tenant: ending.id })
 
   // Enough to open the admin, and nothing in it.
-  const role = await admin("auth/roles", { name: "Member" })
-  await admin(
+  const role = await owner("auth/roles", { name: "Member" }, "POST", {
+    tenant: active.id,
+  })
+  await owner(
     `auth/roles/permissions/${role.id}`,
     { permissions: ["admin:access"] },
-    "PUT"
+    "PUT",
+    { tenant: active.id }
   )
   const invite = await owner(
     "organizations/current/invites",

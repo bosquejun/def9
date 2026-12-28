@@ -6,6 +6,7 @@ import {
   useModule,
   useModuleNavigate,
   usePermission,
+  useTenant,
 } from "@def9/admin-kit"
 import {
   Alert,
@@ -60,7 +61,10 @@ export default function NewRole() {
 
 function RoleSteps() {
   const { api, q } = useModule(contract)
-  const canListUsers = usePermission(contract, permissions.users.list)
+  const { id: tenant } = useTenant()
+  const listsUsers = usePermission(contract, permissions.users.list)
+  // An organization's members get their roles on its Members page.
+  const canListUsers = listsUsers && tenant === null
   const { steps, ...page } = newRolePage(canListUsers)
   const navigate = useModuleNavigate()
   const { data: installed } = useSuspenseQuery(
@@ -146,7 +150,11 @@ function RoleSteps() {
     setReached((current) => Math.max(current, index))
   }
 
-  const known = new Set(installed.map(({ name }) => name))
+  const known = new Set(
+    installed
+      .filter(({ grantable }) => grantable !== false)
+      .map(({ name }) => name)
+  )
   const last = step === steps.length - 1
 
   return (
@@ -215,7 +223,8 @@ function RoleSteps() {
                     chosen={chosen}
                     // Nothing is saved yet, so no row is marked as a change.
                     saved={chosen}
-                    locked={() => false}
+                    locked={(name) => !known.has(name)}
+                    lockLabel={"You don\u2019t have it"}
                     onToggle={(names, on) =>
                       setChosen((current) => toggled(current, names, on))
                     }

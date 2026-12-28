@@ -1,72 +1,55 @@
 import {
   defineService,
   Page,
-  UniqueConflictError,
   type InstalledPermission,
 } from "@def9/core/server"
+import type { PermissionScope } from "@def9/core/adapters"
 import type { z } from "zod"
 
 import type { contract } from "../../contract.ts"
 import auth from "../../index.ts"
 import {
-  keptBySystemAdmin,
   manageRolesPermission,
+  ownerRole,
   systemAdminRole,
 } from "../../roles.ts"
 import {
   apiKeyRolesModel,
-  permissionsModel,
+  apiKeysModel,
   rolePermissionsModel,
   rolesModel,
   userRolesModel,
   usersModel,
 } from "../models.ts"
+import { appItself } from "../tenant.ts"
+import { roleFields, roleGrantsService } from "./grants.ts"
 
 type RoleId = z.output<typeof rolesModel.schema.shape.id>
 type UserId = z.output<typeof usersModel.schema.shape.id>
+type KeyId = z.output<typeof apiKeysModel.schema.shape.id>
 type Pagination = z.output<
   (typeof contract.operations)["listRoleMembers"]["input"]
 >["pagination"]
 
-const roleFields = ["id", "name", "createdAt", "updatedAt"] as const
 /** The user ID Def9 gives the system actor. */
 const systemUserId = "system"
+
+const ownerIsNotAppWide =
+  "The built-in owner role is only held inside an organization."
 
 const isApiKeyId = (id: string) => id.startsWith("key_")
 
 /** Stores roles, the permissions they grant, and who holds them. */
 export const rolesService = defineService(auth, {
   lifetime: "module",
-  setup: ({ model, options, appError, transaction }) => {
+  setup: ({ model, options, appError, transaction, use }) => {
     const users = model(usersModel)
     const roles = model(rolesModel)
-    const registry = model(permissionsModel)
     const grants = model(rolePermissionsModel)
     const assignments = model(userRolesModel)
     const keyAssignments = model(apiKeyRolesModel)
-    let installed: readonly InstalledPermission[] = []
-
-    /** Inserts a row unless it exists, including when another instance adds it first. */
-    async function ensure(
-      exists: () => Promise<unknown>,
-      create: () => Promise<unknown>
-    ) {
-      if (await exists()) return
-      try {
-        await create()
-      } catch (error) {
-        if (!(await exists())) throw error
-      }
-    }
-
-    async function findRole(id: string) {
-      const key = rolesModel.schema.shape.id.safeParse(id)
-      const role = key.success
-        ? await roles.findById(key.data, { select: roleFields })
-        : null
-      if (!role) throw appError("ROLE_NOT_FOUND", `No role with ID ${id}`)
-      return role
-    }
+    const keys = model(apiKeysModel)
+    const { declared, ensure, findRole, seed } = use(roleGrantsService)
 
     async function requireUser(id: string) {
       const key = usersModel.schema.shape.id.safeParse(id)
@@ -74,41 +57,6 @@ export const rolesService = defineService(auth, {
         ? await users.findById(key.data, { select: ["id"] })
         : null
       if (!user) throw appError("USER_NOT_FOUND", `No user with ID ${id}`)
-    }
-
-    const nameTaken = (name: string) =>
-      appError("ROLE_NAME_TAKEN", `A role named ${name} already exists.`)
-
-    /** Writes a role name that another request may take after requireFreeName(). */
-    async function writeName<Result>(
-      name: string,
-      write: () => Promise<Result>
-    ) {
-      try {
-        return await write()
-      } catch (error) {
-        if (error instanceof UniqueConflictError) throw nameTaken(name)
-        throw error
-      }
-    }
-
-    async function requireFreeName(name: string, ownId?: string) {
-      const [taken] = await roles.findMany({
-        select: ["id"],
-        where: ["name", name],
-        limit: 1,
-      })
-      if (taken && taken.id !== ownId) {
-        throw nameTaken(name)
-      }
-    }
-
-    function grant(roleId: string, permission: string) {
-      const id = `${roleId}:${permission}`
-      return ensure(
-        () => grants.findById(id, { select: ["id"] }),
-        () => grants.create({ id, roleId, permission })
-      )
     }
 
     async function assign(userId: string, roleId: string) {
@@ -119,10 +67,22 @@ export const rolesService = defineService(auth, {
       )
     }
 
-    async function roleIds(userId: string): Promise<string[]> {
+    /**
+     * The roles someone holds app-wide, or in the tenant. Only a key's roles
+     * in a tenant are stored here, since the tenant's module has everyone else's.
+     */
+    async function roleIds(
+      userId: string,
+      tenantId = appItself
+    ): Promise<string[]> {
       // The system actor runs with the grants of system_admin and no others.
       if (userId === systemUserId) return [systemAdminRole.id]
       if (isApiKeyId(userId)) {
+        const key = await keys.findById(userId as KeyId, {
+          select: ["tenantId"],
+        })
+        // A key works in the one place it belongs to.
+        if (key?.tenantId !== tenantId) return []
         const rows = await keyAssignments.findMany({
           select: ["roleId"],
           where: ["keyId", userId],
@@ -136,8 +96,14 @@ export const rolesService = defineService(auth, {
       return rows.map(({ roleId }) => roleId)
     }
 
-    async function rolesOf(userId: string) {
-      const ids = (await roleIds(userId)) as z.output<
+    /** The roles that count where a check is made: those held in its tenant, if any. */
+    const heldRoles = async (userId: string, scope?: PermissionScope) =>
+      scope && !isApiKeyId(userId)
+        ? scope.roles
+        : roleIds(userId, scope?.tenant)
+
+    async function rolesOf(userId: string, tenantId?: string) {
+      const ids = (await roleIds(userId, tenantId)) as z.output<
         typeof rolesModel.schema.shape.id
       >[]
       if (!ids.length) return []
@@ -146,15 +112,6 @@ export const rolesService = defineService(auth, {
         where: ["id", ids],
         orderBy: [["name", "asc"]],
       })
-    }
-
-    async function permissionsOf(roleId: string) {
-      const rows = await grants.findMany({
-        select: ["permission"],
-        where: ["roleId", roleId],
-        orderBy: [["permission", "asc"]],
-      })
-      return rows.map(({ permission }) => permission)
     }
 
     async function grantedBy(ids: readonly string[]) {
@@ -167,21 +124,44 @@ export const rolesService = defineService(auth, {
     }
 
     /**
+     * Whether the roles may be held where the check is made. An organization
+     * has its own, and those that all of them share. The app has the rest.
+     * A role that was removed grants nothing, so it fits anywhere.
+     */
+    async function fit(ids: readonly string[], scope?: PermissionScope) {
+      if (!ids.length) return true
+      const found = await roles.findMany({
+        select: ["id", "tenantId"],
+        where: ["id", ids as RoleId[]],
+      })
+      const shared = [ownerRole.id, ...(scope?.shared ?? [])]
+      return found.every(({ id, tenantId }) =>
+        scope
+          ? tenantId === scope.tenant || shared.includes(id)
+          : tenantId === appItself && id !== ownerRole.id
+      )
+    }
+
+    /**
      * Whether the holder has every permission of the roles, or could grant
-     * them to themselves. Roles held in a tenant count for a check inside it,
-     * but managing roles is app-wide, so there it lets nobody skip the check.
+     * them to themselves. Inside a tenant only the roles held there count, and
+     * managing its roles lets nobody skip the check, because a role there can
+     * only grant what whoever edits it has. App-wide permissions do nothing
+     * there, so they need no cover.
      */
     async function covers(
       holderId: string,
       ids: readonly string[],
-      tenantRoles: readonly string[] = []
+      scope?: PermissionScope
     ) {
+      if (!(await fit(ids, scope))) return false
       // Def9 can't compare permissions that the app answers itself.
       if (options.hasPermission) return true
-      const appWide = await grantedBy(await roleIds(holderId))
-      if (appWide.has(manageRolesPermission)) return true
-      const held = new Set([...appWide, ...(await grantedBy(tenantRoles))])
-      return [...(await grantedBy(ids))].every((name) => held.has(name))
+      const held = await grantedBy(await heldRoles(holderId, scope))
+      if (!scope && held.has(manageRolesPermission)) return true
+      return [...(await grantedBy(ids))].every(
+        (name) => held.has(name) || (scope && declared().appWide.has(name))
+      )
     }
 
     /** Whether the user is the only one left holding system_admin. */
@@ -223,27 +203,17 @@ export const rolesService = defineService(auth, {
       hasSystemAdmin,
       releaseSystemAdmin,
 
-      /**
-       * Records permissions seen for the first time and grants each to
-       * system_admin once, so a grant an admin removes later stays removed.
-       */
-      async registerPermissions(permissions: readonly InstalledPermission[]) {
-        installed = permissions
-        const seen = new Set(
-          (await registry.findMany({ select: ["name"] })).map(
-            ({ name }) => name
-          )
+      /** Takes in what the installed modules declare, before anyone calls. */
+      async registerPermissions(
+        permissions: readonly InstalledPermission[],
+        hasTenants: boolean
+      ) {
+        const appWide = new Set(
+          permissions
+            .filter(({ scope }) => scope === "app")
+            .map(({ name }) => name)
         )
-        for (const { name } of permissions) {
-          if (seen.has(name)) continue
-          // Granted first, so an interrupted start repeats it.
-          await grant(systemAdminRole.id, name)
-          await ensure(
-            () => registry.findById(name, { select: ["name"] }),
-            () =>
-              registry.create({ name, firstSeenAt: new Date().toISOString() })
-          )
-        }
+        await seed({ installed: permissions, appWide, hasTenants })
       },
 
       /**
@@ -257,20 +227,27 @@ export const rolesService = defineService(auth, {
        * Finds the roles to give a new API key. The creator needs every
        * permission they grant, so a key can't raise anyone's access.
        */
-      async findGrantable(creatorId: string, ids: readonly string[]) {
-        const found = await Promise.all([...new Set(ids)].map(findRole))
+      async findGrantable(
+        ids: readonly string[],
+        canGrant: (roles: readonly string[]) => Promise<boolean>,
+        tenantId: string
+      ) {
+        const found = await Promise.all(
+          [...new Set(ids)].map((id) => findRole(id, [appItself, tenantId]))
+        )
         if (
-          !(await covers(
-            creatorId,
-            found.map(({ id }) => id)
-          ))
+          tenantId === appItself &&
+          found.some(({ id }) => id === ownerRole.id)
         ) {
+          throw appError("ROLE_NOT_ALLOWED", ownerIsNotAppWide)
+        }
+        if (!(await canGrant(found.map(({ id }) => id)))) {
           throw appError(
             "ROLE_NOT_ALLOWED",
-            "These roles grant permissions you don't have."
+            "These roles belong elsewhere, or grant permissions you don't have."
           )
         }
-        return found
+        return found.map(({ id, name }) => ({ id, name }))
       },
 
       async assignToKey(keyId: string, roleId: string) {
@@ -299,18 +276,27 @@ export const rolesService = defineService(auth, {
           )
       },
 
-      listPermissions: () => [...installed],
+      /** Roles to hold app-wide, which the owner role never is. */
+      async listNames() {
+        const all = await roles.findMany({
+          select: ["id", "name"],
+          where: ["tenantId", appItself],
+          orderBy: [["name", "asc"]],
+        })
+        return all.filter(({ id }) => id !== ownerRole.id)
+      },
 
-      listNames: () =>
-        roles.findMany({ select: ["id", "name"], orderBy: [["name", "asc"]] }),
-
-      /** The roles the caller may give, and the names of those they ask for by ID. */
+      /**
+       * The roles the caller may give, and the names of those they ask for by
+       * ID. An organization's roles are never named to anyone outside it.
+       */
       async listChoices(
         canGrant: (roles: readonly string[]) => Promise<boolean>,
-        ids: readonly string[] = []
+        { ids = [], tenantId }: { ids?: readonly string[]; tenantId: string }
       ) {
         const all = await roles.findMany({
           select: ["id", "name"],
+          where: ["tenantId", [appItself, tenantId]],
           orderBy: [["name", "asc"]],
         })
         const choices = []
@@ -324,15 +310,16 @@ export const rolesService = defineService(auth, {
       },
 
       /**
-       * Whether the user's roles grant the permission. Roles held in a tenant,
-       * such as an organization, count too, for a check inside that tenant.
+       * Whether the user's roles grant the permission. A check inside a
+       * tenant, such as an organization, names the roles they hold there, and
+       * no others count.
        */
       async hasPermission(
         userId: string,
         permission: string,
-        tenantRoles: readonly string[] = []
+        scope?: PermissionScope
       ) {
-        const ids = [...new Set([...(await roleIds(userId)), ...tenantRoles])]
+        const ids = [...(await heldRoles(userId, scope))]
         if (!ids.length) return false
         const found = await grants.findMany({
           select: ["id"],
@@ -345,74 +332,19 @@ export const rolesService = defineService(auth, {
         return found.length > 0
       },
 
-      async create(name: string) {
-        await requireFreeName(name)
-        return writeName(name, () => roles.create({ name }))
-      },
-
-      async rename(id: string, name: string) {
-        const role = await findRole(id)
-        if (role.id === systemAdminRole.id) {
-          throw appError(
-            "ROLE_PROTECTED",
-            `The ${systemAdminRole.name} role can't be renamed.`
-          )
-        }
-        await requireFreeName(name, role.id)
-        await writeName(name, () => roles.update(role.id, { name }))
-        return findRole(id)
-      },
-
-      async getPermissions(id: string) {
-        const role = await findRole(id)
-        return { id: role.id, permissions: await permissionsOf(role.id) }
-      },
-
-      /** Replaces what a role grants. A failure leaves the old grants as they were. */
-      setPermissions(id: string, permissions: readonly string[]) {
-        return transaction(async () => {
-          const role = await findRole(id)
-          const current = new Set(await permissionsOf(role.id))
-          const next = new Set(permissions)
-          const known = new Set<string>(installed.map(({ name }) => name))
-          // A grant for a module that is no longer installed may stay.
-          const unknown = [...next].filter(
-            (name) => !known.has(name) && !current.has(name)
-          )
-          if (unknown.length) {
-            throw appError(
-              "UNKNOWN_PERMISSION",
-              `No installed module declares ${unknown.join(", ")}.`,
-              { permissions: unknown }
-            )
-          }
-          // Without these, nobody could open the admin or fix its roles.
-          const dropped =
-            role.id === systemAdminRole.id
-              ? keptBySystemAdmin.filter(
-                  (name) =>
-                    (known.has(name) || current.has(name)) && !next.has(name)
-                )
-              : []
-          if (dropped.length) {
-            throw appError(
-              "ROLE_PROTECTED",
-              `The ${systemAdminRole.name} role must keep ${dropped.join(" and ")}.`
-            )
-          }
-          for (const name of next) {
-            if (!current.has(name)) await grant(role.id, name)
-          }
-          for (const name of current) {
-            if (!next.has(name)) await grants.delete(`${role.id}:${name}`)
-          }
-          return { id: role.id, permissions: await permissionsOf(role.id) }
+      /** The roles someone may see there: its own, and the owner role. */
+      async visibleIn(tenantId: string): Promise<RoleId[]> {
+        const own = await roles.findMany({
+          select: ["id"],
+          where: ["tenantId", tenantId],
         })
+        const ids = own.map(({ id }) => id)
+        return tenantId === appItself ? ids : [ownerRole.id as RoleId, ...ids]
       },
 
       /** Users holding a role, most recently given it first. */
       async listMembers(roleId: string, pagination: Pagination) {
-        const role = await findRole(roleId)
+        const role = await findRole(roleId, [appItself])
         const held = await assignments.findMany({
           select: ["userId", "createdAt"],
           where: ["roleId", role.id],
@@ -443,7 +375,10 @@ export const rolesService = defineService(auth, {
 
       async assignRole(userId: string, roleId: string) {
         await requireUser(userId)
-        await findRole(roleId)
+        const role = await findRole(roleId, [appItself])
+        if (role.id === ownerRole.id) {
+          throw appError("ROLE_PROTECTED", ownerIsNotAppWide)
+        }
         await assign(userId, roleId)
       },
 

@@ -109,12 +109,20 @@ export function createResourceHandlers(
     )
   }
 
-  function policyContext({ authUser, actor, use, tenant }: HandlerContext) {
+  function policyContext({
+    authUser,
+    actor,
+    use,
+    tenant,
+    canGrantRoles,
+  }: HandlerContext) {
     return {
       // Operations that aren't public always have a caller.
       authUser: authUser as AuthUser,
       actor: actor as Actor,
       use,
+      tenant,
+      canGrantRoles,
       async can(permission: Permission) {
         if (!declaresPermission(module.contract.permissions, permission)) {
           throw new Error(`Unknown module permission "${permission.name}"`)

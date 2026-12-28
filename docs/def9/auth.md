@@ -88,7 +88,8 @@ const { data } = await app
 ```
 
 - **It has the permissions of its roles and no others.** The roles are the same ones users hold. Without any, a key reaches public operations and those that only need a signed-in caller. Changing what a role grants applies to its keys on their next request. To give a key other roles, create a new one.
-- **Nobody can create a key with more access than they have.** The creator needs every permission the roles grant, or `auth:roles.manage`. With your own `hasPermission`, Def9 can't compare permissions and skips this check, and your function receives the key's ID.
+- **It belongs to one place.** Created inside a tenant, such as an organization, it works only there, and `auth__api_keys.tenantId` says where. That's empty for the app's own keys, which work only outside tenants. See [who runs the app](organizations.md#who-runs-the-app).
+- **Nobody can create a key with more access than they have.** The creator needs every permission the roles grant, or `auth:roles.manage` for one of the app's own keys. Inside an organization, only the creator's role there counts. With your own `hasPermission`, Def9 can't compare permissions and skips this check, and your function receives the key's ID.
 - **Handlers see a service.** `actor` is `{ kind: 'service', id }`, and `authUser` is `{ id, principal: 'service', name, roles }` with a `key_` ID. Records a key creates through `ownedBy` belong to the key, so don't point an owner column at `auth__users` with a foreign key if keys may write to it.
 - **It can't act on accounts or keys.** `getSession`, `signOut`, the session operations, `changePassword`, `setPassword`, the operations for connected accounts, `createResetToken` and the key operations answer `SIGN_IN_REQUIRED`, whatever the key's roles. A stolen key therefore can't replace itself, and revoking it ends the access. The exception is a key with `auth:roles.manage`, which can make any account an admin, so avoid giving it to one.
 - **It outlives its creator.** Removing a user leaves the keys they made. `listApiKeys` shows who created each.
@@ -128,7 +129,7 @@ See the [password reset tests](../../packages/modules/auth/tests/password-resets
 
 **An email address never decides whose account it is.** Def9 doesn't check the addresses people sign up with. If a matching address were enough, someone could sign up with a victim's address and a password, wait until the victim continues with Google, and share the account from then on. So the first sign-in with a taken address answers `EMAIL_TAKEN`, and the owner connects the two after signing in. From then on, only the provider's own user ID counts, so a changed address changes nothing.
 
-- **Creating an account** needs an address the provider has checked. `signUp: false` refuses new people, and still lets everyone in who is connected.
+- **Creating an account** needs an address the provider has checked. `signUp: false` refuses new people without an [invite](#invites-while-sign-up-is-off), and still lets everyone in who is connected.
 - **Connecting an account and setting a first password** need a sign-in from the last 15 minutes, because both leave a lasting way in for whoever finds a browser open. Removing one doesn't. While someone is at the provider they get 10 minutes more. Their session is checked again once the provider has answered, because a password reset may have ended it by then.
 - **The last way to sign in can't be removed.** Accounts at a provider the app no longer has don't count as one.
 - **Def9 keeps the provider's user ID and the address last seen there**, and no tokens, so there's nothing to steal that opens the account at Google or GitHub.
@@ -153,7 +154,7 @@ See the tests for [the rules](../../packages/modules/auth/tests/identities.test.
 auth__users     id (usr_), email (unique), name?, passwordHash?, createdAt, updatedAt
 auth__sessions  id (ses_), tokenHash = sha256(token) (unique), userId → users (cascade), ip?, userAgent?, lastSeenAt, expiresAt, createdAt
 auth__identities  id (idn_), userId → users (cascade), provider, providerUserId (unique with provider), email?, createdAt
-auth__api_keys  id (key_), name, createdBy, keyHash (unique), expiresAt, createdAt
+auth__api_keys  id (key_), name, tenantId (empty for the app's own), createdBy, keyHash (unique), expiresAt, createdAt
 auth__api_key_roles     id = keyId:roleId, keyId → api_keys (cascade), roleId → roles (cascade), createdAt
 auth__roles     id (rol_), name (unique), createdAt, updatedAt
 auth__permissions       name, firstSeenAt
@@ -249,6 +250,15 @@ A successful invocation reports the change as `result.session`: the token and ex
 - **Equal timing:** sign-in with an unknown email still runs a verify against a dummy hash, so response time doesn't reveal which accounts exist.
 - **Rate limits:** sign-in is limited per IP and per email. See [Sign-in limits](#sign-in-limits).
 
+## Invites while sign-up is off
+
+`signUp: false` keeps strangers out, not the people someone invited. `signUp` and `finishProviderSignIn` take an `invite`, and auth asks the tenant provider's `isInviteOpen` whether it would still work. Auth never learns what it's for, and without a tenant provider no invite does.
+
+- **One invite, one account.** It stays open until it's accepted, so auth stores its hash in `auth__invited_accounts` in the transaction that creates the account. A leaked link can't make more. A failed attempt, such as a weak password, doesn't count. Removing the account doesn't free the invite.
+- **It isn't used up.** The new person still accepts it to join.
+- **A provider never sees it.** It waits in the browser and goes only to `finishProviderSignIn`, not into the state that Google gets.
+- **While sign-up is on**, `invite` is ignored.
+
 ## First start: system admin setup
 
 ### The `system_admin` role
@@ -257,6 +267,23 @@ A successful invocation reports the change as `result.session`: the token and ex
 - **A normal role with seeded grants.** It goes through the same checks as every other role: there is no bypass anywhere. Its power comes only from the grant rows auth seeds for it.
 - **Seeded once per permission.** Auth keeps a `permissions` registry (`name, firstSeenAt`). On startup, any permission it has never seen before is recorded and granted to `system_admin` once. A grant a system admin later removes on purpose stays removed.
 - **Can't be deleted or renamed**, always keeps `auth:roles.manage`, and `admin:access` when the admin is installed, and the last user holding it can't lose it. Apps create their own editable roles (an "editor", say) next to it.
+
+### The `Owner` role
+
+- **Built in, only in apps with tenants**, such as those with organizations. Auth adds it at startup with what `system_admin` grants then, minus permissions with `scope: "app"`. If the app has a role of that name, it's called "Organization owner".
+- **Seeded like `system_admin`** from then on, with each new permission whose scope is `"tenant"`, the default.
+- **Never held app-wide.** `assignRole` and the app's own API keys refuse it, and it can't be given a permission with `scope: "app"`.
+- **Can't be deleted, or changed from inside an organization.** Whoever runs the app can rename it, because everything finds it by its ID, and its permissions can be changed without touching `system_admin`.
+
+### Roles of an organization
+
+`auth__roles.tenantId` says who a role belongs to: an organization, or the app when it's empty. Names are unique within each.
+
+- **The same operations serve both.** `resource(Role, { tenant: "optional" })` and its siblings work on the open organization's roles, or on the app's own outside any. A role that belongs elsewhere answers `404 ROLE_NOT_FOUND`, so its ID tells nobody anything. Assigning roles to accounts and listing who holds them stay app-wide.
+- **A role is held only where it belongs.** `canGrantRoles` refuses any other. The exceptions are `Owner` and what the tenant provider lists in `sharedRoles`, such as an app's own `ownerRole`.
+- **Managing roles raises nobody's access there.** An editor can only add permissions they have in that organization, and can't change or remove a role that grants more. Permissions with `scope: "app"` aren't offered. Outside organizations, `auth:roles.manage` still amounts to full access.
+- **Migration `0011_role_tenant`** makes the tables again, because SQLite can't drop the old rule on names. Members of organizations held the app's roles before, so each organization gets a copy of those it uses, and its members and unused invites move to the copy. The app's own role and who holds it stay as they were. A migration can't read the `ownerRole` option. If some organization has nobody holding a built-in role, the roles that every organization has in use stay shared.
+- **Removing an organization leaves its roles behind** as rows nothing can reach.
 
 ### The setup flow
 

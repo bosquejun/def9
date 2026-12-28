@@ -8,12 +8,24 @@ seo:
 
 ## Members
 
-Everyone in an organization holds one role there. Roles come from the same list as [everywhere else](/docs/auth#roles), but count only inside that organization. Owning one gives no access to the rest of the app, even though the owner's role is `system_admin`. The admin calls that role **Owner** in an organization.
+Everyone in an organization holds one role there. It counts only inside that organization, so owning one gives no access to the rest of the app.
+
+Owners hold the built-in **Owner** role, which starts with every permission that counts inside an organization. To give people less, [make a role](#roles) for them.
 
 <include>../../../generated/organizations/members.mdx</include>
 
 - **Nobody can give more access than they have.** To invite someone, change their role or remove them, you need every permission in their role and in the new one.
 - **Someone always holds the owner role.** The last owner can't leave, be removed or get another role.
+
+## Roles
+
+Each organization makes its own roles, such as one that only manages members. In the admin, open the organization, then **Roles** in the settings. With the API, call the [role operations](/docs/auth#roles) with the `Def9-Tenant` header:
+
+- **Nobody else can see or use them.** That goes for other organizations and for the people who run the app. Two organizations can each have a role called "Editor".
+- **They can't grant more than their maker has.** Creating and changing roles takes `auth:roles.manage` in the organization, which owners have. Someone with it can add only permissions they have there, and can't change a role that grants more.
+- **The Owner role is the same everywhere.** An organization can't change it. Whoever runs the app can.
+
+Roles made outside organizations are for the people who run the app, and can't be held inside one.
 
 ## Invites
 
@@ -22,6 +34,8 @@ There's no email yet, so you send invites yourself. In the admin, **Invites** ma
 For a page of your own, put the token from `createInvite` in a link to it. Show what the invite is for with `previewInvite`, which works before someone signs in, then join with `acceptInvite`.
 
 <include>../../../generated/organizations/invites.mdx</include>
+
+**With `signUp: false`, an invite still lets a new person in.** Pass its token to `signUp` as `invite`, or to `finishProviderSignIn` after Google or GitHub. It creates one account, which then accepts it. The admin does this for you.
 
 An invite works once. It also stops working if whoever made it leaves, or could no longer give that role.
 

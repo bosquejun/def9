@@ -2,9 +2,15 @@ import { z } from "zod"
 
 const permissionKey = z.string().regex(/^[a-z][a-zA-Z0-9]*$/)
 const permissionText = z.string().refine((value) => value.trim().length > 0)
+const permissionScope = z
+  .enum(["app", "tenant"])
+  .describe(
+    'Where a role may grant the permission. "tenant" lets a role held inside a tenant, such as an organization, grant it there, and a role held app-wide grant it everywhere. Use "app" when it reaches beyond one tenant, such as listing every customer: only a role held app-wide grants it. Defaults to "tenant".'
+  )
 const permissionInfo = z.strictObject({
   description: permissionText,
   label: permissionText.optional(),
+  scope: permissionScope.default("tenant"),
 })
 const permissionDefinitions = z.record(
   permissionKey,
@@ -13,6 +19,8 @@ const permissionDefinitions = z.record(
 
 export const permissionSchema = permissionInfo
   .extend({
+    // Always set by definePermissions(), so only its argument has the default.
+    scope: permissionScope,
     name: z
       .string()
       .regex(/^[a-z][a-zA-Z0-9]*(?:\.[a-z][a-zA-Z0-9]*)?$/)
@@ -44,7 +52,7 @@ export const permissionsSchema = z
     }
   })
 
-type PermissionDefinitions = z.infer<typeof permissionDefinitions>
+type PermissionDefinitions = z.input<typeof permissionDefinitions>
 type PermissionGroup = z.infer<typeof permissionGroupSchema>
 type Permissions = Readonly<Record<string, Permission | PermissionGroup>>
 
@@ -179,6 +187,15 @@ export function declaresPermission(
 ) {
   return permissionEntries(permissions ?? {}).some(
     ([path, declared]) => path === name && declared.description === description
+  )
+}
+
+/** The names, without the module ID, of the permissions only a role held app-wide grants. */
+export function appWidePermissions(permissions: Permissions = {}) {
+  return new Set(
+    permissionEntries(permissions)
+      .filter(([, { scope }]) => scope === "app")
+      .map(([path]) => path)
   )
 }
 

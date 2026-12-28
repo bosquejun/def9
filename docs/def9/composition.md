@@ -4,7 +4,7 @@ Most modules stand alone. The **app** is the only place that knows which modules
 
 ## Links
 
-*Planned. Billing works without links, through a binding for `resolveCustomer`. The examples show how one could replace it.*
+_Planned. Billing works without links, through a binding for `resolveCustomer`. The examples show how one could replace it._
 
 A link is an app-level relation between models of two modules. Neither module knows about it.
 
@@ -13,7 +13,7 @@ A link is an app-level relation between models of two modules. Neither module kn
 export const userCustomer = defineLink({
   from: auth.models.users,
   to: billing.models.customers,
-  cardinality: 'one-to-one',   // 'one-to-many' | 'many-to-many'
+  cardinality: "one-to-one", // 'one-to-many' | 'many-to-many'
 })
 ```
 
@@ -31,7 +31,9 @@ defineConfig({ modules: [auth(), billing()], links: [userCustomer] })
 
 ```ts
 const customerIds = await userCustomer.toFor(authUser.id)
-const customers   = (await ctx.api(billing).customers.getMany({ ids: customerIds })).data
+const customers = (
+  await ctx.api(billing).customers.getMany({ ids: customerIds })
+).data
 ```
 
 What comes back is shaped by the target operation's `output` schema, never raw rows. Calls are batched and deduplicated per request.
@@ -59,7 +61,11 @@ export const contract = defineContract({
   gaps: {
     sendEmail: gap({
       description: "Sends one email.",
-      input: z.object({ to: z.string(), subject: z.string(), body: z.string() }),
+      input: z.object({
+        to: z.string(),
+        subject: z.string(),
+        body: z.string(),
+      }),
       output: z.void(),
     }),
   },
@@ -83,7 +89,11 @@ export default defineConfig({
   modules: [auth(), email()],
   bindings: [
     bind(auth.contract.gaps.sendEmail, async (input, { api }) => {
-      await api(email).send({ to: input.to, subject: input.subject, html: input.body })
+      await api(email).send({
+        to: input.to,
+        subject: input.subject,
+        html: input.body,
+      })
     }),
   ],
 })
@@ -103,13 +113,13 @@ export default defineConfig({
 
 ### Gaps, events and workflows
 
-| | Gap | Event | Workflow (maybe, much later) |
-| --- | --- | --- | --- |
-| What it is | The module **asks** the app for one thing | The module **announces** something happened | Several ordered steps with saved state |
-| Listeners | Exactly one, or the default | Zero to many | One process |
-| Result | Awaited and used | Ignored | Tracked per step |
-| On failure | The operation fails | The operation still succeeds; listeners retry | Resumes, or undoes earlier steps |
-| Example | `auth.sendEmail` | `auth.userSignedUp` | checkout: reserve stock, charge, create order |
+|            | Gap                                       | Event                                         | Workflow (maybe, much later)                  |
+| ---------- | ----------------------------------------- | --------------------------------------------- | --------------------------------------------- |
+| What it is | The module **asks** the app for one thing | The module **announces** something happened   | Several ordered steps with saved state        |
+| Listeners  | Exactly one, or the default               | Zero to many                                  | One process                                   |
+| Result     | Awaited and used                          | Ignored                                       | Tracked per step                              |
+| On failure | The operation fails                       | The operation still succeeds; listeners retry | Resumes, or undoes earlier steps              |
+| Example    | `auth.sendEmail`                          | `auth.userSignedUp`                           | checkout: reserve stock, charge, create order |
 
 Rule of thumb: if the module can't finish without the answer, it's a gap. If it's only telling the world, it's an event.
 
@@ -164,9 +174,10 @@ When links exist, a link can fill a gap too. Today the app binds billing's `reso
 ```ts
 userCustomer.bind(billing.resolveCustomer, async ({ authUser, link }) =>
   link.toFor(authUser.id, {
-    onMissing: 'create',
+    onMissing: "create",
     from: (u) => ({ email: u.email, name: u.name }),
-  }))
+  })
+)
 ```
 
 `onMissing: 'create'` creates and links a record the first time it's needed, which covers sign-up without events.
@@ -179,7 +190,7 @@ const { data } = await api(billing).getAccount()
 
 // outside a request: the actor is required
 await app.api(billing).as(user).getAccount()
-await app.api(auth).asSystem('seed').createRole(role)
+await app.api(auth).asSystem("seed").createRole(role)
 ```
 
 Handlers and context services receive `api` in their context. Module services outlive any one request and have no actor, so they don't. These docs write `ctx.api()` for this function. Start the app before using `app.api()`.

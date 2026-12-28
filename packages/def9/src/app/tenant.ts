@@ -48,7 +48,7 @@ export const resolvedTenantSchema = z.strictObject({
     .readonly()
     .default([])
     .describe(
-      "Role IDs the caller holds in this tenant. The auth provider grants their permissions inside the tenant only."
+      "Role IDs the caller holds in this tenant. The auth provider grants their permissions inside the tenant only, and no role held outside it counts there."
     ),
 })
 export type ResolvedTenant = z.output<typeof resolvedTenantSchema> &
@@ -56,7 +56,21 @@ export type ResolvedTenant = z.output<typeof resolvedTenantSchema> &
 
 type Awaitable<T> = T | Promise<T>
 
+/** What someone may do now, by full permission name, app-wide or with their roles in a tenant. */
+export type HolderAccess = Readonly<{
+  can(permission: `${string}:${string}`): Promise<boolean>
+  /** Whether they may give these roles to someone. */
+  canGrantRoles(roles: readonly string[]): Promise<boolean>
+}>
+
 export const tenantProviderSchema = z.strictObject({
+  sharedRoles: z
+    .array(z.string().min(1))
+    .readonly()
+    .optional()
+    .describe(
+      "IDs of roles that any tenant may hold, though they belong to none of them, such as the one its owners get."
+    ),
   resolve: z.custom<
     (request: {
       /** The caller, or null for a public operation. */
@@ -67,12 +81,29 @@ export const tenantProviderSchema = z.strictObject({
        */
       tenant: string
       /**
-       * Whether the caller holds a permission app-wide, by its full name such
-       * as organizations:organizations.enter. Lets staff into any tenant.
+       * Whether the caller holds a permission app-wide, by its full name. A
+       * provider that lets such a caller in also decides their roles there,
+       * because the ones they hold app-wide don't count inside a tenant.
        */
       can: (permission: `${string}:${string}`) => Promise<boolean>
     }) => Awaitable<z.input<typeof resolvedTenantSchema> | null>
   >((value) => typeof value === "function"),
+  isInviteOpen: z
+    .custom<
+      (request: {
+        /** What the visitor got, such as the token in a link. */
+        invite: string
+        /** Whoever made the invite may have lost the access it takes. */
+        accessOf: (
+          userId: string,
+          tenant?: { id: string; roles: readonly string[] }
+        ) => HolderAccess
+      }) => Awaitable<boolean>
+    >((value) => typeof value === "function")
+    .optional()
+    .describe(
+      "Whether an invite to a tenant would still work, without using it up. Auth asks it before letting someone new in while sign-up is turned off. Without it, no invite does that."
+    ),
 })
 /**
  * Decides which tenants a caller may act in. Resolving to null refuses the

@@ -22,12 +22,13 @@ const signUpInput = contract.operations.signUp.input.required({ name: true })
 /** Creates an account for someone who has none, and signs them in. */
 export function SignUp({
   providers,
+  invite,
   onSignedIn,
   onCancel,
   children,
 }: SignInProps & { providers: SignInProviders; onCancel: () => void }) {
   const { api, q } = useModule(contract)
-  const page = useProviderPage(api.startProviderSignIn)
+  const page = useProviderPage(api.startProviderSignIn, invite)
   const signUp = useMutation({
     ...q.signUp.mutationOptions({ invalidate: false }),
     gcTime: 0,
@@ -37,7 +38,7 @@ export function SignUp({
     validators: {
       onSubmit: signUpInput,
       onSubmitAsync: ({ value }) =>
-        submitErrors(() => signUp.mutateAsync(value)),
+        submitErrors(() => signUp.mutateAsync({ ...value, invite })),
     },
     onSubmit: onSignedIn,
   })

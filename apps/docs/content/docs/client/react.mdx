@@ -17,11 +17,7 @@ import type { ReactNode } from "react"
 const cache = new QueryClient()
 
 export function Providers({ children }: { children: ReactNode }) {
-  return (
-    <QueryClientProvider client={cache}>
-      {children}
-    </QueryClientProvider>
-  )
+  return <QueryClientProvider client={cache}>{children}</QueryClientProvider>
 }
 ```
 

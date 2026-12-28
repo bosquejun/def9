@@ -7,12 +7,12 @@ import { before, defineContract, defineModule, Def9Error } from "@def9/core"
 import { defineHandlers } from "@def9/core/server"
 import organizations from "@def9/organizations"
 import planLimits from "@def9/plan-limits"
+import { z } from "zod"
 
 import { base, startOrganization } from "./support/organization.ts"
 
 const invites = `${base}/current/invites`
 const manageMembers = "organizations:members.manage"
-const enterAny = "organizations:organizations.enter"
 const none = defineContract({ operations: {} })
 
 type Headers = Record<string, string>
@@ -29,14 +29,17 @@ test("a plan's member limit holds for everyone who may invite", async (t) => {
   const open = async () =>
     (await server.must("GET", invites, { headers: manager.headers })).data
 
-  const staff = await server.createRole("staff", [manageMembers, enterAny])
-  const key = await server.createKey("inviter", [staff])
+  const appKey = await server.createKey("app", ["rol_system_admin-built-in"])
+  const { data } = await server.must("POST", "/api/v1/auth/api-keys", {
+    headers: inside(owner.session),
+    body: { name: "inviter", roleIds: [manager.roleId] },
+  })
+  const { key } = z.object({ key: z.string() }).parse(data)
   for (const [who, headers] of Object.entries<Headers>({
     owner: owner.session,
     "owner with a password": owner.basic,
     manager: manager.session,
-    "app admin": server.admin.session,
-    "API key": key.bearer,
+    "the organization's API key": { authorization: `Bearer ${key}` },
   })) {
     const { status, code, message } = await invite(inside(headers))
     assert.deepEqual(
@@ -55,6 +58,8 @@ test("a plan's member limit holds for everyone who may invite", async (t) => {
   for (const [headers, ...expected] of [
     [{}, 401, "UNAUTHENTICATED"],
     [stranger.session, 404, "TENANT_NOT_FOUND"],
+    [server.admin.session, 404, "TENANT_NOT_FOUND"],
+    [appKey.bearer, 404, "TENANT_NOT_FOUND"],
     [viewer.session, 403, "FORBIDDEN"],
   ] as const) {
     const { status, code, text } = await invite(inside(headers))
@@ -95,7 +100,7 @@ test("an extension that breaks lets nobody past, and only the logs say why", asy
   // Nobody else can join, because joining takes an invite.
   const { server, owner, inside } = await startOrganization(t, [broken()])
   const headers = inside(owner.session)
-  const roleId = await server.createRole("viewer", [])
+  const roleId = await server.createRole("viewer", [], headers)
   const { status, code, text } = await server.call("POST", invites, {
     headers,
     body: { roleId },
