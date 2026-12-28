@@ -6,7 +6,7 @@ Researched 28 December 2026 from official docs, source code, security advisories
 
 ## Answer
 
-- **`"use cache"` works in a compiled npm package** (run), in a function or at the top of a file. Two setups break it. In a package under `serverExternalPackages` it's ignored without an error. An app without Cache Components can't build once something imports the file.
+- **`"use cache"` works in a compiled npm package** (run), in a function or at the top of a file, as long as Next.js bundles that package. Under `serverExternalPackages` it's ignored without an error. A bundled adapter can still call a core that stays outside.
 - **A package can cache its own functions, but not one that the app hands it** (run). A cached function gets plain values only, so `cached(fn)` can't be built on the directive. A package can offer helpers for the app's cached functions, or a cached function that takes an operation's name and input.
 - **A package can tell that it's inside** (run). `cacheTag()` without tags does nothing in a cached function and throws everywhere else. Next.js also refuses `cookies()` and `headers()` there by itself, however many helpers are in between.
 - **`AsyncLocalStorage` is empty inside** (run), without an error. A package that keeps the visitor there sees nobody.
@@ -29,6 +29,7 @@ Run in `next build` and `next dev`, with Turbopack and with webpack:
 
 - **Why it works.** The compiler applies the directive [to packages as well](https://github.com/vercel/next.js/blob/v16.5.3/crates/next-core/src/next_server/transforms.rs#L100-L153), for pages and route handlers. It skips `proxy.ts` and `instrumentation.ts`. A cached function called from `instrumentation.ts` ran again each time, without an error (run).
 - **Why an external package fails.** `cacheTag()` [checks a setting](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/use-cache/cache-tag.ts#L6-L11) that only bundled code has. The error wrongly blames `cacheComponents`. `cookies()` and `io()` do work there (run).
+- **A bundled package can call one that's outside.** A cached function in my adapter package called a stand-in core under `serverExternalPackages`. Tags, lifetimes and reuse all worked (run). Def9 needs this split, because [its other packages only work outside the bundle](https://github.com/bosquejun/def9/blob/d04641db631dd4719501e82a2131e0dbd0e89245/.scratch/nextjs/research/01-server-code.md).
 - **Without Cache Components**, any file with the directive [fails the build](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/01-directives/use-cache.mdx) (run). **Inference:** such files need an entry point of their own.
 - **Imports.** With TypeScript's `NodeNext`, `next/cache` doesn't resolve and `next/cache.js` does (run).
 
@@ -77,9 +78,10 @@ All of these were run:
 - **Order matters.** `{ a, b }` and `{ b, a }` are two entries. So are a missing property and an `undefined` one.
 - **Functions, class instances and symbols all become `"$T"`.** Two visitors passed as class instances shared one entry. The function can't call them or read a property, so using one fails instead of leaking.
 - **Module variables aren't in it.**
-- **Code that's looked up isn't in it.** The hash covers the function's file and its imports. My package's cached function found the app's function by name. Changing the app's function didn't change the key. **Inference:** that's harmless in memory. In a store that outlives a deployment, new code gets the old code's answers.
+- **Imported code is in the hash.** A change to a file behind a lazy `import()` gave a new key. So did a new version of a package outside the bundle.
+- **Code that's looked up isn't.** My package's cached function found the app's function by name. Changing the app's function didn't change the key. **Inference:** that's harmless in memory. In a store that outlives a deployment, new code gets the old code's answers.
 
-The plain text is in the server's memory, and goes to any cache handler as it is. Tags are also in a `.meta` file beside each prebuilt page (run). The docs [warn against secrets and emails in both](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/02-guides/authentication-with-cache-components.mdx).
+The plain text is in the server's memory, and goes to any cache handler as it is. A prebuilt page also has a `.meta` file with its tags. If part of that page is rendered per request, the file holds the arguments and results of its cached calls too, compressed but not encrypted (run). The docs [warn against secrets and emails in both](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/02-guides/authentication-with-cache-components.mdx).
 
 ## What survives
 
@@ -136,9 +138,9 @@ Run, unless marked:
 | The same, or `cookies()`, or `await io()`, inside `<Suspense>`                              | Static frame, and that part per request                            |
 | The same database, with `export const instant = false` on the page                          | The whole page per request                                         |
 | Calls a cached function that expires within 5 minutes, such as `cacheLife("seconds")`       | As uncached: needs `<Suspense>`                                    |
-| Uses `Date.now()` or `randomUUID()`                                                         | [Build fails](https://github.com/vercel/next.js/blob/v16.5.3/errors/blocking-prerender-current-time.mdx) |
+| Uses `Date.now()` or `randomUUID()`, also inside a package                                  | [Build fails](https://github.com/vercel/next.js/blob/v16.5.3/errors/blocking-prerender-current-time.mdx) |
 
-- **`await io()`** makes both databases behave the same, also from a package (run). It [stops only while building](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/request/io.ts#L20-L118), and does nothing inside a cached function or outside Next.js.
+- **`await io()`** before the read makes both databases behave the same, and allows the clock, also from a package (run). It [stops only while building](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/request/io.ts#L20-L118), and does nothing inside a cached function or outside Next.js. In an `after()` that a page started, [it throws](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/request/utils.ts#L29-L66) (read).
 - **`generateStaticParams`** may read a database. Listed pages are built, and others are stored on their first visit. An empty list [fails the build](https://github.com/vercel/next.js/blob/v16.5.3/errors/empty-generate-static-params.mdx).
 - **Metadata** that waits for a database fails the build if the rest of the page is static. It passes with `"use cache"`, or if another part is rendered per request.
 - **Sitemaps and `GET` handlers** that wait for a database run on every request, without a warning. On SQLite they're frozen. With a cached function they refresh on its lifetime.
@@ -167,10 +169,11 @@ Fixed before 16.5 (read): [cross-user answers with binary arguments](https://git
 
 These are options with their evidence. A person decides. Everything here without a link is **Inference**.
 
-- **Who writes the directive.** In the app, the key covers the app's code, and a reader sees what's cached. In the package, by an operation's name, it's shorter, but `"use cache: remote"` could serve answers from old code.
-- **Refusing a visitor's data.** Reading the cookie at the moment of the read gets Next.js's own refusal, as long as the package never catches it. A visitor kept in `AsyncLocalStorage` needs the `cacheTag()` check. Either way, a function that only runs on a request passes the build.
+- **Bundling.** `@def9/nextjs` has to be in the bundle, and the rest of Def9 outside. Next.js can load a bundled file several times, so the adapter can't keep state of its own.
+- **Who writes the directive.** In the app, a reader sees what's cached, and the key covers every module that the file imports. In the package, by an operation's name, it's shorter. But the key then misses the operation's code, and `"use cache: remote"` could serve answers from old code. A page that names a module by its ID has the same problem.
+- **Refusing a visitor's data.** Reading the cookie at the moment of the read gets Next.js's own refusal, as long as the package never catches it. A visitor kept in `AsyncLocalStorage` needs the `cacheTag()` check, which only the bundled adapter can make. Either way, a function that only runs on a request passes the build.
 - **Errors.** Return the code as a value, or put it in `digest`. The first is documented.
-- **Both databases alike.** Calling `io()` before every uncached operation avoids frozen pages on SQLite.
+- **Both databases alike.** Calling `io()` before every uncached operation avoids frozen pages on SQLite, and lets services read the clock.
 - **Personal data.** Def9 hashes its own cache keys. Next.js can't be told to. That leaves IDs as input, never emails or tokens.
 
 ## What I didn't check
