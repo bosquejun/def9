@@ -7,8 +7,8 @@ I used Next.js 16.5.3 with Turbopack and Cache Components, Vite 8.4.6, and Node.
 ## Answer
 
 - **The evidence favors files in `public/admin`**, with two rewrites and a few headers that a wrapper adds in `next.config.ts`. Links to a screen, reloads, the strict policy, long caching, and the admin's own React and styles all held (ran).
-- **Vercel then serves the admin without starting the app.** Its files are static, and no function is made for `/admin` (ran the adapter).
-- **An app's `proxy.ts` still runs in front of the admin**, and only the app can keep it away. A nonce policy like the one in Next.js's guide would block the admin's scripts.
+- **Vercel then serves the admin without starting the app**, unless the app's `proxy.ts` covers it. The files are static, and no function is made for `/admin` (ran the adapter).
+- **That `proxy.ts` runs in front of the admin**, and only the app can keep it away. A nonce policy like the one in Next.js's guide would block the admin's scripts.
 - **A page that Next.js bundles can't keep `script-src 'self'`.** It always has inline scripts.
 - **A Route Handler works, but gives less.** The app's own headers replace its policy, and every screen and file starts a function.
 - **In `next dev`, a rewrite to Vite's server works**, hot reload included, once Vite's socket has a path of its own.
@@ -37,9 +37,10 @@ All of it ran, except where it says read.
 
 **Ran** in `next start` and `next dev`, with the admin's files in `public/admin`:
 
-- **Two rewrites are needed.** Next.js serves exact file names only. `/admin` goes to `/admin/index.html`, and so does `/admin/:path((?!assets/).*)`. The files themselves come first, because these rewrites are [tried after the files and before dynamic routes](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/05-config/01-next-config-js/rewrites.mdx?plain=1#L87-L98). They also won over an app's own `[...slug]` page.
+- **Two rewrites are needed.** Next.js serves [exact file names only](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/lib/router-utils/filesystem.ts#L886-L904). `/admin` goes to `/admin/index.html`, and so does `/admin/:path((?!assets/).*)`. The files themselves come first, because these rewrites are [tried after the files and before dynamic routes](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/05-config/01-next-config-js/rewrites.mdx?plain=1#L87-L98). They also won over an app's own `[...slug]` page.
 - **Headers come from `headers()`.** They apply [to files in `public/` too](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/05-config/01-next-config-js/headers.mdx?plain=1#L43), and [the last match wins](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/05-config/01-next-config-js/headers.mdx?plain=1#L47). A wrapper that adds its entries after the app's kept the strict policy on `/admin`, while other pages kept the app's looser one.
 - **Caching.** The default is [`max-age=0`](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/03-file-conventions/public-folder.mdx?plain=1#L30). `headers()` changed that to `immutable` for `assets/` and `no-cache` for the page, which then answered 304 to its ETag.
+- **An app on the Edge runtime**, without Cache Components and with the older `middleware.ts`, gave the same results.
 - **The real admin** was served the same way, with Def9's exact policy. It's 85 files and 2.0 MB, the largest 1.0 MB. Its page has no inline script or style.
 - **A trap.** A missing file in `assets/` is a 404. But if the app has a `[...slug]` page at its root, that page answers with 200, and the folder's `immutable` header goes on it. A tab left open during a deployment could then keep HTML under a script's name for a year (**Inference**). Listing the exact files in `headers()` would avoid it (not tried).
 - **The app can take the path.** A page at `app/admin/page.tsx` comes before the rewrite (read).
@@ -80,7 +81,7 @@ All of it ran, except where it says read.
 
 **Ran**, with the same screens imported by a Client Component in a catch-all route:
 
-- **Inline scripts.** The page had four, also with `experimental.sri`, which only covers files. So the policy needs `'unsafe-inline'` or a nonce. A nonce [needs a page rendered for each request](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/02-guides/content-security-policy.mdx?plain=1#L391-L397). With one, all scripts carried the nonce, and the page was no longer cached.
+- **Inline scripts.** The page had four, also with `experimental.sri`, which only covers files. So the policy needs `'unsafe-inline'`, a nonce, or a hash for each script (not tried). A nonce [needs a page rendered for each request](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/02-guides/content-security-policy.mdx?plain=1#L391-L397). With one, all scripts carried the nonce, and the page was no longer cached.
 - **Layout.** The app's header and styles were in the page. A root layout of its own fixed that, but the app then has to [have no layout at the top](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/03-file-conventions/layout.mdx?plain=1#L143-L146) and move its pages into a route group. Inside one shared layout, [global styles stay loaded](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/01-getting-started/11-css.mdx?plain=1#L364) as people move between pages, so the admin's would reach the app too (read).
 - **React.** The browser got 19.3.0-canary, which is [built into Next.js](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/01-getting-started/01-installation.mdx?plain=1#L133), while 19.3.1 was installed.
 - **Tailwind.** The build failed on Tailwind's `source()` until the app had Tailwind's PostCSS plugin. That config is [shared with the app](https://github.com/vercel/next.js/blob/v16.5.3/docs/01-app/03-api-reference/05-config/01-next-config-js/turbopackLocalPostcssConfig.mdx) by default (read).
@@ -90,15 +91,15 @@ All of it ran, except where it says read.
 **Ran**, with a stand-in for `withDef9()` in an installed package. It imports `def9.config.ts`, finds each screen, writes the entry and the Tailwind sources, and runs Vite.
 
 - **Finding screens.** [Def9's loader hooks](../../../packages/def9/src/server/admin/entries.ts) work from `next.config.ts`. They gave the source files, an app's own `.tsx` screen and an installed module's. In bundled server code they give compiled files instead, as the server-code research saw.
-- **Where to build.** Both the config function and [`runAfterProductionCompile`](https://github.com/vercel/next.js/blob/v16.5.3/docs/03-architecture/nextjs-compiler.mdx?plain=1#L288) worked. The files were in `public/` in time for `next start` and for the adapter. The config is loaded twice in `next build` too.
+- **Where to build.** Both the config function and [`runAfterProductionCompile`](https://github.com/vercel/next.js/blob/v16.5.3/docs/03-architecture/nextjs-compiler.mdx?plain=1#L288) worked. The files were in `public/` in time for the adapter, and for `next start`, which [lists the folder once](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/lib/router-utils/filesystem.ts#L318-L327) when it starts. The config is loaded twice in `next build` too.
 - **Time.** Bundling the real admin took 0.7 to 1.3 seconds.
 - **Keeping the screens out of the app's build.** Turbopack follows each `admin` loader, and a screen with `useState` stops the build. A rule with a loader that returns `export default undefined` prevented it, in `next build` and `next dev`, without touching the module:
 
   ```ts
-  turbopack: { rules: { "./modules/notes/admin/index.tsx": { loaders: ["…/empty"], as: "*.js" } } }
+  turbopack: { rules: { "./modules/notes/admin/index.tsx": { loaders: ["with-admin/empty"], as: "*.js" } } }
   ```
 
-  The path starts from the app's folder. It needs the `./`, or `../../` for a workspace package. Without it, the rule did nothing and said nothing. The wrapper already knows these files from the loader hooks.
+  `with-admin` is my stand-in's name. The path starts from the app's folder. It needs the `./`, or `../../` for a workspace package. Without it, the rule did nothing and said nothing. The wrapper already knows these files from the loader hooks.
 
 ## Vercel
 
