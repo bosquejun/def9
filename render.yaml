@@ -16,6 +16,10 @@ services:
     buildCommand: bun install --frozen-lockfile && bunx turbo build --filter=@def9/sample-single-tenant
     startCommand: cd apps/sample-single-tenant && exec node dist/server.js
     healthCheckPath: /api/health
+    # A preview of a pull request copies DEF9_POSTGRES_URL, so it would apply the
+    # branch's migrations to the live database, and main could no longer start.
+    previews:
+      generation: "off"
     envVars:
       - key: NODE_VERSION
         value: "24"
@@ -57,6 +61,8 @@ services:
     buildCommand: bun install --frozen-lockfile && bunx turbo build --filter=@def9/sample-multi-tenant
     startCommand: cd apps/sample-multi-tenant && exec node dist/server.js
     healthCheckPath: /api/health
+    previews:
+      generation: "off"
     envVars:
       - key: NODE_VERSION
         value: "24"
