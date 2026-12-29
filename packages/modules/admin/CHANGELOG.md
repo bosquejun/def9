@@ -1,5 +1,17 @@
 # @def9/admin
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [0cbbdf7]
+- Updated dependencies [0cbbdf7]
+  - @def9/core@0.8.0
+  - @def9/admin-kit@0.8.0
+  - @def9/client@0.8.0
+  - @def9/telemetry@0.8.0
+  - @def9/ui@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
