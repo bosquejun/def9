@@ -1,6 +1,6 @@
 {
   "name": "@def9/vite",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Serve a Vite app from a Def9 module, at / or any other path",
   "keywords": [
     "def9",

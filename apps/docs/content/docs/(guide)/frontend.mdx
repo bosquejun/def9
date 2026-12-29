@@ -130,7 +130,7 @@ To use a framework, add a `vite.config.ts` with its plugin to the `web` folder, 
 
 ## Keep the web folder out of the server's build
 
-Your server's `tsc` can't compile code for a browser, so `tsconfig.json` has to leave the folder out. A new app's already does. In an app made before version 0.7, add this line next to `include`:
+Your server's `tsc` can't compile code for a browser, so `tsconfig.json` has to leave the folder out. A new app's already does. In an app made before version 0.8, add this line next to `include`:
 
 ```json
 "exclude": ["src/modules/*/web"]
