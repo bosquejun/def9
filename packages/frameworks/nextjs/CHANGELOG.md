@@ -1,5 +1,14 @@
 # @def9/nextjs
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [0cbbdf7]
+- Updated dependencies [0cbbdf7]
+  - @def9/core@0.8.0
+  - @def9/http@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

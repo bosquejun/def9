@@ -1,5 +1,16 @@
 # @def9/cli
 
+## 0.8.0
+
+### Minor Changes
+
+- 0cbbdf7: A module can bring its own frontend. Point its new `site` loader at a file that exports `viteSite()` from the new `@def9/vite` package, and the app serves that Vite app at `/` or any other path, next to the API and the admin. `def9 build` bundles it, and `def9 develop` serves it with hot reload.
+- 0cbbdf7: `createApp(config).run()` starts an app as a server and stops it cleanly on `SIGTERM` or Ctrl+C, so a custom `src/server.ts` no longer needs its own signal handlers. `start()` and `close()` work as before, for tests and scripts.
+
+### Patch Changes
+
+- @def9/telemetry@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
