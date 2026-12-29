@@ -12,7 +12,7 @@ export default defineConfig({
 })
 ```
 
-`def9 build` bundles it into `dist/admin-app`, and the host serves it. Without `admin()`, nothing is bundled and the modules' screens are ignored.
+`def9 build` bundles it into `dist/admin-app`, and the host serves it. Without `admin()`, or with `admin({ enabled: false })`, nothing is bundled and the modules' screens are ignored. Turned off, the module keeps its operations, permissions and table, and the app keeps to the usage choice made in it.
 
 Its options are on [the Admin page](../../apps/docs/content/docs/%28modules%29/admin/index.mdx), and [Admin screens](../../apps/docs/content/docs/%28modules%29/admin/screens.mdx) shows how a module adds its own.
 

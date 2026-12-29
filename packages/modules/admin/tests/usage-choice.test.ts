@@ -47,7 +47,7 @@ after(() => {
   rmSync(folder, { recursive: true, force: true })
 })
 
-async function start(t: TestContext) {
+async function start(t: TestContext, enabled = true) {
   reports.length = 0
   const directory = mkdtempSync(join(folder, "app "))
   const logs: string[] = []
@@ -56,7 +56,7 @@ async function start(t: TestContext) {
       logger: defineLogger({ write: ({ message }) => void logs.push(message) }),
       framework: fastify({ port: 0, secureCookies: false }),
       database: testDatabase({ directory }),
-      modules: [auth({ setupToken }), admin()],
+      modules: [auth({ setupToken }), admin({ enabled })],
     })
   )
   t.after(() => app.close())
@@ -101,6 +101,15 @@ test("an app with an admin sends nothing until someone decides", async (t) => {
     cookie: system,
     body: { screen: "auth" },
   })
+  await app.close()
+  assert.deepEqual(reports, [])
+})
+
+test("turning the admin off leaves the choice to its API", async (t) => {
+  const { app, logs, choose } = await start(t, false)
+  assert.doesNotMatch(logs.join("\n"), /anonymous usage data/)
+  assert.deepEqual(reports, [])
+  assert.equal((await choose(false)).status, 200)
   await app.close()
   assert.deepEqual(reports, [])
 })

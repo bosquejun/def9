@@ -67,7 +67,7 @@ export async function compileApp() {
   return true
 }
 
-/** Checks the handlers, then bundles the admin when a module provides one. */
+/** Checks the handlers, then bundles the admin when the app serves one. */
 async function finishBuild() {
   const { code } = await startAppScript(
     `
@@ -75,7 +75,8 @@ async function finishBuild() {
   const isAdmin = (entry) => (entry.module ?? entry).adminApp
   if (config.modules?.some(isAdmin)) {
     const { buildAdmin } = await import("@def9/core/server")
-    console.log("Built the admin for " + (await buildAdmin(config)))
+    const path = await buildAdmin(config)
+    if (path) console.log("Built the admin for " + path)
   }`,
     [],
     // Secrets may be missing here. The app checks them when it starts.

@@ -46,6 +46,7 @@ cpSync("src/def9.config.ts", "dist/def9.config.js")`
 export async function findMissingHandlers() { return [] }
 export async function buildAdmin(config) {
   if (config.broken) throw new Error("no admin", { cause: new Error("the reason") })
+  if (config.disabled) return undefined
   console.log("building=" + process.env.DEF9_CLI_BUILDING)
   return "/admin"
 }
@@ -83,6 +84,10 @@ test("build bundles the admin only when a module provides one", async (t) => {
   assert.match(stdout, /building=1\nBuilt the admin for \/admin/)
 
   await write("src/def9.config.ts", "export default { modules: [{}] }")
+  assert.doesNotMatch((await build()).stdout, /admin/)
+
+  // The core returns no path for an admin that is turned off.
+  await write("src/def9.config.ts", withAdmin.replace("{ ", "{ disabled: 1, "))
   assert.doesNotMatch((await build()).stdout, /admin/)
 
   await write("src/def9.config.ts", withAdmin.replace("{ ", "{ broken: 1, "))

@@ -1,7 +1,7 @@
 import { adminEnv } from "../../app/admin.ts"
 import type { AppConfig } from "../../app/config.ts"
 import { appEnv } from "../../app/env.ts"
-import { loadAdminApp } from "./app.ts"
+import { loadEnabledAdmin } from "./app.ts"
 
 /** Where the app's admin is, for a module that points someone to a page in it. */
 export type AdminLinks = {
@@ -23,7 +23,7 @@ export type AdminLinks = {
 export async function findAdminLinks(
   config: AppConfig
 ): Promise<AdminLinks | undefined> {
-  const admin = await loadAdminApp(config)
+  const admin = await loadEnabledAdmin(config)
   if (!admin) return undefined
   const { DEF9_ADMIN_DEV_URL: devUrl, DEF9_ADMIN_DEV_TOKEN: token } =
     adminEnv.values()

@@ -28,10 +28,11 @@ To see it work with a module of your own, follow [Build an admin panel](/docs/ad
 
 ## Options
 
-| Option  | Default  | What it sets                                          |
-| ------- | -------- | ----------------------------------------------------- |
-| `path`  | `/admin` | Where the admin is served. It can't be under `/api`.  |
-| `title` | `Admin`  | The name in the browser tab and on the sign-in screen |
+| Option    | Default  | What it sets                                                          |
+| --------- | -------- | --------------------------------------------------------------------- |
+| `enabled` | `true`   | Whether to build and serve the admin. See [Turn it off](#turn-it-off) |
+| `path`    | `/admin` | Where the admin is served. It can't be under `/api`.                  |
+| `title`   | `Admin`  | The name in the browser tab and on the sign-in screen                 |
 
 ## Who can open it
 
@@ -46,6 +47,18 @@ Each organization has a sign-in page of its own too, at its address, with [its n
 Opening the admin grants nothing else. Each screen calls the same API as everyone else, with the same checks.
 
 <include>../../../generated/admin/operations.mdx</include>
+
+## Turn it off
+
+For a server without a frontend, keep the module and turn off its app:
+
+```ts
+admin({ enabled: false })
+```
+
+`def9 build` then skips the browser files, and nothing is served at `/admin`. The admin's API operations, permissions and stored settings stay, so you can turn it back on later. Build again after you change it.
+
+Without its setup page, [create the first account](/docs/install#create-your-admin-account) with the setup token from the log.
 
 ## Leave it out
 

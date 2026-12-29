@@ -13,6 +13,7 @@ export async function startUsage(
   runners: readonly ModuleRunner[],
   logger: Logger
 ) {
+  // A choice made in the admin still counts after the admin is turned off.
   const admin = await loadAdminApp(config)
   const runner = runners.find(({ id }) => id === admin?.module.id)
   const { usageReporter } = admin?.app ?? {}
