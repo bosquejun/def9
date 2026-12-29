@@ -1,0 +1,11 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // The build reads the database for the pages it makes ahead of time, and
+    // Turbo's cache only knows the files.
+    "build": { "cache": false },
+    // Both write to .next, so running them together breaks one at random.
+    "typecheck": { "dependsOn": ["^build", "^typecheck", "build"] }
+  }
+}

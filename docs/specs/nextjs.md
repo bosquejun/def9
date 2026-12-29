@@ -54,7 +54,7 @@ Each step ends with something that works and has tests in a real Next.js app.
 | 3    | `def9.submit()`, `def9.requireVisitor()`, `def9.tenant()`, `def9.fetch` for TanStack Query, and "not found" pages                     | [Changing data](../../.scratch/nextjs/issues/14-changing-data.md#answer), [sign-in](../../.scratch/nextjs/issues/16-sign-in.md#answer), [organizations](../../.scratch/nextjs/issues/17-organizations.md#answer), [browser data](../../.scratch/nextjs/issues/15-browser-data.md#answer) |       |
 | 4    | The admin in `public/admin`, the API reference at `/api/docs`, and modules' `publicFiles`                                             | [Admin](../../.scratch/nextjs/issues/18-admin.md#answer), [API](../../.scratch/nextjs/issues/10-api.md#answer)                                                                                                                                                                           |       |
 | 5    | Vercel: jobs without a worker, rate limits in Postgres, two database addresses, the files a deployment needs, and checks in the build | [Jobs](../../.scratch/nextjs/issues/19-jobs.md#answer), [building](../../.scratch/nextjs/issues/09-build.md#answer), [Vercel](../../.scratch/nextjs/issues/20-vercel-setup.md#answer)                                                                                                    |       |
-| 6    | `def9 init` in a Next.js project, the sample, the guide, and the first release                                                        | [CLI](../../.scratch/nextjs/issues/21-cli.md#answer)                                                                                                                                                                                                                                     |       |
+| 6    | `def9 init` in a Next.js project, `def9 migrate` with a TypeScript config, the guide, and the first release                           | [CLI](../../.scratch/nextjs/issues/21-cli.md#answer)                                                                                                                                                                                                                                     |       |
 
 A trial on Vercel with a real Postgres database comes with step 5, before anything is released. It needs a project and a database of its own.
 
@@ -67,7 +67,9 @@ A trial on Vercel with a real Postgres database comes with step 5, before anythi
 - **`def9.api(module)`** runs as the visitor. The visitor is resolved once per page, and the same query runs once per page. `asPublic()` is new in the core too, for `app.api()`.
 - **Changes** count towards rate limits, set the session cookie, and are refused when another site's page started them. During a render they stop before they run.
 - **Modules are found by ID,** because Next.js loads an app's own module several times. An operation that only the page's copy has fails and says that the versions differ. `defineConfig()` still refuses two copies in one config.
-- **`withDef9()`** keeps Def9's packages, and packages with a `def9` field in their `package.json`, out of the bundle. It also keeps the screens of the app's own modules out of the server build.
+- **`withDef9()`** keeps Def9's packages, and packages with a `def9` field in their `package.json`, out of the bundle. It also keeps admin screens out of the server build.
+- **In a monorepo,** Next.js bundles linked packages whatever `withDef9()` says, once for pages and once for Route Handlers. Their screens are left out too, and an error from one copy reaches a page as the page's own `Def9Error`.
+- **[The sample](../../apps/sample-nextjs/README.md)** shows a prebuilt page, pages for the visitor, forms and sign-in.
 - **The visitor's address** counts on Vercel, or behind a proxy named in `trustProxy` or `DEF9_TRUST_PROXY`. Elsewhere all visitors share one limit, and a production server logs a warning.
 
 ## Known gaps in step 1
@@ -77,7 +79,8 @@ A trial on Vercel with a real Postgres database comes with step 5, before anythi
 - The build still lets the auth module log its setup message.
 - Jobs run in the worker, also on Vercel, where a copy can pause at any time.
 - `output: "standalone"` leaves out the app's own `migrations` folder.
-- Only Turbopack is supported. `next build --webpack` would compile the admin screens of the app's own modules.
+- `def9 migrate` reads compiled files only, so the sample has a script that calls `applyPendingMigrations()`.
+- Only Turbopack is supported. `next build --webpack` would compile the admin screens that it bundles.
 
 ## Still to decide
 
