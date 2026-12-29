@@ -57,7 +57,7 @@ export type StaticFile = NonNullable<
 >
 
 /** Sends a file, or says that the browser's copy is still right. */
-export function sendFile(
+export function answerWithFile(
   request: FastifyRequest,
   reply: FastifyReply,
   file: StaticFile,

@@ -2,7 +2,7 @@ import type { AdminMount } from "@def9/core/adapters"
 import { createPagePolicy } from "@def9/http"
 import type { FastifyInstance } from "fastify"
 
-import { readFiles, sendFile } from "./static-files.ts"
+import { readFiles, answerWithFile } from "./static-files.ts"
 
 export const contentSecurityPolicy = createPagePolicy()
 
@@ -33,7 +33,7 @@ export function mountAdmin(app: FastifyInstance, admin: AdminMount) {
       // The admin's router handles every other path. A missing asset isn't a
       // page, and answering with one would hide that a deploy replaced it.
       if (!found && name.startsWith("assets/")) return reply.callNotFound()
-      return sendFile(request, reply, found ?? index, {
+      return answerWithFile(request, reply, found ?? index, {
         policy: contentSecurityPolicy,
         // Names under assets/ contain a hash of the file.
         immutable: name.startsWith("assets/"),

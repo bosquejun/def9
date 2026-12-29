@@ -2,7 +2,7 @@ import { findSite, type SiteMount } from "@def9/core/adapters"
 import { createPagePolicy } from "@def9/http"
 import type { FastifyReply, FastifyRequest } from "fastify"
 
-import { isFileName, readFiles, sendFile } from "./static-files.ts"
+import { isFileName, readFiles, answerWithFile } from "./static-files.ts"
 
 type Answer = (
   request: FastifyRequest,
@@ -28,7 +28,7 @@ function serveFiles(
     // The site's router handles every other page. A missing file isn't one, and
     // answering with one would hide that a deploy replaced it.
     if (!found && (inAssets || isFileName(name))) return undefined
-    return sendFile(request, reply, found ?? index, {
+    return answerWithFile(request, reply, found ?? index, {
       policy,
       // The build puts a hash in these names.
       immutable: inAssets,
