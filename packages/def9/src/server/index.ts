@@ -56,6 +56,7 @@ export {
   type AdminEntry,
   type AdminLinks,
 } from "./admin/index.ts"
+export { buildSites, developSites } from "./sites/index.ts"
 export type { UserAccess } from "./grants.ts"
 export type { AdditionHandlers, BeforeContext } from "./additions.ts"
 export { defineHandlers, defineServerModule } from "./handlers.ts"

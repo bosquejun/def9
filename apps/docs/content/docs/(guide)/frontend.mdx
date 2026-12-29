@@ -1,0 +1,206 @@
+---
+title: Add a frontend
+description: Serve a Vite app from a module, at / or any other path, next to your API.
+seo:
+  title: "Serve a Vite app and its API from one Node server"
+  description: "Serve a Vite frontend at / from the same Node server as its API with Def9: one build, hot reload, shared sign-in and no proxy or CORS to set up."
+---
+
+A module can bring its own frontend. Your app then serves your pages, the API and [the admin](/docs/admin) from one address, so sign-in works without a proxy or CORS.
+
+The frontend is an ordinary [Vite](https://vite.dev) app, so you can use React, Vue, Svelte or no framework at all. It runs in the browser. This guide makes a small storefront at `/`.
+
+## Install Vite
+
+```bash
+npm install @def9/vite @def9/client vite
+```
+
+## Make the module
+
+It has one operation, which the page calls. If you already have a module, skip to [the site](#describe-the-site).
+
+```ts title="src/modules/storefront/contract.ts"
+import { defineContract, query } from "@def9/core"
+import { z } from "zod"
+
+export const contract = defineContract({
+  operations: {
+    getWelcome: query({
+      auth: "public",
+      description: "The storefront's welcome message.",
+      input: z.object({}),
+      output: z.object({ message: z.string() }),
+    }),
+  },
+})
+```
+
+```ts title="src/modules/storefront/server/handlers.ts"
+import { defineHandlers } from "@def9/core/server"
+
+import storefront from "../index.ts"
+
+export default defineHandlers(storefront, {
+  getWelcome: () => ({ message: "Welcome to the store" }),
+})
+```
+
+## Describe the site
+
+`viteSite()` says where the pages go. `root` is the folder with the Vite app, relative to this file.
+
+```ts title="src/modules/storefront/site.ts"
+import { viteSite } from "@def9/vite"
+
+const site = viteSite({ path: "/", root: "./web" })
+
+export default site
+```
+
+Those are the defaults, so `viteSite()` does the same. Point the module at the file with `site`:
+
+```ts title="src/modules/storefront/index.ts"
+import { defineModule } from "@def9/core"
+
+import { contract } from "./contract.ts"
+
+const storefront = defineModule({
+  id: "storefront",
+  contract,
+  server: () => import("./server/handlers.ts"),
+  site: () => import("./site.ts"),
+})
+
+export default storefront
+```
+
+Then install the module:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+
+import storefront from "./modules/storefront/index.ts"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), storefront()],
+})
+```
+
+## Write the page
+
+The `web` folder is the Vite app. It starts at `index.html`:
+
+```html title="src/modules/storefront/web/index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Store</title>
+  </head>
+  <body>
+    <h1 id="welcome"></h1>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>
+```
+
+[The client](/docs/client) calls the API with the types from the contract:
+
+```ts title="src/modules/storefront/web/main.ts"
+import { createClient } from "@def9/client"
+
+import { contract as storefront } from "../contract.ts"
+
+const api = createClient({ modules: { storefront } })
+
+const { data } = await api.storefront.getWelcome({})
+document.querySelector("#welcome")!.textContent = data.message
+```
+
+Import a module's `contract.ts` here and nothing else from it. The rest is server code.
+
+To use a framework, add a `vite.config.ts` with its plugin to the `web` folder, as in any Vite app. Def9 sets the address and the output folder, and leaves the rest to you.
+
+## Keep the web folder out of the server's build
+
+Your server's `tsc` can't compile code for a browser, so `tsconfig.json` has to leave the folder out. A new app's already does. In an app made before version 0.8, add this line next to `include`:
+
+```json
+"exclude": ["src/modules/*/web"]
+```
+
+For your editor, give the folder a `tsconfig.json` of its own:
+
+```json title="src/modules/storefront/web/tsconfig.json"
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "strict": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  }
+}
+```
+
+Vite doesn't check types. Run `npx tsc -p src/modules/storefront/web` to do that.
+
+## Run it
+
+```bash
+npm run dev
+```
+
+The terminal shows where the site is, usually `http://localhost:39492`. The app's own address leads there too. An edit in the `web` folder shows up in the page right away, and the server keeps running.
+
+In production, `def9 build` puts the pages in `dist`, and the server that answers the API serves them. There is nothing more to deploy.
+
+## What answers where
+
+| Address                              | What answers                                              |
+| ------------------------------------ | --------------------------------------------------------- |
+| `/api`, and everything below it      | The API, also when nothing is there                       |
+| `/admin`, and everything below it    | The admin, if you have it                                 |
+| A file from your build or `public/`  | That file                                                 |
+| Another name that ends like a file   | `404`                                                     |
+| Anything else, such as `/products/1` | Your `index.html`, so your router can show the right page |
+
+Another module can have a site at another path, such as `viteSite({ path: "/portal" })`. In a router, use `import.meta.env.BASE_URL` as the base path.
+
+## Use other origins
+
+For safety, the browser only lets your pages use your own app. A script, font or API from somewhere else is blocked until you allow its origin:
+
+```ts
+const site = viteSite({
+  allow: {
+    scripts: ["https://js.stripe.com"],
+    frames: ["https://js.stripe.com"],
+    connections: ["https://api.stripe.com"],
+  },
+})
+```
+
+You can allow `scripts`, `styles`, `fonts`, `images`, `media`, `connections` and `frames`. Scripts written inside the HTML never run, so put them in a file.
+
+These rules apply to the built app, not to `npm run dev`. Try your pages once with `npm run build` and `node dist/server.js` before you deploy.
+
+## Environment variables
+
+Vite only gives your pages variables that start with `VITE_`. They're part of the build, and anyone can read them, so never put a secret in one.
+
+## What it doesn't do
+
+- **Render on the server.** Search engines and link previews get your `index.html`, not a page's content.
+- **Stream large files.** The server keeps the built files in memory, so host videos somewhere else.

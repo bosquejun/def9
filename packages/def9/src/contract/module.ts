@@ -83,6 +83,12 @@ const moduleFieldsSchema = z
       .describe(
         'Loads the app that shows every module\'s admin screens, as () => import("./server/admin-app.ts"). Its default export is a defineAdminApp() result. At most one installed module may supply it.'
       ),
+    site: z
+      .custom<() => Promise<unknown>>((value) => typeof value === "function")
+      .optional()
+      .describe(
+        "Loads the module's own browser app on demand, as () => import(\"./site.ts\"). Its default export is a site from a bundler package, such as viteSite() from @def9/vite. The host serves it at the site's path, which can be /."
+      ),
     env: envDefinitionSchema
       .optional()
       .describe(

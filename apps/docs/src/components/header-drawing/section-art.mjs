@@ -170,7 +170,7 @@ const fw={
   index:'layers',installation:'download','existing-project':'link','project-structure':'org',architecture:'box',
   modules:'grid',contracts:'api',models:'list','handlers-and-services':'gear',authentication:'user',permissions:'auth',
   'rate-limiting':'clock','jobs-and-events':'stack',events:'wave',fastify:'fast',sqlite:'disk',rest:'swap',openapi:'page',
-  waitlist:'mail',deploy:'play',backup:'reload',postgres:'disk',caching:'fast'
+  waitlist:'mail',deploy:'play',backup:'reload',postgres:'disk',caching:'fast',frontend:'page'
 }
 function layers(name){
   const i=Object.keys(fw).indexOf(name),offset=(i%3-1)*11
@@ -194,7 +194,7 @@ function layers(name){
       path('M150 101L188 82',dim,'none',1.2,'stroke-dasharray="3 4"')+point(60,82,46,'box',0,false,-14)+
       draw('M66 103L112 126',420,key,2)+point(140,110,46,fw[name],640,true,19)+draw('M104 140L58 117L66 114M58 117L61 124',1050,key,2)
   }
-  if(['events','rest','handlers-and-services','existing-project','deploy','fastify','waitlist'].includes(name)){
+  if(['events','rest','handlers-and-services','existing-project','deploy','fastify','waitlist','frontend'].includes(name)){
     const tracks={
       events:'M72 99L102 115L114 109L126 134L134 119L146 123L197 95',
       rest:'M72 99L130 129L197 95M190 108L130 139L85 116',
@@ -202,7 +202,8 @@ function layers(name){
       'existing-project':'M72 99L130 129M197 95L130 129',
       deploy:'M72 99L130 129L185 101M176 100L185 101L181 109',
       fastify:'M72 99L117 122L137 112L130 129L197 95',
-      waitlist:'M72 99L130 129L197 95'
+      waitlist:'M72 99L130 129L197 95',
+      frontend:'M197 95L130 129L72 99M83 96L72 99L77 109'
     }
     return guides()+point(64,80,46,'box',0,false,-14)+draw(tracks[name],420,key,2)+
       hit(790,dot(130,129,4))+point(179,75,51,fw[name],775,true,19)

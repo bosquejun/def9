@@ -17,6 +17,7 @@
     "handlers",
     "caching",
     "extensions",
+    "frontend",
     "---Security---",
     "authentication",
     "permissions",

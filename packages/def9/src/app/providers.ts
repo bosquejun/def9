@@ -6,6 +6,7 @@ import type { Conditions } from "../data/conditions.ts"
 import type { ModelReadOptions } from "../data/model-access.ts"
 import { envDefinitionSchema } from "./env.ts"
 import type { Logger } from "./logger.ts"
+import type { SiteMount } from "./site.ts"
 import type { publicFilesSchema, Module } from "../contract/module.ts"
 import type { Table } from "../schema/tables.ts"
 import type { ModuleRunner } from "../server/runner.ts"
@@ -162,9 +163,14 @@ export type FrameworkContext = {
    * that it can't, and log the reason.
    */
   checkHealth?: () => Promise<void>
-  /** Where the admin is, when one is installed and built. */
   publicFiles?: z.output<typeof publicFilesSchema>
+  /** Where the admin is, when one is installed and built. */
   admin?: AdminMount
+  /**
+   * The modules' own browser apps. Find the one a URL belongs to with
+   * `findSite()`, and only once no route of the app matches.
+   */
+  sites?: readonly SiteMount[]
 }
 
 export const frameworkProviderSchema = z
@@ -178,7 +184,7 @@ export const frameworkProviderSchema = z
       .literal(true)
       .optional()
       .describe(
-        "Set by a host whose first request starts the app, once for each copy of it. Startup then skips what an operator does once: comparing the tables with every migration, serving the admin, and reporting usage."
+        "Set by a host whose first request starts the app, once for each copy of it. Startup then skips what an operator does once: comparing the tables with every migration, serving the admin and the modules' sites, and reporting usage."
       ),
     developToken: z
       .string()

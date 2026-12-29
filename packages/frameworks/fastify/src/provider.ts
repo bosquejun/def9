@@ -14,6 +14,7 @@ import { z } from "zod"
 
 import { mountPublicFiles } from "./public-files.ts"
 import { mountAdmin } from "./admin.ts"
+import { createSites } from "./sites.ts"
 import { createHostShutdown, requestTimeoutOptions } from "./connections.ts"
 import {
   sendClientError,
@@ -132,12 +133,14 @@ export function fastify(
         checkHealth = async () => {},
         admin,
         publicFiles = [],
+        sites = [],
       } = {
         logger: createLogger(),
       }
     ) {
       const reference =
         scalar === true ? scalarOptionsSchema.parse({}) : scalar || undefined
+      const docsPrefix = reference?.routePrefix.replace(/\/$/, "")
       const app = Fastify({
         loggerInstance: toFastifyLogger(logger.child({ framework: "fastify" })),
         logController: new LogController({ disableRequestLogging: true }),
@@ -157,7 +160,7 @@ export function fastify(
         listenHost: trustProxy === false ? host : undefined,
         allowedOrigins,
         cors,
-        docsPrefix: reference?.routePrefix.replace(/\/$/, ""),
+        docsPrefix,
       })
       const close = createHostShutdown(app, {
         logger,
@@ -168,8 +171,14 @@ export function fastify(
         sendResponse(await answerHealth(request.method), reply)
       )
       app.setErrorHandler(sendHostError)
-      app.setNotFoundHandler((request, reply) =>
-        sendError(request, reply, 404, "NOT_FOUND", "Route not found")
+      const answerSite = createSites(sites, [
+        ...(admin ? [admin.path] : []),
+        ...(docsPrefix ? [docsPrefix] : []),
+      ])
+      app.setNotFoundHandler(
+        (request, reply) =>
+          answerSite(request, reply) ??
+          sendError(request, reply, 404, "NOT_FOUND", "Route not found")
       )
       return {
         async mount(modules) {

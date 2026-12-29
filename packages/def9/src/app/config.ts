@@ -17,6 +17,7 @@ import {
 } from "./env.ts"
 import { additionIssues } from "./additions.ts"
 import { adminEnv, findAdminSources } from "./admin.ts"
+import { siteEnv } from "./site.ts"
 import { bindingIssues, bindingSchema } from "./bindings.ts"
 import { listenerIssues, listenerSchema } from "./listeners.ts"
 import { loggerAdapterSchema } from "./logger.ts"
@@ -133,6 +134,7 @@ export function configEnvDeclarations(config: {
     appEnv,
     databaseEnv,
     adminEnv,
+    siteEnv,
     telemetryEnv,
     config.env,
     config.framework?.env,

@@ -45,6 +45,8 @@ export default defineConfig({
 
 In production, have your web server send `/api` to the app and serve your pages for the rest.
 
+Or let the app serve your pages. [A module can bring a Vite app](/docs/frontend), which needs neither the proxy nor a second server.
+
 ## Call the API from another address
 
 If your pages are at `https://app.example.com` and the API is at `https://api.example.com`, first [allow the pages in the app's config](/docs/deploy#allow-pages-on-another-address). Then tell the client where the API is, and to send the session cookie there:

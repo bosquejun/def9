@@ -32,6 +32,7 @@ export const packages = [
   "packages/modules/plan-limits",
   "packages/modules/admin",
   "packages/ui",
+  "packages/vite",
   "packages/admin-kit",
 ].map(load)
 

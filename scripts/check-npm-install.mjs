@@ -341,6 +341,7 @@ async function checkNewApp() {
     "@def9/postgres",
     "@def9/redis",
     "@def9/upstash",
+    "@def9/vite @def9/client vite",
   ])
     await run(app, "npm", "install", ...packages.split(" "))
   for (const action of ["add", "diff", "update"])

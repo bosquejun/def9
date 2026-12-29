@@ -20,6 +20,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { followAdminPanel } from "./check-admin-panel.mjs"
 import { checkAgentDocs } from "./check-agent-docs.mjs"
 import { followBilling } from "./check-billing-pages.mjs"
+import { followFrontend } from "./check-frontend.mjs"
 import { followSignIn } from "./check-sign-in-pages.mjs"
 import { useTasksAdmin } from "./check-tasks-admin.mjs"
 import { followConcepts } from "./check-tasks.mjs"
@@ -151,6 +152,15 @@ try {
   followSignIn(signIn, manifest, {
     command: (...args) => inSignIn(cli, ...args),
     node: inSignIn,
+  })
+  const frontend = join(sandbox, "frontend")
+  const inFrontend = (...args) =>
+    run(process.execPath, args, frontend, {
+      DEF9_SQLITE_PATH: "frontend.sqlite",
+    })
+  followFrontend(frontend, manifest, {
+    command: (...args) => inFrontend(cli, ...args),
+    node: inFrontend,
   })
   writeWaitlist(sandbox)
   registerFeedback(join(sandbox, "src/def9.config.ts"))
