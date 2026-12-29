@@ -4,6 +4,7 @@ import type { z } from "zod"
 
 import type { User } from "../../contract.ts"
 import auth from "../../index.ts"
+import { isService } from "../caller.ts"
 import { usersModel } from "../models.ts"
 import { rolesService } from "../roles/service.ts"
 
@@ -30,8 +31,27 @@ export const usersService = defineService(auth, {
     const emailTaken = () =>
       appError("EMAIL_TAKEN", "An account with this email already exists.")
 
+    /** The caller's own account, or null for a program or someone stored elsewhere. */
+    async function findOwn(caller: AuthUser) {
+      if (isService(caller)) return null
+      const key = usersModel.schema.shape.id.safeParse(caller.id)
+      return key.success
+        ? users.findById(key.data, { select: userFields })
+        : null
+    }
+
     return {
       toAuthUser,
+      findOwn,
+
+      /** Changes the caller's own name. */
+      async rename(caller: AuthUser, name: string | null) {
+        const user = await findOwn(caller)
+        if (!user) return null
+        await users.update(user.id, { name })
+        return findOwn(caller)
+      },
+
       emailTaken,
 
       /** Finds the caller for a user ID, or null when the user is gone. */

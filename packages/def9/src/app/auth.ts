@@ -98,6 +98,14 @@ export const authProviderSchema = z.strictObject({
     .describe(
       "Whether the caller may give these roles to someone, or take them away: only with every permission the roles grant. Inside a tenant, only the roles in scope count. Modules that let callers hand out roles, such as organizations, need it."
     ),
+  visitorsMay: z
+    .custom<(name: `${string}:${string}`) => Awaitable<boolean>>(
+      (value) => typeof value === "function"
+    )
+    .optional()
+    .describe(
+      "Whether everyone holds the permission, including visitors who aren't signed in. Def9 only asks about permissions that a module marked with visitors: true, and never inside a tenant. Without it, visitors only reach public operations."
+    ),
   accountExists: z
     .custom<(userId: string) => Awaitable<boolean>>(
       (value) => typeof value === "function"

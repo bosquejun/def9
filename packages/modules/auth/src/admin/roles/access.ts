@@ -2,7 +2,14 @@ import { useModule } from "@def9/admin-kit"
 import { useSuspenseQueries } from "@tanstack/react-query"
 
 import { contract } from "../../contract.ts"
-import { isBuiltInRole, ownerRole, systemAdminRole } from "../../roles.ts"
+import {
+  authenticatedRole,
+  isBuiltInRole,
+  mayGrantPermission,
+  ownerRole,
+  publicRole,
+  systemAdminRole,
+} from "../../roles.ts"
 import { groupPermissions, humanize, type PermissionInfo } from "./grouping.ts"
 
 export type RoleSummary = { id: string; name: string; createdAt: string | Date }
@@ -17,25 +24,48 @@ export function useRoleGrants(roles: readonly RoleSummary[]) {
   })
 }
 
+const builtInOrder: readonly string[] = [
+  systemAdminRole.id,
+  authenticatedRole.id,
+  publicRole.id,
+  ownerRole.id,
+]
+
 /** The built-in roles first, then the rest by name. */
 export function sortRoles<T extends RoleSummary>(roles: readonly T[]) {
   return [...roles].sort((a, b) => {
-    if (a.id === systemAdminRole.id) return -1
-    if (b.id === systemAdminRole.id) return 1
-    if (isBuiltInRole(a.id)) return -1
-    if (isBuiltInRole(b.id)) return 1
-    return a.name.localeCompare(b.name)
+    const [first, second] = [a, b].map(({ id }) =>
+      isBuiltInRole(id) ? builtInOrder.indexOf(id) : builtInOrder.length
+    )
+    return first - second || a.name.localeCompare(b.name)
   })
 }
 
-/** The permissions a role can use. Owners have access to their organization only. */
+/** Who has a role that nobody is given one by one, or undefined for any other. */
+export function everyoneIn(roleId: string) {
+  if (roleId === publicRole.id) return "Everyone"
+  if (roleId === authenticatedRole.id) return "Everyone signed in"
+  if (roleId === ownerRole.id) return "Held in organizations"
+  return undefined
+}
+
+/**
+ * The permissions a role can use. Owners have access to their organization
+ * only, and the roles everyone has never manage access. What a role grants
+ * already stays listed, so it can be taken away.
+ */
 export function permissionsFor(
   roleId: string,
-  installed: readonly PermissionInfo[]
+  installed: readonly PermissionInfo[],
+  granted: Iterable<string> = []
 ) {
+  const kept = new Set(granted)
   return roleId === ownerRole.id
     ? installed.filter(({ scope }) => scope !== "app")
-    : installed
+    : installed.filter(
+        (permission) =>
+          mayGrantPermission(roleId, permission) || kept.has(permission.name)
+      )
 }
 
 /**

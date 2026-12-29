@@ -5,9 +5,11 @@ import {
   useModuleParams,
   useTenant,
 } from "@def9/admin-kit"
+import { EmptyState } from "@def9/ui/components/empty-state"
 import {
   CheckListIcon,
   Settings02Icon,
+  ShieldKeyIcon,
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons"
 import {
@@ -18,7 +20,13 @@ import {
 import { Suspense } from "react"
 
 import { contract } from "../../contract.ts"
-import { ownerRole, systemAdminRole } from "../../roles.ts"
+import {
+  authenticatedRole,
+  isAutomaticRole,
+  ownerRole,
+  publicRole,
+  systemAdminRole,
+} from "../../roles.ts"
 import { fixedReason, permissionsFor } from "./access.ts"
 import { RoleDetails } from "./details.tsx"
 import { RoleMembers } from "./members.tsx"
@@ -44,8 +52,9 @@ const tabs = {
  */
 export default function RoleSettings() {
   const { id: tenant } = useTenant()
+  const { id } = useModuleParams<"id">()
   const shown = Object.values(tabs).filter(
-    (tab) => tenant === null || tab !== tabs.people
+    (tab) => (tenant === null && !isAutomaticRole(id)) || tab !== tabs.people
   )
   return (
     <Suspense fallback={<RoleSkeleton back={back} tabs={shown} />}>
@@ -71,7 +80,7 @@ function Role() {
     // An organization's Members page has who holds its roles.
     {
       ...q.listRoleMembers.infiniteQueryOptions({ id, limit: 20 }),
-      enabled: tenant === null,
+      enabled: tenant === null && !isAutomaticRole(id),
     }
   )
   const { data: role } = useSuspenseQuery(queries.role)
@@ -79,6 +88,7 @@ function Role() {
   const { data: granted } = useSuspenseQuery(queries.granted)
   const isAdmin = role.id === systemAdminRole.id
   const isOwner = role.id === ownerRole.id
+  const grantable = permissionsFor(role.id, installed, granted.permissions)
   const fixed = fixedReason(id, granted.permissions, installed, tenant)
   const people = members.data?.pages.flatMap((page) => page.data).length
 
@@ -91,9 +101,13 @@ function Role() {
           ? "The first admin holds this role. It gets each new permission an installed module declares."
           : isOwner
             ? "Owners hold this role inside their organization, and nowhere else. It gets each new permission that counts there."
-            : tenant === null
-              ? "People who hold this role get every permission it grants."
-              : "Members with this role get every permission it grants. Give it to someone under Members."
+            : role.id === publicRole.id
+              ? "Everyone has this role, visitors included. It can only grant permissions that a module marked as safe for visitors."
+              : role.id === authenticatedRole.id
+                ? "Everyone signed in has this role, but API keys don\u2019t. It can\u2019t grant permissions of Auth or the admin."
+                : tenant === null
+                  ? "People who hold this role get every permission it grants."
+                  : "Members with this role get every permission it grants. Give it to someone under Members."
       }
     >
       <PageTabs
@@ -106,19 +120,29 @@ function Role() {
           {
             ...tabs.permissions,
             meta: granted.permissions.length,
-            content: (
+            content: grantable.length ? (
               <PermissionEditor
                 key={role.id}
                 roleId={role.id}
-                installed={permissionsFor(role.id, installed)}
+                installed={grantable}
                 granted={granted.permissions}
                 keepsAccess={isAdmin}
                 fixed={fixed}
               />
+            ) : (
+              <EmptyState
+                layout="page"
+                icon={ShieldKeyIcon}
+                heading={<h3>Nothing to grant yet</h3>}
+              >
+                {role.id === publicRole.id
+                  ? "No installed module has marked a permission as safe for visitors. Visitors can still use whatever a module made public."
+                  : "No installed module has a permission that this role can grant."}
+              </EmptyState>
             ),
           },
           // Whoever holds it is on their organization's Members page.
-          ...(isOwner || tenant !== null
+          ...(isOwner || isAutomaticRole(role.id) || tenant !== null
             ? []
             : [
                 {

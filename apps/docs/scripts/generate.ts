@@ -107,9 +107,13 @@ function operationTables({ id, contract }: Module) {
 function permissionTable({ id, contract }: Module) {
   const rows = Object.values(contract.permissions ?? {})
     .flatMap((entry) => ("name" in entry ? [entry] : Object.values(entry)))
-    .map(({ name, description, scope }) => [
+    .map(({ name, description, scope, visitors }) => [
       `\`${id}:${name}\``,
-      cell(String(description) + (scope === "app" ? ". App-wide only." : "")),
+      cell(
+        String(description) +
+          (scope === "app" ? ". App-wide only." : "") +
+          (visitors ? ". Visitors may have it." : "")
+      ),
     ])
   return rows.length ? table(["Permission", "Allows"], rows) : undefined
 }

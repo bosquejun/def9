@@ -14,6 +14,7 @@ import {
   type Operation,
 } from "./operations.ts"
 import {
+  allowsVisitors,
   resourceAuthSchema,
   resourceOperationAuth,
   type defaultOperationAuth,
@@ -348,6 +349,14 @@ export function resource(entity: ZodObject, options: unknown = {}): unknown {
     if (auth === "public") {
       throw new Error(
         `A public resource has no caller to store in ${ownedBy}. Require auth or remove ownedBy.`
+      )
+    }
+    if (
+      operations.includes("create") &&
+      allowsVisitors(resourceOperationAuth(auth, "create"))
+    ) {
+      throw new Error(
+        `A visitor can't be stored in ${ownedBy}. Require a permission without visitors: true to create records, or remove ownedBy.`
       )
     }
     // Without such a field, defineHandlers() looks for the column in the model.

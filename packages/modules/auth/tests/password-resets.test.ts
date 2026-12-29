@@ -176,7 +176,10 @@ test("only a caller who holds a user's permissions can reset their password", as
     // Server code can recover the only system admin.
     const { data } = await manage.createResetToken({ userId: ownerId })
     const recovered = await reset(server, data.token)
-    assert.deepEqual(recovered.body.data.roles, ["system_admin"])
+    assert.deepEqual(recovered.body.data.roles, [
+      "authenticated",
+      "system_admin",
+    ])
   } finally {
     await server.close()
   }

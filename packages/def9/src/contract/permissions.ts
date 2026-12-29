@@ -11,6 +11,12 @@ const permissionInfo = z.strictObject({
   description: permissionText,
   label: permissionText.optional(),
   scope: permissionScope.default("tenant"),
+  visitors: z
+    .literal(true)
+    .optional()
+    .describe(
+      "Marks the permission as safe for visitors who aren't signed in, so an admin can open it to them. It opens nothing by itself. Code behind it then has to work without a caller: authUser and actor can be null."
+    ),
 })
 const permissionDefinitions = z.record(
   permissionKey,
@@ -63,18 +69,40 @@ export type Permission<Name extends string = string> = Readonly<
 
 type Key<Definition> = Extract<keyof Definition, string>
 
+/** A permission as declared, which keeps its mark for visitors in its type. */
+type Declared<Name extends string, Info> = Permission<Name> &
+  (Info extends { visitors: true } ? { readonly visitors: true } : unknown)
+
 /** The permissions and groups definePermissions() returns, each named by its path. */
 export type ModulePermissions<Definition> = {
   readonly [Name in Key<Definition>]: Definition[Name] extends {
     description: string
   }
-    ? Permission<Name>
+    ? Declared<Name, Definition[Name]>
     : {
-        readonly [
-          Member in Key<Definition[Name]>
-        ]: Permission<`${Name}.${Member}`>
+        readonly [Member in Key<Definition[Name]>]: Declared<
+          `${Name}.${Member}`,
+          Definition[Name][Member]
+        >
       }
 }
+
+type IsMarked<Entry> = Entry extends { visitors: true } ? true : false
+type AnyMarked<Access> = Access extends string
+  ? false
+  : Access extends Permission
+    ? IsMarked<Access>
+    : { [Name in keyof Access]: IsMarked<Access[Name]> }[keyof Access]
+
+/**
+ * The caller of an operation with this `auth`. It's null when nobody is signed
+ * in, which "public" allows, and so does a permission marked for visitors.
+ */
+export type CallerOf<Access, Caller> = "public" extends Access
+  ? Caller | null
+  : true extends AnyMarked<Access>
+    ? Caller | null
+    : Caller
 
 /** Any one permission out of those a module declares. */
 export type DeclaredPermission<Declared> = {
@@ -145,6 +173,10 @@ export const resourceAuthSchema = z
     'Who can call the operations. One permission covers all of them. A permission group, such as permissions.items, gives each operation the permission with its name; getMany uses get. Defaults to "authenticated".'
   )
 
+/** Whether an operation with this access can run without a signed-in caller. */
+export const allowsVisitors = (auth: z.output<typeof operationAuthSchema>) =>
+  auth === "public" || (typeof auth === "object" && auth.visitors === true)
+
 /** A permission an installed module declares, under its full name. */
 export type InstalledPermission = Permission<`${string}:${string}`>
 
@@ -187,15 +219,6 @@ export function declaresPermission(
 ) {
   return permissionEntries(permissions ?? {}).some(
     ([path, declared]) => path === name && declared.description === description
-  )
-}
-
-/** The names, without the module ID, of the permissions only a role held app-wide grants. */
-export function appWidePermissions(permissions: Permissions = {}) {
-  return new Set(
-    permissionEntries(permissions)
-      .filter(([, { scope }]) => scope === "app")
-      .map(([path]) => path)
   )
 }
 

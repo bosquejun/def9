@@ -24,7 +24,7 @@ Follow the [REST API standards](docs/api-standards.md) for public URLs, resource
 
 Declare every environment variable a module reads with `defineEnv()` in `defineModule({ env })`, never in the contract. Providers declare theirs in an `env` field and the app in `defineConfig({ env })`. Read values with the declaration's `values()` inside an option's Zod default, so a value in the config wins. `defineConfig` checks every declaration together. Name variables `DEF9_<AREA>_<SETTING>` and describe each with `.describe()`, since [the docs site](docs/def9/environment.md) shows that text.
 
-Declare a module's permissions with `definePermissions()` in its contract file, and require one by value: `auth: permissions.items.moderate`, or `auth: permissions.items` for a `resource()`. Never name a permission with a string in an operation or policy.
+Declare a module's permissions with `definePermissions()` in its contract file, and require one by value: `auth: permissions.items.moderate`, or `auth: permissions.items` for a `resource()`. Never name a permission with a string in an operation or policy. Mark one `visitors: true` only if someone who isn't signed in can safely use everything it opens, since the `public` role can then grant it.
 
 Give a small module one `defineContract()`. Split a larger one by feature into `contract/`, with a `defineContract()` per feature, and join them in `contract.ts` with `combineContracts()`. Keep errors that several features return in `contract/errors.ts`.
 

@@ -129,6 +129,8 @@ A pepper from `DEF9_AUTH_PEPPER` has the ID `1`, unless you set `DEF9_AUTH_PEPPE
 
 <include>../../../generated/auth/users.mdx</include>
 
+`getMe` and `updateMe` need no permission. They let everyone signed in read their own account and change their name, and never reach anyone else's.
+
 To remove someone, you need every app-wide permission they have. The last admin can't be removed, and neither can [an organization's only owner](/docs/organizations/members#owners-who-leave).
 
 For anything more about a person, such as a photo or preferences, make a module of your own and store their user ID in it.
@@ -141,7 +143,17 @@ A role is a set of [permissions](/docs/permissions). People hold any number of r
 
 Outside organizations, whoever holds `auth:roles.manage` can give themselves every other permission, so treat it as full access.
 
-The built-in `system_admin` role can't be renamed or removed, and someone always holds it. With [organizations](/docs/organizations/members), there's also a built-in `Owner` role, which people only hold inside an organization, and each organization can have [roles of its own](/docs/organizations/members#roles).
+These roles are built in, and can't be renamed or removed:
+
+| Role            | Who has it                     | What it grants at first |
+| --------------- | ------------------------------ | ----------------------- |
+| `system_admin`  | Whoever you give it to         | Everything              |
+| `authenticated` | Everyone signed in, but no key | Nothing                 |
+| `public`        | Everyone, visitors included    | Nothing                 |
+
+Someone always holds `system_admin`. The other two can't be given or taken away, and never grant a permission of auth or the admin. `public` only takes permissions that a module [opens to visitors](/docs/permissions#open-one-to-visitors). If your app already has a role called `public` or `authenticated`, it stays as it is, and the built-in one gets "(built in)" after its name.
+
+With [organizations](/docs/organizations/members), there's also a built-in `Owner` role, which people only hold inside an organization, and each organization can have [roles of its own](/docs/organizations/members#roles).
 
 ## API keys
 
@@ -153,7 +165,7 @@ Authorization: Bearer def9_…
 
 <include>../../../generated/auth/apiKeys.mdx</include>
 
-- **A key has its own roles.** It isn't a stand-in for whoever made it, and it keeps working after they leave. Without a role, it can only call operations that need no permission.
+- **A key has its own roles.** It isn't a stand-in for whoever made it, and it keeps working after they leave. Without a role, it can only call operations that need no permission, and whatever the `public` role opens to everyone.
 - **You can't give a key more access than you have.**
 - **It works in one place.** A key created inside [an organization](/docs/organizations#api-keys) works only there. Any other belongs to the app and works only outside organizations.
 - **It expires** after 90 days, or what you choose. `bearer({ ttlDays })` sets the longest a key can last.

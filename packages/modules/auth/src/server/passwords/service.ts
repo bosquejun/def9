@@ -162,7 +162,7 @@ export const passwordsService = defineService(auth, {
 
       async createResetToken(issuerId: string, userId: string) {
         const { id } = await users.getWithHash(userId)
-        if (!(await roles.canActOn(issuerId, id))) {
+        if (!(await roles.canActOn({ id: issuerId }, id))) {
           throw appError(
             "RESET_NOT_ALLOWED",
             "This user has permissions you don't have."
@@ -176,7 +176,10 @@ export const passwordsService = defineService(auth, {
           appError("INVALID_TOKEN", "The token is unknown, used or expired.")
         const reset = await resets.find(token)
         // Checked again, since either user's roles may have changed since.
-        if (!reset || !(await roles.canActOn(reset.issuedBy, reset.userId))) {
+        if (
+          !reset ||
+          !(await roles.canActOn({ id: reset.issuedBy }, reset.userId))
+        ) {
           throw invalidToken()
         }
         requireStrong(password)

@@ -2,7 +2,12 @@ import { defineService, type InstalledPermission } from "@def9/core/server"
 import type { z } from "zod"
 
 import auth from "../../index.ts"
-import { ownerRole, systemAdminRole } from "../../roles.ts"
+import {
+  authenticatedRole,
+  ownerRole,
+  publicRole,
+  systemAdminRole,
+} from "../../roles.ts"
 import { appItself } from "../tenant.ts"
 import {
   permissionsModel,
@@ -10,7 +15,8 @@ import {
   rolesModel,
 } from "../models.ts"
 
-const ownerRoleId = ownerRole.id as z.output<typeof rolesModel.schema.shape.id>
+type RoleId = z.output<typeof rolesModel.schema.shape.id>
+const ownerRoleId = ownerRole.id as RoleId
 
 /** What the installed modules declare. */
 type Declared = Readonly<{
@@ -31,6 +37,7 @@ export const roleGrantsService = defineService(auth, {
       appWide: new Set(),
       hasTenants: false,
     }
+    let authenticatedName: string = authenticatedRole.name
     const roles = model(rolesModel)
     const registry = model(permissionsModel)
     const grants = model(rolePermissionsModel)
@@ -68,8 +75,8 @@ export const roleGrantsService = defineService(auth, {
     const hasOwnerRole = async () =>
       (await roles.findById(ownerRoleId, { select: ["id"] })) !== null
 
-    /** The owner role's name, or another when a role of the app's has it. */
-    async function freeOwnerName() {
+    /** A built-in role's name, or another when a role of the app's has it. */
+    async function freeName(wanted: string, instead: string) {
       const taken = new Set(
         (
           await roles.findMany({
@@ -78,11 +85,35 @@ export const roleGrantsService = defineService(auth, {
           })
         ).map(({ name }) => name)
       )
-      let name: string = ownerRole.name
+      let name = wanted
       for (let number = 1; taken.has(name); number++) {
-        name = `Organization owner${number === 1 ? "" : ` ${number}`}`
+        name = `${instead}${number === 1 ? "" : ` ${number}`}`
       }
       return name
+    }
+
+    /** Adds the roles that everyone, or everyone signed in, has. They grant nothing yet. */
+    async function addAutomaticRoles() {
+      const wanted = [
+        [publicRole, "Public (built in)"],
+        [authenticatedRole, "Authenticated (built in)"],
+      ] as const
+      for (const [role, instead] of wanted) {
+        const id = role.id as RoleId
+        await ensure(
+          () => roles.findById(id, { select: ["id"] }),
+          async () =>
+            roles.create({
+              id,
+              name: await freeName(role.name, instead),
+              tenantId: appItself,
+            })
+        )
+      }
+      const stored = await roles.findById(authenticatedRole.id as RoleId, {
+        select: ["name"],
+      })
+      if (stored) authenticatedName = stored.name
     }
 
     /**
@@ -95,7 +126,7 @@ export const roleGrantsService = defineService(auth, {
         transaction(async () => {
           await roles.create({
             id: ownerRoleId,
-            name: await freeOwnerName(),
+            name: await freeName(ownerRole.name, "Organization owner"),
             tenantId: appItself,
           })
           for (const name of await permissionsOf(systemAdminRole.id)) {
@@ -111,6 +142,9 @@ export const roleGrantsService = defineService(auth, {
       permissionsOf,
 
       declared: () => declared,
+
+      /** What the role of every signed-in person is called in this app. */
+      authenticatedName: () => authenticatedName,
 
       /** Finds a role of one of these organizations, or of the app itself. */
       async findRole(id: string, tenantIds: readonly string[]) {
@@ -133,6 +167,7 @@ export const roleGrantsService = defineService(auth, {
       async seed(next: Declared) {
         declared = next
         const { installed, appWide, hasTenants } = next
+        await addAutomaticRoles()
         if (hasTenants) await addOwnerRole(appWide)
         // An app that dropped its organizations may add them again.
         const ownerExists = await hasOwnerRole()

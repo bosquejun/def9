@@ -34,6 +34,7 @@ const Note = defineEntity({
 const permissions = definePermissions({
   moderate: { description: "Read and remove anyone's notes" },
   archive: crud("archived notes"),
+  board: { description: "Read the notice board", visitors: true },
 })
 
 /** A module with every kind of route: public, signed-in, permission, and owned. */
@@ -59,6 +60,12 @@ export const notes = defineModule({
         auth: "public",
         input: z.object({}),
         output: z.object({ version: z.string() }),
+      }),
+      board: query({
+        path: "/board",
+        auth: permissions.board,
+        input: z.object({}),
+        output: z.object({ reader: z.string().nullable() }),
       }),
       purge: mutation({
         path: "/purge",
@@ -107,6 +114,7 @@ export const noteHandlers = defineHandlers(notes, {
   archive: { model },
   // The extra field stands in for a handler that returns too much.
   about: () => ({ version: "1", hidden: hiddenValue }),
+  board: ({ authUser }) => ({ reader: authUser?.id ?? null }),
   purge: () => ({ success: true }),
   fail: () => {
     throw new Error(internalDetail)

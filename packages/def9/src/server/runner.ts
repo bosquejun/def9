@@ -27,7 +27,11 @@ import {
 } from "../contract/module.ts"
 import { listOperations } from "../contract/listing.ts"
 import type { Operation } from "../contract/operations.ts"
-import { appWidePermissions } from "../contract/permissions.ts"
+import {
+  installedPermissions,
+  type InstalledPermission,
+  type Permission,
+} from "../contract/permissions.ts"
 import {
   actorLogFields,
   createModuleApi,
@@ -59,6 +63,7 @@ import { parseHandlers, type Handler, type HandlerGroup } from "./handlers.ts"
 import type { ResolvedTenant, TenantProvider } from "../app/tenant.ts"
 import { operationGrants } from "./grants.ts"
 import { createSessionChanges, rateLimited, runHandler } from "./outcome.ts"
+import { createPermits } from "./permits.ts"
 import { createTenancy } from "./tenancy.ts"
 import { createResourceHandlers } from "./resources/index.ts"
 
@@ -137,34 +142,32 @@ export function buildModuleRunner(
     getJobs,
     getEvents
   )
-  const appWide = appWidePermissions(contract.permissions)
+  const declared = new Map(
+    installedPermissions(id, contract.permissions).map((permission) => [
+      permission.name,
+      permission,
+    ])
+  )
   const registered = new Set<string>()
   const handlers = new Map<
     string,
     { handler: Handler<Operation>; policyCanDeny?: boolean }
   >()
 
-  async function isPermitted(
-    user: AuthUser | null,
-    permission: string,
-    tenant?: ResolvedTenant
-  ) {
-    if (!user || !authProvider) return false
-    const name = `${id}:${permission}` as const
-    return (
-      (await authProvider.hasPermission(
-        user,
-        name,
-        // Roles held in a tenant don't reach beyond it.
-        appWide.has(permission) ? undefined : permissionScope(tenant)
-      )) === true
-    )
-  }
-
   const { tenantFor, permissionScope } = createTenancy(
     tenantProvider,
     authProvider
   )
+  const { isPermitted, admitsVisitor } = createPermits({
+    auth: authProvider,
+    tenants: tenantProvider,
+    permissionScope,
+  })
+  /** The module's own permission, as its contract declares it. */
+  function installed(permission: Permission): InstalledPermission {
+    const name = `${id}:${permission.name}` as const
+    return declared.get(name) ?? { ...permission, visitors: undefined, name }
+  }
 
   for (const group of groups) {
     if (group.module !== module) {
@@ -183,7 +186,8 @@ export function buildModuleRunner(
         module,
         name,
         entry.resource,
-        isPermitted,
+        (user, permission, tenant) =>
+          isPermitted(user, installed(permission), tenant),
         logger
       )) {
         handlers.set(operation, handler)
@@ -245,16 +249,18 @@ export function buildModuleRunner(
       ...actorLogFields(actor),
     })
     const access = definition.auth
-    if (access !== "public" && !authUser) {
+    const needed = typeof access === "string" ? undefined : installed(access)
+    if (
+      access !== "public" &&
+      !authUser &&
+      !(await admitsVisitor(definition, needed, context))
+    ) {
       return { kind: "unauthenticated" } as const
     }
     const scoped = await tenantFor(definition, context)
     if ("kind" in scoped) return scoped
     const { tenant } = scoped
-    if (
-      typeof access !== "string" &&
-      !(await isPermitted(authUser, access.name, tenant))
-    ) {
+    if (needed && authUser && !(await isPermitted(authUser, needed, tenant))) {
       return { kind: "forbidden" } as const
     }
     const idempotent = isIdempotent(definition)
@@ -294,6 +300,7 @@ export function buildModuleRunner(
               tenants: tenantProvider,
               permissionScope,
               isPermitted,
+              installed,
               modules: () =>
                 (getRunners?.() ?? [runner]).map(
                   (entry) => internalsOf(entry).module

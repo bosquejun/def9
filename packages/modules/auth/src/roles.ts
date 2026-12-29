@@ -13,7 +13,34 @@ export const ownerRole = Object.freeze({
   name: "Owner",
 })
 
-const builtInRoles: readonly string[] = [systemAdminRole.id, ownerRole.id]
+/**
+ * The built-in role that says what everyone may do, signed in or not. It's
+ * never given to anyone. Like the others, its ID has to pass for a NanoID.
+ */
+export const publicRole = Object.freeze({
+  id: "rol_for_everyone-built-in",
+  name: "public",
+})
+
+/**
+ * The built-in role of every signed-in person. Nothing stores who has it, so
+ * nobody can lose it. API keys don't have it, or adding to it would widen them.
+ */
+export const authenticatedRole = Object.freeze({
+  id: "rol_all_accounts-built-in",
+  name: "authenticated",
+})
+
+const builtInRoles: readonly string[] = [
+  systemAdminRole.id,
+  ownerRole.id,
+  publicRole.id,
+  authenticatedRole.id,
+]
+
+/** Whether Def9 decides who has the role, so it can't be given or taken away. */
+export const isAutomaticRole = (id: string) =>
+  id === publicRole.id || id === authenticatedRole.id
 
 /** Whether auth added the role, so nobody can remove it. */
 export const isBuiltInRole = (id: string) => builtInRoles.includes(id)
@@ -26,6 +53,23 @@ export const manageRolesPermission = "auth:roles.manage"
  * auth names it here because modules never import the admin.
  */
 export const adminAccessPermission = "admin:access"
+
+/** Modules whose permissions manage access, or open the admin. */
+const accessModules = ["auth:", "admin:"]
+
+/**
+ * Whether the role may grant the permission. The automatic roles reach people
+ * nobody chose, so they never manage access, and visitors only get what a
+ * module marked as safe for them.
+ */
+export function mayGrantPermission(
+  roleId: string,
+  { name, visitors }: { name: string; visitors?: boolean }
+) {
+  if (!isAutomaticRole(roleId)) return true
+  if (accessModules.some((module) => name.startsWith(module))) return false
+  return roleId !== publicRole.id || visitors === true
+}
 
 /**
  * What system_admin always keeps, when an installed module declares it, so

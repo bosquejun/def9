@@ -5,6 +5,7 @@ import { operationErrorsSchema } from "./errors.ts"
 import { declaredRateLimitSchema } from "../rate-limit/rules.ts"
 import { tenantScopeSchema } from "../app/tenant.ts"
 import {
+  allowsVisitors,
   operationAuthSchema,
   type defaultOperationAuth,
 } from "./permissions.ts"
@@ -157,12 +158,14 @@ export const mutationSchema = z
     webhook: webhookSchema.optional(),
   })
   .superRefine(({ auth, idempotent }, context) => {
-    if (!idempotent || auth !== "public") return
+    if (!idempotent || !allowsVisitors(auth)) return
     context.addIssue({
       code: "custom",
       path: ["idempotent"],
       message:
-        "A public operation can't be idempotent, because a key belongs to a signed-in caller",
+        auth === "public"
+          ? "A public operation can't be idempotent, because a key belongs to a signed-in caller"
+          : "An operation that visitors may be allowed to call can't be idempotent, because a key belongs to a signed-in caller",
     })
   })
   .describe("Definition of a write operation with input and output validation.")

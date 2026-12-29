@@ -8,7 +8,14 @@ import {
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
-import { Session, email, invite, password, recordId } from "./schemas.ts"
+import {
+  displayName,
+  Session,
+  email,
+  invite,
+  password,
+  recordId,
+} from "./schemas.ts"
 
 /** One of the signed-in user's cookie sessions, such as a browser on a device. */
 export const SignedInSession = z.object({
@@ -71,12 +78,7 @@ export const sessions = defineContract({
       input: z.object({
         email,
         password,
-        name: z
-          .string()
-          .trim()
-          .min(1, "Enter your name")
-          .max(100, "Use at most 100 characters")
-          .optional(),
+        name: displayName.optional(),
         invite,
       }),
       output: Session,

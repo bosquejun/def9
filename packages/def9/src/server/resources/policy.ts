@@ -3,7 +3,10 @@ import { z } from "zod"
 import type { AuthUser } from "../../app/auth.ts"
 import type { Tenant } from "../../app/tenant.ts"
 import { moduleSchema, type Module } from "../../contract/module.ts"
-import type { DeclaredPermission } from "../../contract/permissions.ts"
+import type {
+  CallerOf,
+  DeclaredPermission,
+} from "../../contract/permissions.ts"
 import { isResource, type Resource } from "../../contract/resource.ts"
 import type { Comparable } from "../../data/conditions.ts"
 import type { Actor } from "../api.ts"
@@ -49,12 +52,8 @@ type PolicyRow<Definition extends Module, Name extends string> = z.output<
 }
 
 type PolicyContext<Definition extends Module, Name extends string> = {
-  authUser: "public" extends Operations<Definition>[Name]["auth"]
-    ? AuthUser | null
-    : AuthUser
-  actor: "public" extends Operations<Definition>[Name]["auth"]
-    ? Actor | null
-    : Actor
+  authUser: CallerOf<Operations<Definition>[Name]["auth"], AuthUser>
+  actor: CallerOf<Operations<Definition>[Name]["auth"], Actor>
   /** Resolves the module's services, for rules that depend on other rows. */
   use: UseService<Definition>
   /** Whether the caller holds one of this module's permissions. */

@@ -26,6 +26,13 @@ export const password = z
   .max(128, "Use at most 128 characters")
   .describe("Account password.")
 
+/** What someone calls themselves. */
+export const displayName = z
+  .string()
+  .trim()
+  .min(1, "Enter your name")
+  .max(100, "Use at most 100 characters")
+
 export const recordId = z.string().min(1)
 
 /** Lets someone new in while the app's sign-up is turned off. */

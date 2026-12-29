@@ -36,7 +36,7 @@ for (const provider of both) {
     const signedIn = await browser.must(finish, "POST", back)
     assert.equal(signedIn.user.email, "ada@example.test")
     assert.equal(signedIn.user.name, "Ada Lovelace")
-    assert.deepEqual(signedIn.roles, [])
+    assert.deepEqual(signedIn.roles, ["authenticated"])
     assert.notEqual(browser.cookie, waiting)
     assert.deepEqual(await browser.must("/session"), signedIn)
 
@@ -221,7 +221,7 @@ test("turning sign-up off keeps newcomers out, and lets known people in", async 
   )
   const signedIn = await signInWith(app, openBrowser(app), "google", known)
   assert.equal(signedIn.user.email, admin.email)
-  assert.deepEqual(signedIn.roles, ["system_admin"])
+  assert.deepEqual(signedIn.roles, ["authenticated", "system_admin"])
 })
 
 test("two tabs that finish at once sign in to one account", async (t) => {

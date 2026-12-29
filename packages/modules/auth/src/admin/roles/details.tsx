@@ -12,7 +12,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useId, useState, type ReactNode } from "react"
 
 import { contract } from "../../contract.ts"
-import { isBuiltInRole, systemAdminRole } from "../../roles.ts"
+import { isAutomaticRole, isBuiltInRole, systemAdminRole } from "../../roles.ts"
 import { formatDate } from "./format.ts"
 
 type Role = {
@@ -34,6 +34,7 @@ export function RoleDetails({
   fixed?: string | undefined
 }) {
   const isAdmin = role.id === systemAdminRole.id
+  const automatic = isAutomaticRole(role.id)
   const builtIn = isBuiltInRole(role.id)
   return (
     <>
@@ -44,6 +45,10 @@ export function RoleDetails({
           <p className="text-sm text-pretty text-muted-foreground">
             This built-in role keeps its name, so the first admin can always
             find it.
+          </p>
+        ) : automatic ? (
+          <p className="text-sm text-pretty text-muted-foreground">
+            This built-in role keeps its name.
           </p>
         ) : (
           <Rename role={role} />
@@ -62,11 +67,13 @@ export function RoleDetails({
         description={
           isAdmin
             ? "The built-in role can\u2019t be removed, and always keeps permission to open the admin and manage roles."
-            : builtIn
-              ? "The built-in role can\u2019t be removed, because owners need it."
-              : fixed
-                ? fixed
-                : "People who hold it lose its permissions. A removed role can\u2019t be brought back."
+            : automatic
+              ? "This built-in role can\u2019t be removed. To close what it opens, take its permissions away."
+              : builtIn
+                ? "The built-in role can\u2019t be removed, because owners need it."
+                : fixed
+                  ? fixed
+                  : "People who hold it lose its permissions. A removed role can\u2019t be brought back."
         }
       >
         {builtIn || fixed ? null : <Remove role={role} />}
