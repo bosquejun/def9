@@ -194,6 +194,17 @@ type EntryApi<Entry, Errors> = Entry extends {
     ? OperationCall<Entry, Errors>
     : never
 
+/** The operations of a module that anyone may call, signed in or not. */
+export type PublicApi<Definition extends Module> = {
+  readonly [
+    Name in keyof ModuleApi<Definition> as Definition["contract"]["operations"][Name] extends {
+      auth: "public"
+    }
+      ? Name
+      : never
+  ]: ModuleApi<Definition>[Name]
+}
+
 /** Returns another installed module's operations, called as the current actor. */
 export type UseApi = <Definition extends Module>(
   module: Definition
@@ -201,6 +212,11 @@ export type UseApi = <Definition extends Module>(
 
 /** Selects who calls a module's operations outside a request. */
 export type ActorApi<Definition extends Module> = {
+  /**
+   * Calls the operations open to everyone, as nobody. The answer never depends
+   * on who asked, so it is safe to share.
+   */
+  asPublic(): PublicApi<Definition>
   /** Calls operations as a user that trusted server code has already resolved. */
   as(user: AuthUser): ModuleApi<Definition>
   /** Calls operations as the app itself. Permission checks still apply, to the user ID `system`. */
@@ -288,7 +304,9 @@ function toError(
         cause: result.cause,
       })
     case "not_found":
-      return new Error(`Unknown operation ${operation}`)
+      return new Error(
+        `The installed module has no operation ${operation}. The copy this code imports has it, so the two come from different versions. Install a single version of its package.`
+      )
     case "operation_error":
       return new Def9Error({
         code: result.code,
@@ -300,39 +318,43 @@ function toError(
   }
 }
 
-/** Binds a module's operations to a caller. */
-export function createModuleApi<Definition extends Module>(
-  module: Definition,
-  runners: Iterable<object>,
-  context: InvocationContext,
-  onSession?: (effect: SessionEffect) => void
-): ModuleApi<Definition> {
-  const installed = Array.from(runners, internalsOf)
-  const internals = installed.find((candidate) => candidate.module === module)
-  if (!internals) {
+/**
+ * Finds the installed module that shares an ID with the given one. A bundler
+ * can load an app's own module twice, so the objects may differ.
+ */
+export function installedRunner<Runner extends object>(
+  module: Module,
+  runners: Iterable<Runner>
+) {
+  const installed = Array.from(runners)
+  const runner = installed.find(
+    (candidate) => internalsOf(candidate).module.id === module.id
+  )
+  if (!runner) {
     throw new Error(
       unreachableModule(
         module,
-        installed.map((candidate) => candidate.module)
+        installed.map((candidate) => internalsOf(candidate).module)
       )
     )
   }
-  const { execute } = internals
+  return runner
+}
 
-  const call = (name: string) => {
-    const operation = `${module.id}.${name}`
-    return Object.freeze(
-      Object.assign(
-        async (input: unknown = {}) => {
-          const result = await execute(name, input, context)
-          if (result.kind !== "success") throw toError(operation, result)
-          if (result.session !== undefined) onSession?.(result.session)
-          return { data: result.data, meta: result.meta ?? null }
-        },
-        { operation }
-      )
+/** Gives a module's operations the shape callers use, each running `call` with its name. */
+export function bindOperations<Definition extends Module>(
+  module: Definition,
+  call: (
+    name: string,
+    input: unknown
+  ) => Promise<{ data: unknown; meta: PageMeta | null }>
+): ModuleApi<Definition> {
+  const bind = (name: string) =>
+    Object.freeze(
+      Object.assign(async (input: unknown = {}) => call(name, input), {
+        operation: `${module.id}.${name}`,
+      })
     )
-  }
   const calls = Object.entries(module.contract.operations).map(
     ([name, entry]) => [
       name,
@@ -341,15 +363,43 @@ export function createModuleApi<Definition extends Module>(
             Object.fromEntries(
               Object.keys(entry.operations).map((operation) => [
                 operation,
-                call(`${name}.${operation}`),
+                bind(`${name}.${operation}`),
               ])
             )
           )
-        : call(name),
+        : bind(name),
     ]
   )
   // Each operation's schemas establish the specific call signature.
   return Object.freeze(Object.fromEntries(calls)) as ModuleApi<Definition>
+}
+
+/** Turns an invocation into what in-process callers get: the result, or a thrown error. */
+export function unwrapResult(
+  operation: string,
+  result: InvokeResult,
+  onSession?: (effect: SessionEffect) => void
+) {
+  if (result.kind !== "success") throw toError(operation, result)
+  if (result.session !== undefined) onSession?.(result.session)
+  return { data: result.data, meta: result.meta ?? null }
+}
+
+/** Binds a module's operations to a caller. */
+export function createModuleApi<Definition extends Module>(
+  module: Definition,
+  runners: Iterable<object>,
+  context: InvocationContext,
+  onSession?: (effect: SessionEffect) => void
+): ModuleApi<Definition> {
+  const { execute } = internalsOf(installedRunner(module, runners))
+  return bindOperations(module, async (name, input) =>
+    unwrapResult(
+      `${module.id}.${name}`,
+      await execute(name, input, context),
+      onSession
+    )
+  )
 }
 
 /** Offers a module's operations outside a request, where the caller must name an actor. */
@@ -358,6 +408,14 @@ export function createActorApi<Definition extends Module>(
   runners: Iterable<object>
 ): ActorApi<Definition> {
   return Object.freeze({
+    // Only the types leave the other operations out. Calling one as nobody
+    // fails its access check.
+    asPublic: () =>
+      createModuleApi(
+        module,
+        runners,
+        userContext(null)
+      ) as unknown as PublicApi<Definition>,
     as: (user: AuthUser) =>
       createModuleApi(module, runners, userContext(authUserSchema.parse(user))),
     asSystem: (reason: string) =>

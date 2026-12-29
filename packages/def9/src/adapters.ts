@@ -34,6 +34,7 @@ export type {
   DatabaseProvider,
   MigrationLedger,
   FrameworkProvider,
+  OuterFramework,
   FrameworkContext,
   AdminMount,
 } from "./app/providers.ts"
@@ -58,6 +59,7 @@ export type {
   JobStoreContext,
   StoredJob,
 } from "./jobs/store.ts"
+export { bindOperations } from "./server/api.ts"
 export { paginationMetaSchema } from "./data/pagination.ts"
 export {
   ForeignKeyConflictError,

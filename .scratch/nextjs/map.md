@@ -61,10 +61,12 @@ A written spec, `docs/specs/nextjs.md`, that's ready to build from. It covers ad
 - [What an app on Vercel has to set up](issues/20-vercel-setup.md): Postgres with two addresses, a few variables and a schedule. The build stops when the config can't work there. Rate limits get a store in Postgres.
 - [What the CLI does in a Next.js project](issues/21-cli.md): `init` adds the files and shows every change first. `next dev` and `next build` do everything, and Def9's own two commands pass on to them.
 
+The developer started the build on 28 December 2026, before the trial on Vercel and the points below. [The spec](../../docs/specs/nextjs.md) has the order and what's built, and says when each of them comes.
+
 ## Not yet specified
 
 - Public pages that a module brings along. Since 28 December 2026 a module can hand the host files to serve through `publicFiles`, as billing does for its pages after a payment. A Next.js app has to serve them too, probably the way it [serves the admin](issues/18-admin.md#answer).
-- Trying the decided parts together in one small app on Vercel, before the spec is written. It also shows whether a page can miss a change there, as it [can on one server](issues/03-changes-from-elsewhere.md#answer).
+- Trying the decided parts together in one small app on Vercel, before the first release. It also shows whether a page can miss a change there, as it [can on one server](issues/03-changes-from-elsewhere.md#answer).
 - How it's proven afterwards: the sample app and what it shows, which existing test suites also run against a Next.js app, and which Next.js versions are tested. A sample in this repository uses workspace packages, which [Next.js always bundles](issues/01-server-code.md#answer), so it wouldn't behave like an app that installs Def9 from npm.
 - What moving an existing Fastify app to Next.js takes, and whether the docs cover it.
 - Logs, errors and [usage reports](../../docs/def9/telemetry.md) in a Next.js app. Usage reports start only with a host framework that Def9 starts itself.

@@ -4,7 +4,7 @@ import { createLogger } from "@def9/core/server"
 import {
   createHealthHandler,
   createOpenApiDocument,
-  createRestAdapter,
+  createRestAdapters,
   healthPath,
   restEnv,
   type RestErrorReporter,
@@ -173,27 +173,11 @@ export function fastify(
       )
       return {
         async mount(modules) {
-          const adapters = modules.map((runner) =>
-            createRestAdapter(runner, {
-              onError,
-              secureCookies,
-              allowedOrigins,
-            })
-          )
-          const owners = new Map<string, string>()
-          for (const [index, adapter] of adapters.entries()) {
-            const { id } = modules[index]
-            for (const { prefix, routes } of adapter.scopes) {
-              if (!routes.length) continue
-              const owner = owners.get(prefix)
-              if (owner) {
-                throw new Error(
-                  `Modules ${owner} and ${id} both serve ${prefix}. Set api.baseSegment in one of their contracts.`
-                )
-              }
-              owners.set(prefix, id)
-            }
-          }
+          const adapters = createRestAdapters(modules, {
+            onError,
+            secureCookies,
+            allowedOrigins,
+          })
           for (const adapter of adapters) mountFastify(app, adapter)
           mountPublicFiles(app, publicFiles)
           if (admin) mountAdmin(app, admin)

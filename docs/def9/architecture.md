@@ -38,7 +38,7 @@ Each package exports `./contract`, `./server` and `./client` as separate subpath
 
 Every operation call runs the same steps, whether it arrives over HTTP, from an agent, or in-process through `ctx.api()`:
 
-1. **Resolve the caller.** For HTTP, the configured auth provider resolves the user from the request credentials. In-process calls name their actor with `app.api(module).as(user)` or `.asSystem(reason)`, or inherit it through `ctx.api()`.
+1. **Resolve the caller.** For HTTP, the configured auth provider resolves the user from the request credentials. In-process calls name their actor with `app.api(module).as(user)`, `.asSystem(reason)` or `.asPublic()`, or inherit it through `ctx.api()`.
 2. **Validate input** against the operation's Zod schema.
 3. **Check the `auth` level** (`public`, `authenticated` or a declared permission). Nothing skips this step: not a role, not the system actor.
 4. **Run the additions** that [extensions](composition.md#extensions) put before the operation. Each one can refuse the call.
@@ -87,12 +87,12 @@ Module operations run in the core without an HTTP request. The app config select
 flowchart TB
   M["Your modules: contract · models · services · handlers · optional pages + widgets"] --> C["Core: define* · use() · pipeline · links · startup checks"]
   A["App: config · links · bindings"] --> C
-  C --> S["Server adapters: Fetch (Hono, Bun, Workers) · Fastify · MCP · Express, Next.js (later)"]
+  C --> S["Server adapters: Fetch (Hono, Bun, Workers) · Fastify · Next.js (in progress) · MCP · Express (later)"]
   C --> D["Database adapters: SQLite (default) · Postgres, via Kysely"]
   C --> R["Client: plain TypeScript client · TanStack Query options · Vite + TanStack Router integration"]
 ```
 
-The Fastify provider lives in `packages/frameworks/fastify`. It uses `@def9/http` to derive REST routes and translate operations into HTTP responses. `app.close()` closes the framework before the database. An app can omit its framework and invoke its operations in process.
+The Fastify provider lives in `packages/frameworks/fastify`. It uses `@def9/http` to derive REST routes and translate operations into HTTP responses. `app.close()` closes the framework before the database. An app can omit its framework and invoke its operations in process. Next.js starts Def9 instead of the other way round. See [the Next.js spec](../specs/nextjs.md).
 
 ## Logging
 

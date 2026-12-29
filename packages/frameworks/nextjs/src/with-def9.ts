@@ -1,0 +1,124 @@
+import { existsSync, readFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import { join, relative, sep } from "node:path"
+import { pathToFileURL } from "node:url"
+
+import type { AppConfig } from "@def9/core/server"
+import type { NextConfig } from "next"
+import { z } from "zod"
+
+/** What the browser needs, or what has to be part of Next.js's own bundle. */
+const bundled = new Set([
+  "@def9/nextjs",
+  "@def9/client",
+  "@def9/ui",
+  "@def9/admin-kit",
+])
+
+const manifestSchema = z.looseObject({
+  name: z.string().optional(),
+  def9: z.unknown().optional(),
+  dependencies: z.record(z.string(), z.string()).default({}),
+  peerDependencies: z.record(z.string(), z.string()).default({}),
+})
+
+function readManifest(folder: string) {
+  const file = join(folder, "package.json")
+  if (!existsSync(file)) return undefined
+  return manifestSchema.parse(JSON.parse(readFileSync(file, "utf8")))
+}
+
+/** Finds an installed package's folder the way Node does, without its `exports`. */
+function packageFolder(name: string, from: string) {
+  const paths = createRequire(join(from, "noop.js")).resolve.paths(name) ?? []
+  return paths
+    .map((path) => join(path, name))
+    .find((folder) => existsSync(join(folder, "package.json")))
+}
+
+/**
+ * Def9's packages, and modules that others publish for it. They have to load
+ * from node_modules, once, instead of being copied into Next.js's bundles.
+ */
+export function serverPackages(root: string) {
+  const found = new Set<string>()
+  const seen = new Set<string>()
+  function visit(folder: string) {
+    const manifest = readManifest(folder)
+    if (!manifest || seen.has(folder)) return
+    seen.add(folder)
+    for (const name of Object.keys({
+      ...manifest.dependencies,
+      ...manifest.peerDependencies,
+    })) {
+      const location = packageFolder(name, folder)
+      if (!location) continue
+      const official = name.startsWith("@def9/")
+      if (!official && readManifest(location)?.def9 === undefined) continue
+      if (!bundled.has(name)) found.add(name)
+      visit(location)
+    }
+  }
+  visit(root)
+  return [...found].sort()
+}
+
+async function loadConfig(root: string) {
+  const file = ["src/def9.config.ts", "def9.config.ts"]
+    .map((name) => join(root, name))
+    .find((path) => existsSync(path))
+  if (!file) {
+    throw new Error(
+      "withDef9() found no src/def9.config.ts or def9.config.ts in this project."
+    )
+  }
+  const url = pathToFileURL(file).href
+  const loaded = (await import(/* turbopackIgnore: true */ url)) as {
+    default?: AppConfig
+  }
+  if (!loaded.default) {
+    throw new Error(`${relative(root, file)} needs a default export`)
+  }
+  return loaded.default
+}
+
+/**
+ * Next.js follows a module's `admin` loader and would compile its screens for
+ * the server, where they fail. One rule for each file leaves them out.
+ */
+async function screenRules(root: string) {
+  const { findAdminScreens } = await import("@def9/core/server")
+  const screens = await findAdminScreens(await loadConfig(root), root)
+  return Object.fromEntries(
+    screens.flatMap(({ file }) => {
+      const path = relative(root, file).split(sep).join("/")
+      // Next.js doesn't open the packages that serverPackages() lists.
+      return path.startsWith("..") || path.startsWith("node_modules/")
+        ? []
+        : [
+            [
+              `./${path}`,
+              { loaders: ["@def9/nextjs/empty-loader"], as: "*.js" },
+            ],
+          ]
+    })
+  )
+}
+
+/** Wraps the app's Next.js config with what Def9 needs. Your own settings stay. */
+export async function withDef9(config: NextConfig = {}): Promise<NextConfig> {
+  const root = process.cwd()
+  return {
+    ...config,
+    serverExternalPackages: [
+      ...new Set([
+        ...(config.serverExternalPackages ?? []),
+        ...serverPackages(root),
+      ]),
+    ],
+    turbopack: {
+      ...config.turbopack,
+      rules: { ...(await screenRules(root)), ...config.turbopack?.rules },
+    },
+  }
+}

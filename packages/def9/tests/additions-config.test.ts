@@ -105,7 +105,7 @@ test("the app must install every module that another one adds to or needs", () =
   )
 })
 
-test("another copy of a module is told apart from a missing one", async () => {
+test("a config tells another copy of a module apart from a missing one", async () => {
   const gate = defineModule({
     id: "gate",
     contract: none,
@@ -127,10 +127,6 @@ test("another copy of a module is told apart from a missing one", async () => {
     defineHandlers(plain, { ping: () => ({}) })
   )
   await app.start()
-  assert.throws(
-    () => app.api(plainCopy).asSystem("test"),
-    /The app has two copies of module plain/
-  )
   assert.throws(
     // @ts-expect-error The app did not install this module.
     () => app.api(club).asSystem("test"),

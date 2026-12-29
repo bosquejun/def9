@@ -313,6 +313,29 @@
         "fastify": "catalog:",
       },
     },
+    "packages/frameworks/nextjs": {
+      "name": "@def9/nextjs",
+      "version": "0.5.0",
+      "dependencies": {
+        "@def9/http": "workspace:^",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/auth": "workspace:*",
+        "@def9/core": "workspace:*",
+        "@def9/sqlite": "workspace:*",
+        "@types/node": "^24",
+        "@types/react": "^19.2.17",
+        "next": "16.5.3",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+      },
+      "peerDependencies": {
+        "@def9/core": "workspace:^",
+        "next": ">=16.5.2",
+        "react": "^19.2.0",
+      },
+    },
     "packages/http": {
       "name": "@def9/http",
       "version": "0.5.0",
@@ -865,6 +888,8 @@
     "@def9/http": ["@def9/http@workspace:packages/http"],
 
     "@def9/load-tests": ["@def9/load-tests@workspace:tests/load"],
+
+    "@def9/nextjs": ["@def9/nextjs@workspace:packages/frameworks/nextjs"],
 
     "@def9/organizations": ["@def9/organizations@workspace:packages/modules/organizations"],
 
