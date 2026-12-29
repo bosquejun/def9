@@ -1,11 +1,14 @@
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readFileSync, realpathSync } from "node:fs"
 import { createRequire } from "node:module"
-import { join, relative, sep } from "node:path"
+import { basename, join, relative, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 
 import type { AppConfig } from "@def9/core/server"
 import type { NextConfig } from "next"
 import { z } from "zod"
+
+type TurbopackRules = NonNullable<NonNullable<NextConfig["turbopack"]>["rules"]>
+type ScreenRule = Exclude<TurbopackRules[string], unknown[]>
 
 /** What the browser needs, or what has to be part of Next.js's own bundle. */
 const bundled = new Set([
@@ -89,24 +92,30 @@ async function loadConfig(root: string) {
 async function screenRules(root: string) {
   const { findAdminScreens } = await import("@def9/core/server")
   const screens = await findAdminScreens(await loadConfig(root), root)
-  return Object.fromEntries(
-    screens.flatMap(({ file }) => {
-      const path = relative(root, file).split(sep).join("/")
-      // Next.js doesn't open the packages that serverPackages() lists.
-      return path.startsWith("..") || path.startsWith("node_modules/")
-        ? []
-        : [
-            [
-              `./${path}`,
-              { loaders: ["@def9/nextjs/empty-loader"], as: "*.js" },
-            ],
-          ]
+  const rules: Record<string, ScreenRule[]> = {}
+  for (const { file } of screens) {
+    // An installed module stays out of the bundle, and its screens with it. A
+    // monorepo's own packages are linked, and Next.js compiles those.
+    const path = realpathSync(file).split(sep).join("/")
+    if (path.includes("/node_modules/")) continue
+    // Turbopack knows a file by its path inside the repository, wherever that
+    // starts, so this compares the end of it that app and module don't share.
+    const end = relative(root, path)
+      .split(sep)
+      .filter((part) => part !== "..")
+      .join("/")
+      .replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")
+    ;(rules[basename(path)] ??= []).push({
+      condition: { path: new RegExp(`(^|/)${end}$`) },
+      loaders: ["@def9/nextjs/empty-loader"],
+      as: "*.js",
     })
-  )
+  }
+  return rules
 }
 
-/** Wraps the app's Next.js config with what Def9 needs. Your own settings stay. */
-export async function withDef9(config: NextConfig = {}): Promise<NextConfig> {
+/** Adds what Def9 needs to the app's Next.js config. */
+export async function extendConfig(config: NextConfig): Promise<NextConfig> {
   const root = process.cwd()
   return {
     ...config,

@@ -11,6 +11,7 @@ import { errorResponse } from "@def9/http"
 import { io } from "next/cache"
 import { unstable_rethrow } from "next/navigation"
 
+import { ownError } from "./errors.ts"
 import { isRendering, remember } from "./request-memory.ts"
 import {
   logFailedStart,
@@ -76,10 +77,15 @@ export function createDef9<const Config extends AppConfig>(config: Config) {
     const listing = listOperations(module.id, module.contract)
     return bindOperations(module, async (name, input) => {
       const operation = `${module.id}.${name}`
-      const run = () =>
-        withRunning(async (running) =>
-          pick(await select(running, operation), name)(input)
-        )
+      const run = async () => {
+        try {
+          return await withRunning(async (running) =>
+            pick(await select(running, operation), name)(input)
+          )
+        } catch (error) {
+          throw ownError(error)
+        }
+      }
       if (listing.operationMethod(name) === "GET") {
         await beforeRead()
         const key = rememberKey(who, operation, input)
