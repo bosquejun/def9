@@ -690,6 +690,24 @@
         "typescript-eslint": "^8",
       },
     },
+    "packages/vite": {
+      "name": "@def9/vite",
+      "version": "0.6.0",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/cli": "workspace:*",
+        "@def9/core": "workspace:*",
+        "@def9/fastify": "workspace:*",
+        "@types/node": "^24",
+        "vite": "^8",
+      },
+      "peerDependencies": {
+        "@def9/core": "workspace:^",
+        "vite": "^8",
+      },
+    },
     "tests/client": {
       "name": "@def9/client-tests",
       "version": "0.0.1",
@@ -946,6 +964,8 @@
     "@def9/ui": ["@def9/ui@workspace:packages/ui"],
 
     "@def9/upstash": ["@def9/upstash@workspace:packages/stores/upstash"],
+
+    "@def9/vite": ["@def9/vite@workspace:packages/vite"],
 
     "@def9/web": ["@def9/web@workspace:apps/web"],
 

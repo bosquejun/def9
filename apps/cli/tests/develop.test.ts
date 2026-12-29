@@ -29,7 +29,14 @@ test(
       join(core, "server.js"),
       `
       export function createApp(config) {
-        return { ...config, logger: { error: console.error } }
+        return {
+          async run() {
+            const stop = () => config.close().then(() => process.exit())
+            process.once("SIGINT", stop)
+            process.once("SIGTERM", stop)
+            await config.start()
+          },
+        }
       }
     `
     )

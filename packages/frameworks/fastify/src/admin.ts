@@ -1,57 +1,10 @@
-import { createHash } from "node:crypto"
-import { readdirSync, readFileSync } from "node:fs"
-import { extname, join, relative, sep } from "node:path"
-
 import type { AdminMount } from "@def9/core/adapters"
+import { createPagePolicy } from "@def9/http"
 import type { FastifyInstance } from "fastify"
 
-const types: Record<string, string> = {
-  ".css": "text/css; charset=utf-8",
-  ".html": "text/html; charset=utf-8",
-  ".ico": "image/x-icon",
-  ".jpg": "image/jpeg",
-  ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-  ".webp": "image/webp",
-  ".webmanifest": "application/manifest+json; charset=utf-8",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-}
+import { readFiles, sendFile } from "./static-files.ts"
 
-/** Only the app's own files and API, so injected markup can't load or send anything. */
-export const contentSecurityPolicy = [
-  "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "font-src 'self'",
-  "img-src 'self' data:",
-  "manifest-src 'self'",
-  "connect-src 'self'",
-  "form-action 'self'",
-  "base-uri 'none'",
-  "frame-ancestors 'none'",
-].join("; ")
-
-/**
- * Reads every file once at startup. A request only ever picks one of these by
- * name, so no URL can reach another file on disk.
- */
-function readFiles(directory: string) {
-  return new Map(
-    readdirSync(directory, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => {
-        const file = join(entry.parentPath, entry.name)
-        const body = readFileSync(file)
-        const name = relative(directory, file).split(sep).join("/")
-        const etag = `"${createHash("sha256").update(body).digest("base64url")}"`
-        const type = types[extname(name)] ?? "application/octet-stream"
-        return [name, { body, etag, type }] as const
-      })
-  )
-}
+export const contentSecurityPolicy = createPagePolicy()
 
 /** Serves the built admin, or sends its requests to the dev server. */
 export function mountAdmin(app: FastifyInstance, admin: AdminMount) {
@@ -80,22 +33,11 @@ export function mountAdmin(app: FastifyInstance, admin: AdminMount) {
       // The admin's router handles every other path. A missing asset isn't a
       // page, and answering with one would hide that a deploy replaced it.
       if (!found && name.startsWith("assets/")) return reply.callNotFound()
-      const file = found ?? index
-      reply.headers({
-        "content-security-policy": contentSecurityPolicy,
-        "content-type": file.type,
-        etag: file.etag,
+      return sendFile(request, reply, found ?? index, {
+        policy: contentSecurityPolicy,
         // Names under assets/ contain a hash of the file.
-        "cache-control": name.startsWith("assets/")
-          ? "public, max-age=31536000, immutable"
-          : "no-cache",
+        immutable: name.startsWith("assets/"),
       })
-      if (request.headers["if-none-match"] === file.etag) {
-        return reply.code(304).send()
-      }
-      // The URL only picks a file read at startup and is never in the body.
-      // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
-      return reply.send(file.body)
     })
   }
 }

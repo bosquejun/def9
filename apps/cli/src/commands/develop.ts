@@ -10,6 +10,7 @@ import {
 import { commandHeading, startProgress, status } from "../progress.ts"
 import { requireMatchingVersions } from "../versions.ts"
 import { createAdminServer } from "./develop-admin.ts"
+import { createSiteServer } from "./develop-sites.ts"
 import { startChild } from "./child-process.ts"
 
 async function watchProject(
@@ -72,6 +73,7 @@ export async function develop(version: string) {
   await readBuildScript()
   await requireMatchingVersions(version)
   const admin = await createAdminServer(cwd)
+  const sites = await createSiteServer(cwd, admin.port + 1)
 
   type Child = ReturnType<typeof startChild>
   let activeBuild: Child | undefined
@@ -93,8 +95,12 @@ export async function develop(version: string) {
           ...env,
           DEF9_ADMIN_DEV_URL: admin.url,
           DEF9_ADMIN_DEV_TOKEN: admin.token,
+          DEF9_SITE_DEV_URL: sites.url,
         },
-        onMessage: admin.onMessage,
+        onMessage(message) {
+          admin.onMessage(message)
+          sites.onMessage(message)
+        },
       }
     )
     server = next
@@ -167,7 +173,8 @@ export async function develop(version: string) {
   }
 
   function queueRebuild(path?: string) {
-    if (stopping || (path && admin.reloads(path))) return
+    if (stopping) return
+    if (path && (admin.reloads(path) || sites.reloads(path))) return
     dirty = true
     if (rebuilding) return
 
@@ -198,6 +205,7 @@ export async function develop(version: string) {
       activeBuild?.stop(),
       server?.stop(),
       admin.stop(),
+      sites.stop(),
       rebuilding,
     ])
   }

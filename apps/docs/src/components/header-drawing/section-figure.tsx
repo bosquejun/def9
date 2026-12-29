@@ -8,6 +8,7 @@ const scenes = new Map<string, [string, string]>([
   ["architecture", ["(guide)", "architecture"]],
   ["authentication", ["(guide)", "authentication"]],
   ["caching", ["(guide)", "caching"]],
+  ["frontend", ["(guide)", "frontend"]],
   ["rate-limiting", ["(guide)", "rate-limiting"]],
   ["events", ["(guide)", "events"]],
   ["fastify", ["(guide)", "fastify"]],

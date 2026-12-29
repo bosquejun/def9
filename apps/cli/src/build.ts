@@ -67,7 +67,7 @@ export async function compileApp() {
   return true
 }
 
-/** Checks the handlers, then bundles the admin when the app serves one. */
+/** Checks the handlers, then bundles the admin and the modules' sites, when there are any. */
 async function finishBuild() {
   const { code } = await startAppScript(
     `
@@ -77,6 +77,10 @@ async function finishBuild() {
     const { buildAdmin } = await import("@def9/core/server")
     const path = await buildAdmin(config)
     if (path) console.log("Built the admin for " + path)
+  }
+  if (config.modules?.some((entry) => (entry.module ?? entry).site)) {
+    const { buildSites } = await import("@def9/core/server")
+    for (const path of await buildSites(config)) console.log("Built the site for " + path)
   }`,
     [],
     // Secrets may be missing here. The app checks them when it starts.
@@ -106,21 +110,7 @@ import { createApp } from "@def9/core/server"
 
 import config from "./def9.config.js"
 
-const app = createApp(config)
-async function close() {
-  try {
-    await app.close()
-    process.exit()
-  } catch (err) {
-    app.logger.error("Def9 shutdown failed", { err })
-    process.exit(1)
-  }
-}
-process.once("SIGINT", close)
-process.once("SIGTERM", close)
-
-const address = await app.start()
-if (address !== undefined) app.logger.info(\`Def9 API listening at \${address}\`, { address })
+await createApp(config).run()
 `
 
 export async function prepareServerEntry() {

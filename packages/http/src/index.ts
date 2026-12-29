@@ -25,6 +25,7 @@ export {
   type HostProtectionOptions,
   type HostRequest,
 } from "./protection.ts"
+export { createPagePolicy } from "./page-policy.ts"
 export { createOpenApiDocument } from "./openapi/document.ts"
 export {
   createRestAdapter,

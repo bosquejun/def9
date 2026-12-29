@@ -103,7 +103,7 @@ A database adapter takes part by implementing `ping()`, the smallest read that r
 
 ## Stopping the app
 
-On `SIGTERM` or `SIGINT` the generated server entry stops accepting connections, lets requests in progress finish, closes the databases, and exits. Requests still open after 8 seconds are cut off and the app logs a warning. Change that with `fastify({ shutdownTimeoutSeconds })` or `DEF9_SHUTDOWN_TIMEOUT_SECONDS`, and keep it below the time your platform waits before it kills the process, which is 10 seconds for Docker. A custom `src/server.ts` calls `app.close()` itself.
+On `SIGTERM` or `SIGINT` the generated server entry stops accepting connections, lets requests in progress finish, closes the databases, and exits. Requests still open after 8 seconds are cut off and the app logs a warning. Change that with `fastify({ shutdownTimeoutSeconds })` or `DEF9_SHUTDOWN_TIMEOUT_SECONDS`, and keep it below the time your platform waits before it kills the process, which is 10 seconds for Docker. A custom `src/server.ts` gets the same with `app.run()`. With `app.start()` it has to call `app.close()` itself.
 
 A client has about 30 seconds to send a whole request, or it gets `408 REQUEST_TIMEOUT`. There is no limit on how long a handler runs.
 

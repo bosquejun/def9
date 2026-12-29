@@ -31,6 +31,8 @@ function tsconfig(include: string[]) {
       noEmitOnError: true,
     },
     include,
+    // Vite compiles a module's site, for a browser instead of Node.
+    exclude: ["src/modules/*/web"],
   }
   return `${JSON.stringify(options, null, 2)}\n`
 }

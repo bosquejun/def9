@@ -24,6 +24,7 @@ export const officialPackages = [
   "@def9/telemetry",
   "@def9/ui",
   "@def9/upstash",
+  "@def9/vite",
 ]
 
 const ranges = z.record(z.string(), z.string()).default({})

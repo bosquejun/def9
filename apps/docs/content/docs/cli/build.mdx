@@ -29,10 +29,9 @@ import { createApp } from "@def9/core/server"
 
 import config from "./def9.config.ts"
 
-const app = createApp(config)
-process.once("SIGTERM", () => void app.close())
-process.once("SIGINT", () => void app.close())
-await app.start()
+await createApp(config).run()
 ```
+
+`run()` starts the app and logs its address. On `SIGTERM` or Ctrl+C it lets requests in progress finish, closes the databases and exits. A script or test that needs the app for a while calls `start()` and `close()` instead, which leave the process alone.
 
 Use the same build for [migrations](/docs/cli/migrate) and [deployment](/docs/deploy). Rebuild after changing the configuration or adding a migration.

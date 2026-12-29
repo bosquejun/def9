@@ -1,0 +1,54 @@
+{
+  "name": "@def9/vite",
+  "version": "0.6.0",
+  "description": "Serve a Vite app from a Def9 module, at / or any other path",
+  "keywords": [
+    "def9",
+    "typescript",
+    "nodejs",
+    "vite",
+    "frontend",
+    "spa"
+  ],
+  "license": "MIT",
+  "homepage": "https://def9.dev",
+  "bugs": "https://github.com/bosquejun/def9/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bosquejun/def9.git",
+    "directory": "packages/vite"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "test": "turbo build --filter=@def9/vite && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@def9/core": "workspace:^",
+    "vite": "^8"
+  },
+  "devDependencies": {
+    "@def9/cli": "workspace:*",
+    "@def9/core": "workspace:*",
+    "@def9/fastify": "workspace:*",
+    "@types/node": "^24",
+    "vite": "^8"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -55,12 +55,12 @@ export async function developAdmin(config, { port, apiUrl }) {
   return { url: "http://localhost:" + port + "/admin api=" + apiUrl, close: async () => clearInterval(alive) }
 }
 export function createApp() {
-  let alive
   return {
-    logger: console,
-    async start() {
+    async run() {
+      process.once("SIGINT", () => process.exit())
+      process.once("SIGTERM", () => process.exit())
       console.log("app started, dev=" + process.env.DEF9_ADMIN_DEV_URL)
-      alive = setInterval(() => {}, 1000)
+      setInterval(() => {}, 1000)
       process.send({
         type: "def9:admin",
         address: "http://127.0.0.1:4000",
@@ -68,7 +68,6 @@ export function createApp() {
         entries: [{ id: "notes", file: process.cwd() + "/src/notes/admin/index.ts" }],
       })
     },
-    async close() { clearInterval(alive) },
   }
 }`
   )

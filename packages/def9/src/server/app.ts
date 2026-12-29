@@ -46,6 +46,7 @@ import {
 } from "./tenant-provider.ts"
 import type { TenantProvider } from "../app/tenant.ts"
 import { announceAdmin, findAdminLinks, mountAdmin } from "./admin/index.ts"
+import { announceSites, mountSites } from "./sites/index.ts"
 import { findHandlerSources, loadModuleHandlers } from "./discovery.ts"
 import { fillSearchText } from "./search-backfill.ts"
 import { createActorApi } from "./api.ts"
@@ -347,6 +348,9 @@ export function createApp<const Config extends AppConfig>(
           admin: frameworkProvider.onDemand
             ? undefined
             : await mountAdmin(config, appRoot, logger),
+          sites: frameworkProvider.onDemand
+            ? undefined
+            : await mountSites(config, appRoot, logger),
           checkHealth: createHealthCheck(
             databases,
             () => shutdown !== undefined
@@ -357,6 +361,7 @@ export function createApp<const Config extends AppConfig>(
         address = await framework.start()
         if (!frameworkProvider.onDemand) {
           await announceAdmin(config, appRoot, address)
+          await announceSites(config, appRoot, address)
           usage = await startUsage(config, appRoot, runners, logger)
         }
       }
@@ -380,6 +385,56 @@ export function createApp<const Config extends AppConfig>(
       throw new Error("Start the app before accessing its configured modules")
     }
     return modules
+  }
+
+  function start() {
+    if (shutdown) {
+      return Promise.reject(new Error("The app has been closed"))
+    }
+    if (outerFramework) {
+      const { name, commands } = outerFramework
+      return Promise.reject(
+        new Error(
+          `${name} starts this app, so Def9 can't. Use ${commands}. A script that needs the app without a server can leave the framework out: createApp({ ...config, framework: undefined }).`
+        )
+      )
+    }
+    return (startup ??= startProviders())
+  }
+
+  function close() {
+    return (shutdown ??= (async () => {
+      try {
+        await startup
+      } catch {
+        // Startup already closed any providers it opened.
+        return
+      }
+      // Reads the admin's choice, so the database has to be open.
+      await usage?.close()
+      await closeProviders()
+    })())
+  }
+
+  async function run() {
+    async function stop() {
+      try {
+        await close()
+        process.exit()
+      } catch (err) {
+        logger.error("Def9 shutdown failed", { err })
+        process.exit(1)
+      }
+    }
+    // Before starting, so a signal that arrives during startup closes the app
+    // too. A second one finds no listener, and ends the process at once.
+    process.once("SIGINT", stop)
+    process.once("SIGTERM", stop)
+
+    const address = await start()
+    if (address !== undefined) {
+      logger.info(`Def9 API listening at ${address}`, { address })
+    }
   }
 
   return {
@@ -413,32 +468,17 @@ export function createApp<const Config extends AppConfig>(
         return jobs.run(options)
       },
     }),
-    start() {
-      if (shutdown) {
-        return Promise.reject(new Error("The app has been closed"))
-      }
-      if (outerFramework) {
-        const { name, commands } = outerFramework
-        return Promise.reject(
-          new Error(
-            `${name} starts this app, so Def9 can't. Use ${commands}. A script that needs the app without a server can leave the framework out: createApp({ ...config, framework: undefined }).`
-          )
-        )
-      }
-      return (startup ??= startProviders())
-    },
-    close() {
-      return (shutdown ??= (async () => {
-        try {
-          await startup
-        } catch {
-          // Startup already closed any providers it opened.
-          return
-        }
-        // Reads the admin's choice, so the database has to be open.
-        await usage?.close()
-        await closeProviders()
-      })())
-    },
+    /**
+     * Starts the app and resolves with its address. Whoever calls it stops the
+     * app with `close()`, so use it in tests and scripts.
+     */
+    start,
+    /** Finishes the work in progress and closes everything the app opened. */
+    close,
+    /**
+     * Starts the app as this process's server. On SIGINT or SIGTERM it closes
+     * the app and exits the process, so use it only in a server entry.
+     */
+    run,
   }
 }
