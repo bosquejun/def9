@@ -51,6 +51,8 @@ function copyPackage(source: string, target: string, modules: string) {
     peerDependencies?: Record<string, string>
   }
   for (const name of files) {
+    // As npm does. The core's docs, for one, are only written for a release.
+    if (!existsSync(join(source, name))) continue
     cpSync(join(source, name), join(target, name), { recursive: true })
   }
   for (const name of Object.keys({ ...dependencies, ...peerDependencies })) {
