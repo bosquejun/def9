@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { extname, join, relative, sep } from "node:path"
 
 import type { AdminMount } from "@def9/core/adapters"
+import { pageHeaders } from "@def9/http"
 import type { FastifyInstance } from "fastify"
 
 const types: Record<string, string> = {
@@ -19,20 +20,6 @@ const types: Record<string, string> = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
 }
-
-/** Only the app's own files and API, so injected markup can't load or send anything. */
-export const contentSecurityPolicy = [
-  "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "font-src 'self'",
-  "img-src 'self' data:",
-  "manifest-src 'self'",
-  "connect-src 'self'",
-  "form-action 'self'",
-  "base-uri 'none'",
-  "frame-ancestors 'none'",
-].join("; ")
 
 /**
  * Reads every file once at startup. A request only ever picks one of these by
@@ -82,7 +69,7 @@ export function mountAdmin(app: FastifyInstance, admin: AdminMount) {
       if (!found && name.startsWith("assets/")) return reply.callNotFound()
       const file = found ?? index
       reply.headers({
-        "content-security-policy": contentSecurityPolicy,
+        ...pageHeaders,
         "content-type": file.type,
         etag: file.etag,
         // Names under assets/ contain a hash of the file.

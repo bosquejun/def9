@@ -23,6 +23,8 @@ export type AdminAppContext<Definition extends Module = Module> = {
    * belong to one, and shows its name and logo rather than the app's.
    */
   tenants: boolean
+  /** The app's own folder. */
+  appRoot: string
   /** A folder for generated source files, inside the app. */
   workDir: string
 }
@@ -35,9 +37,12 @@ export type AdminApp<Definition extends Module = Module> = {
   build(
     context: AdminAppContext<Definition> & { outDir: string }
   ): Promise<void>
-  /** Serves the admin with hot reload, and forwards API calls to `apiUrl`. */
+  /**
+   * Serves the admin with hot reload, on any free port unless told which. It
+   * forwards API calls to `apiUrl`, when there is one.
+   */
   develop(
-    context: AdminAppContext<Definition> & { port: number; apiUrl: string }
+    context: AdminAppContext<Definition> & { port?: number; apiUrl?: string }
   ): Promise<{ url: string; close(): Promise<void> }>
   /**
    * The random ID the app reports Def9's usage data under, or undefined unless

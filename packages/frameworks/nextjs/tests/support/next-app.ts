@@ -43,10 +43,16 @@ function install(name: string, from: string, modules: string) {
 function copyPackage(source: string, target: string, modules: string) {
   mkdirSync(target, { recursive: true })
   cpSync(join(source, "package.json"), join(target, "package.json"))
-  cpSync(join(source, "dist"), join(target, "dist"), { recursive: true })
-  const { dependencies, peerDependencies } = JSON.parse(
+  const { dependencies, peerDependencies, files } = JSON.parse(
     readFileSync(join(source, "package.json"), "utf8")
-  ) as Record<string, Record<string, string> | undefined>
+  ) as {
+    files: string[]
+    dependencies?: Record<string, string>
+    peerDependencies?: Record<string, string>
+  }
+  for (const name of files) {
+    cpSync(join(source, name), join(target, name), { recursive: true })
+  }
   for (const name of Object.keys({ ...dependencies, ...peerDependencies })) {
     install(name, source, modules)
   }
@@ -70,6 +76,7 @@ export function createNextApp() {
   const modules = join(root, "node_modules")
   copyPackage(packageRoot, join(modules, "@def9/nextjs"), modules)
   for (const name of [
+    "@def9/admin",
     "@def9/auth",
     "@def9/sqlite",
     "@types/node",

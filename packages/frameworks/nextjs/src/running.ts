@@ -73,6 +73,7 @@ async function start(config: AppConfig): Promise<Running> {
   }
   const app = createApp({
     ...config,
+    url: publicAddress(config),
     framework,
     // A build renders pages, but the work it queues belongs to the running app.
     jobs: building ? { ...config.jobs, worker: false } : config.jobs,
@@ -90,6 +91,17 @@ async function start(config: AppConfig): Promise<Running> {
     )
   }
   return { app, settings, host, connection }
+}
+
+/**
+ * Where the links that the app logs point to. `next dev` runs on this computer
+ * and sets PORT, so nobody has to configure the address there.
+ */
+function publicAddress(config: AppConfig) {
+  const address = config.url ?? process.env.DEF9_APP_URL
+  const { PORT: port } = process.env
+  if (address || !developing || !port) return config.url
+  return `http://localhost:${port}`
 }
 
 /** Closes an app that an edit replaced, once the calls it's serving are done. */

@@ -33,7 +33,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "typecheck:tests": "tsc -p tsconfig.tests.json",
-    "test": "turbo build --filter=@def9/nextjs --filter=@def9/auth && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
+    "test": "turbo build --filter=@def9/nextjs --filter=@def9/auth --filter=@def9/admin && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "@def9/http": "workspace:^",
@@ -45,6 +45,7 @@
     "react": "^19.2.0"
   },
   "devDependencies": {
+    "@def9/admin": "workspace:*",
     "@def9/auth": "workspace:*",
     "@def9/core": "workspace:*",
     "@def9/sqlite": "workspace:*",

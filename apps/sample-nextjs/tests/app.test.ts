@@ -93,6 +93,7 @@ test("pages and the API share one app, and each checks access", async () => {
   const home = await page("/")
   assert.match(home, /<h1[^>]*>Changelog<\/h1>/)
   assert.match(home, /Sign in/)
+  assert.match(await page("/admin/feedback"), /<title>Next\.js Sample<\/title>/)
 
   const password = "a password for the test"
   const admin = await call("auth/setup", {

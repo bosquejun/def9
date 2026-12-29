@@ -20,7 +20,7 @@ export default function Page() {
             name: "token",
             label: "Setup token",
             autoComplete: "off",
-            hint: "It's in the terminal that runs this app, or in DEF9_AUTH_SETUP_TOKEN.",
+            hint: "The terminal that runs this app shows a link that ends in it, or it's in DEF9_AUTH_SETUP_TOKEN.",
           },
           ...credentials("new-password"),
         ]}

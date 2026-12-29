@@ -11,7 +11,7 @@ const app = createNextApp()
 after(() => app.remove())
 
 const tokens = (output: string) =>
-  Array.from(output.matchAll(/Setup token: (\S+)/g), ([, token]) => token)
+  Array.from(output.matchAll(/#token=(\S+)/g), ([, token]) => token)
 
 test("the setup token stays the same while an app is developed", async () => {
   const more = { DEF9_AUTH_SETUP_TOKEN: undefined }

@@ -1,3 +1,4 @@
+import admin from "@def9/admin"
 import auth from "@def9/auth"
 import { defineConfig } from "@def9/core"
 import feedback from "@def9/feedback"
@@ -9,5 +10,5 @@ import releases from "./modules/releases/index.ts"
 export default defineConfig({
   framework: nextjs(),
   database: sqlite(),
-  modules: [auth(), feedback(), releases()],
+  modules: [admin({ title: "Next.js Sample" }), auth(), feedback(), releases()],
 })

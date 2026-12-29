@@ -90,6 +90,8 @@ export async function writeSource({
       join(workDir, "index.html"),
       indexHtml(options.title, options.branding?.favicon, tenants)
     ),
+    // The folder can be inside `.next`, which says its files are CommonJS.
+    writeFile(join(workDir, "package.json"), '{ "type": "module" }\n'),
     writeFile(join(publicDir, "favicon.svg"), faviconSvg),
     writeFile(
       join(publicDir, "manifest.webmanifest"),
