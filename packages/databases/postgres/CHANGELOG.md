@@ -1,5 +1,12 @@
 # @def9/postgres
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [341f2bf]
+  - @def9/core@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

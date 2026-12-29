@@ -1,5 +1,15 @@
 # @def9/cli
 
+## 0.7.0
+
+### Minor Changes
+
+- 341f2bf: `admin({ enabled: false })` runs the app as a server without a frontend. `def9 build` skips the admin's browser files, nothing is served at `/admin`, and the log gives a setup token instead of a link. The module's API, permissions and stored settings stay, so you can turn it back on later.
+
+### Patch Changes
+
+- @def9/telemetry@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes
