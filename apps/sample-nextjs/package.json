@@ -16,6 +16,7 @@
     "test": "turbo build --filter=@def9/sample-nextjs && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
+    "@def9/admin": "workspace:*",
     "@def9/auth": "workspace:*",
     "@def9/client": "workspace:*",
     "@def9/core": "workspace:*",

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
+import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test, type TestContext } from "node:test"
@@ -192,6 +193,49 @@ test("an admin nobody could sign in to doesn't build", needsNode, async (t) => {
   })
   await assert.rejects(buildAdmin(config, root), /Nobody could sign in/)
 })
+
+test(
+  "other code loads its own files while the admin's are looked up",
+  needsNode,
+  async (t) => {
+    const { root, write } = await appFolder(t)
+    await write("dist/screens.js", 'throw new Error("screens ran")')
+    await write("required.cjs", "module.exports = 'required'")
+    await write("imported.js", "export default 'imported'")
+    const file = pathToFileURL(join(root, "dist/screens.js")).href
+    let start = () => {}
+    let release = () => {}
+    const started = new Promise<void>((resolve) => (start = resolve))
+    const loaded = new Promise<void>((resolve) => (release = resolve))
+    const slow = defineModule({
+      id: "slow",
+      contract,
+      admin: async (): Promise<unknown> => {
+        start()
+        await loaded
+        return import(file)
+      },
+    })
+    const { module, builds } = recordingAdmin()
+    const building = buildAdmin(
+      defineConfig({ modules: [slow(), module()] }),
+      root
+    )
+    await started
+    // As next dev does, which runs in the same process.
+    const required: unknown = createRequire(join(root, "app.js"))(
+      "./required.cjs"
+    )
+    const imported = (await import(
+      pathToFileURL(join(root, "imported.js")).href
+    )) as { default?: unknown }
+    release()
+    await building
+    assert.equal(required, "required")
+    assert.equal(imported.default, "imported")
+    assert.match(builds[0]?.entries[0]?.file ?? "", /screens\.js$/)
+  }
+)
 
 test("an app without an admin module builds nothing", async (t) => {
   const { root } = await appFolder(t)

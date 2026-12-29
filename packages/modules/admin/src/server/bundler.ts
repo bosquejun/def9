@@ -87,6 +87,22 @@ function redirectToBase(path: string): Plugin {
   }
 }
 
+/**
+ * Next.js turns `?raw` into `?raw=` when it passes a request on, and Vite only
+ * knows the first. An icon imported as text would show its address instead.
+ */
+function restoreQueries(): Plugin {
+  return {
+    name: "def9:restore-queries",
+    configureServer({ middlewares }) {
+      middlewares.use((request, _response, next) => {
+        request.url = request.url?.replace(/([?&][^=&]+)=(?=&|$)/g, "$1")
+        next()
+      })
+    },
+  }
+}
+
 function viteConfig({ options, workDir }: Context): InlineConfig {
   return {
     configFile: false,
@@ -96,6 +112,7 @@ function viteConfig({ options, workDir }: Context): InlineConfig {
     envDir: false,
     cacheDir: `${workDir}/cache`,
     plugins: [
+      restoreQueries(),
       redirectToBase(options.path),
       shareLibraries(),
       react(),
@@ -121,26 +138,36 @@ export async function buildApp(context: Context & { outDir: string }) {
 }
 
 export async function developApp(
-  context: Context & { port: number; apiUrl: string }
+  context: Context & { port?: number; apiUrl?: string }
 ) {
   await writeSource(context)
+  // Without an API to forward to, another server passes requests on to this
+  // one. "localhost" can be the IPv6 address here and the IPv4 one there.
+  const host = context.apiUrl ? "localhost" : "127.0.0.1"
   const server = await createServer({
     ...viteConfig(context),
     logLevel: "warn",
     optimizeDeps: { exclude: installedPackages(context.entries) },
     server: {
-      port: context.port,
-      strictPort: true,
+      host,
+      // Not Vite's own first choice, which the app's other projects may expect.
+      port: context.port ?? 39491,
+      strictPort: context.port !== undefined,
       // The admin and the API share an origin, as they do once built, so the
       // session cookie and the origin check need no setup.
-      proxy: { "/api": context.apiUrl },
+      proxy: context.apiUrl ? { "/api": context.apiUrl } : undefined,
+      // Next.js removes the slash that the admin's address ends in, and then
+      // no longer passes on a live connection to that address.
+      ws: { path: "live" },
       // The app's workspace, which holds the modules, and nothing else.
-      fs: { allow: [searchForWorkspaceRoot(context.workDir), appDir] },
+      fs: { allow: [searchForWorkspaceRoot(context.appRoot), appDir] },
     },
   })
   await server.listen()
+  const address = server.httpServer?.address()
+  const port = typeof address === "object" ? address?.port : undefined
   return {
-    url: `http://localhost:${context.port}${context.options.path}/`,
+    url: `http://${host}:${port ?? context.port}${context.options.path}/`,
     close: () => server.close(),
   }
 }

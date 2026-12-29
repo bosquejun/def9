@@ -20,7 +20,11 @@ export {
 const outDirOf = (appRoot: string) => join(appRoot, "dist", "admin-app")
 const workDirOf = (appRoot: string) => join(appRoot, "dist", ".admin")
 
-async function prepareAdmin(config: AppConfig, appRoot: string) {
+async function prepareAdmin(
+  config: AppConfig,
+  appRoot: string,
+  workDir = workDirOf(appRoot)
+) {
   const admin = await loadAdminApp(config)
   if (!admin) return undefined
   const entries = await findAdminEntries(config, appRoot)
@@ -28,25 +32,47 @@ async function prepareAdmin(config: AppConfig, appRoot: string) {
   const tenants = config.modules.some(
     (entry) => installedModule(entry).module.tenantProvider !== undefined
   )
-  return { app, path, options, entries, tenants, workDir: workDirOf(appRoot) }
+  return { app, path, options, entries, tenants, appRoot, workDir }
+}
+
+/** Where a host keeps the admin's files, when that isn't the app's `dist`. */
+export type AdminFolders = {
+  /** Gets the built files. Whatever it had before is removed. */
+  outDir?: string
+  /** For generated source files and the bundler's cache. */
+  workDir?: string
+}
+
+/** The admin's path, such as /admin, or undefined in a headless app. */
+export async function findAdminPath(config: AppConfig) {
+  return (await loadAdminApp(config))?.path
 }
 
 /** Bundles the admin for the browser. Returns its path, or undefined in a headless app. */
-export async function buildAdmin(config: AppConfig, appRoot = process.cwd()) {
-  const admin = await prepareAdmin(config, appRoot)
+export async function buildAdmin(
+  config: AppConfig,
+  appRoot = process.cwd(),
+  { outDir = outDirOf(appRoot), workDir }: AdminFolders = {}
+) {
+  const admin = await prepareAdmin(config, appRoot, workDir)
   if (!admin) return undefined
   const { app, path, ...context } = admin
-  await app.build({ ...context, outDir: outDirOf(appRoot) })
+  await app.build({ ...context, outDir })
   return path
 }
 
-/** Serves the admin with hot reload, for `def9 develop`. */
+/**
+ * Serves the admin with hot reload. `def9 develop` gives it a port, and the
+ * API's address to forward calls to. A framework that passes requests on to it
+ * needs neither, since it answers API calls itself.
+ */
 export async function developAdmin(
   config: AppConfig,
-  server: { port: number; apiUrl: string },
-  appRoot = process.cwd()
+  server: { port?: number; apiUrl?: string },
+  appRoot = process.cwd(),
+  { workDir }: Pick<AdminFolders, "workDir"> = {}
 ) {
-  const admin = await prepareAdmin(config, appRoot)
+  const admin = await prepareAdmin(config, appRoot, workDir)
   if (!admin) throw new Error("The app has no admin module installed")
   const { app, path: _, ...context } = admin
   return app.develop({ ...context, ...server })

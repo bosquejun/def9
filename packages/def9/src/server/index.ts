@@ -49,11 +49,13 @@ export {
 export {
   buildAdmin,
   defineAdminApp,
+  findAdminPath,
   findAdminScreens,
   developAdmin,
   type AdminApp,
   type AdminAppContext,
   type AdminEntry,
+  type AdminFolders,
   type AdminLinks,
 } from "./admin/index.ts"
 export type { UserAccess } from "./grants.ts"
