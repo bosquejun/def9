@@ -7,4 +7,4 @@
 
 `app.api()` and `ctx.api()` now find a module by its ID. Code that a bundler gave its own copy of a module reaches the installed one. Before, that failed with "The app has two copies of module". A config with two copies of a module is still refused.
 
-For framework adapters, `createFetchHost()` in `@def9/http` serves an app from web requests, with the same protections as the Fastify adapter.
+For framework adapters, `createFetchHost()` in `@def9/http` serves an app from web requests, with the same protections as the Fastify adapter. An adapter that restarts the app during development can set `developToken`, which keeps the first admin's setup token the same.

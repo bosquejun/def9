@@ -3,6 +3,7 @@ import { createApp, createLogger, type AppConfig } from "@def9/core/server"
 import { createFetchHost, type FetchHost } from "@def9/http"
 
 import { createConnectionReader } from "./connection.ts"
+import { readDevelopToken } from "./develop-token.ts"
 import { readSettings, type NextjsSettings } from "./options.ts"
 
 type App = ReturnType<typeof createApp>
@@ -47,6 +48,7 @@ async function start(config: AppConfig): Promise<Running> {
   let host: FetchHost | undefined
   const framework: FrameworkProvider = {
     onDemand: true,
+    developToken: developing ? readDevelopToken() : undefined,
     env: config.framework?.env,
     create(context) {
       if (!context) throw new Error("Expected the app's context")

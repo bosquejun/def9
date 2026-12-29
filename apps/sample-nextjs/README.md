@@ -11,7 +11,7 @@ bun run --filter @def9/sample-nextjs seed
 bun run --filter @def9/sample-nextjs dev
 ```
 
-Open `http://localhost:3020`. The first time you sign in, it asks for the setup token from the terminal and makes you the admin. A restart makes a new token, so set `DEF9_AUTH_SETUP_TOKEN` in `.env` to keep one. [`.env.example`](.env.example) shows how. Delete `.data` to start over.
+Open `http://localhost:3020`. The first time you sign in, it asks for the setup token from the terminal and makes you the admin. It works for an hour after the last start. To choose your own, copy [`.env.example`](.env.example) to `.env`. Delete `.data` to start over.
 
 | Page                                                                      | What it shows                                                                                                        |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |

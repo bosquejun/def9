@@ -14,6 +14,8 @@ import type { UseService } from "./services.ts"
 type AuthProviderFactory<Definition extends Module> = (context: {
   /** Where the app's admin is. Undefined in an app without one. */
   admin?: AdminLinks
+  /** Set while someone develops the app: a secret that stays the same when it restarts. */
+  developToken?: string
   /** Structured logger scoped to the module that provides auth. */
   logger: Logger
   /** The options the app installed the module with. */
@@ -53,7 +55,8 @@ export async function loadAuthProvider(
   logger: Logger,
   permissions: readonly InstalledPermission[],
   hasTenants: boolean,
-  admin?: AdminLinks
+  admin?: AdminLinks,
+  developToken = admin?.develop?.token
 ) {
   try {
     const loaded = z
@@ -72,6 +75,7 @@ export async function loadAuthProvider(
     return authProviderSchema.parse(
       await loaded.default.create({
         admin,
+        developToken,
         logger,
         options: options as ModuleOptions<Module>,
         permissions,

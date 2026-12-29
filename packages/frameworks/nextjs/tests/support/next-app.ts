@@ -125,12 +125,15 @@ export function createNextApp() {
       return { status, output: stdout + stderr }
     },
     /** Starts a server and resolves once it listens. */
-    async start(command: "dev" | "start", more: Record<string, string> = {}) {
+    async start(
+      command: "dev" | "start",
+      more: Record<string, string | undefined> = {}
+    ) {
       await stop()
       const port = await freePort()
       const child = spawn(node, [next, command, "--port", String(port)], {
         cwd: root,
-        env: { ...env, ...more },
+        env: { ...env, ...more } as NodeJS.ProcessEnv,
         stdio: "pipe",
       })
       running = child

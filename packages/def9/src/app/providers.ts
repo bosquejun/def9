@@ -180,6 +180,13 @@ export const frameworkProviderSchema = z
       .describe(
         "Set by a host whose first request starts the app, once for each copy of it. Startup then skips what an operator does once: comparing the tables with every migration, serving the admin, and reporting usage."
       ),
+    developToken: z
+      .string()
+      .min(32)
+      .optional()
+      .describe(
+        "Set by a host that restarts the app while someone develops it: a secret that stays the same, so the first admin's setup token does too. Never set it in production."
+      ),
     env: envDefinitionSchema.optional(),
   })
   .describe("Adapter that creates a host framework runtime.")

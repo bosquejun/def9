@@ -226,7 +226,8 @@ export function createApp<const Config extends AppConfig>(
         installedPermissions(id, contract.permissions)
       ),
       tenantSource !== undefined,
-      await findAdminLinks(config)
+      await findAdminLinks(config),
+      frameworkProvider?.developToken
     )
   }
 

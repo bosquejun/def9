@@ -62,7 +62,7 @@ A trial on Vercel with a real Postgres database comes with step 5, before anythi
 
 - **Two kinds of host framework.** Def9 starts one that has `create`, such as Fastify. One with `startsDef9`, such as Next.js, starts Def9, so `createApp(config).start()` refuses it and names the commands to use. The core doesn't know Next.js.
 - **Starting on the first request.** `createDef9()` starts the app once per process, whichever page or route needs it first. A failed start is tried again by the next request, and until then the API answers `503 UNAVAILABLE`. This start skips the comparison of tables with migrations, the admin, and usage reports.
-- **After an edit in `next dev`,** the next request starts the new code, and the old app closes once its calls are done.
+- **After an edit in `next dev`,** the next request starts the new code, and the old app closes once its calls are done. The setup token stays the same, also after a restart, because it's kept in `node_modules/.cache/def9`.
 - **The API** is `createFetchHost()` in `@def9/http`, which turns a web `Request` into a `Response`. It has the same protections, errors and limits on a body as Fastify, and passes the same shared tests.
 - **`def9.api(module)`** runs as the visitor. The visitor is resolved once per page, and the same query runs once per page. `asPublic()` is new in the core too, for `app.api()`.
 - **Changes** count towards rate limits, set the session cookie, and are refused when another site's page started them. During a render they stop before they run.
@@ -75,8 +75,7 @@ A trial on Vercel with a real Postgres database comes with step 5, before anythi
 ## Known gaps in step 1
 
 - Nothing clears a cached page yet. It stays until Next.js renews it.
-- Every restart in `next dev` makes a new setup token. Set `DEF9_AUTH_SETUP_TOKEN` until step 3 keeps it.
-- The build still lets the auth module log its setup message.
+- A build still makes a setup token. When it uses the same database as a running app without an admin, the running app's token stops working.
 - Jobs run in the worker, also on Vercel, where a copy can pause at any time.
 - `output: "standalone"` leaves out the app's own `migrations` folder.
 - `def9 migrate` reads compiled files only, so the sample has a script that calls `applyPendingMigrations()`.

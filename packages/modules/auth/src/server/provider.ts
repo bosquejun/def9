@@ -80,10 +80,10 @@ function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
 const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
   defineAuthProvider(
     auth,
-    async ({ admin, hasTenants, options, permissions, use }) => {
+    async ({ admin, developToken, hasTenants, options, permissions, use }) => {
       const roles = use(rolesService)
       await roles.registerPermissions(permissions, hasTenants)
-      await use(setupService).start(admin)
+      await use(setupService).start(admin, developToken)
       use(signInProvidersService).reportMissing()
       if (options.provider) return options.provider
       const lookups = {
