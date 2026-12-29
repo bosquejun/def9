@@ -57,6 +57,10 @@ Each logs the setup path for its first admin. Add it to the address, as in `http
 
 Both offer paid plans and sign-in with Google and GitHub, which stay off until their keys are set. In the single-tenant sample each person has a subscription, and in the multi-tenant one each organization does. Set the keys from [Connect Stripe](https://def9.dev/docs/billing/stripe) and [Google and GitHub](https://def9.dev/docs/auth/google-and-github) in the app's `.env`, or under **Environment** on Render.
 
+### Next.js sample
+
+[`apps/sample-nextjs`](apps/sample-nextjs) is a Next.js app with its own pages, sign-in and Def9's API in one. It uses `@def9/nextjs`, which isn't released yet.
+
 ### Deploy the fresh samples to Render
 
 [`render.yaml`](render.yaml) deploys both fresh samples to Render's free plan, each as its own service. A service without `DEF9_POSTGRES_URL` loses its data on every deploy, restart or sleep. To keep it, create one Postgres database per service and set each address under **Environment** in Render. Then open `/admin/auth/setup` on the service and create the first admin with its `DEF9_AUTH_SETUP_TOKEN` from the same page.

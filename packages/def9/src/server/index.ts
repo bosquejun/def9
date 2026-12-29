@@ -20,7 +20,9 @@ export {
   type JobDefinition,
 } from "../jobs/definition.ts"
 export type { EnqueueOptions } from "../jobs/queue.ts"
-export { createApp } from "./app.ts"
+export { createApp, type InstalledModule } from "./app.ts"
+export type { AppConfig } from "../app/config.ts"
+export type { Caller, CallerOptions } from "./caller.ts"
 export { createMigration } from "./create-migration.ts"
 export { findMissingHandlers } from "./discovery.ts"
 export {
@@ -29,7 +31,13 @@ export {
   pendingMigrations,
 } from "./migrate.ts"
 export type { MigrationName } from "../app/migrations.ts"
-export type { Actor, ActorApi, InvokeResult, ModuleApi } from "./api.ts"
+export type {
+  Actor,
+  ActorApi,
+  InvokeResult,
+  ModuleApi,
+  PublicApi,
+} from "./api.ts"
 export {
   defineAuthProvider,
   type AuthProviderDefinition,
@@ -41,6 +49,7 @@ export {
 export {
   buildAdmin,
   defineAdminApp,
+  findAdminScreens,
   developAdmin,
   type AdminApp,
   type AdminAppContext,

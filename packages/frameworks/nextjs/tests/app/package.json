@@ -1,0 +1,11 @@
+{
+  "name": "nextjs-test-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@def9/auth": "*",
+    "@def9/core": "*",
+    "@def9/nextjs": "*",
+    "@def9/sqlite": "*"
+  }
+}

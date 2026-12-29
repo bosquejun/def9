@@ -174,11 +174,46 @@ export const frameworkProviderSchema = z
     >().describe(
       "Construct a host runtime with the app logger and security settings."
     ),
+    onDemand: z
+      .literal(true)
+      .optional()
+      .describe(
+        "Set by a host whose first request starts the app, once for each copy of it. Startup then skips what an operator does once: comparing the tables with every migration, serving the admin, and reporting usage."
+      ),
+    developToken: z
+      .string()
+      .min(32)
+      .optional()
+      .describe(
+        "Set by a host that restarts the app while someone develops it: a secret that stays the same, so the first admin's setup token does too. Never set it in production."
+      ),
     env: envDefinitionSchema.optional(),
   })
   .describe("Adapter that creates a host framework runtime.")
 
 export type FrameworkProvider = z.infer<typeof frameworkProviderSchema>
+
+/** A framework that Def9 doesn't start, because it starts Def9 itself. */
+export const outerFrameworkSchema = z
+  .strictObject({
+    startsDef9: z.literal(true),
+    name: z
+      .string()
+      .min(1)
+      .describe("The framework's name, for messages, such as Next.js."),
+    commands: z
+      .string()
+      .min(1)
+      .describe("What starts the app instead, such as next dev or next start."),
+    settings: z
+      .unknown()
+      .optional()
+      .describe("The adapter's own parsed options, which only it reads."),
+    env: envDefinitionSchema.optional(),
+  })
+  .describe("Adapter for a framework that runs Def9 inside its own server.")
+
+export type OuterFramework = z.infer<typeof outerFrameworkSchema>
 
 export type HandlerRegistration = {
   module: Module

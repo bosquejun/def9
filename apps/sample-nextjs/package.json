@@ -1,0 +1,40 @@
+{
+  "name": "@def9/sample-nextjs",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev --port 3020",
+    "build": "bun run migrate && next build",
+    "start": "bun run migrate && next start --port 3020",
+    "migrate": "node --env-file-if-exists=.env src/migrate.ts",
+    "seed": "node --env-file-if-exists=.env src/seed.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "turbo build --filter=@def9/sample-nextjs && node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@def9/auth": "workspace:*",
+    "@def9/client": "workspace:*",
+    "@def9/core": "workspace:*",
+    "@def9/feedback": "workspace:*",
+    "@def9/nextjs": "workspace:*",
+    "@def9/sqlite": "workspace:*",
+    "@def9/ui": "workspace:*",
+    "next": "16.5.3",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4",
+    "typescript": "~6.0.2"
+  }
+}

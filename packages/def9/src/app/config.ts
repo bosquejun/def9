@@ -34,6 +34,7 @@ import {
   appSetupSchema,
   databaseProviderSchema,
   frameworkProviderSchema,
+  outerFrameworkSchema,
   type AppSetup,
   type DatabaseProvider,
 } from "./providers.ts"
@@ -189,10 +190,11 @@ export const appConfigSchema = z
       .describe(
         "Public address of the app, such as https://app.example.com, for the links it logs. Defaults to DEF9_APP_URL."
       ),
-    framework: frameworkProviderSchema
+    framework: z
+      .union([frameworkProviderSchema, outerFrameworkSchema])
       .optional()
       .describe(
-        "Host framework that mounts the module endpoints and starts the server."
+        "Host framework that serves the module endpoints. Def9 starts one such as Fastify, and one such as Next.js starts Def9."
       ),
     logger: loggerAdapterSchema
       .optional()

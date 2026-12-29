@@ -191,6 +191,7 @@ const { data } = await api(billing).getAccount()
 // outside a request: the actor is required
 await app.api(billing).as(user).getAccount()
 await app.api(auth).asSystem("seed").createRole(role)
+await app.api(billing).asPublic().listPlans()
 ```
 
 Handlers and context services receive `api` in their context. Module services outlive any one request and have no actor, so they don't. These docs write `ctx.api()` for this function. Start the app before using `app.api()`.
@@ -199,7 +200,7 @@ Handlers and context services receive `api` in their context. Module services ou
 - **Failures throw a `Def9Error`**, exported from `@def9/core`, with `code`, `kind`, `message`, `details` and `operation`. The code is one the operation declares, or `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN`, `RATE_LIMITED`, `GAP_FAILED`, `EXTENSION_REFUSED` or `EXTENSION_FAILED`. [`isError()`](client.md#failures) types the details.
 - **A nested failure is not the outer operation's error.** If a handler or service lets a `Def9Error` escape, the REST adapter answers `500 INTERNAL`. Catch it and throw one of your own declared errors to tell the caller more.
 - **Nested calls keep the request:** the actor, the request ID in logs, the session token, and any session change the called operation makes. Calls through `app.api()` have no transport, so a session change there has no effect on a cookie.
-- **Only installed modules can be called.** Passing another module to `app.api()` is a type error, and both forms throw at runtime.
+- **Only installed modules can be called.** Passing another module to `app.api()` is a type error, and both forms throw at runtime. The module is found by its ID, so another copy of it, such as one that a bundler made, reaches the installed one.
 
 - `ctx.api(module)` returns that module's public operations, called in-process through the full pipeline. It never exposes services, models or config.
 - Outside a request there is no default actor. Forgetting `.as()` is a type error.
@@ -209,6 +210,7 @@ Handlers and context services receive `api` in their context. Module services ou
 
 Handlers receive `actor`: `{ kind: 'user', id }`, `{ kind: 'service', id }` for a program such as one using an [API key](auth.md#api-keys), `{ kind: 'system', reason }`, or `null` for an anonymous caller of a public operation. The `agent` kind arrives with agent tokens, and `onBehalfOf` with links.
 
+- `asPublic()` calls as nobody, and its types offer only operations with `auth: "public"`. The answer doesn't depend on who asked, so it's safe to cache for everyone.
 - `asSystem(reason)` requires a reason. Today it is attached to the operation's log fields as `actor` and `reason`. It will also go into the audit log once there is one.
 - The system actor's `authUser.id` is `system`. That ID is reserved: `.as()` and auth providers can't supply it. It is not a stored user, so don't write it to a foreign key.
 - **The system actor gets no bypass.** `AuthProvider.hasPermission` receives the user ID `system` and must grant each permission. `@def9/auth` gives it the grants of the `system_admin` role. It goes through the same permission checks and `can` policies as everyone else.

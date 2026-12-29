@@ -40,3 +40,6 @@ dist-ssr
 
 # The docs site's Markdown, copied here when the core is packed
 /packages/def9/docs/
+
+# Apps that the Next.js tests create
+/packages/frameworks/nextjs/.test-apps/

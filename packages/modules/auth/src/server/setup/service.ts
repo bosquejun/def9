@@ -63,14 +63,13 @@ export const setupService = defineService(auth, {
       },
 
       /** Issues the setup token on a start without a system admin. Only its digest is stored. */
-      async start(admin?: AdminLinks) {
+      async start(admin?: AdminLinks, developToken?: string) {
         if (!usesRoles) return
         await pending.delete(setupId)
         if (await isDone()) return
         const configured =
           options.setupToken ?? authEnv.values().DEF9_AUTH_SETUP_TOKEN
-        const token =
-          configured ?? admin?.develop?.token ?? createSessionToken().token
+        const token = configured ?? developToken ?? createSessionToken().token
         await pending.create({
           id: setupId,
           tokenHash: hashToken(token),

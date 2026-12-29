@@ -1,5 +1,5 @@
 import { enabledAdditions } from "../app/additions.ts"
-import type { AuthProvider } from "../app/auth.ts"
+import type { AuthCredentials, AuthProvider } from "../app/auth.ts"
 import { undeclaredEnv } from "../app/env.ts"
 import { createLogger } from "../app/logger.ts"
 import { createDatabases } from "../app/databases.ts"
@@ -49,6 +49,7 @@ import { announceAdmin, findAdminLinks, mountAdmin } from "./admin/index.ts"
 import { findHandlerSources, loadModuleHandlers } from "./discovery.ts"
 import { fillSearchText } from "./search-backfill.ts"
 import { createActorApi } from "./api.ts"
+import { resolveCaller, type CallerOptions } from "./caller.ts"
 import type { HandlerGroup } from "./handlers.ts"
 import {
   assembleModules,
@@ -67,7 +68,8 @@ type ConfiguredHandlerGroup<Entry> = Entry extends {
     ? HandlerGroup<Entry>
     : never
 
-type InstalledIn<Config extends AppConfig> =
+/** The modules an app installed, which its code may call. */
+export type InstalledModule<Config extends AppConfig> =
   Config["modules"][number] extends infer Entry
     ? Entry extends { module: infer Definition extends Module }
       ? Definition
@@ -92,7 +94,11 @@ export function createApp<const Config extends AppConfig>(
     )
   }
   const appRoot = process.cwd()
-  const { framework: frameworkProvider } = config
+  const { framework: configured } = config
+  const outerFramework =
+    configured && "startsDef9" in configured ? configured : undefined
+  const frameworkProvider =
+    configured && "create" in configured ? configured : undefined
   const authSource = findAuthSource(config.modules)
   // A module's authProvider loader runs at startup, once its services exist.
   let loadedAuth: AuthProvider | undefined
@@ -220,7 +226,8 @@ export function createApp<const Config extends AppConfig>(
         installedPermissions(id, contract.permissions)
       ),
       tenantSource !== undefined,
-      await findAdminLinks(config)
+      await findAdminLinks(config),
+      frameworkProvider?.developToken
     )
   }
 
@@ -287,7 +294,8 @@ export function createApp<const Config extends AppConfig>(
   async function prepareModules() {
     await databases.open()
     const migrations = await findMigrations(appRoot, config, databases)
-    if ((await migrateAtStartup(config, migrations)) === "check") {
+    const mode = await migrateAtStartup(config, migrations)
+    if (mode === "check" && !frameworkProvider?.onDemand) {
       await warnAboutDrift(migrations)
     }
     await rateLimiter.start()
@@ -336,7 +344,9 @@ export function createApp<const Config extends AppConfig>(
               )
             )
           ).flat(),
-          admin: await mountAdmin(config, appRoot, logger),
+          admin: frameworkProvider.onDemand
+            ? undefined
+            : await mountAdmin(config, appRoot, logger),
           checkHealth: createHealthCheck(
             databases,
             () => shutdown !== undefined
@@ -345,8 +355,10 @@ export function createApp<const Config extends AppConfig>(
         frameworkRuntimeSchema.parse(framework)
         await framework.mount(runners)
         address = await framework.start()
-        await announceAdmin(config, appRoot, address)
-        usage = await startUsage(config, appRoot, runners, logger)
+        if (!frameworkProvider.onDemand) {
+          await announceAdmin(config, appRoot, address)
+          usage = await startUsage(config, appRoot, runners, logger)
+        }
       }
       modules = runners
       return address
@@ -379,8 +391,15 @@ export function createApp<const Config extends AppConfig>(
      * Calls an installed module's operations outside a request. Name the actor
      * first, with `.as(user)` or `.asSystem(reason)`.
      */
-    api<Definition extends InstalledIn<Config>>(module: Definition) {
+    api<Definition extends InstalledModule<Config>>(module: Definition) {
       return createActorApi(module, startedModules())
+    },
+    /**
+     * Resolves who sent a request, for a host that calls operations as them
+     * without going through its endpoints.
+     */
+    caller(credentials: AuthCredentials, options?: CallerOptions) {
+      return resolveCaller(startedModules(), auth, credentials, options)
     },
     /** The app's background jobs. Start the app first. */
     jobs: Object.freeze({
@@ -397,6 +416,14 @@ export function createApp<const Config extends AppConfig>(
     start() {
       if (shutdown) {
         return Promise.reject(new Error("The app has been closed"))
+      }
+      if (outerFramework) {
+        const { name, commands } = outerFramework
+        return Promise.reject(
+          new Error(
+            `${name} starts this app, so Def9 can't. Use ${commands}. A script that needs the app without a server can leave the framework out: createApp({ ...config, framework: undefined }).`
+          )
+        )
       }
       return (startup ??= startProviders())
     },

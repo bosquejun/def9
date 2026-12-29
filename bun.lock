@@ -136,6 +136,32 @@
         "@types/react": "^19",
       },
     },
+    "apps/sample-nextjs": {
+      "name": "@def9/sample-nextjs",
+      "version": "0.0.1",
+      "dependencies": {
+        "@def9/auth": "workspace:*",
+        "@def9/client": "workspace:*",
+        "@def9/core": "workspace:*",
+        "@def9/feedback": "workspace:*",
+        "@def9/nextjs": "workspace:*",
+        "@def9/sqlite": "workspace:*",
+        "@def9/ui": "workspace:*",
+        "next": "16.5.3",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@tailwindcss/postcss": "^4",
+        "@types/node": "^24",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "postcss": "^8.5.34",
+        "tailwindcss": "^4",
+        "typescript": "~6.0.2",
+      },
+    },
     "apps/sample-single-tenant": {
       "name": "@def9/sample-single-tenant",
       "version": "0.0.1",
@@ -311,6 +337,29 @@
       "peerDependencies": {
         "@def9/core": "workspace:^",
         "fastify": "catalog:",
+      },
+    },
+    "packages/frameworks/nextjs": {
+      "name": "@def9/nextjs",
+      "version": "0.5.0",
+      "dependencies": {
+        "@def9/http": "workspace:^",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@def9/auth": "workspace:*",
+        "@def9/core": "workspace:*",
+        "@def9/sqlite": "workspace:*",
+        "@types/node": "^24",
+        "@types/react": "^19.2.17",
+        "next": "16.5.3",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+      },
+      "peerDependencies": {
+        "@def9/core": "workspace:^",
+        "next": ">=16.5.2",
+        "react": "^19.2.0",
       },
     },
     "packages/http": {
@@ -866,6 +915,8 @@
 
     "@def9/load-tests": ["@def9/load-tests@workspace:tests/load"],
 
+    "@def9/nextjs": ["@def9/nextjs@workspace:packages/frameworks/nextjs"],
+
     "@def9/organizations": ["@def9/organizations@workspace:packages/modules/organizations"],
 
     "@def9/plan-limits": ["@def9/plan-limits@workspace:packages/modules/plan-limits"],
@@ -879,6 +930,8 @@
     "@def9/sample": ["@def9/sample@workspace:apps/sample"],
 
     "@def9/sample-multi-tenant": ["@def9/sample-multi-tenant@workspace:apps/sample-multi-tenant"],
+
+    "@def9/sample-nextjs": ["@def9/sample-nextjs@workspace:apps/sample-nextjs"],
 
     "@def9/sample-single-tenant": ["@def9/sample-single-tenant@workspace:apps/sample-single-tenant"],
 
