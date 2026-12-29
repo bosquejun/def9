@@ -85,8 +85,8 @@ test("next dev serves the admin with hot reload", async () => {
   // The files of an earlier build are still there, and don't answer.
   assert.ok(existsSync(join(app.root, "public/admin/index.html")))
   const page = await fetch(`${url}/admin/changelog`)
-  assert.equal(page.status, 200)
   const html = await page.text()
+  assert.equal(page.status, 200, output())
   assert.match(html, /\/admin\/@vite\/client/)
   assert.equal((await fetch(`${url}/admin`)).status, 200)
   const matcher =

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks"
 import { existsSync } from "node:fs"
 import { relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -5,6 +6,9 @@ import { fileURLToPath } from "node:url"
 import { installedModule, type AppConfig } from "../../app/config.ts"
 import type { Module } from "../../contract/module.ts"
 import type { AdminEntry } from "./app.ts"
+
+/** Set while a module's `admin` loader runs, and in nothing else. */
+const loading = new AsyncLocalStorage<true>()
 
 /**
  * Finds the file a module's `admin` loader imports, without running it. The
@@ -20,6 +24,9 @@ async function findImportedFile({ id, admin }: Module) {
   let url: string | undefined
   const hooks = registerHooks({
     resolve(specifier, context, next) {
+      // The hook sees every import in the process. A server that runs already,
+      // such as next dev, loads its own files meanwhile and must get them.
+      if (!loading.getStore()) return next(specifier, context)
       url ??= next(specifier, context).url
       return {
         url: "data:text/javascript,",
@@ -29,7 +36,7 @@ async function findImportedFile({ id, admin }: Module) {
     },
   })
   try {
-    await admin?.()
+    await loading.run(true, async () => admin?.())
   } catch (error) {
     throw new Error(`Could not find the admin screens of module ${id}`, {
       cause: error,
