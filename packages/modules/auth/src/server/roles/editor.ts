@@ -2,8 +2,10 @@ import { defineService, UniqueConflictError } from "@def9/core/server"
 
 import auth from "../../index.ts"
 import {
+  isAutomaticRole,
   isBuiltInRole,
   keptBySystemAdmin,
+  mayGrantPermission,
   ownerRole,
   systemAdminRole,
 } from "../../roles.ts"
@@ -113,10 +115,10 @@ export const roleEditorService = defineService(auth, {
 
       async rename(id: string, name: string, editor: RoleEditor) {
         const role = await findEditable(id, editor)
-        if (role.id === systemAdminRole.id) {
+        if (role.id === systemAdminRole.id || isAutomaticRole(role.id)) {
           throw appError(
             "ROLE_PROTECTED",
-            `The ${systemAdminRole.name} role can't be renamed.`
+            `The ${role.name} role can't be renamed.`
           )
         }
         await requireFreeName(name, editor.tenantId, role.id)
@@ -215,6 +217,18 @@ export const roleEditorService = defineService(auth, {
             throw appError(
               "ROLE_PROTECTED",
               `The ${role.name} role is only held inside an organization, so it can't grant ${beyond.join(" or ")}.`
+            )
+          }
+          const refused = installed.filter(
+            (permission) =>
+              next.has(permission.name) &&
+              !current.has(permission.name) &&
+              !mayGrantPermission(role.id, permission)
+          )
+          if (refused.length) {
+            throw appError(
+              "ROLE_PROTECTED",
+              `The ${role.name} role can't grant ${refused.map(({ name }) => name).join(" or ")}, because nobody chooses who has it.`
             )
           }
           // Without these, nobody could open the admin or fix its roles.

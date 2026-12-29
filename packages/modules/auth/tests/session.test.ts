@@ -121,7 +121,7 @@ test("a custom session lookup reads opaque cookie sessions and hasPermission enf
     assert.equal(active.status, 200)
     assert.equal(active.headers.get("cache-control"), "no-store")
     assert.deepEqual(await active.json(), {
-      data: { user, roles: ["reader"] },
+      data: { user, roles: ["reader", "authenticated"] },
       error: null,
       meta: null,
     })

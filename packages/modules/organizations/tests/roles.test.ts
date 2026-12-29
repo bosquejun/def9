@@ -53,7 +53,9 @@ test("an owner makes roles that only their organization has", async () => {
     const mine = ["Owner", "manager", "renamer", "viewer"]
     assert.deepEqual(await acme.list(), mine)
     assert.deepEqual(await other.roles.list(), ["Owner"])
-    assert.deepEqual(await app.list(), ["Owner", "system_admin"])
+    // Everyone has the built-in ones, so an organization has no use for them.
+    const builtIn = ["Owner", "authenticated", "public", "system_admin"]
+    assert.deepEqual(await app.list(), builtIn)
 
     // Two organizations may use the same name, but not twice in one.
     const twin = await other.roles.create("manager")

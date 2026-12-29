@@ -29,7 +29,7 @@ export class PolicyDenied extends Error {}
 type HandlerContext = Parameters<Handler<Operation>>[0]
 type CheckPermission = (
   user: AuthUser | null,
-  permission: string,
+  permission: Permission,
   tenant?: ResolvedTenant
 ) => Promise<boolean>
 type Row = Record<string, unknown> & { id: string }
@@ -129,7 +129,7 @@ export function createResourceHandlers(
         if (!declaresPermission(module.contract.permissions, permission)) {
           throw new Error(`Unknown module permission "${permission.name}"`)
         }
-        return checkPermission(authUser, permission.name, tenant)
+        return checkPermission(authUser, permission, tenant)
       },
     }
   }

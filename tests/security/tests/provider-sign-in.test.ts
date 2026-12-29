@@ -211,7 +211,7 @@ test("a provider opens a new account for someone who was removed", async (t) => 
     headers: admin,
     body: { userId: before.user.id, roleId: "rol_system_admin-built-in" },
   })
-  assert.deepEqual((await signIn()).roles, ["system_admin"])
+  assert.deepEqual((await signIn()).roles, ["authenticated", "system_admin"])
   await server.must("DELETE", `/api/v1/users/${before.user.id}`, {
     headers: admin,
   })
@@ -219,7 +219,7 @@ test("a provider opens a new account for someone who was removed", async (t) => 
   assert.equal((await server.call("GET", sessionPath, removed)).status, 401)
   const after = await signIn()
   assert.notEqual(after.user.id, before.user.id)
-  assert.deepEqual(after.roles, [])
+  assert.deepEqual(after.roles, ["authenticated"])
 })
 
 test("one user's connected accounts can't be seen or removed by another", async (t) => {

@@ -42,6 +42,12 @@ export const Permission = z.object({
     .describe(
       'Where a role may grant it: "tenant" also inside a tenant, such as an organization, or "app" only when held app-wide. Missing in an app without tenants.'
     ),
+  visitors: z
+    .literal(true)
+    .optional()
+    .describe(
+      "Set when the module marked it as safe for visitors, so the built-in public role may grant it."
+    ),
   grantable: z
     .boolean()
     .optional()
@@ -134,7 +140,7 @@ export const roles = defineContract({
       auth: permissions.roles.manage,
       label: "List Role Names",
       description:
-        "The ID and name of every role that can be held app-wide, by name, to choose one from.",
+        "The ID and name of every role you can give someone app-wide, by name, to choose one from.",
       input: z.object({}),
       output: z.array(Role.pick({ id: true, name: true })),
     }),
@@ -200,7 +206,8 @@ export const roles = defineContract({
       path: "/roles/assignments/{id}",
       auth: permissions.roles.manage,
       label: "List User Roles",
-      description: "The roles a user holds app-wide.",
+      description:
+        "The roles a user holds app-wide, including the built-in one that every signed-in person has.",
       input: z.object({ id: recordId.describe("ID of the user.") }),
       output: z.array(Role),
       errors: ["USER_NOT_FOUND"],
@@ -221,7 +228,7 @@ export const roles = defineContract({
       description: "Takes a role away from a user.",
       input: roleAssignment,
       output: successOutput,
-      errors: ["LAST_SYSTEM_ADMIN"],
+      errors: ["LAST_SYSTEM_ADMIN", "ROLE_PROTECTED"],
     }),
   },
 })

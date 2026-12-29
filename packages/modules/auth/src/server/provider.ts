@@ -36,7 +36,14 @@ const basicCredentials = z
   .transform((value) => Buffer.from(value, "base64").toString("utf8"))
   .pipe(z.string().regex(/^[^:]+:.+$/s))
 
-function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
+/** Lists the role every person has, for users that an app's own lookup returned. */
+type ListRoles = ReturnType<typeof rolesService.setup>["withAuthenticated"]
+
+function resolver(
+  strategy: AuthStrategy,
+  lookups: Lookups,
+  listRoles: ListRoles
+): Resolve {
   switch (strategy.kind) {
     case "session":
       return async (credentials) => {
@@ -51,13 +58,16 @@ function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
         if (!session || isExpired(session.expiresAt)) {
           return null
         }
-        return { ...session.user, roles: session.roles }
+        return listRoles({ ...session.user, roles: session.roles })
       }
     case "bearer":
       return async (credentials) => {
         const token = authorization(credentials, "bearer")
         if (!token) return null
-        if (strategy.verify) return strategy.verify(token)
+        if (strategy.verify) {
+          const user = await strategy.verify(token)
+          return user && listRoles(user)
+        }
         if (!token.startsWith(apiKeyPrefix)) return null
         return lookups.apiKeys.findService(token)
       }
@@ -69,9 +79,11 @@ function resolver(strategy: AuthStrategy, lookups: Lookups): Resolve {
         const split = decoded.data.indexOf(":")
         const username = decoded.data.slice(0, split)
         const password = decoded.data.slice(split + 1)
-        return strategy.verify
-          ? strategy.verify(username, password)
-          : lookups.passwords.check(username, password, credentials.ip)
+        if (!strategy.verify) {
+          return lookups.passwords.check(username, password, credentials.ip)
+        }
+        const user = await strategy.verify(username, password)
+        return user && listRoles(user)
       }
   }
 }
@@ -92,7 +104,7 @@ const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
         apiKeys: use(apiKeysService),
       }
       const resolvers = options.strategies.map((strategy) =>
-        resolver(strategy, lookups)
+        resolver(strategy, lookups, roles.withAuthenticated)
       )
       return {
         async resolve(credentials) {
@@ -107,9 +119,12 @@ const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
           if (user.tenantAccess && !scope) return false
           return options.hasPermission
             ? (await options.hasPermission(user.id, name, scope)) === true
-            : roles.hasPermission(user.id, name, scope)
+            : roles.hasPermission(user, name, scope)
         },
-        canGrantRoles: (user, ids, scope) => roles.covers(user.id, ids, scope),
+        canGrantRoles: (user, ids, scope) => roles.covers(user, ids, scope),
+        // An app that answers checks itself has no use for stored roles.
+        visitorsMay: async (name) =>
+          !options.hasPermission && (await roles.visitorsMay(name)),
         accountExists: (userId) => roles.accountExists(userId),
       }
     }

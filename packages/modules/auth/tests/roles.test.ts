@@ -59,7 +59,7 @@ async function signUp(
     body: { email, password: "member password" },
   })
   assert.equal(response.status, 200)
-  assert.deepEqual(response.body.data.roles, [])
+  assert.deepEqual(response.body.data.roles, ["authenticated"])
   return {
     user: response.body.data.user as { id: string },
     headers: { cookie: response.cookie?.split(";")[0] ?? "" },
@@ -90,10 +90,12 @@ test("roles grant and withdraw permissions for the users who hold them", async (
     await manage.assignRole(assignment)
     assert.equal((await read()).data.id, member.user.id)
     const session = await server.call("/session", { headers: member.headers })
-    assert.deepEqual(session.body.data.roles, ["reader"])
+    assert.deepEqual(session.body.data.roles, ["authenticated", "reader"])
     assert.deepEqual(
-      (await manage.listUserRoles({ id: member.user.id })).data,
-      [reader]
+      (await manage.listUserRoles({ id: member.user.id })).data.map(
+        ({ name }) => name
+      ),
+      ["authenticated", "reader"]
     )
 
     // A grant covers one permission, so managing roles stays off limits.
@@ -126,8 +128,10 @@ test("roles grant and withdraw permissions for the users who hold them", async (
     await manage.roles.remove({ id: reader.id })
     await assert.rejects(read(), failsWith("FORBIDDEN"))
     assert.deepEqual(
-      (await manage.listUserRoles({ id: member.user.id })).data,
-      []
+      (await manage.listUserRoles({ id: member.user.id })).data.map(
+        ({ name }) => name
+      ),
+      ["authenticated"]
     )
   } finally {
     await server.close()

@@ -5,6 +5,8 @@ export type PermissionInfo = {
   label?: string | undefined
   /** Set in an app with organizations, where "app" counts nowhere inside one. */
   scope?: "app" | "tenant" | undefined
+  /** Set when a module marked it as safe for visitors. */
+  visitors?: true | undefined
   /** Set inside an organization: whether the viewer may put it in a role. */
   grantable?: boolean | undefined
 }

@@ -3,14 +3,18 @@ import { test } from "node:test"
 
 import {
   combineContracts,
+  defineConfig,
   defineContract,
   defineEntity,
   defineModule,
+  definePermissions,
   query,
   resource,
 } from "@def9/core"
 import {
+  createApp,
   createModuleRunner,
+  defineAuthProvider,
   defineHandlers,
   defineModel,
 } from "@def9/core/server"
@@ -73,6 +77,45 @@ test("OpenAPI groups a combined contract's operations by feature", () => {
   assert.deepEqual(tagsOf("/api/v1/shops/items"), ["Shop: Stock"])
   assert.deepEqual(tagsOf("/api/v1/shops/redeem"), ["Shop"])
   assert.deepEqual(tagsOf("/api/v1/statuses/ping"), ["Status"])
+})
+
+test("OpenAPI says which permissions an app can open to visitors", async () => {
+  const permissions = definePermissions({
+    read: { description: "Read", visitors: true },
+    write: { description: "Write" },
+  })
+  const operation = { input: z.object({}), output: z.object({}) }
+  const wall = defineModule({
+    id: "wall",
+    contract: defineContract({
+      permissions,
+      operations: {
+        read: query({ ...operation, auth: permissions.read }),
+        write: query({ ...operation, auth: permissions.write }),
+      },
+    }),
+    authProvider: async (): Promise<{ default: unknown }> => ({
+      default: defineAuthProvider(wall, () => ({
+        resolve: () => null,
+        hasPermission: () => false,
+      })),
+    }),
+  })
+  const app = createApp(
+    defineConfig({ modules: [wall] }),
+    defineHandlers(wall, { read: () => ({}), write: () => ({}) })
+  )
+  await app.start()
+  const { paths } = createOpenApiDocument(
+    app.modules.map((runner) => createRestAdapter(runner))
+  )
+  await app.close()
+  const badgesOf = (path: string) => Reflect.get(paths[path].get, "x-badges")
+  assert.deepEqual(badgesOf("/api/v1/walls/read"), [
+    { name: "wall:read" },
+    { name: "Can be open to visitors" },
+  ])
+  assert.deepEqual(badgesOf("/api/v1/walls/write"), [{ name: "wall:write" }])
 })
 
 test("OpenAPI titles use the singular of a resource's name", () => {

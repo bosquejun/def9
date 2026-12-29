@@ -67,7 +67,7 @@ Emails are compared in lowercase. `roles` holds the names of the user's roles. A
 
 ### Roles and permissions
 
-A user holds roles, and a role grants permissions. A permission check passes only if one of the user's roles grants it. Role operations need `auth:roles.manage`, except `listRoleChoices`, which any signed-in caller may use. The `users` operations need the matching `auth:users.*` permission. Users have their own REST base, `/api/v1/users`. Roles are under `/api/v1/auth/roles`.
+A user holds roles, and a role grants permissions. A permission check passes only if one of the user's roles grants it, counting the [two that everyone has](#the-public-and-authenticated-roles). Role operations need `auth:roles.manage`, except `listRoleChoices`, which any signed-in caller may use. The `users` operations need the matching `auth:users.*` permission, except `getMe` and `updateMe`, which only reach the caller's own account. Users have their own REST base, `/api/v1/users`. Roles are under `/api/v1/auth/roles`.
 
 Anyone with `auth:roles.manage` can grant themselves every other permission, so treat it as full admin access. Grants are read on each check, so a change applies to the next request. The system actor of `app.api(module).asSystem(reason)` runs with the current grants of `system_admin`.
 
@@ -268,6 +268,16 @@ A successful invocation reports the change as `result.session`: the token and ex
 - **Seeded once per permission.** Auth keeps a `permissions` registry (`name, firstSeenAt`). On startup, any permission it has never seen before is recorded and granted to `system_admin` once. A grant a system admin later removes on purpose stays removed.
 - **Can't be deleted or renamed**, always keeps `auth:roles.manage`, and `admin:access` when the admin is installed, and the last user holding it can't lose it. Apps create their own editable roles (an "editor", say) next to it.
 
+### The `public` and `authenticated` roles
+
+- **Built in, added at startup, and empty.** New permissions are never added to them. If the app has a role of that name, the built-in one is called "Public (built in)" or "Authenticated (built in)".
+- **Held by everyone, and never stored on an account.** `authenticated` counts for every signed-in person, but for no API key or service. `public` counts for everybody. Neither can be assigned, given to a key, or taken away.
+- **Neither can manage access.** They refuse every `auth:*` and `admin:*` permission, and `public` refuses any that its module didn't mark with `visitors: true`.
+- **Neither counts inside an organization.**
+- **With your own `hasPermission` or `provider`**, neither does anything.
+
+[The spec](../specs/default-roles.md) has the reasons.
+
 ### The `Owner` role
 
 - **Built in, only in apps with tenants**, such as those with organizations. Auth adds it at startup with what `system_admin` grants then, minus permissions with `scope: "app"`. If the app has a role of that name, it's called "Organization owner".
@@ -313,11 +323,12 @@ An app that already had users before roles existed goes through setup too. Sendi
 
 ## The auth provider
 
-The provider exposes the core's four hooks. The local strategy implements credential resolution.
+The provider exposes the core's five hooks. The local strategy implements credential resolution.
 
 ```ts
 resolve(credentials) // delegates to the strategy
 hasPermission(user, name) // checks grants by user ID
+visitorsMay(name) // whether the public role grants it, for a permission marked for visitors
 canGrantRoles(user, roles, scope) // whether the user may give these roles to someone
 accountExists(userId) // whether the account, or a working API key, is still there
 ```

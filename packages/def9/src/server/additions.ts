@@ -7,6 +7,7 @@ import type { ResolvedTenant } from "../app/tenant.ts"
 import type { Addition } from "../contract/additions.ts"
 import type { Module } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
+import type { CallerOf } from "../contract/permissions.ts"
 import {
   actorLogFields,
   createModuleApi,
@@ -36,9 +37,9 @@ export type BeforeContext<
   /** Calls installed modules as the operation's caller, in its tenant. */
   api: UseApi
   logger: Logger
-  authUser: "public" extends Target["auth"] ? AuthUser | null : AuthUser
+  authUser: CallerOf<Target["auth"], AuthUser>
   /** Who the operation runs as, or null for an anonymous caller. */
-  actor: "public" extends Target["auth"] ? Actor | null : Actor
+  actor: CallerOf<Target["auth"], Actor>
   /** The tenant the operation runs in, such as an organization, when it declares `tenant`. */
   tenant: ResolvedTenant | undefined
 }

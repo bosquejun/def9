@@ -4,8 +4,10 @@ import { PublicAppError } from "../contract/errors.ts"
 import type { Module } from "../contract/module.ts"
 import {
   installedPermissions,
+  type InstalledPermission,
   type Permission,
 } from "../contract/permissions.ts"
+import type { createPermits } from "./permits.ts"
 import type { createTenancy } from "./tenancy.ts"
 
 /** What someone other than the caller may do right now. */
@@ -24,6 +26,7 @@ export function operationGrants({
   tenants,
   permissionScope,
   isPermitted,
+  installed,
   modules,
 }: {
   auth: AuthProvider | undefined
@@ -31,11 +34,9 @@ export function operationGrants({
   tenant: ResolvedTenant | undefined
   tenants: TenantProvider | undefined
   permissionScope: ReturnType<typeof createTenancy>["permissionScope"]
-  isPermitted: (
-    user: AuthUser,
-    permission: string,
-    tenant?: ResolvedTenant
-  ) => Promise<boolean>
+  isPermitted: ReturnType<typeof createPermits>["isPermitted"]
+  /** The permission of the operation's own module, under its full name. */
+  installed: (permission: Permission) => InstalledPermission
   modules: () => readonly Module[]
 }) {
   async function mayGrant(
@@ -61,15 +62,12 @@ export function operationGrants({
 
   return {
     async grantedPermissions() {
-      if (!user || !auth) return []
-      const inTenant = permissionScope(tenant)
       const granted: string[] = []
       for (const { id, contract } of modules()) {
         const declared = installedPermissions(id, contract.permissions)
-        for (const { name, scope } of declared) {
-          const where = scope === "app" ? undefined : inTenant
-          if ((await auth.hasPermission(user, name, where)) === true)
-            granted.push(name)
+        for (const permission of declared) {
+          if (await isPermitted(user, permission, tenant))
+            granted.push(permission.name)
         }
       }
       return granted
@@ -78,8 +76,9 @@ export function operationGrants({
     accessOf(userId: string, where?: ResolvedTenant): UserAccess {
       const holder = { id: userId }
       return {
-        can: async ({ name }) =>
-          (await exists(userId)) && isPermitted(holder, name, where),
+        can: async (permission) =>
+          (await exists(userId)) &&
+          isPermitted(holder, installed(permission), where),
         canGrantRoles: async (roles) =>
           (await exists(userId)) && mayGrant(holder, roles, where),
       }

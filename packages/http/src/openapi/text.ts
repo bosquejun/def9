@@ -45,3 +45,14 @@ export function accessBadge(
   if (auth === "authenticated") return { name: "Signed in" }
   return { name: `${moduleId}:${auth.name}` }
 }
+
+/** The badges of an operation, which also say when an app can open it to everyone. */
+export function accessBadges(
+  moduleId: string,
+  auth: Route["definition"]["auth"]
+) {
+  const badge = accessBadge(moduleId, auth)
+  return typeof auth === "object" && auth.visitors
+    ? [badge, { name: "Can be open to visitors" }]
+    : [badge]
+}

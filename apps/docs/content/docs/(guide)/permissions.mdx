@@ -54,6 +54,13 @@ A **role** is a named set of permissions, and people hold roles. There are no pe
 
 The built-in `system_admin` role gets each new permission when the app starts with it for the first time. It isn't a way around the checks: it passes them because it holds the permissions.
 
+Two more built-in roles are held by everyone, so you never give them to anyone:
+
+- **`authenticated`** is what every signed-in person may do. Put a permission in it and everyone with an account can use it, from the moment they sign up. API keys don't get it.
+- **`public`** is what everyone may do, visitors included. It only takes permissions you [open to visitors](#open-one-to-visitors).
+
+Both start empty, and new permissions never land in them on their own.
+
 With [organizations](/docs/organizations/members), the built-in `Owner` role gets each new permission too, for use inside an organization. If yours reaches beyond one organization, such as listing every customer, give it `scope: "app"`:
 
 ```ts
@@ -69,6 +76,22 @@ Owners don't get that one, and a role held inside an organization never grants i
 The default is `scope: "tenant"`, which lets a role held inside an organization grant the permission there. So check each new permission: without `scope: "app"`, every owner gets it.
 
 Def9 looks at a person's roles on every request, so a change works at once.
+
+### Open one to visitors
+
+An operation with `auth: "public"` is open to everyone, for good. To let whoever runs the app decide instead, require a permission marked `visitors: true`:
+
+```ts
+export const permissions = definePermissions({
+  changelog: {
+    read: { description: "Read the changelog", visitors: true },
+  },
+})
+```
+
+Visitors are still turned away until someone adds the permission to the `public` role. Once it's there, `authUser` can be `null` in the handler, and TypeScript makes you handle that.
+
+The mark says a visitor can safely use everything the permission opens, so leave it off anything that changes or shows private data. In an app with organizations, the `public` role works only outside them.
 
 ## Only their own records
 

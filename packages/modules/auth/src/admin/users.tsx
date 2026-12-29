@@ -8,6 +8,8 @@ import {
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense, useState } from "react"
 import { contract, permissions } from "../contract.ts"
+import { isAutomaticRole } from "../roles.ts"
+import { everyoneIn } from "./roles/access.ts"
 
 export function UserDetails({ id }: { id: string }) {
   const roles = usePermission(contract, permissions.roles.manage)
@@ -55,6 +57,19 @@ function Assignments({ id }: { id: string }) {
     <section className="grid gap-space-small">
       <h2 className="text-sm font-medium">Global roles</h2>
       <ul className="divide-y border-y">
+        {held
+          .filter((role) => isAutomaticRole(role.id))
+          .map((role) => (
+            <li
+              className="flex items-center justify-between gap-space-medium py-space-small text-sm"
+              key={role.id}
+            >
+              <span className="wrap-anywhere">{role.name}</span>
+              <span className="text-muted-foreground">
+                {everyoneIn(role.id)}
+              </span>
+            </li>
+          ))}
         {roles.map((role) => {
           const has = held.some((item) => item.id === role.id)
           const action = has ? "Remove" : "Assign"

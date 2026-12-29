@@ -11,6 +11,7 @@ import type { AppSetup, DatabaseProvider } from "../app/providers.ts"
 import { serverModuleSchema, type ServerModule } from "../app/config.ts"
 import { moduleSchema, type Module } from "../contract/module.ts"
 import type { Operation } from "../contract/operations.ts"
+import type { CallerOf } from "../contract/permissions.ts"
 import { isResource } from "../contract/resource.ts"
 import { parseAdditionHandlers, type AdditionHandlers } from "./additions.ts"
 import type { Actor, UseApi } from "./api.ts"
@@ -74,7 +75,7 @@ export type Handler<
   /** Calls another installed module's operations as this operation's actor. */
   api: UseApi
   /** Who the operation runs as, or null for an anonymous caller. */
-  actor: "public" extends DefinitionOperation["auth"] ? Actor | null : Actor
+  actor: CallerOf<DefinitionOperation["auth"], Actor>
   error<Code extends DeclaredErrorCode<DefinitionOperation>>(
     code: Code,
     ...details: ErrorDetails<Definition["contract"]["errors"], Code>
@@ -88,9 +89,7 @@ export type Handler<
    * declares `tenant`. The default tenant in an app without a tenant provider.
    */
   tenant: ResolvedTenant | undefined
-  authUser: "public" extends DefinitionOperation["auth"]
-    ? AuthUser | null
-    : AuthUser
+  authUser: CallerOf<DefinitionOperation["auth"], AuthUser>
   /** The caller's session cookie, and the transport-neutral way to set or clear it. */
   session: {
     /** The session token the caller sent in its cookie, if any. */

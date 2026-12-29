@@ -3,14 +3,18 @@ import {
   Page,
   type InstalledPermission,
 } from "@def9/core/server"
+import type { AuthUser } from "@def9/core"
 import type { PermissionScope } from "@def9/core/adapters"
 import { z } from "zod"
 
 import type { contract } from "../../contract.ts"
 import auth from "../../index.ts"
 import {
+  authenticatedRole,
+  isAutomaticRole,
   manageRolesPermission,
   ownerRole,
+  publicRole,
   systemAdminRole,
 } from "../../roles.ts"
 import {
@@ -38,7 +42,16 @@ const systemUserId = "system"
 const ownerIsNotAppWide =
   "The built-in owner role is only held inside an organization."
 
+const isAutomatic =
+  "Def9 decides who has this role, so nobody can give it or take it away."
+
 const isApiKeyId = (id: string) => id.startsWith("key_")
+
+/** Whoever a check is about. Without a principal, an ID that isn't a key's is a person's. */
+type Holder = Pick<AuthUser, "id" | "principal">
+
+const isPerson = ({ id, principal }: Holder) =>
+  principal !== "service" && id !== systemUserId && !isApiKeyId(id)
 
 /** Stores roles, the permissions they grant, and who holds them. */
 export const rolesService = defineService(auth, {
@@ -50,7 +63,8 @@ export const rolesService = defineService(auth, {
     const assignments = model(userRolesModel)
     const keyAssignments = model(apiKeyRolesModel)
     const keys = model(apiKeysModel)
-    const { declared, ensure, findRole, seed } = use(roleGrantsService)
+    const { authenticatedName, declared, ensure, findRole, seed } =
+      use(roleGrantsService)
 
     async function requireUser(id: string) {
       const key = usersModel.schema.shape.id.safeParse(id)
@@ -69,7 +83,7 @@ export const rolesService = defineService(auth, {
     }
 
     /**
-     * The roles someone holds app-wide, or in the tenant. Only a key's roles
+     * The roles someone was given app-wide, or in the tenant. Only a key's roles
      * in a tenant are stored here, since the tenant's module has everyone else's.
      */
     async function roleIds(
@@ -98,15 +112,26 @@ export const rolesService = defineService(auth, {
     }
 
     /** The roles that count where a check is made: those held in its tenant, if any. */
-    const heldRoles = async (userId: string, scope?: PermissionScope) =>
-      scope && !isApiKeyId(userId)
-        ? scope.roles
-        : roleIds(userId, scope?.tenant)
+    async function heldRoles(holder: Holder, scope?: PermissionScope) {
+      if (scope && !isApiKeyId(holder.id)) return scope.roles
+      const given = await roleIds(holder.id, scope?.tenant)
+      return isPerson(holder) ? [...given, authenticatedRole.id] : given
+    }
 
+    /** What everyone may do, which counts for whoever asks outside a tenant. */
+    async function grantedToEveryone() {
+      const granted = await grantedBy([publicRole.id])
+      return declared()
+        .installed.filter(({ name, visitors }) => visitors && granted.has(name))
+        .map(({ name }) => name)
+    }
+
+    /** The roles someone has, for people to see. A person always has one. */
     async function rolesOf(userId: string, tenantId?: string) {
-      const ids = (await roleIds(userId, tenantId)) as z.output<
-        typeof rolesModel.schema.shape.id
-      >[]
+      const given = await roleIds(userId, tenantId)
+      const ids = (
+        isPerson({ id: userId }) ? [...given, authenticatedRole.id] : given
+      ) as RoleId[]
       if (!ids.length) return []
       return roles.findMany({
         select: roleFields,
@@ -139,11 +164,12 @@ export const rolesService = defineService(auth, {
         where: ["id", known.data],
       })
       const shared = [ownerRole.id, ...(scope?.shared ?? [])]
-      return found.every(({ id, tenantId }) =>
-        scope
+      return found.every(({ id, tenantId }) => {
+        if (isAutomaticRole(id)) return false
+        return scope
           ? tenantId === scope.tenant || shared.includes(id)
           : tenantId === appItself && id !== ownerRole.id
-      )
+      })
     }
 
     /**
@@ -154,15 +180,18 @@ export const rolesService = defineService(auth, {
      * there, so they need no cover.
      */
     async function covers(
-      holderId: string,
+      holder: Holder,
       ids: readonly string[],
       scope?: PermissionScope
     ) {
       if (!(await fit(ids, scope))) return false
       // Def9 can't compare permissions that the app answers itself.
       if (options.hasPermission) return true
-      const held = await grantedBy(await heldRoles(holderId, scope))
-      if (!scope && held.has(manageRolesPermission)) return true
+      const held = await grantedBy(await heldRoles(holder, scope))
+      if (!scope) {
+        if (held.has(manageRolesPermission)) return true
+        for (const name of await grantedToEveryone()) held.add(name)
+      }
       return [...(await grantedBy(ids))].every(
         (name) => held.has(name) || (scope && declared().appWide.has(name))
       )
@@ -239,10 +268,27 @@ export const rolesService = defineService(auth, {
 
       /**
        * Whether one caller may take over or remove another user: only with
-       * every permission that user has.
+       * every permission that user was given. What every account has doesn't
+       * count, or an API key could act on nobody.
        */
-      canActOn: async (callerId: string, userId: string) =>
-        covers(callerId, await roleIds(userId)),
+      canActOn: async (caller: Holder, userId: string) =>
+        covers(caller, await roleIds(userId)),
+
+      /** Adds the role every person has to those an app's own lookup returned. */
+      withAuthenticated(user: AuthUser): AuthUser {
+        if (!isPerson(user)) return user
+        const given = Array.isArray(user.roles) ? user.roles : []
+        const name = authenticatedName()
+        return given.includes(name)
+          ? user
+          : { ...user, roles: [...given, name] }
+      },
+
+      /** Whether the public role grants the permission. */
+      visitorsMay: async (permission: string) =>
+        (await grants.findById(`${publicRole.id}:${permission}`, {
+          select: ["id"],
+        })) !== null,
 
       /**
        * Finds the roles to give a new API key. The creator needs every
@@ -297,14 +343,16 @@ export const rolesService = defineService(auth, {
           )
       },
 
-      /** Roles to hold app-wide, which the owner role never is. */
+      /** Roles to give someone app-wide, which leaves out the owner role and those nobody gives. */
       async listNames() {
         const all = await roles.findMany({
           select: ["id", "name"],
           where: ["tenantId", appItself],
           orderBy: [["name", "asc"]],
         })
-        return all.filter(({ id }) => id !== ownerRole.id)
+        return all.filter(
+          ({ id }) => id !== ownerRole.id && !isAutomaticRole(id)
+        )
       },
 
       /**
@@ -336,11 +384,11 @@ export const rolesService = defineService(auth, {
        * no others count.
        */
       async hasPermission(
-        userId: string,
+        holder: Holder,
         permission: string,
         scope?: PermissionScope
       ) {
-        const ids = [...(await heldRoles(userId, scope))]
+        const ids = [...(await heldRoles(holder, scope))]
         if (!ids.length) return false
         const found = await grants.findMany({
           select: ["id"],
@@ -400,10 +448,16 @@ export const rolesService = defineService(auth, {
         if (role.id === ownerRole.id) {
           throw appError("ROLE_PROTECTED", ownerIsNotAppWide)
         }
+        if (isAutomaticRole(role.id)) {
+          throw appError("ROLE_PROTECTED", isAutomatic)
+        }
         await assign(userId, roleId)
       },
 
       async removeRole(userId: string, roleId: string) {
+        if (isAutomaticRole(roleId)) {
+          throw appError("ROLE_PROTECTED", isAutomatic)
+        }
         if (roleId === systemAdminRole.id) {
           if (await releaseSystemAdmin(userId)) return
           throw appError(

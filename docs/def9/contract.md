@@ -141,6 +141,7 @@ feedback:comments.moderate
 - **Keys are camelCase** with no dots or colons. Def9 validates keys and descriptions when it builds the contract.
 - **`crud(noun)`** returns the five standard permissions (`list`, `get`, `create`, `update`, `remove`) with labels and descriptions built from the noun ("Create feedback items"). Spread it into a group, add to it, or leave keys out with normal JavaScript.
 - **`definePermissions` returns the permissions themselves**, each with its `name`, `description` and `label`. `permissions.items.moderate` has the name `items.moderate`. The contract accepts only permissions made this way.
+- **`visitors: true`** says a visitor can safely use the permission. The `public` role can grant only marked ones, and the core checks the mark on every call, so removing it closes what was granted. The handler's `authUser` is then nullable. See [the default roles](../specs/default-roles.md).
 - **The module prefix comes from `defineModule`.** Inside the module you use `permissions.items.moderate`; everywhere else (roles, tokens, app config) the full name is `feedback:items.moderate`.
 
 ### Referencing
@@ -174,7 +175,7 @@ Two things are deliberately not permissions: "only their own items" is a `can` p
 ### Who does what
 
 - **The core** owns every contract builder and option, `definePermissions` and `crud()` included. It derives full names, type-checks references and checks permissions on every call. No module can add options to `resource()`, `query()` or `mutation()`.
-- **The auth module** stores roles and grants (its built-in `system_admin` role gets every new permission seeded as a normal grant), lists every permission from every installed contract in its role screen, and answers `AuthProvider.hasPermission`.
+- **The auth module** stores roles and grants (its built-in `system_admin` role gets every new permission seeded as a normal grant, and its `public` and `authenticated` roles start empty), lists every permission from every installed contract in its role screen, and answers `AuthProvider.hasPermission` and `visitorsMay`.
 - **With no auth module installed,** any operation that requires a permission stops the app at startup. Permissions never pass silently.
 
 Status: accepted for now, to revisit once real modules use it.

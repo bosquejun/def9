@@ -50,6 +50,10 @@ _Avoid_: social login, connection
 The link from a user to their account at a **Sign-in provider**. A user can have several.
 _Avoid_: linked account, social account
 
+**Visitor**:
+Someone using an app without being signed in.
+_Avoid_: guest, anonymous user
+
 **Permission**:
 A named right a module declares, such as moderating items, that an operation can require.
 _Avoid_: scope, privilege, capability
@@ -61,6 +65,14 @@ _Avoid_: group, profile
 **Global role**:
 A **Role** a user or API key holds everywhere in the app.
 _Avoid_: system role, app role
+
+**Public role**:
+The built-in **Global role** that says what everyone may do, **Visitors** included. Nobody is given it.
+_Avoid_: guest role, anonymous role
+
+**Authenticated role**:
+The built-in **Global role** that every signed-in person has, on top of the Roles they were given. API keys don't have it.
+_Avoid_: user role, member role, default role
 
 **Tenant role**:
 A **Role** someone holds inside one **Tenant** only, on top of their **Global roles**.

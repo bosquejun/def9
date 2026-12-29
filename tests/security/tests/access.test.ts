@@ -47,6 +47,8 @@ const access: Record<string, string> = {
   "POST /api/v1/auth/roles/assignments": "auth:roles.manage",
   "POST /api/v1/auth/roles/assignments/remove": "auth:roles.manage",
   "GET /api/v1/users": "auth:users.list",
+  "GET /api/v1/users/me": "signed-in",
+  "PATCH /api/v1/users/me": "signed-in",
   "GET /api/v1/users/{id}": "auth:users.get",
   "GET /api/v1/users/get-many": "auth:users.get",
   "PATCH /api/v1/users/{id}": "auth:users.update",
@@ -62,6 +64,8 @@ const access: Record<string, string> = {
   "PATCH /api/v1/notes/archive/{id}": "notes:archive.update",
   "DELETE /api/v1/notes/archive/{id}": "notes:archive.remove",
   "GET /api/v1/notes/about": "public",
+  // Marked for visitors, but closed until the public role grants it.
+  "GET /api/v1/notes/board": "notes:board",
   "POST /api/v1/notes/purge": "notes:moderate",
   "GET /api/v1/notes/fail": "public",
   "GET /api/health": "public",
@@ -105,6 +109,8 @@ const access: Record<string, string> = {
  */
 const peopleOnly: Record<string, Record<string, unknown> | undefined> = {
   "GET /api/v1/auth/session": undefined,
+  "GET /api/v1/users/me": undefined,
+  "PATCH /api/v1/users/me": { name: "Robot" },
   "POST /api/v1/auth/sign-out": {},
   "POST /api/v1/auth/change-password": {
     currentPassword: password,

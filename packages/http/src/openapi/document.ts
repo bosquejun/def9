@@ -11,7 +11,7 @@ import {
   type JsonSchema,
 } from "./json-schema.ts"
 import { describeParameters, mutationTraits } from "./parameters.ts"
-import { accessBadge, operationTitle, titleCase } from "./text.ts"
+import { accessBadge, accessBadges, operationTitle, titleCase } from "./text.ts"
 import {
   idempotencyErrors,
   outcomeDetailsSchema,
@@ -356,7 +356,7 @@ export function createOpenApiDocument(
         tags: [tag],
         summary: definition.label ?? operationTitle(name),
         description: definition.description,
-        "x-badges": [accessBadge(moduleId, definition.auth)],
+        "x-badges": accessBadges(moduleId, definition.auth),
         ...(method === "GET" || parameters.length ? { parameters } : {}),
         ...(webhook
           ? {

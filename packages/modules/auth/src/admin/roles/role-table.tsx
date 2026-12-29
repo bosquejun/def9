@@ -15,8 +15,13 @@ import { ShieldKeyIcon } from "@hugeicons/core-free-icons"
 import { useQuery } from "@tanstack/react-query"
 
 import { contract } from "../../contract.ts"
-import { changesAccess, isBuiltInRole, ownerRole } from "../../roles.ts"
-import { modulesReached, permissionsFor, type RoleSummary } from "./access.ts"
+import { changesAccess, isBuiltInRole } from "../../roles.ts"
+import {
+  everyoneIn,
+  modulesReached,
+  permissionsFor,
+  type RoleSummary,
+} from "./access.ts"
 import { formatDate, initials } from "./format.ts"
 import type { PermissionInfo } from "./grouping.ts"
 
@@ -41,6 +46,7 @@ export function RoleTable({
         {roles.map((role) => {
           const granted = grants.get(role.id) ?? new Set<string>()
           const modules = modulesReached(granted)
+          const everyone = everyoneIn(role.id)
           return (
             <TableRow key={role.id} className="relative">
               <TableCell className="py-space-small whitespace-normal">
@@ -69,10 +75,8 @@ export function RoleTable({
               </TableCell>
               {tenant === null ? (
                 <TableCell>
-                  {role.id === ownerRole.id ? (
-                    <span className="text-muted-foreground">
-                      Held in organizations
-                    </span>
+                  {everyone ? (
+                    <span className="text-muted-foreground">{everyone}</span>
                   ) : (
                     <Members roleId={role.id} />
                   )}
@@ -81,7 +85,7 @@ export function RoleTable({
               <TableCell>
                 <Coverage
                   granted={granted.size}
-                  total={permissionsFor(role.id, installed).length}
+                  total={permissionsFor(role.id, installed, granted).length}
                 />
               </TableCell>
               <TableCell className="hidden text-right text-muted-foreground tabular-nums md:table-cell">

@@ -113,7 +113,7 @@ test("a user manager can't change sign-in details or grant roles through a user"
   })
   assert.deepEqual(
     z.object({ roles: z.array(z.string()) }).parse(signedIn.data).roles,
-    []
+    ["authenticated"]
   )
 
   // A reset token hands over the account, so it takes the account's permissions.
@@ -141,7 +141,7 @@ test("sign-up can't choose roles or an ID", async (t) => {
       roles: z.array(z.string()),
     })
     .parse(response.data)
-  assert.deepEqual(roles, [])
+  assert.deepEqual(roles, ["authenticated"])
   assert.notEqual(user.id, server.admin.id)
 })
 

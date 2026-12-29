@@ -42,11 +42,12 @@ test("accounts wait for setup, which creates one system admin and signs them in"
     )
     const [created] = attempts.filter(({ status }) => status === 200)
     assert.equal(attempts.filter(({ status }) => status === 200).length, 1)
-    assert.deepEqual(created.body.data.roles, ["system_admin"])
+    assert.deepEqual(created.body.data.roles, ["authenticated", "system_admin"])
     const cookie = created.cookie?.split(";")[0] ?? ""
     const roles = await call("/roles", { headers: { cookie } })
     assert.equal(roles.status, 200)
-    assert.equal(roles.body.data[0].name, "system_admin")
+    const names = roles.body.data.map(({ name }: { name: string }) => name)
+    assert.deepEqual(names.sort(), ["authenticated", "public", "system_admin"])
 
     assert.deepEqual(await status(), { needed: false })
     const again = await call("/setup", post({ ...admin, token: setupToken }))
@@ -130,7 +131,10 @@ test("a configured setup token is never logged and can promote an existing accou
       post({ ...admin, token: configured })
     )
     assert.equal(promoted.status, 200)
-    assert.deepEqual(promoted.body.data.roles, ["system_admin"])
+    assert.deepEqual(promoted.body.data.roles, [
+      "authenticated",
+      "system_admin",
+    ])
     await server.close()
   } finally {
     rmSync(directory, { recursive: true, force: true })
