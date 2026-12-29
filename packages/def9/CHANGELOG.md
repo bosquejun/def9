@@ -1,5 +1,44 @@
 # @def9/core
 
+## 0.6.0
+
+### Minor Changes
+
+- 8416f4e: Fastify serves module-provided public files. Billing ships customer return pages at `/billing/return` and related result paths. When appUrl points to the site root, hosted flows now default to the built-in return page. Explicit returnTo values still take precedence. Set returnPages to false to keep your previous root redirect and reserve the routes for your app.
+
+  The pages inherit app branding from admin and verify Stripe checkout outcomes for the signed-in payer. Configure the Continue button with returnPages.continueTo (default /).
+
+  Organization checkouts carry the tenant across tabs. Verified organization checkouts can continue to an app-provided local route with returnPages.organizationContinueTo and an :organizationId segment.
+
+- 2040664: `app.api(module).asPublic()` calls operations as nobody and offers only the ones with `auth: "public"`, so the result is safe to share or cache for everyone.
+
+  `app.api()` and `ctx.api()` now find a module by its ID. Code that a bundler gave its own copy of a module reaches the installed one. Before, that failed with "The app has two copies of module". A config with two copies of a module is still refused.
+
+  For framework adapters, `createFetchHost()` in `@def9/http` serves an app from web requests, with the same protections as the Fastify adapter. An adapter that restarts the app during development can set `developToken`, which keeps the first admin's setup token the same.
+
+- d017441: Decide what everyone may do from the admin, with two new built-in roles. `authenticated` belongs to every signed-in person from the moment they sign up, and `public` to everyone, visitors included. Both start empty, so nothing opens until you add a permission to them.
+
+  - A module opens a permission to visitors with `visitors: true` in `definePermissions()`. The `public` role accepts only those, and `authUser` can then be `null` in the handler.
+  - `GET` and `PATCH /api/v1/users/me` let people read their own account and change their name, without a permission.
+  - `authenticated` now appears in the `roles` of the session, `authUser.roles` and a user's roles. Check any code that expects an account without roles to have an empty list.
+  - If your app has a role called `public` or `authenticated`, it keeps its name and what it grants, and the built-in one gets "(built in)" after its name.
+  - API keys don't get `authenticated`. An app with its own `hasPermission` or auth provider isn't affected by either role.
+  - The API reference marks operations that can be open to visitors.
+
+- 9f444e2: Removing an account now ends its organization memberships. Before, the person stayed in the members list and still counted as an owner. An organization's only owner can't be removed until someone else is an owner too: `users.remove` answers `IN_USE` and names the organization. People whose accounts were removed earlier may still be listed, and an owner can remove them under **Members**.
+
+  Invites made by a removed account stop working. Before, they still let people join, and create an account while sign-up was off.
+
+  When you remove a member, the admin names the API keys they made there, since those keep working.
+
+  Inviting someone or changing their role with an ID that no role could have is refused instead of failing with a server error.
+
+  A tenant provider of your own can end memberships with `leaveTenants`, and an auth provider can say with `accountExists` whether an account is still there. Both are optional.
+
+### Patch Changes
+
+- @def9/telemetry@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

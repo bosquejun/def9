@@ -1,5 +1,11 @@
 # @def9/cli
 
+## 0.6.0
+
+### Patch Changes
+
+- @def9/telemetry@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes

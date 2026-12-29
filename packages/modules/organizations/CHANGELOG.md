@@ -1,5 +1,30 @@
 # @def9/organizations
 
+## 0.6.0
+
+### Minor Changes
+
+- 9f444e2: Removing an account now ends its organization memberships. Before, the person stayed in the members list and still counted as an owner. An organization's only owner can't be removed until someone else is an owner too: `users.remove` answers `IN_USE` and names the organization. People whose accounts were removed earlier may still be listed, and an owner can remove them under **Members**.
+
+  Invites made by a removed account stop working. Before, they still let people join, and create an account while sign-up was off.
+
+  When you remove a member, the admin names the API keys they made there, since those keep working.
+
+  Inviting someone or changing their role with an ID that no role could have is refused instead of failing with a server error.
+
+  A tenant provider of your own can end memberships with `leaveTenants`, and an auth provider can say with `accountExists` whether an account is still there. Both are optional.
+
+### Patch Changes
+
+- Updated dependencies [8416f4e]
+- Updated dependencies [2040664]
+- Updated dependencies [d017441]
+- Updated dependencies [9f444e2]
+  - @def9/core@0.6.0
+  - @def9/auth@0.6.0
+  - @def9/admin-kit@0.6.0
+  - @def9/ui@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

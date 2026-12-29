@@ -1,5 +1,18 @@
 # @def9/plan-limits
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [8416f4e]
+- Updated dependencies [2040664]
+- Updated dependencies [d017441]
+- Updated dependencies [9f444e2]
+- Updated dependencies [8416f4e]
+  - @def9/core@0.6.0
+  - @def9/billing@0.6.0
+  - @def9/organizations@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
