@@ -1,5 +1,26 @@
 # @def9/billing
 
+## 0.6.0
+
+### Minor Changes
+
+- 8416f4e: Fastify serves module-provided public files. Billing ships customer return pages at `/billing/return` and related result paths. When appUrl points to the site root, hosted flows now default to the built-in return page. Explicit returnTo values still take precedence. Set returnPages to false to keep your previous root redirect and reserve the routes for your app.
+
+  The pages inherit app branding from admin and verify Stripe checkout outcomes for the signed-in payer. Configure the Continue button with returnPages.continueTo (default /).
+
+  Organization checkouts carry the tenant across tabs. Verified organization checkouts can continue to an app-provided local route with returnPages.organizationContinueTo and an :organizationId segment.
+
+### Patch Changes
+
+- 8416f4e: Set `stripe({ managedPayments: false })` to disable Managed Payments for your app's Checkout sessions when your Stripe account enables it by default. Leaving the option unset preserves the account default.
+- Updated dependencies [8416f4e]
+- Updated dependencies [2040664]
+- Updated dependencies [d017441]
+- Updated dependencies [9f444e2]
+  - @def9/core@0.6.0
+  - @def9/admin-kit@0.6.0
+  - @def9/ui@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
