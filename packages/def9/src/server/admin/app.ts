@@ -31,6 +31,11 @@ export type AdminAppContext<Definition extends Module = Module> = {
 export type AdminApp<Definition extends Module = Module> = {
   /** Where the admin is served, such as /admin. */
   path(options: ModuleOptions<Definition>): string
+  /**
+   * Whether the app builds and serves the admin. Defaults to true. When false,
+   * the module's operations and stored settings still work.
+   */
+  enabled?(options: ModuleOptions<Definition>): boolean
   /** Writes the browser files, with an index.html, to `outDir`. */
   build(
     context: AdminAppContext<Definition> & { outDir: string }
@@ -55,6 +60,7 @@ const callback = z.custom<(...input: never[]) => unknown>(
 const adminAppSchema = z
   .strictObject({
     path: callback,
+    enabled: callback.optional(),
     build: callback,
     develop: callback,
     usageReporter: callback.optional(),
@@ -86,7 +92,10 @@ const pathSchema = z
     "The admin can't be under /api, which serves the modules"
   )
 
-/** Loads the installed admin app, or returns undefined in a headless app. */
+/**
+ * Loads the installed admin app, even one that is turned off. Use
+ * loadEnabledAdmin() to build, serve or link to it.
+ */
 export async function loadAdminApp(config: AppConfig) {
   const [source] = findAdminSources(config.modules)
   if (!source) return undefined
@@ -118,4 +127,12 @@ export async function loadAdminApp(config: AppConfig) {
       cause: error,
     })
   }
+}
+
+/** Loads the admin the app serves, or returns undefined in a headless app. */
+export async function loadEnabledAdmin(config: AppConfig) {
+  const admin = await loadAdminApp(config)
+  return admin && (admin.app.enabled?.(admin.options) ?? true)
+    ? admin
+    : undefined
 }

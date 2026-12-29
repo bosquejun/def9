@@ -5,7 +5,7 @@ import { adminEnv } from "../../app/admin.ts"
 import { installedModule, type AppConfig } from "../../app/config.ts"
 import type { Logger } from "../../app/logger.ts"
 import type { AdminMount } from "../../app/providers.ts"
-import { loadAdminApp } from "./app.ts"
+import { loadEnabledAdmin } from "./app.ts"
 import { findAdminEntries } from "./entries.ts"
 
 export { findAdminScreens } from "./entries.ts"
@@ -21,7 +21,7 @@ const outDirOf = (appRoot: string) => join(appRoot, "dist", "admin-app")
 const workDirOf = (appRoot: string) => join(appRoot, "dist", ".admin")
 
 async function prepareAdmin(config: AppConfig, appRoot: string) {
-  const admin = await loadAdminApp(config)
+  const admin = await loadEnabledAdmin(config)
   if (!admin) return undefined
   const entries = await findAdminEntries(config, appRoot)
   const { app, options, path } = admin
@@ -47,7 +47,10 @@ export async function developAdmin(
   appRoot = process.cwd()
 ) {
   const admin = await prepareAdmin(config, appRoot)
-  if (!admin) throw new Error("The app has no admin module installed")
+  if (!admin)
+    throw new Error(
+      "The app has no admin module installed, or it is turned off"
+    )
   const { app, path: _, ...context } = admin
   return app.develop({ ...context, ...server })
 }
@@ -58,7 +61,7 @@ export async function mountAdmin(
   appRoot: string,
   logger: Logger
 ): Promise<AdminMount | undefined> {
-  const admin = await loadAdminApp(config)
+  const admin = await loadEnabledAdmin(config)
   if (!admin) return undefined
   const { path } = admin
   const redirect = adminEnv.values().DEF9_ADMIN_DEV_URL

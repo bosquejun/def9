@@ -18,6 +18,12 @@ const branding = z.strictObject({
 })
 const adminOptionsSchema = z
   .strictObject({
+    enabled: z
+      .boolean()
+      .default(true)
+      .describe(
+        "Whether to build and serve the admin. Set false for a server without a frontend. Defaults to true."
+      ),
     branding: branding
       .optional()
       .describe("Logo paths, favicon and primary action colors."),
@@ -44,7 +50,8 @@ export type AdminOptions = z.output<typeof adminOptionsSchema>
 /**
  * The admin module. It collects the screens of every installed module that has
  * an `admin` loader into one React app, which `def9 build` bundles and the
- * host serves at /admin. Leave it out for a headless app.
+ * host serves at /admin. Leave it out, or set `enabled: false`, for a headless
+ * app.
  */
 const admin = defineModule({
   id: "admin",
