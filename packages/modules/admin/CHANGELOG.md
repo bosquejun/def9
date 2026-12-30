@@ -1,5 +1,17 @@
 # @def9/admin
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [d749d6d]
+- Updated dependencies [7953f46]
+  - @def9/ui@0.9.0
+  - @def9/core@0.9.0
+  - @def9/admin-kit@0.9.0
+  - @def9/client@0.9.0
+  - @def9/telemetry@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes

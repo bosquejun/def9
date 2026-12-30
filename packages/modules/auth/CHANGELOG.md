@@ -1,5 +1,22 @@
 # @def9/auth
 
+## 0.9.0
+
+### Minor Changes
+
+- d749d6d: People can sign in with Clerk: `auth({ signInWith: [clerk()] })` accepts Clerk's tokens from your frontend and gives each person an account here, with roles of their own. With an OAuth application at Clerk, the admin also gets a **Continue with Clerk** button. `jwt()` accepts tokens from any other service that issues JWTs, such as Auth0 or Supabase. `ProviderMark` draws Clerk's logo.
+- 7953f46: Auth emits `userRemoved` once someone's account is removed, so your app can clean up what other modules keep for them. If you use billing without organizations, listen for it and call `cancelCustomer`, or Stripe keeps charging someone whose account is gone. See [Without organizations](https://def9.dev/docs/billing#without-organizations).
+
+  A `resource()` can now take `afterRemove` next to its `model` and `policy` in `defineHandlers()`. It runs once a row is deleted, and never for a removal that was refused.
+
+### Patch Changes
+
+- Updated dependencies [d749d6d]
+- Updated dependencies [7953f46]
+  - @def9/ui@0.9.0
+  - @def9/core@0.9.0
+  - @def9/admin-kit@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes
