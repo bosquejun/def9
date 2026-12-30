@@ -16,6 +16,15 @@ import { stateMinutes } from "./state.ts"
 
 const maxNameLength = 100
 
+/** How someone arrives who signed in elsewhere. */
+type Arrival = {
+  invitation: Invitation
+  /** Where to start a session. Left out for someone who brings a token each time. */
+  client?: Client
+  /** Whether anyone new may have an account. Defaults to the module's signUp. */
+  open?: boolean
+}
+
 /** Connects users to the accounts elsewhere that they sign in with. */
 export const identitiesService = defineService(auth, {
   lifetime: "module",
@@ -26,7 +35,7 @@ export const identitiesService = defineService(auth, {
     const providers = use(signInProvidersService)
     const { admit } = use(admissionService)
 
-    async function find(provider: string, { id }: ProviderProfile) {
+    async function find(provider: string, { id }: Pick<ProviderProfile, "id">) {
       const [identity] = await identities.findMany({
         select: ["id", "userId", "email"],
         where: [
@@ -38,11 +47,14 @@ export const identitiesService = defineService(auth, {
       return identity
     }
 
+    const start = async (userId: string, client: Client | undefined) =>
+      client && sessions.start(userId, client)
+
     /** Signs in the user a provider's account belongs to, if it has one. */
     function signInKnown(
       provider: string,
       profile: ProviderProfile,
-      client: Client
+      client: Client | undefined
     ) {
       return transaction(async () => {
         const identity = await find(provider, profile)
@@ -51,7 +63,7 @@ export const identitiesService = defineService(auth, {
         if (identity.email !== profile.email) {
           await identities.update(identity.id, { email: profile.email })
         }
-        return { authUser, session: await sessions.start(authUser.id, client) }
+        return { authUser, session: await start(authUser.id, client) }
       })
     }
 
@@ -59,8 +71,7 @@ export const identitiesService = defineService(auth, {
     async function signUp(
       provider: string,
       profile: ProviderProfile,
-      invitation: Invitation,
-      client: Client
+      { invitation, client, open }: Arrival
     ) {
       const { name } = providers.describe(provider)
       const address = emailSchema.safeParse(profile.email)
@@ -76,7 +87,8 @@ export const identitiesService = defineService(auth, {
       }
       const claim = await admit(
         invitation,
-        `No account here is connected to your ${name} account, and sign-up is turned off.`
+        `No account here is connected to your ${name} account, and sign-up is turned off.`,
+        open
       )
       if (!email) throw providers.emailNotVerified(name)
       return transaction(async () => {
@@ -94,23 +106,29 @@ export const identitiesService = defineService(auth, {
         })
         return {
           authUser: await users.toAuthUser(user),
-          session: await sessions.start(user.id, client),
+          session: await start(user.id, client),
         }
       })
     }
 
     return {
+      /** The user an account elsewhere belongs to, or null. */
+      async findUser(provider: string, id: string) {
+        const identity = await find(provider, { id })
+        return identity ? users.findAuthUser(identity.userId) : null
+      },
+
       /** Signs in the person a provider described, and creates their account the first time. */
       async signIn(
         provider: string,
         profile: ProviderProfile,
-        invitation: Invitation,
-        client: Client = {}
+        arrival: Arrival
       ) {
+        const { client } = arrival
         const known = await signInKnown(provider, profile, client)
         if (known) return known
         try {
-          return await signUp(provider, profile, invitation, client)
+          return await signUp(provider, profile, arrival)
         } catch (error) {
           const isTaken =
             error instanceof UniqueConflictError ||

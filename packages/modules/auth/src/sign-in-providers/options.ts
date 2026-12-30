@@ -7,12 +7,17 @@ type ClientVariable = Extract<
   keyof (typeof authEnv)["schema"]["shape"],
   `${string}_CLIENT_${"ID" | "SECRET"}`
 >
+type ProviderVariable =
+  | ClientVariable
+  | "DEF9_AUTH_CLERK_PUBLISHABLE_KEY"
+  | "DEF9_AUTH_CLERK_SECRET_KEY"
 export type ClientVariables = readonly [
   id: ClientVariable,
   secret: ClientVariable,
 ]
 
-const fromEnv = (variable: ClientVariable) =>
+/** A setting from the config, else from the environment. */
+export const fromEnv = (variable: ProviderVariable) =>
   z
     .string()
     .trim()
@@ -61,6 +66,6 @@ export function clientSettings({
   clientId,
   clientSecret,
   url,
-}: z.output<ReturnType<typeof clientOptions>>): ClientSettings | null {
+}: Partial<ClientSettings>): ClientSettings | null {
   return clientId && clientSecret ? { clientId, clientSecret, url } : null
 }

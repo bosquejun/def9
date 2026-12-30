@@ -1,6 +1,6 @@
 ---
 title: "ProviderMark"
-description: "Show Google's or GitHub's logo next to its name, on a sign-in button or in a list of accounts."
+description: "Show the logo of Google, GitHub or Clerk next to its name, on a sign-in button or in a list of accounts."
 seo:
   title: "Google and GitHub logos for React sign-in buttons"
   description: "Use ProviderMark in Def9 UI to show Google's or GitHub's logo on a sign-in button. Preview the React example and copy the source."
@@ -24,6 +24,10 @@ export default function Example() {
         <ProviderMark provider="github" className="size-5" />
         GitHub
       </span>
+      <span className="flex items-center gap-space-small">
+        <ProviderMark provider="clerk" className="size-5" />
+        Clerk
+      </span>
     </div>
   )
 }
@@ -35,6 +39,6 @@ export default function Example() {
 
 `provider` takes an ID from [`listSignInProviders`](/docs/auth/google-and-github#build-your-own-page). The mark draws nothing for one it doesn't know.
 
-The SVG is decorative, so always write the name beside it. Google asks for its four colors on every background. GitHub's mark takes the color of the text.
+The SVG is decorative, so always write the name beside it. Google asks for its four colors on every background. GitHub's and Clerk's marks take the color of the text.
 
 [Installation](/docs/ui/foundations) · [Component gallery](/docs/ui#component-gallery)

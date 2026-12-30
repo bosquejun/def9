@@ -141,6 +141,32 @@ Setting `url` on a provider points it at a stand-in on the same machine. `node s
 
 See the tests for [the rules](../../packages/modules/auth/tests/identities.test.ts), [the return](../../packages/modules/auth/tests/provider-return.test.ts), [providers that fail](../../packages/modules/auth/tests/provider-faults.test.ts) and [attacks over HTTP](../../tests/security/tests/provider-sign-in.test.ts).
 
+### Clerk and other services
+
+`auth({ signInWith: [clerk()] })` lets people sign in with Clerk, and `jwt()` accepts those of any service that issues JWTs. The docs pages for [Clerk](../../apps/docs/content/docs/%28modules%29/auth/clerk.mdx) and [others](../../apps/docs/content/docs/%28modules%29/auth/other-services.mdx) show how to use them.
+
+[A provider](../../packages/modules/auth/src/sign-in-providers/provider.ts) has up to two ways in, and both find the same person by the provider's ID for them:
+
+| Way      | What happens                                                                  | Who has it                        |
+| -------- | ----------------------------------------------------------------------------- | --------------------------------- |
+| `page`   | A button sends people to the provider and starts a session when they are back | `google()`, `github()`, `clerk()` |
+| `tokens` | A frontend sends the provider's own token with each request, and none starts  | `clerk()`, `jwt()`                |
+
+**They aren't strategies**, because a strategy only checks a credential, and the admin needs a button. Clerk's button uses its OpenID Connect endpoints, as Google's does, and needs an OAuth application there. Without one, only the button is missing. Tokens are tried after the strategies, so a session here wins.
+
+**The service signs people in, and Def9 keeps the rest.** Each person gets a normal user, found by the service's ID for them in `auth__identities`, so roles, organizations and billing need nothing new.
+
+- **A first request creates the account**, so a frontend has no extra step. Requests at the same moment share one try, and a refusal is remembered for a minute, so someone who can't have an account doesn't make the app ask the service each time.
+- **A refusal is a `401`, not an error.** `resolve()` runs for public operations too, which have to keep working. The log and `openTokenAccount` say why.
+- **An outage is an error.** Without the service's keys, `null` would tell people who are signed in that they aren't, and clients would drop their data.
+- **`signUp` is separate.** The service decides who may sign up, and an app that uses one wants password sign-up closed. It covers the button too, since both ways open the same account.
+- **[An email address never decides whose account it is](#google-and-github)** here either. `connectTokenAccount` needs a recent cookie session, and a password reset disconnects the service.
+- **Clerk signs other tokens with the same key.** Only session tokens have a `sid`, so tokens from its JWT templates don't count, nor do OAuth access tokens, whose type is `at+jwt`. `jwt()` requires an audience for the same reason.
+- **Clerk's cookie needs `authorizedParties`.** Clerk warns that a cookie without that check invites requests from other sites.
+- **[`jose`](https://github.com/panva/jose) checks signatures.** It has no dependencies of its own, and loads with the first token.
+
+Left out: Clerk's organizations and roles, webhooks for people who change or leave at Clerk, and more than one service with tokens in an app. All of this was tested against a stand-in, never a real Clerk app.
+
 ### Users, profiles and identities
 
 - **`User`** is the stored sign-in record: an email, a name and a password hash, with roles linked to it. Someone who only signs in with Google or GitHub has no hash.
@@ -342,6 +368,6 @@ A permission passes only if one of the user's roles has a grant row for it. This
 - **With email, once a provider is chosen:** auth declares a `sendEmail` [gap](composition.md#gaps-and-bindings), and the app fills it with the email module. That enables email verification (`requireEmailVerification`, a `verify` token purpose) and self-service password reset (`requestPasswordReset`, which always answers OK so it never reveals whether an account exists). Requiring verification without a bound `sendEmail` stops the app at startup.
 - **Agent tokens:** opaque, hashed, scoped tokens for MCP.
 - **More providers:** generic OIDC (Auth0, Okta, Keycloak, Cognito) as another entry in `signInWith`.
-- **Strategies:** presets for Clerk and Better Auth, and Auth.js once a Next.js integration exists. `bearer({ verify })` already accepts tokens from another service, but Def9 doesn't link that person to a stored user. They can hold a role in an [organization](organizations.md), but not an app-wide one. The `identities` table can hold that link.
+- **Token services:** presets for Better Auth and Auth.js, next to [`clerk()` and `jwt()`](#clerk-and-other-services).
 - **UI:** a page to reset a password. The admin already has sign-in, sign-up for apps with [organizations](organizations.md#in-the-admin), pages for sign-in methods and sessions, and [screens for users and roles](admin.md#settings-pages).
 - **More:** passkeys, two-factor authentication and, with email, magic links.

@@ -30,7 +30,7 @@ The [decision map](../../.scratch/preview/map.md) has every scope decision for t
 
 - **Links:** `link.bind()` with `onMissing`, link widgets in admin, and the link startup checks. Billing shipped without them.
 
-- More sign-in: generic OIDC (Auth0, Okta, Keycloak, Cognito) next to [Google and GitHub](auth.md#google-and-github), presets for Clerk and Better Auth, Auth.js once a Next.js integration exists
+- More sign-in: generic OIDC (Auth0, Okta, Keycloak, Cognito) next to [Google and GitHub](auth.md#google-and-github), a preset for Better Auth next to [Clerk and `jwt()`](auth.md#clerk-and-other-services), Auth.js once a Next.js integration exists
 - `@def9/docs` preset: `DocsLayout`, MDX content models, search. This tests whether the core is really generic.
 - Express and Next.js server adapters, and a Next.js client integration
 - Cascading deletes across links, built on events, gaps that several bindings fill in turn, workflows (only if a module needs them)

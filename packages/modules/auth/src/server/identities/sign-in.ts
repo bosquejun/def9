@@ -88,7 +88,7 @@ export const providerSignInService = defineService(auth, {
           )
         }
         const { provider, returnTo, connect } = flow
-        providers.find(provider)
+        const { signUp } = providers.find(provider)
         // Their sign-in was recent when they left, and may have aged since.
         if (connect) await sessions.requireRecent(caller, stateMinutes)
         // Each try makes the app ask the provider, so only so many may fail.
@@ -113,7 +113,11 @@ export const providerSignInService = defineService(auth, {
         })
         const signedIn = connect
           ? await identities.connect(provider, profile, caller)
-          : await identities.signIn(provider, profile, invitation, client)
+          : await identities.signIn(provider, profile, {
+              invitation,
+              client,
+              open: signUp,
+            })
         await attempt.succeeded()
         return signedIn
       },

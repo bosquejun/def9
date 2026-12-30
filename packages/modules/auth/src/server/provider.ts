@@ -13,6 +13,7 @@ import { apiKeyPrefix, hashToken } from "./secrets.ts"
 import { sessionsService } from "./sessions/service.ts"
 import { setupService } from "./setup/service.ts"
 import { apiKeysService } from "./api-keys/service.ts"
+import { tokenAccountsService } from "./token-accounts/service.ts"
 
 type Resolve = AuthProvider["resolve"]
 /** The services behind the strategies' default lookups. */
@@ -20,6 +21,7 @@ type Lookups = {
   passwords: ReturnType<typeof passwordsService.setup>
   sessions: ReturnType<typeof sessionsService.setup>
   apiKeys: ReturnType<typeof apiKeysService.setup>
+  tokenAccounts: ReturnType<typeof tokenAccountsService.setup>
 }
 
 /** Splits an Authorization header into its scheme and credentials. */
@@ -29,6 +31,17 @@ function authorization(credentials: AuthCredentials, scheme: string) {
   if (!header || space < 0) return undefined
   if (header.slice(0, space).toLowerCase() !== scheme) return undefined
   return header.slice(space + 1).trim() || undefined
+}
+
+/** Reads a cookie by name, unless the browser sent several that claim to be it. */
+function cookieValue(credentials: AuthCredentials, name: string) {
+  const values = (credentials.cookie ?? "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith(`${name}=`))
+  return values.length === 1
+    ? values[0].slice(name.length + 1) || undefined
+    : undefined
 }
 
 const basicCredentials = z
@@ -88,6 +101,19 @@ function resolver(
   }
 }
 
+/** Reads the token of someone a provider signed in, such as Clerk. */
+function tokenResolver(
+  { cookie }: { cookie?: string },
+  { tokenAccounts }: Lookups
+): Resolve {
+  return async (credentials) => {
+    const token =
+      authorization(credentials, "bearer") ??
+      (cookie && cookieValue(credentials, cookie))
+    return token ? tokenAccounts.resolve(token) : null
+  }
+}
+
 /** Tries the installed strategies in order and checks permissions against stored roles. */
 const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
   defineAuthProvider(
@@ -102,10 +128,14 @@ const provider: ReturnType<typeof defineAuthProvider<typeof auth>> =
         passwords: use(passwordsService),
         sessions: use(sessionsService),
         apiKeys: use(apiKeysService),
+        tokenAccounts: use(tokenAccountsService),
       }
       const resolvers = options.strategies.map((strategy) =>
         resolver(strategy, lookups, roles.withAuthenticated)
       )
+      const tokens = options.signInWith.find(({ tokens }) => tokens)?.tokens
+      // Last, so a session here counts before a token from elsewhere.
+      if (tokens) resolvers.push(tokenResolver(tokens, lookups))
       return {
         async resolve(credentials) {
           for (const resolve of resolvers) {

@@ -20,6 +20,9 @@ const access: Record<string, string> = {
   "GET /api/v1/auth/sign-in-providers": "public",
   "POST /api/v1/auth/provider-sign-in": "public",
   "POST /api/v1/auth/provider-sign-in/finish": "public",
+  // Its token says who is calling, so there is nothing else to check.
+  "POST /api/v1/auth/token-account": "public",
+  "POST /api/v1/auth/token-account/connect": "signed-in",
   "GET /api/v1/auth/session": "signed-in",
   "POST /api/v1/auth/change-password": "signed-in",
   "POST /api/v1/auth/set-password": "signed-in",

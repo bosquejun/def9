@@ -22,12 +22,14 @@ export function github(options: z.input<typeof optionsSchema> = {}) {
   return signInProviderSchema.parse({
     id: "github",
     name: "GitHub",
-    ready: settings !== null,
-    variables: [...variables],
-    async connect() {
-      if (!settings) throw new Error("GitHub has no client ID and secret")
-      const { connectGithub } = await import("./github-client.ts")
-      return connectGithub(settings)
+    page: {
+      ready: settings !== null,
+      variables: [...variables],
+      async connect() {
+        if (!settings) throw new Error("GitHub has no client ID and secret")
+        const { connectGithub } = await import("./github-client.ts")
+        return connectGithub(settings)
+      },
     },
   } satisfies z.input<typeof signInProviderSchema>)
 }

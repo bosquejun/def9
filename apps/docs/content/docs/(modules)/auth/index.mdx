@@ -29,17 +29,17 @@ auth({
 })
 ```
 
-| Option                | Default              | What it sets                                                          |
-| --------------------- | -------------------- | --------------------------------------------------------------------- |
-| `signInWith`          | `[]`                 | [Google and GitHub](/docs/auth/google-and-github), next to a password |
-| `strategies`          | `[session()]`        | [How people and programs sign in](#ways-to-sign-in)                   |
-| `signUp`              | `true`               | Whether anyone can create an account                                  |
-| `passwords.minLength` | `10`                 | The shortest new password, from 8 to 128. Older ones keep working.    |
-| `signInLimits`        | see [below](#limits) | How many wrong passwords are allowed                                  |
-| `pepper`              | none                 | [A secret mixed into password hashes](#pepper)                        |
-| `setupToken`          | made and logged      | The token that creates the first admin, at least 32 characters        |
-| `hasPermission`       | none                 | Your own permission check, in place of roles                          |
-| `provider`            | none                 | Your own sign-in system, in place of everything here                  |
+| Option                | Default              | What it sets                                                             |
+| --------------------- | -------------------- | ------------------------------------------------------------------------ |
+| `signInWith`          | `[]`                 | [Google, GitHub, Clerk and others](#ways-to-sign-in), next to a password |
+| `strategies`          | `[session()]`        | [How people and programs sign in](#ways-to-sign-in)                      |
+| `signUp`              | `true`               | Whether anyone can create an account                                     |
+| `passwords.minLength` | `10`                 | The shortest new password, from 8 to 128. Older ones keep working.       |
+| `signInLimits`        | see [below](#limits) | How many wrong passwords are allowed                                     |
+| `pepper`              | none                 | [A secret mixed into password hashes](#pepper)                           |
+| `setupToken`          | made and logged      | The token that creates the first admin, at least 32 characters           |
+| `hasPermission`       | none                 | Your own permission check, in place of roles                             |
+| `provider`            | none                 | Your own sign-in system, in place of everything here                     |
 
 Most of these also have [an environment variable](/docs/environment#auth).
 
@@ -59,9 +59,17 @@ Def9 tries each strategy in the order you list them:
 | `bearer()`  | Programs             | An [API key](#api-keys) in the `Authorization` header                  |
 | `basic()`   | Quick internal tools | An email and password with every request. Prefer API keys for scripts. |
 
-With `session()`, people sign in with an email and a password. They can also use [their Google or GitHub account](/docs/auth/google-and-github), once you turn that on.
+With `session()`, people sign in with an email and a password. With `signInWith`, they can also use an account they have elsewhere:
 
-To accept tokens from a sign-in service you already use, check them in `bearer({ verify })`. It gets the token and returns the user, or `null`.
+| Provider               | In the admin | On your frontend                                                         |
+| ---------------------- | ------------ | ------------------------------------------------------------------------ |
+| `google()`, `github()` | A button     | [A button](/docs/auth/google-and-github), which starts a session here    |
+| `clerk()`              | A button     | [Clerk's token](/docs/auth/clerk) with every request                     |
+| `jwt()`                | Nothing      | [A token](/docs/auth/other-services) from another service, such as Auth0 |
+
+Each of them gives people an account here, so you can give them roles. Def9 looks for a token after it has tried the strategies.
+
+To accept tokens that belong to no account, such as another program's, check them yourself in `bearer({ verify })`. It gets the token and returns the caller, or `null`.
 
 ## Sessions
 
@@ -124,6 +132,12 @@ A pepper from `DEF9_AUTH_PEPPER` has the ID `1`, unless you set `DEF9_AUTH_PEPPE
 <include>../../../generated/auth/identities.mdx</include>
 
 [Turn on Google and GitHub](/docs/auth/google-and-github) shows how to set them up, and how to use these on a page of your own.
+
+## Clerk and other services
+
+<include>../../../generated/auth/tokenAccounts.mdx</include>
+
+[Clerk](/docs/auth/clerk) and [Auth0, Supabase and others](/docs/auth/other-services) show how to set them up. Requests with a token need neither of these.
 
 ## Users
 

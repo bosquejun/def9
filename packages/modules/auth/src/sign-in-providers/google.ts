@@ -22,12 +22,14 @@ export function google(options: z.input<typeof optionsSchema> = {}) {
   return signInProviderSchema.parse({
     id: "google",
     name: "Google",
-    ready: settings !== null,
-    variables: [...variables],
-    async connect() {
-      if (!settings) throw new Error("Google has no client ID and secret")
-      const { connectGoogle } = await import("./google-client.ts")
-      return connectGoogle(settings)
+    page: {
+      ready: settings !== null,
+      variables: [...variables],
+      async connect() {
+        if (!settings) throw new Error("Google has no client ID and secret")
+        const { connectGoogle } = await import("./google-client.ts")
+        return connectGoogle(settings)
+      },
     },
   } satisfies z.input<typeof signInProviderSchema>)
 }

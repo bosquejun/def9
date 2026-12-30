@@ -1,0 +1,75 @@
+---
+title: Auth0, Supabase and others
+description: Accept people who signed in with any service that issues JWTs.
+seo:
+  title: "Accept JWTs from Auth0, Supabase and other services"
+  description: "Verify JWTs from Auth0, Supabase or your own sign-in service in a Def9 API, and link each person to an account with roles in your app."
+---
+
+`jwt()` accepts tokens from a service that signs people in and publishes its keys, such as Auth0 or Supabase. It works like [Clerk](/docs/auth/clerk), which has `clerk()`. An app can have one of the two.
+
+## Turn it on
+
+```ts
+import auth, { jwt } from "@def9/auth"
+
+// in modules
+auth({
+  signUp: false,
+  signInWith: [
+    jwt({
+      id: "auth0",
+      name: "Auth0",
+      issuer: "https://your-tenant.auth0.com/",
+      audience: "https://api.example.com",
+    }),
+  ],
+})
+```
+
+Your frontend then sends the token with every request, as `Authorization: Bearer …`.
+
+This adds no button to [the admin](/docs/admin), because a token alone doesn't say where to send people. Sign in there with a password, or with [Google or GitHub](/docs/auth/google-and-github).
+
+| Option     | Default                     | What it sets                                                                        |
+| ---------- | --------------------------- | ----------------------------------------------------------------------------------- |
+| `id`       | required                    | Stored with each account. Changing it later disconnects everyone.                   |
+| `name`     | required                    | What people see                                                                     |
+| `issuer`   | required                    | The `iss` of the tokens, exactly as it is, with or without the slash at the end     |
+| `audience` | required                    | The `aud` of the tokens. Others are refused, such as those for another of your apps |
+| `jwksUrl`  | under the issuer            | Where the service publishes its public keys, `/.well-known/jwks.json` by default    |
+| `readUser` | [see below](#say-who-it-is) | Who someone new is                                                                  |
+| `signUp`   | `true`                      | Whether someone new gets an account                                                 |
+
+Tokens signed with a shared secret, such as `HS256`, don't work. Turn on signing keys at your service.
+
+## Say who it is
+
+Someone new needs an email address that the service checked. Def9 looks for the claims `email`, `email_verified` and `name`. If your tokens don't have them, `readUser` says who it is. It gets the claims and the token, only runs for someone new, and can ask the service:
+
+```ts
+jwt({
+  // …
+  async readUser(_claims, token) {
+    const answer = await fetch("https://your-tenant.auth0.com/userinfo", {
+      headers: { authorization: `Bearer ${token}` },
+    })
+    if (!answer.ok) throw new Error("Auth0 didn't say who this is")
+    const user = await answer.json()
+    return {
+      email: user.email,
+      emailVerified: user.email_verified === true,
+      name: user.name ?? null,
+    }
+  },
+})
+```
+
+<Callout type="warn" title="Only say an address was checked if it was">
+  Some services put what people typed about themselves in the token. Never take
+  `emailVerified` from something a person can change.
+</Callout>
+
+Return `null` to refuse someone.
+
+What the Clerk page says about [who gets which account](/docs/auth/clerk#who-gets-which-account) and [connecting one](/docs/auth/clerk#connect-an-account) with `connectTokenAccount` is the same here.

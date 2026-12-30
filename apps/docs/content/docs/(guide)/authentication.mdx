@@ -39,7 +39,7 @@ import auth, { bearer, session } from "@def9/auth"
 auth({ strategies: [session(), bearer()] })
 ```
 
-If people already sign in with another service, `bearer({ verify })` can check that service's tokens, such as JWTs. See [Ways to sign in](/docs/auth#ways-to-sign-in).
+If people already sign in with another service, Def9 can accept that service's tokens and keep their roles here. See [Clerk](/docs/auth/clerk), or [Auth0, Supabase and others](/docs/auth/other-services).
 
 ## When a caller is refused
 

@@ -22,9 +22,14 @@ export const admissionService = defineService(auth, {
        * Refuses someone who may not sign up. Otherwise returns what to call in
        * the transaction that creates their account. An invite stays open until
        * it's accepted, so without that one link could make any number of them.
+       * `open` says whether anyone may, for a service with a rule of its own.
        */
-      async admit({ invite, isInvited }: Invitation, closed: string) {
-        if (options.signUp) return async () => {}
+      async admit(
+        { invite, isInvited }: Invitation,
+        closed: string,
+        open = options.signUp
+      ) {
+        if (open) return async () => {}
         if (!invite) throw refused(closed)
         if (!(await isInvited(invite))) {
           throw refused("Sign-up is turned off, and this invite doesn't work.")

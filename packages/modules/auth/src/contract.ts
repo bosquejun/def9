@@ -7,6 +7,7 @@ import { User } from "./contract/schemas.ts"
 import { sessions } from "./contract/sessions.ts"
 import { setup } from "./contract/setup.ts"
 import { apiKeys } from "./contract/api-keys.ts"
+import { tokenAccounts } from "./contract/token-accounts.ts"
 import { users } from "./contract/users.ts"
 
 export {
@@ -24,5 +25,14 @@ export { ApiKey } from "./contract/api-keys.ts"
 export const contract = combineContracts({
   api: { baseSegment: "auth" },
   entity: User,
-  contracts: { setup, sessions, identities, passwords, apiKeys, users, roles },
+  contracts: {
+    setup,
+    sessions,
+    identities,
+    tokenAccounts,
+    passwords,
+    apiKeys,
+    users,
+    roles,
+  },
 })
