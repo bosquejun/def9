@@ -1,5 +1,11 @@
 # @def9/cli
 
+## 0.9.0
+
+### Patch Changes
+
+- @def9/telemetry@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes
