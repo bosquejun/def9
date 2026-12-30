@@ -1,5 +1,5 @@
 // Compile what the site's billing pages show in the packed app: the plans, the
-// config for an app with organizations, and a billing page of the app's own.
+// configs for an app with and without organizations, and a billing page of the app's own.
 // The Extensions page adds to that app, so its extension is checked here too.
 import assert from "node:assert/strict"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -71,7 +71,14 @@ export function followBilling(root, manifest, command) {
   write("tsconfig.json", JSON.stringify(tsconfig))
   command("check")
 
-  write(config, pageFiles("billing").get(config))
+  // The page shows a whole config for an app with organizations, then without.
+  const configs = codeBlocks("billing").filter(({ file }) => file === config)
+  assert.equal(configs.length, 2)
+  const [withOrganizations, withoutOrganizations] = configs
+  write(config, withoutOrganizations.code)
+  command("check")
+  assert.deepEqual(modules(), ["auth", "billing"])
+  write(config, withOrganizations.code)
   command("check")
   assert.deepEqual(modules(), ["auth", "organizations", "billing"])
 
