@@ -1,0 +1,165 @@
+---
+title: Clerk
+description: Let Clerk sign people in, and keep their roles and data in your app.
+seo:
+  title: "Use Clerk with a TypeScript API"
+  description: "Sign people in with Clerk and call your Def9 API with their session token. Def9 checks each token, makes the account and keeps roles in your app."
+---
+
+If you use [Clerk](https://clerk.com), people can sign in there and use your app with the same account everywhere:
+
+- **On your frontend**, each request carries the token Clerk gives them.
+- **In [the admin](/docs/admin)**, a **Continue with Clerk** button signs them in. This part is [optional](#add-the-button-to-the-admin).
+
+Def9 finds their account either way. Everything else works as it does for anyone: [roles](/docs/auth#roles), [organizations](/docs/organizations) and [billing](/docs/billing).
+
+## Turn it on
+
+```ts title="src/def9.config.ts"
+import auth, { clerk } from "@def9/auth"
+import { defineConfig } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { sqlite } from "@def9/sqlite"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [
+    auth({
+      signUp: false,
+      signInWith: [clerk({ authorizedParties: ["https://app.example.com"] })],
+    }),
+  ],
+})
+```
+
+- **`signUp: false`** stops people from making an account with a password, so everyone new comes through Clerk. It doesn't apply to Clerk, which has [its own setting](#options).
+- **`authorizedParties`** lists the addresses your frontend runs on. Add the one you develop on too, such as `http://localhost:5173`.
+
+## Set the keys
+
+Copy both from **API keys** in [Clerk's dashboard](https://dashboard.clerk.com/~/api-keys) into `.env`, and restart the app:
+
+```bash title=".env"
+DEF9_AUTH_CLERK_PUBLISHABLE_KEY=REPLACE_ME
+DEF9_AUTH_CLERK_SECRET_KEY=REPLACE_ME
+```
+
+Keep the secret key out of your code and out of the browser. Until both are set, nobody can sign in with Clerk, and the app's log says so.
+
+[Create your first admin](/docs/install#create-your-admin-account) before anyone signs in with Clerk. Def9 lets nobody else in until then.
+
+## Choose a sign-in page
+
+Your frontend decides where people sign in. Def9 gets the same token from all three, so you can switch without changing your app's config:
+
+| Page                       | How                                                                                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clerk's own page           | [`<RedirectToSignIn />`](https://clerk.com/docs/react/reference/components/control/redirect-to-sign-in) or a `<SignInButton />`               |
+| Clerk's form on your page  | [`<SignIn />`](https://clerk.com/docs/react/reference/components/authentication/sign-in)                                                      |
+| A form you design yourself | [`useSignIn()`](https://clerk.com/docs/guides/development/custom-flows/authentication/oauth-connections), with a button for each social login |
+
+For the last two, [tell Clerk where your page is](https://clerk.com/docs/react/guides/development/customize-redirect-urls), or it sends people to its own.
+
+### Google, GitHub and other social logins
+
+Turn them on in Clerk's dashboard. They then work on whichever page you chose, and Def9 needs no setting for them.
+
+Leave Def9's own [`google()` and `github()`](/docs/auth/google-and-github) out if you do. Def9 can't tell that someone who uses Google through Clerk is the person who uses Google here, so the second one they try is refused until they connect it.
+
+## Send the token
+
+Clerk's tokens last about a minute, so ask for one with every request. In React:
+
+```tsx title="src/web/use-api.ts"
+import { useAuth } from "@clerk/react"
+import { createClient } from "@def9/client"
+import { useMemo } from "react"
+
+import { contract as tasks } from "../modules/tasks/contract.ts"
+
+export function useApi() {
+  const { getToken } = useAuth()
+  return useMemo(
+    () =>
+      createClient({
+        modules: { tasks },
+        async headers(): Promise<Record<string, string>> {
+          const token = await getToken()
+          return token ? { authorization: `Bearer ${token}` } : {}
+        },
+      }),
+    [getToken]
+  )
+}
+```
+
+If your API is at another address than your frontend, set `baseUrl` and add the frontend to [`security.allowedOrigins`](/docs/http).
+
+Once you set `authorizedParties`, Def9 also reads the cookie that Clerk keeps on your own site. Pages rendered on the server then know who is signed in, without the header.
+
+## Add the button to the admin
+
+The admin has its own sign-in page, so it needs an OAuth application at Clerk to send people there and back:
+
+1. Open [OAuth applications](https://dashboard.clerk.com/~/oauth-applications) in Clerk's dashboard and create one, with the scopes `openid`, `email` and `profile`.
+2. Add the admin's return address under **Redirect URIs**: `http://localhost:39491/admin/auth/return` with `npm run dev`, and `https://app.example.com/admin/auth/return` on a server.
+3. Put its client ID and secret in `.env`, and restart the app. Clerk shows the secret only once.
+
+```bash title=".env"
+DEF9_AUTH_CLERK_CLIENT_ID=REPLACE_ME
+DEF9_AUTH_CLERK_CLIENT_SECRET=REPLACE_ME
+```
+
+The admin now shows **Continue with Clerk**, and Clerk asks people whether they want to share their name and address. Being in your Clerk app opens nothing in the admin by itself. For that, someone needs [a role](/docs/auth#roles) here.
+
+The button starts a normal [session](/docs/auth#sessions). Signing out at Clerk doesn't end it, and signing out of the admin doesn't sign anyone out at Clerk.
+
+## Who gets which account
+
+- **Someone new** gets an account with their first request, with their name and main email address from Clerk. Clerk must have checked that address, so ask for one in Clerk's settings.
+- **Someone who has an account here** has to [connect the two](#connect-an-account), even if the email address is the same. An address alone never opens an account.
+- **Roles are the ones you give them here.** Def9 doesn't read Clerk's organizations, roles or metadata.
+- **Changes at Clerk aren't copied.** A new name or address there leaves the account here as it is.
+- **Removing someone** takes both places. If you only remove them here, they get a new, empty account with their next request. If you only remove them at Clerk, they can't sign in, and their account stays.
+
+Your first admin is the usual case of someone who has an account already.
+
+### When someone gets no account
+
+Their requests get `401 UNAUTHENTICATED`, and the app's log has the reason. To show it to them, call `openTokenAccount({ token })`. It answers with their account or with an error, such as `EMAIL_TAKEN`.
+
+### Connect an account
+
+In the admin, open **Sign-in methods** in Settings and connect Clerk. This needs [the button](#add-the-button-to-the-admin).
+
+On a page of your own, someone who is signed in here can add their Clerk account with its token:
+
+```ts
+await api.auth.connectTokenAccount({ token })
+```
+
+Send this with the session cookie and without the `Authorization` header. Both ways take a sign-in from the last 15 minutes. **Sign-in methods** also disconnects Clerk, as `removeIdentity` does. [Resetting a password](/docs/auth#passwords) disconnects it too.
+
+## Options
+
+| Option              | Default                           | What it sets                                                        |
+| ------------------- | --------------------------------- | ------------------------------------------------------------------- |
+| `publishableKey`    | `DEF9_AUTH_CLERK_PUBLISHABLE_KEY` | Which Clerk app the tokens come from                                |
+| `secretKey`         | `DEF9_AUTH_CLERK_SECRET_KEY`      | Lets Def9 ask Clerk for the name and address of someone new         |
+| `authorizedParties` | none                              | The frontends whose tokens count. Without it, any of your Clerk app |
+| `clientId`          | `DEF9_AUTH_CLERK_CLIENT_ID`       | The OAuth application for the admin's button                        |
+| `clientSecret`      | `DEF9_AUTH_CLERK_CLIENT_SECRET`   | Its secret                                                          |
+| `signUp`            | `true`                            | Whether someone new gets an account                                 |
+
+With `clerk({ signUp: false })`, someone new needs [an invite](/docs/organizations/members#invites). Pass it once, with `openTokenAccount({ token, invite })`.
+
+## If it doesn't work
+
+- **Every request gets `401`.** The address of your frontend has to be in `authorizedParties` exactly, with `http` or `https` and the port. A token from a Clerk JWT template doesn't work either: call `getToken()` without a template.
+- **Only one person gets `401`.** Look in the app's log for "has no account here", with the reason.
+- **The admin has no button for Clerk.** It needs both the keys and the OAuth application's client ID and secret.
+- **Clerk refuses the return address.** Register exactly what the browser shows, with `http` or `https`, the port and the path.
+- **Someone is still signed in after signing out here.** `signOut` ends a session of your app. On your frontend, use Clerk's own sign-out.
+- **The admin opens without signing in, then asks for it a minute later.** If the admin and your frontend share an address, Def9 also reads Clerk's cookie there. It soon expires, because only your frontend renews it. **Continue with Clerk** starts a session that lasts.
+- **Requests get `500` when Clerk is down.** Def9 can't check a token without Clerk's public keys, and doesn't pretend that people are signed out. It keeps the keys for a while, so this only happens now and then.

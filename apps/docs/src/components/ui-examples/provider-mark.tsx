@@ -13,6 +13,10 @@ export default function Example() {
         <ProviderMark provider="github" className="size-5" />
         GitHub
       </span>
+      <span className="flex items-center gap-space-small">
+        <ProviderMark provider="clerk" className="size-5" />
+        Clerk
+      </span>
     </div>
   )
 }

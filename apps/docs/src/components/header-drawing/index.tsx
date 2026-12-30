@@ -44,6 +44,7 @@ import {
   Settings,
   Terminal,
 } from "./objects.tsx"
+import { OtherServices, TokenSignIn } from "./token-pages.tsx"
 
 /** What each page is about, by its address. */
 const drawings: Record<string, ComponentType> = {
@@ -68,6 +69,8 @@ const drawings: Record<string, ComponentType> = {
   deploy: Server,
   auth: Auth,
   "auth/google-and-github": ProviderSignIn,
+  "auth/clerk": TokenSignIn,
+  "auth/other-services": OtherServices,
   admin: Admin,
   "admin/screens": Screens,
   organizations: Organizations,
@@ -87,7 +90,7 @@ const drawings: Record<string, ComponentType> = {
 
 /** Nested pages keep their module's block and illustrate their own topic. */
 export function HeaderDrawing({ slugs }: { slugs: string[] }) {
-  if(slugs[0]==="ui")return <UiFigure page={slugs[1]}/>
+  if (slugs[0] === "ui") return <UiFigure page={slugs[1]} />
   const path = slugs.join("/")
   const Drawing = drawings[path]
   return Drawing ? (

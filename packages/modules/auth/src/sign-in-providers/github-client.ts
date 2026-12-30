@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { ClientSettings } from "./options.ts"
-import type { SignInProviderClient } from "./provider.ts"
+import type { ProviderPageClient } from "./provider.ts"
 import { askProvider, refusalOf, unreadable } from "./request.ts"
 
 const name = "GitHub"
@@ -17,7 +17,7 @@ export function connectGithub({
   clientId,
   clientSecret,
   url,
-}: ClientSettings): SignInProviderClient {
+}: ClientSettings): ProviderPageClient {
   const pages = url ?? "https://github.com"
   const api = url ?? "https://api.github.com"
 

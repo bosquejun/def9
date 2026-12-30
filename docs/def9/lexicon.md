@@ -66,7 +66,7 @@ Def9 uses one word for each concept, everywhere: docs, code, CLI output and erro
 | Core            | The framework itself: definitions, pipeline, startup checks                                                   | `@def9/core`                                  |
 | Adapter         | A package that connects the core to a server, database or cache, set in the app's config instead of `modules` | a provider interface, such as `CacheProvider` |
 | Auth provider   | The core interface that resolves who is calling                                                               | `AuthProvider`                                |
-| Strategy        | One way the auth module signs people in: local, OIDC, Clerk                                                   | `defineAuthStrategy`                          |
+| Strategy        | One way the auth module signs people in: sessions, API keys, Basic                                            | `strategies` in `auth()`                      |
 | Agent tool      | An operation exposed to AI agents over MCP                                                                    | `agent: { expose: true }`                     |
 | Install / eject | Use a module as a package, or copy its source into `modules/`                                                 | `def9 add`, `def9 eject`                      |
 | Headless        | Running or building without the admin                                                                         | no `admin()`, or `admin: false` on a module   |

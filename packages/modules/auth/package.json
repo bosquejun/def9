@@ -37,6 +37,7 @@
     "test": "turbo build --filter=@def9/auth && tsc -p tsconfig.tests.json && node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
+    "jose": "^6.1.0",
     "zod": "catalog:"
   },
   "peerDependencies": {

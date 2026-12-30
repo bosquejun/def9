@@ -57,7 +57,7 @@ export const api = createClient({ modules: { auth } })
     "--input-type=module",
     "--eval",
     `import { github, google } from "@def9/auth"
-    console.log([google(), github()].every(({ ready }) => ready))`
+    console.log([google(), github()].every(({ page }) => page?.ready))`
   )
   assert.equal(ready.trim(), "true", "The page's .env misses a key")
 }

@@ -9,8 +9,10 @@ import { signInProviderSchema } from "./sign-in-providers/provider.ts"
 import { findStrategy, session, strategySchema } from "./strategies.ts"
 
 export { authEnv } from "./env.ts"
+export { clerk } from "./sign-in-providers/clerk.ts"
 export { github } from "./sign-in-providers/github.ts"
 export { google } from "./sign-in-providers/google.ts"
+export { jwt } from "./sign-in-providers/jwt.ts"
 export { basic, bearer, session, type AuthStrategy } from "./strategies.ts"
 
 const authOptionsSchema = z
@@ -33,11 +35,15 @@ const authOptionsSchema = z
       .refine(
         (providers) =>
           new Set(providers.map(({ id }) => id)).size === providers.length,
-        "List each provider once"
+        "List each provider once, with an ID of its own"
+      )
+      .refine(
+        (providers) => providers.filter(({ tokens }) => tokens).length <= 1,
+        "List only one of clerk() and jwt(), since a request's token doesn't say which it's for"
       )
       .default([])
       .describe(
-        "Accounts elsewhere that people can sign in with: google(), github(). Needs session(). Defaults to none."
+        "Accounts elsewhere that people can sign in with: google(), github(), clerk(), or jwt() for another service that issues JWTs. Their buttons need session(). Defaults to none."
       ),
     hasPermission: z
       .custom<
@@ -71,7 +77,7 @@ const authOptionsSchema = z
       .boolean()
       .default(() => authEnv.values().DEF9_AUTH_ALLOW_SIGN_UP ?? true)
       .describe(
-        "Whether visitors can create an account, with a password or through a sign-in provider. Defaults to DEF9_AUTH_ALLOW_SIGN_UP, else true."
+        "Whether visitors can create an account, with a password or through signInWith. clerk() and jwt() have a signUp of their own. Defaults to DEF9_AUTH_ALLOW_SIGN_UP, else true."
       ),
     passwords: z
       .strictObject({
@@ -111,7 +117,8 @@ const authOptionsSchema = z
   })
   .refine(
     ({ signInWith, strategies }) =>
-      signInWith.length === 0 || findStrategy(strategies, "session"),
+      signInWith.every(({ tokens }) => tokens) ||
+      findStrategy(strategies, "session"),
     {
       path: ["signInWith"],
       message: "Add session() to strategies, which keeps people signed in",

@@ -45,6 +45,18 @@ export const authEnv = defineEnv({
   DEF9_AUTH_GITHUB_CLIENT_SECRET: clientSetting
     .meta({ secret: true })
     .describe("Client secret of your GitHub OAuth app, for github()."),
+  DEF9_AUTH_CLERK_PUBLISHABLE_KEY: clientSetting.describe(
+    "Publishable key of your Clerk app, for clerk(). Without it, nobody can sign in with Clerk."
+  ),
+  DEF9_AUTH_CLERK_SECRET_KEY: clientSetting
+    .meta({ secret: true })
+    .describe("Secret key of your Clerk app, for clerk()."),
+  DEF9_AUTH_CLERK_CLIENT_ID: clientSetting.describe(
+    "Client ID of an OAuth application in your Clerk app, for clerk(). Optional. With it, the admin shows a button for Clerk."
+  ),
+  DEF9_AUTH_CLERK_CLIENT_SECRET: clientSetting
+    .meta({ secret: true })
+    .describe("Client secret of that OAuth application, for clerk()."),
   DEF9_AUTH_PEPPER: pepperSchema.shape.secret
     .optional()
     .meta({ secret: true })

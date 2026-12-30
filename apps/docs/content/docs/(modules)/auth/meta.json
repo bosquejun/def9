@@ -2,5 +2,5 @@
   "title": "Auth",
   "icon": "auth",
   "defaultOpen": true,
-  "pages": ["google-and-github"]
+  "pages": ["google-and-github", "clerk", "other-services"]
 }

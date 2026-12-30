@@ -194,7 +194,7 @@ test("a provider without a client ID and secret waits for them", async (t) => {
   process.env.DEF9_AUTH_GOOGLE_CLIENT_ID = "from-env"
   assert.throws(() => google(), /Set DEF9_AUTH_GOOGLE_CLIENT_SECRET too/)
   process.env.DEF9_AUTH_GOOGLE_CLIENT_SECRET = "from-env"
-  assert.equal(google().ready, true)
+  assert.equal(google().page?.ready, true)
   assert.throws(
     () => github({ clientSecret: "only this" }),
     /Set DEF9_AUTH_GITHUB_CLIENT_ID too/

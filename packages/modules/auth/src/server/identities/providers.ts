@@ -1,10 +1,11 @@
 import { defineService } from "@def9/core/server"
 
 import auth from "../../index.ts"
+import { findStrategy } from "../../strategies.ts"
 import {
   SignInProviderError,
   type SignInProvider,
-  type SignInProviderClient,
+  type ProviderPageClient,
 } from "../../sign-in-providers/provider.ts"
 
 /** The one place that asks a sign-in provider for anything. */
@@ -14,11 +15,16 @@ export const signInProvidersService = defineService(auth, {
     const installed = new Map(
       options.signInWith.map((provider) => [provider.id, provider])
     )
-    const clients = new Map<string, Promise<SignInProviderClient>>()
+    const clients = new Map<string, Promise<ProviderPageClient>>()
+    // A button starts a session, so there's none without them.
+    const hasSessions = findStrategy(options.strategies, "session")
+    const hasButton = ({ page }: SignInProvider) =>
+      Boolean(page?.ready && hasSessions)
 
-    function find(id: string): SignInProvider {
+    /** A provider with a page to send people to. */
+    function find(id: string) {
       const provider = installed.get(id)
-      if (provider?.ready) return provider
+      if (provider?.page?.ready) return { ...provider, page: provider.page }
       throw appError(
         "PROVIDER_NOT_FOUND",
         provider
@@ -33,30 +39,38 @@ export const signInProvidersService = defineService(auth, {
         `Your ${name} account needs an email address that ${name} has checked.`
       )
 
-    function connect({ id, connect }: SignInProvider) {
-      const client = clients.get(id) ?? connect()
+    function connect({ id, page }: ReturnType<typeof find>) {
+      const client = clients.get(id) ?? page.connect()
       clients.set(id, client)
       return client
     }
 
     return {
-      /** Tells the operator about providers that wait for a client ID and secret. */
+      /** Tells the operator about providers that wait for their keys. */
       reportMissing() {
-        for (const { name, ready, variables } of installed.values()) {
-          if (ready) continue
+        for (const { name, page, tokens } of installed.values()) {
+          const missing = [page, tokens].find((way) => way && !way.ready)
+          if (!missing) continue
+          const { variables } = missing
           logger.warn(
             `Nobody can sign in with ${name} yet. Set ${variables.join(" and ")}.`
           )
         }
       },
 
-      /** The providers people can use now. */
+      /** The providers people can pick now. */
       list: () =>
         [...installed.values()]
-          .filter(({ ready }) => ready)
+          .filter(hasButton)
           .map(({ id, name }) => ({ id, name })),
 
-      isReady: (id: string) => installed.get(id)?.ready === true,
+      /** Whether an account there is a way in now. */
+      isReady(id: string) {
+        const provider = installed.get(id)
+        return Boolean(
+          provider && (hasButton(provider) || provider.tokens?.ready)
+        )
+      },
 
       /** How to name a provider, even one the app no longer has. */
       describe: (id: string) => ({ id, name: installed.get(id)?.name ?? id }),
@@ -66,7 +80,7 @@ export const signInProvidersService = defineService(auth, {
 
       async authorizationUrl(
         id: string,
-        request: Parameters<SignInProviderClient["authorizationUrl"]>[0]
+        request: Parameters<ProviderPageClient["authorizationUrl"]>[0]
       ) {
         const client = await connect(find(id))
         return client.authorizationUrl(request)
@@ -75,7 +89,7 @@ export const signInProvidersService = defineService(auth, {
       /** Asks the provider who someone is, and says no in words the contract has. */
       async readProfile(
         id: string,
-        request: Parameters<SignInProviderClient["readProfile"]>[0]
+        request: Parameters<ProviderPageClient["readProfile"]>[0]
       ) {
         const provider = find(id)
         const client = await connect(provider)
