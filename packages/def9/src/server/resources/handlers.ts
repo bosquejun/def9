@@ -82,7 +82,7 @@ function scopeConditions(label: string, scope: unknown): Conditions | null {
 export function createResourceHandlers(
   module: Module,
   name: string,
-  { model, policy }: ResourceHandler<Module, string>,
+  { model, policy, afterRemove }: ResourceHandler<Module, string>,
   checkPermission: CheckPermission,
   logger: Logger
 ) {
@@ -186,7 +186,7 @@ export function createResourceHandlers(
     if (allowed && (await allowed({ ...policyContext(context), row })) !== true)
       throw new PolicyDenied(`${label}.${change}`)
     // The write repeats the scope, in case the row moved out of it meanwhile.
-    return { id: row.id, where: where ?? [] }
+    return { id: row.id, row, where: where ?? [] }
   }
 
   const handlers: Record<
@@ -244,11 +244,12 @@ export function createResourceHandlers(
       return row
     },
     async remove(context) {
-      const { id, where } = await findChangeable(context, "remove")
+      const { id, row, where } = await findChangeable(context, "remove")
       const removed = await attempt("IN_USE", () =>
         context.use(rows).delete(id, { where })
       )
       if (!removed) throw notFound()
+      await afterRemove?.({ row: row as never, use: context.use })
       return { id }
     },
   }

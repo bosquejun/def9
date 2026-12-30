@@ -127,6 +127,8 @@ export default defineHandlers(tasks, {
 
 `items` is a [resource](/docs/contracts#resources), so it needs a model and no code. Its policy, which limits people to their own tasks, is on [the next page](/docs/permissions#only-their-own-records).
 
+To do something once a record is removed, such as [emit an event](/docs/events), add `afterRemove: ({ row, use }) => …` next to the model. It doesn't run when the removal is refused.
+
 Every handler receives:
 
 - **`input`**, already checked and typed by the contract.

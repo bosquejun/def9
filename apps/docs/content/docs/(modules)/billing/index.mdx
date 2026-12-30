@@ -80,6 +80,35 @@ The name is a **gap**: something a module asks your app for. `bind()` fills it.
 
 **Don't leave out the listener.** Without it, Stripe keeps charging for an organization that no longer exists. `sqliteJobs()` [keeps it from getting lost](/docs/jobs-and-events#keep-jobs-when-the-app-restarts) if the app stops at the wrong moment.
 
+## Without organizations
+
+Each person has a subscription of their own, so tell billing when an account is removed:
+
+```ts title="src/def9.config.ts"
+import auth from "@def9/auth"
+import billing from "@def9/billing"
+import { defineConfig, on } from "@def9/core"
+import { fastify } from "@def9/fastify"
+import { sqlite, sqliteJobs } from "@def9/sqlite"
+
+export default defineConfig({
+  framework: fastify(),
+  database: sqlite(),
+  modules: [auth(), billing()],
+  jobs: { store: sqliteJobs() },
+  listeners: [
+    on(auth.contract.events.userRemoved, {
+      name: "cancelRemovedUser",
+      run: async ({ id }, { api }) => {
+        await api(billing).cancelCustomer({ id, when: "now" })
+      },
+    }),
+  ],
+})
+```
+
+**Don't leave out this listener either.** Without it, Stripe keeps charging someone whose account is gone. It does nothing for people who never paid.
+
 ## Return from checkout
 
 Fastify serves the built-in return pages when you install billing. With a site root as `appUrl`, checkout returns to `/billing/return` by default. Keep an explicit `returnTo` to use your own screen. If your frontend runs on another origin, use your own return page there or serve the built-in routes and API through the same origin.
@@ -100,7 +129,7 @@ If your app has a workspace route, set `returnPages: { organizationContinueTo: "
 
 | Option                    | Default                | What it sets                                                                             |
 | ------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
-| `returnPages` | enabled | Continue button destination for built-in return pages, or `false` to disable them |
+| `returnPages`             | enabled                | Continue button destination for built-in return pages, or `false` to disable them        |
 | `plans`                   | one free plan          | [What people can subscribe to](/docs/billing/plans)                                      |
 | `provider`                | `stripe()`             | Who takes the payments, with [settings of its own](#stripes-options)                     |
 | `appUrl`                  | `DEF9_BILLING_APP_URL` | Where people come back to after they pay                                                 |
@@ -117,14 +146,14 @@ import { stripe } from "@def9/billing/stripe"
 billing({ provider: stripe({ taxIds: true }) })
 ```
 
-| Option          | Default                              | What it sets                                                                        |
-| --------------- | ------------------------------------ | ----------------------------------------------------------------------------------- |
-| `secretKey`     | `DEF9_BILLING_STRIPE_SECRET_KEY`     | [Your Stripe key](/docs/billing/stripe#set-the-key). Keep it out of the code.       |
-| `webhookSecret` | `DEF9_BILLING_STRIPE_WEBHOOK_SECRET` | [What proves that an event is from Stripe](/docs/billing/stripe#hear-about-changes) |
-| `managedPayments` | Stripe account default | Set `false` to opt out of Managed Payments for Checkout sessions when your account enables it by default and you handle taxes yourself. |
-| `automaticTax`  | `false`                              | Whether [Stripe Tax](https://docs.stripe.com/tax/set-up) works out sales tax or VAT |
-| `taxIds`        | `false`                              | Whether businesses can enter a tax ID for their invoices                            |
-| `apiUrl`        | Stripe's own                         | The address of a stand-in for Stripe, for your tests                                |
+| Option            | Default                              | What it sets                                                                                                                            |
+| ----------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `secretKey`       | `DEF9_BILLING_STRIPE_SECRET_KEY`     | [Your Stripe key](/docs/billing/stripe#set-the-key). Keep it out of the code.                                                           |
+| `webhookSecret`   | `DEF9_BILLING_STRIPE_WEBHOOK_SECRET` | [What proves that an event is from Stripe](/docs/billing/stripe#hear-about-changes)                                                     |
+| `managedPayments` | Stripe account default               | Set `false` to opt out of Managed Payments for Checkout sessions when your account enables it by default and you handle taxes yourself. |
+| `automaticTax`    | `false`                              | Whether [Stripe Tax](https://docs.stripe.com/tax/set-up) works out sales tax or VAT                                                     |
+| `taxIds`          | `false`                              | Whether businesses can enter a tax ID for their invoices                                                                                |
+| `apiUrl`          | Stripe's own                         | The address of a stand-in for Stripe, for your tests                                                                                    |
 
 ## Subscriptions
 

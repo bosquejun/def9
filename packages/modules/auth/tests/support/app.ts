@@ -4,7 +4,12 @@ import { join } from "node:path"
 
 import { createRestAdapter } from "@def9/http"
 import type auth from "@def9/auth"
-import { defineConfig, defineLogger, type Module } from "@def9/core"
+import {
+  defineConfig,
+  defineLogger,
+  type Listener,
+  type Module,
+} from "@def9/core"
 import { createApp } from "@def9/core/server"
 import { testDatabase } from "@def9/test-support"
 
@@ -24,7 +29,13 @@ export async function startApp(
   {
     setup = true,
     modules = [],
-  }: { setup?: boolean; modules?: readonly Module[] } = {}
+    listeners,
+  }: {
+    setup?: boolean
+    modules?: readonly Module[]
+    /** With listeners, the test says when jobs run. */
+    listeners?: Listener[]
+  } = {}
 ) {
   const directory = shared ?? mkdtempSync(join(tmpdir(), "def9-auth-"))
   let setupToken: string | undefined
@@ -39,6 +50,7 @@ export async function startApp(
       }),
       database: testDatabase({ directory }),
       modules: [authModule, ...modules],
+      ...(listeners && { listeners, jobs: { worker: false } }),
     })
   )
   await app.start()

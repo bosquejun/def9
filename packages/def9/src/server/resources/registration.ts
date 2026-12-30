@@ -4,15 +4,17 @@ import { entityTimestampFields } from "../../contract/entity.ts"
 import type { Module } from "../../contract/module.ts"
 import type { Resource } from "../../contract/resource.ts"
 import { tenantColumn } from "../model.ts"
+import type { UseService } from "../services.ts"
 import {
   findResource,
   policyRulesSchema,
   type EntityOf,
+  type PolicyRow,
   type PrivateOwner,
   type ResourcePolicy,
 } from "./policy.ts"
 
-/** The server side of a resource: the model that stores it and its ownership policy. */
+/** The server side of a resource: the model that stores it, its ownership policy, and what follows a removal. */
 export type ResourceHandler<Definition extends Module, Name extends string> = {
   model: {
     module: Definition
@@ -25,6 +27,15 @@ export type ResourceHandler<Definition extends Module, Name extends string> = {
     createId?(): string
   }
   policy?: ResourcePolicy<Definition, Name>
+  /**
+   * Runs once a row is deleted, such as to emit an event about it. It never
+   * runs for a removal that was refused or that someone else got to first.
+   * The row is as it was just before.
+   */
+  afterRemove?(context: {
+    row: PolicyRow<Definition, Name>
+    use: UseService<Definition>
+  }): void | Promise<void>
 }
 
 const registrationSchema = z.strictObject({
@@ -43,6 +54,13 @@ const registrationSchema = z.strictObject({
       rules: policyRulesSchema,
     })
     .optional(),
+  afterRemove: z
+    .custom<(context: never) => unknown>(
+      (value) => typeof value === "function",
+      "Expected a function"
+    )
+    .optional()
+    .describe("Runs once a row is deleted."),
 })
 
 /** Whether a new row can leave the column out, as the model parses it. */
@@ -106,10 +124,10 @@ export function parseResourceHandler(
   const result = registrationSchema.safeParse(value)
   if (!result.success) {
     throw new Error(
-      `Expected { model, policy? } as the handler for resource ${label}: ${z.prettifyError(result.error)}`
+      `Expected { model, policy?, afterRemove? } as the handler for resource ${label}: ${z.prettifyError(result.error)}`
     )
   }
-  const { model, policy } = result.data
+  const { model, policy, afterRemove } = result.data
   if (model.module !== module) {
     throw new Error(`The model for ${label} belongs to another module`)
   }
@@ -126,6 +144,11 @@ export function parseResourceHandler(
   if (model.tenant && scopes.some((scope) => scope !== "required")) {
     throw new Error(
       `The model for ${label} belongs to a tenant, so every call needs one. Set tenant: "required" in the resource's defineContract(), or remove tenant: true from the model.`
+    )
+  }
+  if (afterRemove && !resource.operations.remove) {
+    throw new Error(
+      `The resource ${label} has afterRemove but no remove operation, so it would never run`
     )
   }
   checkCreate(label, resource, model)

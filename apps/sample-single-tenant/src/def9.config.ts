@@ -8,6 +8,7 @@ import feedback from "@def9/feedback"
 import { postgres, postgresEnv, postgresJobs } from "@def9/postgres"
 import { sqlite, sqliteJobs } from "@def9/sqlite"
 
+import { cancelRemovedUser } from "./config/billing.ts"
 import { plans } from "./config/plans.ts"
 
 const env = defineEnv({
@@ -38,4 +39,5 @@ export default defineConfig({
     billing({ plans, provider: stripe({ managedPayments: false }) }),
     admin({ title: "Single-Tenant Sample" }),
   ],
+  listeners: [cancelRemovedUser],
 })
