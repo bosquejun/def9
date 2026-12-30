@@ -185,7 +185,7 @@ test("defineHandlers() checks a resource's model and policy", () => {
   assert.throws(
     // @ts-expect-error A resource takes a model, not a handler function.
     () => defineHandlers(shelf, { items: () => [] }),
-    /Expected \{ model, policy\? \}/
+    /Expected \{ model, policy\?, afterRemove\? \}/
   )
   const foreign = defineModel(other)
   assert.throws(
@@ -211,6 +211,33 @@ test("defineHandlers() checks a resource's model and policy", () => {
     // @ts-expect-error The policy belongs to another module.
     () => defineHandlers(shelf, { items: { model, policy } }),
     /belongs to another resource/
+  )
+})
+
+test("defineHandlers() refuses an afterRemove that could never run", () => {
+  assert.doesNotThrow(() =>
+    defineHandlers(shelf, {
+      items: { model, afterRemove: ({ row }) => void row.title },
+    })
+  )
+  assert.throws(
+    // @ts-expect-error It has to be a function.
+    () => defineHandlers(shelf, { items: { model, afterRemove: true } }),
+    /Expected a function/
+  )
+  const kept = defineModule({
+    id: "kept",
+    contract: defineContract({
+      entity: Item,
+      operations: { items: resource(Item, { operations: ["list", "get"] }) },
+    }),
+  })
+  assert.throws(
+    () =>
+      defineHandlers(kept, {
+        items: { model: defineModel(kept), afterRemove() {} },
+      }),
+    /has afterRemove but no remove operation/
   )
 })
 

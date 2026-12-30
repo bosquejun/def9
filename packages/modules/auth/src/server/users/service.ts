@@ -8,6 +8,8 @@ import { isService } from "../caller.ts"
 import { usersModel } from "../models.ts"
 import { rolesService } from "../roles/service.ts"
 
+const { userRemoved } = auth.contract.events
+
 const userFields = ["id", "email", "name", "createdAt", "updatedAt"] as const
 const credentialFields = [...userFields, "passwordHash"] as const
 
@@ -18,7 +20,7 @@ export type NewUser = { email: string; password: string; name?: string }
 /** Reads and writes stored users. The other services share it. */
 export const usersService = defineService(auth, {
   lifetime: "module",
-  setup: ({ model, appError, use }) => {
+  setup: ({ model, appError, use, events }) => {
     const users = model(usersModel)
     const roles = use(rolesService)
 
@@ -43,6 +45,11 @@ export const usersService = defineService(auth, {
     return {
       toAuthUser,
       findOwn,
+
+      /** Tells the app that someone's account is gone. */
+      async announceRemoval(id: string) {
+        await events.emit(userRemoved, { id })
+      },
 
       /** Changes the caller's own name. */
       async rename(caller: AuthUser, name: string | null) {

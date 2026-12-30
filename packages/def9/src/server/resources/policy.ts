@@ -44,9 +44,10 @@ export type PrivateOwner<
   : never
 
 /** What a policy knows of a row: the entity's fields, and its owner. */
-type PolicyRow<Definition extends Module, Name extends string> = z.output<
-  EntityOf<Definition, Name>
-> & {
+export type PolicyRow<
+  Definition extends Module,
+  Name extends string,
+> = z.output<EntityOf<Definition, Name>> & {
   // The contract can't tell whether the model lets the column be null.
   [Column in PrivateOwner<Definition, Name>]: string | null
 }

@@ -14,5 +14,9 @@ export const userHandlers: AuthHandlers = {
     if (!user) throw error("SIGN_IN_REQUIRED")
     return user
   },
-  users: { model: usersModel, policy: usersPolicy },
+  users: {
+    model: usersModel,
+    policy: usersPolicy,
+    afterRemove: ({ row, use }) => use(usersService).announceRemoval(row.id),
+  },
 }

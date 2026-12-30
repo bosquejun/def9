@@ -1,4 +1,4 @@
-import { defineContract, mutation, query, resource } from "@def9/core"
+import { defineContract, event, mutation, query, resource } from "@def9/core"
 import { z } from "zod"
 
 import { sharedErrors } from "./errors.ts"
@@ -9,6 +9,13 @@ export const users = defineContract({
   api: { baseSegment: "users" },
   permissions,
   errors: { SIGN_IN_REQUIRED: sharedErrors.SIGN_IN_REQUIRED },
+  events: {
+    userRemoved: event({
+      payload: z.object({ id: z.string() }),
+      description:
+        "Someone's account was removed. Other modules still have their data, so this is the time to remove that and to end their subscription.",
+    }),
+  },
   operations: {
     getMe: query({
       path: "/me",
