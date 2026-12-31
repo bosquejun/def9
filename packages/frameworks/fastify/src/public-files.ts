@@ -1,6 +1,6 @@
 import type { FrameworkContext } from "@def9/core/adapters"
+import { pageHeaders } from "@def9/http"
 import type { FastifyInstance } from "fastify"
-import { contentSecurityPolicy } from "./admin.ts"
 
 /** Register only the files declared at startup. No path ever reads from disk. */
 export function mountPublicFiles(
@@ -12,9 +12,8 @@ export function mountPublicFiles(
     app.get(path, async (_request, reply) =>
       reply
         .headers({
-          "content-security-policy": contentSecurityPolicy,
+          ...pageHeaders,
           "cache-control": "no-store",
-          "referrer-policy": "no-referrer",
           "content-type": type,
         })
         .send(bytes)

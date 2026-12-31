@@ -7,6 +7,8 @@ import type { AppConfig } from "@def9/core/server"
 import type { NextConfig } from "next"
 import { z } from "zod"
 
+import { adminRoutes } from "./admin.ts"
+
 type TurbopackRules = NonNullable<NonNullable<NextConfig["turbopack"]>["rules"]>
 type ScreenRule = Exclude<TurbopackRules[string], unknown[]>
 
@@ -89,9 +91,9 @@ async function loadConfig(root: string) {
  * Next.js follows a module's `admin` loader and would compile its screens for
  * the server, where they fail. One rule for each file leaves them out.
  */
-async function screenRules(root: string) {
+async function screenRules(config: AppConfig, root: string) {
   const { findAdminScreens } = await import("@def9/core/server")
-  const screens = await findAdminScreens(await loadConfig(root), root)
+  const screens = await findAdminScreens(config, root)
   const rules: Record<string, ScreenRule[]> = {}
   for (const { file } of screens) {
     // An installed module stays out of the bundle, and its screens with it. A
@@ -115,10 +117,18 @@ async function screenRules(root: string) {
 }
 
 /** Adds what Def9 needs to the app's Next.js config. */
-export async function extendConfig(config: NextConfig): Promise<NextConfig> {
+export async function extendConfig(
+  config: NextConfig,
+  phase: string
+): Promise<NextConfig> {
   const root = process.cwd()
+  const def9Config = await loadConfig(root)
   return {
     ...config,
+    ...adminRoutes(def9Config, config, {
+      root,
+      developing: phase === "phase-development-server",
+    }),
     serverExternalPackages: [
       ...new Set([
         ...(config.serverExternalPackages ?? []),
@@ -127,7 +137,10 @@ export async function extendConfig(config: NextConfig): Promise<NextConfig> {
     ],
     turbopack: {
       ...config.turbopack,
-      rules: { ...(await screenRules(root)), ...config.turbopack?.rules },
+      rules: {
+        ...(await screenRules(def9Config, root)),
+        ...config.turbopack?.rules,
+      },
     },
   }
 }
