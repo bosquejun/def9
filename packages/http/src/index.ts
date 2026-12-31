@@ -21,6 +21,7 @@ export {
 export { createHealthHandler, healthPath } from "./health.ts"
 export {
   createHostProtection,
+  pageHeaders,
   type HostProtection,
   type HostProtectionOptions,
   type HostRequest,

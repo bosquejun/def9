@@ -11,7 +11,7 @@ bun run --filter @def9/sample-nextjs seed
 bun run --filter @def9/sample-nextjs dev
 ```
 
-Open `http://localhost:3020`. The first time you sign in, it asks for the setup token from the terminal and makes you the admin. It works for an hour after the last start. To choose your own, copy [`.env.example`](.env.example) to `.env`. Delete `.data` to start over.
+Open `http://localhost:3020`. The terminal shows a link that creates the first admin. It works for an hour after the last start. To choose the token in it, copy [`.env.example`](.env.example) to `.env`. Delete `.data` to start over.
 
 | Page                                                                      | What it shows                                                                                                        |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -19,6 +19,8 @@ Open `http://localhost:3020`. The first time you sign in, it asks for the setup 
 | [Requests](src/app/requests/page.tsx)                                     | The visitor's own data, from an installed module, and a [Server Action](src/app/requests/actions.ts) that adds to it |
 | [Publish](src/app/publish/actions.ts)                                     | An operation that needs a permission, from [a module in this app](src/modules/releases/contract.ts)                  |
 | [Sign in](src/app/sign-in/actions.ts) and [setup](src/app/setup/page.tsx) | The auth module's operations behind the app's own pages                                                              |
+
+The admin is at `http://localhost:3020/admin`, with the screens of the installed modules. Both have the same sign-in.
 
 The API has the same data at `http://localhost:3020/api/v1`, such as `/releases`.
 
@@ -29,4 +31,4 @@ bun run --filter @def9/sample-nextjs build
 bun run --filter @def9/sample-nextjs start
 ```
 
-There's no admin yet, and a release published through the API shows up on the changelog only once Next.js renews the page. Both are later steps in the spec.
+A release published through the API shows up on the changelog only once Next.js renews the page. That's a later step in the spec.

@@ -1,6 +1,7 @@
 import { createId } from "@def9/core"
 
 import { errorResponse } from "./envelopes.ts"
+import { createPagePolicy } from "./page-policy.ts"
 import { restRequestHeaders } from "./rest/headers.ts"
 
 /** What the rules read from a request, whichever framework received it. */
@@ -51,6 +52,23 @@ function isLocal(hostname: string | undefined) {
   )
 }
 
+/** On every response, whatever it is. */
+const browserHeaders = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "cross-origin-resource-policy": "same-origin",
+}
+
+/**
+ * The headers of the admin, and of other pages a module ships. Only the app's
+ * own files and API, so injected markup can't load or send anything.
+ */
+export const pageHeaders = {
+  ...browserHeaders,
+  "content-security-policy": createPagePolicy(),
+}
+
 /** Response headers that scripts on other origins can't read unless named. */
 const exposedHeaders = "x-request-id, retry-after, idempotent-replayed"
 
@@ -93,10 +111,7 @@ export function createHostProtection({
       docsPrefix !== undefined &&
       (path === docsPrefix || path.startsWith(`${docsPrefix}/`))
     return {
-      "x-content-type-options": "nosniff",
-      "x-frame-options": "DENY",
-      "referrer-policy": "no-referrer",
-      "cross-origin-resource-policy": "same-origin",
+      ...browserHeaders,
       // The API reference runs its own scripts, which default-src would block.
       "content-security-policy": docs
         ? "frame-ancestors 'none'"

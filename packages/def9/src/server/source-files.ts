@@ -1,6 +1,10 @@
+import { AsyncLocalStorage } from "node:async_hooks"
 import { existsSync } from "node:fs"
 import { relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+
+/** Set while a module's loader runs, and in nothing else. */
+const loading = new AsyncLocalStorage<true>()
 
 /**
  * Finds the file a module's loader imports, without running it. `loader` is the
@@ -20,6 +24,9 @@ export async function findImportedFile(
   let url: string | undefined
   const hooks = registerHooks({
     resolve(specifier, context, next) {
+      // The hook sees every import in the process. A server that runs already,
+      // such as next dev, loads its own files meanwhile and must get them.
+      if (!loading.getStore()) return next(specifier, context)
       url ??= next(specifier, context).url
       return {
         url: "data:text/javascript,",
@@ -29,7 +36,7 @@ export async function findImportedFile(
     },
   })
   try {
-    await load()
+    await loading.run(true, async () => load())
   } catch (error) {
     throw new Error(`Could not find the ${found} of module ${moduleId}`, {
       cause: error,

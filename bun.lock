@@ -140,6 +140,7 @@
       "name": "@def9/sample-nextjs",
       "version": "0.0.1",
       "dependencies": {
+        "@def9/admin": "workspace:*",
         "@def9/auth": "workspace:*",
         "@def9/client": "workspace:*",
         "@def9/core": "workspace:*",
@@ -347,6 +348,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@def9/admin": "workspace:*",
         "@def9/auth": "workspace:*",
         "@def9/core": "workspace:*",
         "@def9/sqlite": "workspace:*",

@@ -24,7 +24,19 @@ async function Account() {
   return (
     <>
       {session.roles.includes("system_admin") ? (
-        <NavLink href="/publish">Publish</NavLink>
+        <>
+          <NavLink href="/publish">Publish</NavLink>
+          {/* Another app, with its own styles, so not a <Link>. */}
+          <a
+            href="/admin"
+            className={buttonVariants({
+              variant: "ghost",
+              className: "text-muted-foreground",
+            })}
+          >
+            Admin
+          </a>
+        </>
       ) : null}
       <form
         action={signOut}

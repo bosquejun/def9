@@ -162,7 +162,13 @@ test("the first page shows no logo when it could be a tenant's", async (t) => {
     options: Parameters<typeof writeSource>[0]["options"]
   }
   const firstPage = async (tenants: boolean) => {
-    await writeSource({ options, entries: [], tenants, workDir })
+    await writeSource({
+      options,
+      entries: [],
+      tenants,
+      appRoot: workDir,
+      workDir,
+    })
     return readFile(join(workDir, "index.html"), "utf8")
   }
   assert.match(await firstPage(false), /<html lang="en" class="dark">/)

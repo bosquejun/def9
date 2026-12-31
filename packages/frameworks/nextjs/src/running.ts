@@ -16,13 +16,19 @@ export type Running = {
   connection: ReturnType<typeof createConnectionReader>
 }
 
+/**
+ * A config, and the `start` of the copy that made it. The core only accepts
+ * declarations of its own copy, so no other one can start this config.
+ */
+type Offer = { config: AppConfig; start: typeof start }
+
 type Slot = { config: AppConfig; started: Promise<Running>; calls: number }
 
 /**
  * Next.js loads the app's file several times in one process, for pages, for
  * Route Handlers and after an edit. The copies share this through `globalThis`.
  */
-type Shared = { config?: AppConfig; slot?: Slot; retired: Set<Slot> }
+type Shared = { offer?: Offer; slot?: Slot; retired: Set<Slot> }
 
 const key = Symbol.for("def9.nextjs")
 const globals = globalThis as { [key]?: Shared }
@@ -38,7 +44,7 @@ const building = process.env.NEXT_PHASE === "phase-production-build"
  */
 export function offerConfig(config: AppConfig) {
   readSettings(config.framework)
-  if (developing || !shared.config) shared.config = config
+  if (developing || !shared.offer) shared.offer = { config, start }
 }
 
 async function start(config: AppConfig): Promise<Running> {
@@ -73,6 +79,7 @@ async function start(config: AppConfig): Promise<Running> {
   }
   const app = createApp({
     ...config,
+    url: publicAddress(config),
     framework,
     // A build renders pages, but the work it queues belongs to the running app.
     jobs: building ? { ...config.jobs, worker: false } : config.jobs,
@@ -92,6 +99,17 @@ async function start(config: AppConfig): Promise<Running> {
   return { app, settings, host, connection }
 }
 
+/**
+ * Where the links that the app logs point to. `next dev` runs on this computer
+ * and sets PORT, so nobody has to configure the address there.
+ */
+function publicAddress(config: AppConfig) {
+  const address = config.url ?? process.env.DEF9_APP_URL
+  const { PORT: port } = process.env
+  if (address || !developing || !port) return config.url
+  return `http://localhost:${port}`
+}
+
 /** Closes an app that an edit replaced, once the calls it's serving are done. */
 function closeWhenIdle(slot: Slot) {
   if (slot.calls || !shared.retired.delete(slot)) return
@@ -106,10 +124,11 @@ function closeWhenIdle(slot: Slot) {
 }
 
 function currentSlot() {
-  const { config, slot } = shared
-  if (!config) throw new Error("Call createDef9() before using Def9")
+  const { offer, slot } = shared
+  if (!offer) throw new Error("Call createDef9() before using Def9")
+  const { config } = offer
   if (slot?.config === config) return slot
-  const next: Slot = { config, started: start(config), calls: 0 }
+  const next: Slot = { config, started: offer.start(config), calls: 0 }
   shared.slot = next
   if (slot) {
     shared.retired.add(slot)
@@ -138,7 +157,10 @@ export async function withRunning<Result>(
 
 /** Reports why the app couldn't start, where there's no app to log it. */
 export function logFailedStart(err: unknown) {
-  createLogger(shared.config?.logger).error("Def9: the app couldn't start", {
-    err,
-  })
+  createLogger(shared.offer?.config.logger).error(
+    "Def9: the app couldn't start",
+    {
+      err,
+    }
+  )
 }
