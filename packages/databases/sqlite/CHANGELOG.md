@@ -1,5 +1,11 @@
 # @def9/sqlite
 
+## 0.11.0
+
+### Patch Changes
+
+- @def9/core@0.11.0
+
 ## 0.10.0
 
 ### Patch Changes

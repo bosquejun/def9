@@ -1,5 +1,16 @@
 # @def9/admin
 
+## 0.11.0
+
+### Patch Changes
+
+- Updated dependencies [e1fae3b]
+  - @def9/client@0.11.0
+  - @def9/admin-kit@0.11.0
+  - @def9/core@0.11.0
+  - @def9/telemetry@0.11.0
+  - @def9/ui@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes
