@@ -15,7 +15,12 @@ export async function sendResponse(
   })
   const cookies = response.headers.getSetCookie()
   if (cookies.length) reply.header("set-cookie", cookies)
-  if (stream) return reply.send(response.body ?? undefined)
+  if (stream) {
+    // This is the handler's Fetch response, not the incoming request body.
+    // The handler sets the media type and disposition. Escaping would corrupt the bytes.
+    // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
+    return reply.send(response.body ?? undefined)
+  }
   return reply.send(await response.text())
 }
 

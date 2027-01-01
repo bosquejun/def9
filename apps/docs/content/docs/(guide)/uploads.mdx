@@ -67,6 +67,8 @@ export default defineHandlers(files, {
 
 Read the stream to completion before publishing a file. Handle a missing body, discard partial writes on failure and let stream errors propagate. Use a server-generated ID for storage. Treat filenames, content types and path IDs as untrusted input.
 
+When serving untrusted files, set `Content-Disposition: attachment` and `Content-Type: application/octet-stream`. Echoing an uploader's content type could let a browser run uploaded HTML on your app's origin.
+
 Uploads default to `POST` and also accept `method: "PUT"`. They return the usual [JSON envelope](/docs/http). Downloads use `GET` and send your response directly. For partial downloads, check `input.request.headers.get("range")` and have your storage service open the requested bytes. Return status `206` with the matching `Content-Range` header for a valid range.
 
 ## Send a file
