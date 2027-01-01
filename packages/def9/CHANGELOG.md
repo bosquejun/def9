@@ -1,5 +1,11 @@
 # @def9/core
 
+## 0.11.0
+
+### Patch Changes
+
+- @def9/telemetry@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes

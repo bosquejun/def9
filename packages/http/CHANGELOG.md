@@ -1,5 +1,15 @@
 # @def9/http
 
+## 0.11.0
+
+### Minor Changes
+
+- e1fae3b: Use `upload()` and `download()` from `@def9/http/routes` to stream files through Fastify or Next.js with the same access checks and rate limits as other operations. Set `maxBytes` per upload and `requestTimeoutSeconds` on Fastify for slow connections. Call these routes with Fetch. The JSON client omits them.
+
+### Patch Changes
+
+- @def9/core@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes

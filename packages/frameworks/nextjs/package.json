@@ -1,6 +1,6 @@
 {
   "name": "@def9/nextjs",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "description": "Run a Def9 app inside Next.js",
   "keywords": [

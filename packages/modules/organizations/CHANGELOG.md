@@ -1,5 +1,14 @@
 # @def9/organizations
 
+## 0.11.0
+
+### Patch Changes
+
+- @def9/admin-kit@0.11.0
+  - @def9/auth@0.11.0
+  - @def9/core@0.11.0
+  - @def9/ui@0.11.0
+
 ## 0.10.0
 
 ### Patch Changes
