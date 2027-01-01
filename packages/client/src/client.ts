@@ -120,7 +120,11 @@ export function createClient<const Modules extends ModuleContracts>(
     return Object.freeze(
       Object.fromEntries(
         Object.entries(contract.operations)
-          .filter(([, entry]) => !("webhook" in entry && entry.webhook))
+          .filter(
+            ([, entry]) =>
+              !("webhook" in entry && entry.webhook) &&
+              !("input" in entry && "def9Transfer" in entry.input)
+          )
           .map(([name, entry]) => [
             name,
             "kind" in entry

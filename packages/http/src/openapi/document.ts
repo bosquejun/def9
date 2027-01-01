@@ -276,21 +276,29 @@ export function createOpenApiDocument(
         tenant,
         item,
         created,
+        transfer,
       } = route
       const { idempotent, webhook } = mutationTraits(route)
       const operationId = `${moduleId}.${name}`
-      const input = addSchema(`${operationId}.Input`, definition.input, "input")
-      const response = addSchema(
-        `${operationId}.Response`,
-        successEnvelopeSchema.extend({
-          data: z.nonoptional(definition.output),
-          meta:
-            "paginate" in definition && definition.paginate
-              ? successEnvelopeSchema.shape.meta.unwrap()
-              : z.null(),
-        }),
-        "output"
+      const input = addSchema(
+        `${operationId}.Input`,
+        transfer ? z.object({}) : definition.input,
+        "input"
       )
+      const response =
+        transfer === "download"
+          ? undefined
+          : addSchema(
+              `${operationId}.Response`,
+              successEnvelopeSchema.extend({
+                data: z.nonoptional(definition.output),
+                meta:
+                  "paginate" in definition && definition.paginate
+                    ? successEnvelopeSchema.shape.meta.unwrap()
+                    : z.null(),
+              }),
+              "output"
+            )
       const path = (paths[pathname] ??= {})
       const verb = method.toLowerCase()
       if (Object.hasOwn(path, verb)) {
@@ -306,8 +314,9 @@ export function createOpenApiDocument(
       const tag = addTag(moduleId, sections.has(feature) ? feature : undefined)
       const operationErrors = [invalidInput, internal]
       if (method !== "GET") {
-        operationErrors.push(originNotAllowed, tooLarge, unsupportedMedia)
-        if (!webhook) operationErrors.push(invalidJson)
+        operationErrors.push(originNotAllowed, tooLarge)
+        if (!transfer) operationErrors.push(unsupportedMedia)
+        if (!webhook && !transfer) operationErrors.push(invalidJson)
       }
       if (item) operationErrors.push(idTooLong)
       if (definition.auth !== "public") operationErrors.push(unauthenticated)
@@ -358,6 +367,14 @@ export function createOpenApiDocument(
         description: definition.description,
         "x-badges": accessBadges(moduleId, definition.auth),
         ...(method === "GET" || parameters.length ? { parameters } : {}),
+        ...(typeof transfer === "number"
+          ? {
+              requestBody: {
+                description: `Up to ${transfer} bytes.`,
+                content: { "application/octet-stream": {} },
+              },
+            }
+          : {}),
         ...(webhook
           ? {
               requestBody: {
@@ -369,6 +386,7 @@ export function createOpenApiDocument(
             }
           : {}),
         ...(method !== "GET" &&
+        !transfer &&
         !webhook &&
         (!item || Object.keys(bodyProperties).length > 0)
           ? {
@@ -392,23 +410,31 @@ export function createOpenApiDocument(
             }
           : {}),
         responses: {
-          [created ? 201 : 200]: {
-            description: "Successful operation",
-            headers: {
-              "x-request-id": { schema: { type: "string" } },
-              ...(created ? { Location: { schema: { type: "string" } } } : {}),
-              ...(idempotent
-                ? {
-                    "Idempotent-Replayed": {
-                      description:
-                        "Set to true on the stored answer to an earlier request with the same key.",
-                      schema: { type: "string", const: "true" },
-                    },
-                  }
-                : {}),
-            },
-            content: jsonContent({ $ref: response.$ref }),
-          },
+          ...(response
+            ? {
+                [created ? 201 : 200]: {
+                  description: "Successful operation",
+                  headers: {
+                    "x-request-id": { schema: { type: "string" } },
+                    ...(created
+                      ? { Location: { schema: { type: "string" } } }
+                      : {}),
+                    ...(idempotent
+                      ? {
+                          "Idempotent-Replayed": {
+                            description:
+                              "Set to true on the stored answer to an earlier request with the same key.",
+                            schema: { type: "string", const: "true" },
+                          },
+                        }
+                      : {}),
+                  },
+                  content: jsonContent({ $ref: response.$ref }),
+                },
+              }
+            : {
+                "2XX": { description: "File response", content: { "*/*": {} } },
+              }),
           ...errorResponses,
         },
       }

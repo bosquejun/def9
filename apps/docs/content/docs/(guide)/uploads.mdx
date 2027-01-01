@@ -1,0 +1,93 @@
+---
+title: File uploads and downloads
+description: Stream files through the same API that checks who can use them.
+seo:
+  title: "Stream file uploads and downloads"
+  description: "Use Def9 to accept binary uploads, limit file size, check permissions and return streamed downloads with custom headers."
+---
+
+Use `upload()` and `download()` from `@def9/http/routes` in a module contract. Fastify and the Fetch host used by Next.js pass the bytes through without parsing JSON. You choose where to store them.
+
+## Declare the routes
+
+Install `@def9/http` in the package that owns your contract. This example assumes a [module](/docs/modules) called `files` and an installed auth provider.
+
+```ts title="src/modules/files/contract.ts"
+import { defineContract } from "@def9/core"
+import { download, upload } from "@def9/http/routes"
+import { z } from "zod"
+
+export const contract = defineContract({
+  operations: {
+    save: upload({
+      description: "Store a file for the signed-in user.",
+      path: "/",
+      maxBytes: 20 * 1024 * 1024,
+      rateLimit: { max: 10, window: "1m", by: "caller" },
+      output: z.object({ id: z.string() }),
+    }),
+    read: download({
+      description: "Download one of your files.",
+      path: "/{id}",
+    }),
+  },
+})
+```
+
+Both routes require sign-in by default. Set `auth` to a [permission](/docs/permissions) to restrict access further. Def9 checks access before the handler can read the body. Your service still needs to check that the caller owns the requested file.
+
+## Connect your storage
+
+The handler gets a Fetch `Request` in `input.request`. For a path ending in `/{id}`, Def9 also passes the decoded ID as `input.id`. Here, `storage` stands for your own [service](/docs/handlers). Its `save` method accepts a body stream and returns a new ID. Its `open` method checks ownership and returns a readable byte stream.
+
+```ts title="src/modules/files/server/handlers.ts"
+import { defineHandlers } from "@def9/core/server"
+import files from "../index.ts"
+import { storage } from "./storage.ts"
+
+export default defineHandlers(files, {
+  async save({ input, authUser, use }) {
+    const id = await use(storage).save(authUser.id, input.request.body)
+    return { id }
+  },
+  async read({ input, authUser, use }) {
+    const body = await use(storage).open(authUser.id, input.id!)
+    return {
+      response: new Response(body, {
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": "attachment",
+          "Cache-Control": "private, no-store",
+        },
+      }),
+    }
+  },
+})
+```
+
+Read the stream to completion before publishing a file. Handle a missing body, discard partial writes on failure and let stream errors propagate. Use a server-generated ID for storage. Treat filenames, content types and path IDs as untrusted input.
+
+When serving untrusted files, set `Content-Disposition: attachment` and `Content-Type: application/octet-stream`. Echoing an uploader's content type could let a browser run uploaded HTML on your app's origin.
+
+Uploads default to `POST` and also accept `method: "PUT"`. They return the usual [JSON envelope](/docs/http). Downloads use `GET` and send your response directly. For partial downloads, check `input.request.headers.get("range")` and have your storage service open the requested bytes. Return status `206` with the matching `Content-Range` header for a valid range.
+
+## Send a file
+
+Use browser `fetch` for file transfers. The JSON client omits these operations. Send the file itself as the body so the stream contains just the file bytes.
+
+```ts
+async function save(file: File) {
+  const result = await fetch("/api/v1/files", { method: "POST", body: file })
+  const { data, error } = await result.json()
+  if (!result.ok) throw new Error(error.message)
+  return `/api/v1/files/${encodeURIComponent(data.id)}`
+}
+```
+
+Use the returned URL as a download link. Same-origin requests use the browser's session cookie.
+
+## Set limits
+
+An upload defaults to 1 MiB. Set `maxBytes` per operation. Def9 rejects an oversized declared length and counts bytes as the handler reads, including when the sender omits the length. Exceeding the limit gives `413 PAYLOAD_TOO_LARGE`.
+
+Fastify allows 30 seconds for a request to arrive. Set `fastify({ requestTimeoutSeconds: 120 })` to allow two minutes across the server. Headers still have at most 30 seconds. With Next.js, configure the time limit in your host. Check any proxy or platform limits too.

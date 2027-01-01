@@ -41,3 +41,4 @@ export {
   type RestErrorContext,
   type RestErrorReporter,
 } from "./rest/errors.ts"
+export { upload, download } from "./transfers.ts"

@@ -36,7 +36,10 @@ export function fetchFramework({ proxied = false } = {}): FrameworkProvider {
           response.status,
           Object.fromEntries(response.headers)
         )
-        outgoing.end(await response.text())
+        if (response.body) {
+          for await (const chunk of response.body) outgoing.write(chunk)
+        }
+        outgoing.end()
       })
       return {
         mount(modules) {

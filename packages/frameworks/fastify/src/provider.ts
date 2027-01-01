@@ -81,6 +81,7 @@ const fastifyOptionsSchema = z.strictObject({
     .max(65535)
     .default(() => fastifyEnv.values().DEF9_PORT ?? 39490)
     .describe("Port to listen on. Defaults to DEF9_PORT, else 39490."),
+  requestTimeoutSeconds: z.int().min(1).max(3600).default(30),
   shutdownTimeoutSeconds: z
     .int()
     .min(0)
@@ -120,6 +121,7 @@ export function fastify(
     onError,
     secureCookies,
     trustProxy,
+    requestTimeoutSeconds,
     shutdownTimeoutSeconds,
   } = fastifyOptionsSchema.parse(options)
 
@@ -145,7 +147,7 @@ export function fastify(
         loggerInstance: toFastifyLogger(logger.child({ framework: "fastify" })),
         logController: new LogController({ disableRequestLogging: true }),
         trustProxy,
-        ...requestTimeoutOptions(),
+        ...requestTimeoutOptions(requestTimeoutSeconds * 1000),
         // Requests that arrive on open connections during a shutdown are
         // answered as usual, and their connections close afterwards.
         return503OnClosing: false,

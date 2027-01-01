@@ -7,3 +7,4 @@ export {
   type RouteTable,
 } from "./rest/routes.ts"
 export { QueryInputError, writeQuery } from "./rest/query.ts"
+export { upload, download } from "./transfers.ts"

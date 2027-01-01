@@ -27,6 +27,7 @@
     "events",
     "---Integrations---",
     "fastify",
+    "uploads",
     "sqlite",
     "postgres",
     "rest",

@@ -1,6 +1,8 @@
 import type { OperationListing } from "@def9/core/adapters"
 import { z } from "zod"
 
+import { transferOf } from "../transfers.ts"
+
 const apiPrefix = "/api/v1"
 const pathSegmentSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 
@@ -21,6 +23,7 @@ export type RestMethod = ReturnType<OperationListing["operationMethod"]>
 export type RestRoute = {
   method: RestMethod
   path: string
+  transfer?: number | "download"
   /** Set for a webhook. The host passes its body as text, with these headers. */
   webhook?: { readonly headers: readonly string[] }
 }
@@ -69,7 +72,9 @@ export function createRouteTable(runner: OperationListing) {
     operations.set(pathname, methods)
     const routes = scopes.get(prefix) ?? []
     scopes.set(prefix, routes)
+    const transfer = definition && transferOf(definition.input)
     routes.push({
+      ...(transfer ? { transfer } : {}),
       method,
       path,
       ...(definition && "webhook" in definition && definition.webhook
@@ -77,7 +82,19 @@ export function createRouteTable(runner: OperationListing) {
         : {}),
     })
   }
+  // Hosts must choose a body reader for the very same route as dispatch.
+  function match(pathname: string) {
+    const exact = !pathname.endsWith(itemSegment) && operations.get(pathname)
+    if (exact) return { methods: exact }
+    const split = pathname.lastIndexOf("/")
+    const segment = pathname.slice(split + 1)
+    const methods = segment
+      ? operations.get(pathname.slice(0, split) + itemSegment)
+      : undefined
+    return { methods, segment }
+  }
   return {
+    match,
     operations,
     byOperation,
     scopes: Array.from(scopes, ([prefix, routes]) => ({ prefix, routes })),
