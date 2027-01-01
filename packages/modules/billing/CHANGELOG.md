@@ -1,5 +1,14 @@
 # @def9/billing
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies [8ea7900]
+  - @def9/core@0.10.0
+  - @def9/admin-kit@0.10.0
+  - @def9/ui@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes
