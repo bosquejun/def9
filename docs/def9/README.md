@@ -10,7 +10,7 @@ Def9 (pronounced "define") is a TypeScript framework for SaaS apps: install auth
 | [architecture.md](architecture.md)   | Modules, the core, the request pipeline, adapters, headless mode                 |
 | [composition.md](composition.md)     | Links, gaps, extensions, events, app-level calls and actors                      |
 | [data-layer.md](data-layer.md)       | Models, type mapping, migrations, relations                                      |
-| [contract.md](contract.md)           | Contracts, operations, handlers, raw routes                                      |
+| [contract.md](contract.md)           | Contracts, operations, handlers, file transfers                                      |
 | [http.md](http.md)                   | Response envelope, errors, pagination                                            |
 | [jobs.md](jobs.md)                   | Background jobs, schedules, retries and job stores                               |
 | [caching.md](caching.md)             | Caches in services, and the stores that keep them                                |

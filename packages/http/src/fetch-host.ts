@@ -149,6 +149,18 @@ export function createFetchHost(
         errorResponse(404, "NOT_FOUND", "Route not found")
       )
     }
+    const { adapter } = scope
+    const url = `${secure ? "https" : "http"}://${host}${pathname}${search}`
+    const kind = adapter.bodyKind(request.method, pathname)
+    if (kind === "stream") {
+      return adapter.handle({
+        method: request.method,
+        url,
+        headers: request.headers,
+        ip,
+        raw: request,
+      })
+    }
     const body = await readBody(request)
     if (body === undefined) {
       return refuse(
@@ -157,13 +169,7 @@ export function createFetchHost(
         errorResponse(413, "PAYLOAD_TOO_LARGE", "The request body is too large")
       )
     }
-    const { adapter, routes, prefix } = scope
-    const webhook = routes.some(
-      ({ method, path, webhook }) =>
-        webhook &&
-        method === request.method &&
-        (path === "/" ? prefix : `${prefix}${path}`) === pathname
-    )
+    const webhook = kind === "text"
     const type = request.headers.get("content-type")
     if (!webhook && body && !isJson(type)) {
       return refuse(
@@ -178,7 +184,7 @@ export function createFetchHost(
     }
     return adapter.handle({
       method: request.method,
-      url: `${secure ? "https" : "http"}://${host}${pathname}${search}`,
+      url,
       headers: request.headers,
       ip,
       // The adapter reads the text for a webhook, and otherwise the JSON,

@@ -1,6 +1,7 @@
 import { defineEnv, envBoolean } from "@def9/core"
 import { createLogger, type ModuleRunner } from "@def9/core/server"
 
+import { transferOf } from "../transfers.ts"
 import { createDispatcher, type RestRequest } from "./dispatch.ts"
 import { logRestErrors, type RestErrorReporter } from "./errors.ts"
 import { createRouteTable, createsRecord, itemSegment } from "./routes.ts"
@@ -57,6 +58,14 @@ export function createRestAdapter(
   return {
     /** The routes to mount, by URL prefix. The module's own prefix comes first. */
     scopes,
+    bodyKind(method: string, pathname: string) {
+      const name = table.match(pathname).methods?.get(method)
+      const definition = name && runner.operationDefinition(name)
+      if (definition && transferOf(definition.input)) return "stream"
+      if (definition && "webhook" in definition && definition.webhook)
+        return "text"
+      return "json"
+    },
     *describeRoutes() {
       for (const [pathname, methods] of operations) {
         for (const [method, name] of methods) {
@@ -72,6 +81,7 @@ export function createRestAdapter(
                 : pathname,
               method,
               definition,
+              transfer: transferOf(definition.input),
               errors: definition.errors?.length
                 ? runner.operationErrors(name)
                 : undefined,
@@ -96,7 +106,8 @@ export function createRestAdapter(
     },
     async handle(request: RestRequest): Promise<Response> {
       const response = await dispatch(request)
-      if (runner.authEnabled) response.headers.set("cache-control", "no-store")
+      if (runner.authEnabled && !response.headers.has("cache-control"))
+        response.headers.set("cache-control", "no-store")
       return response
     },
   }

@@ -5,6 +5,24 @@ import { describeRequestError, sendError, sendResponse } from "./errors.ts"
 
 type Routes = RestAdapter["scopes"][number]["routes"]
 
+/** Cancel a partial upload without destroying the socket needed for the 413. */
+function incomingBody(request: FastifyRequest) {
+  const iterator = request.raw.iterator({ destroyOnReturn: false })
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        const chunk = await iterator.next()
+        if (chunk.done) controller.close()
+        else controller.enqueue(chunk.value)
+      },
+      async cancel() {
+        await iterator.return?.()
+      },
+    },
+    { highWaterMark: 0 }
+  )
+}
+
 export function mountFastify(app: FastifyInstance, adapter: RestAdapter) {
   const createHandler =
     (names: readonly string[]) =>
@@ -48,6 +66,45 @@ export function mountFastify(app: FastifyInstance, adapter: RestAdapter) {
     })
   }
 
+  function mountTransfers(scope: FastifyInstance, routes: Routes) {
+    scope.register(async (files) => {
+      files.removeAllContentTypeParsers()
+      // Leave the socket paused until the handler asks for bytes.
+      files.addContentTypeParser("*", (_request, payload, done) =>
+        done(null, payload)
+      )
+      for (const { method, path, transfer } of routes) {
+        if (!transfer) continue
+        files.route({
+          method,
+          url: path,
+          prefixTrailingSlash: "no-slash",
+          exposeHeadRoute: false,
+          async handler(request, reply) {
+            const headers = new Headers()
+            for (const [key, value] of Object.entries(request.headers)) {
+              if (typeof value === "string") headers.set(key, value)
+              else if (Array.isArray(value))
+                for (const entry of value) headers.append(key, entry)
+            }
+            const stream = method === "GET" ? null : incomingBody(request)
+            const response = await adapter.handle({
+              method,
+              url: `${request.protocol}://${request.host}${request.url}`,
+              headers,
+              ip: request.ip,
+              raw: { headers, body: stream, signal: request.signal },
+            })
+            // An early refusal may leave an arbitrary amount of data on the socket.
+            if (method !== "GET" && !request.raw.complete)
+              reply.header("connection", "close")
+            return sendResponse(response, reply, transfer === "download")
+          },
+        })
+      }
+    })
+  }
+
   for (const { prefix, routes } of adapter.scopes) {
     if (!routes.length) continue
     app.register(
@@ -58,8 +115,9 @@ export function mountFastify(app: FastifyInstance, adapter: RestAdapter) {
           return known ? sendError(request, reply, ...known) : reply.send(error)
         })
         mountWebhooks(scope, routes)
-        for (const { method, path, webhook } of routes) {
-          if (webhook) continue
+        mountTransfers(scope, routes)
+        for (const { method, path, webhook, transfer } of routes) {
+          if (webhook || transfer) continue
           scope.route({
             method,
             url: path,

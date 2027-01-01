@@ -10,7 +10,7 @@ seo:
 
 ## Requests
 
-Operations are under `/api/v1`, then the module's base path. Send a JSON body with `POST`, `PUT`, `PATCH` and `DELETE`. An `{id}` in the path isn't repeated in the body.
+Operations are under `/api/v1`, then the module's base path. Except for [file uploads](/docs/uploads) and webhooks, send a JSON body with `POST`, `PUT`, `PATCH` and `DELETE`. An `{id}` in the path isn't repeated in the body.
 
 A `GET` has its input in the URL, where Def9 reads each value as the type the contract asks for:
 
@@ -153,7 +153,7 @@ A **gap** is something a module asks your app for, such as [the name on an organ
 | `ORIGIN_NOT_ALLOWED`     | `403`  | A page on another address sent the request. See [how to allow it](/docs/deploy#allow-pages-on-another-address). |
 | `HOST_NOT_ALLOWED`       | `403`  | The app only answers to local names. See [HTTPS](/docs/deploy#https).                                           |
 | `METHOD_NOT_ALLOWED`     | `405`  | The address exists, but not with this method. The `Allow` header lists the ones that work.                      |
-| `REQUEST_TIMEOUT`        | `408`  | The request took more than 30 seconds to arrive                                                                 |
+| `REQUEST_TIMEOUT`        | `408`  | The request exceeded the host’s time limit                                                                 |
 | `PAYLOAD_TOO_LARGE`      | `413`  | The body is too big                                                                                             |
 | `URI_TOO_LONG`           | `414`  | The ID in the address is over 100 characters                                                                    |
 | `UNSUPPORTED_MEDIA_TYPE` | `415`  | The body needs the header `Content-Type: application/json`                                                      |

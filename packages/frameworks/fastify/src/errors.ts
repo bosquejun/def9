@@ -3,13 +3,19 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
 import { STATUS_CODES } from "node:http"
 import type { Socket } from "node:net"
 
-export async function sendResponse(response: Response, reply: FastifyReply) {
+export async function sendResponse(
+  response: Response,
+  reply: FastifyReply,
+  stream = false
+) {
   reply.code(response.status)
   response.headers.forEach((value, name) => {
-    if (name !== "set-cookie") reply.header(name, value)
+    if (name !== "set-cookie" && !(stream && reply.hasHeader(name)))
+      reply.header(name, value)
   })
   const cookies = response.headers.getSetCookie()
   if (cookies.length) reply.header("set-cookie", cookies)
+  if (stream) return reply.send(response.body ?? undefined)
   return reply.send(await response.text())
 }
 

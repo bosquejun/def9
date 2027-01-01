@@ -5,8 +5,7 @@ import type { FastifyInstance } from "fastify"
 
 /**
  * Server options that limit how long a client may take to send a whole
- * request, so slow senders can't hold every connection. Bodies are at most
- * 1 MiB. Handlers aren't limited.
+ * request, so slow senders can't hold every connection. Handlers aren't limited.
  */
 export function requestTimeoutOptions(timeoutMs = 30_000) {
   return {
@@ -15,7 +14,7 @@ export function requestTimeoutOptions(timeoutMs = 30_000) {
       requestTimeout: timeoutMs,
       // Node uses the larger of the two for the whole request, and this one
       // defaults to 60 seconds.
-      headersTimeout: timeoutMs,
+      headersTimeout: Math.min(timeoutMs, 30_000),
       connectionsCheckingInterval: Math.min(timeoutMs, 5000),
     },
   }

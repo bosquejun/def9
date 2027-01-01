@@ -14,11 +14,13 @@ import {
   requestEnvelopeSchema,
   successResponse,
 } from "../envelopes.ts"
+import { transferOf, responseOutput } from "../transfers.ts"
 import { statusByErrorKind } from "./error-status.ts"
 import type { RestErrorReporter } from "./errors.ts"
 import { isAllowedOrigin } from "./origin.ts"
 import { createQueryReader } from "./query.ts"
-import { createsRecord, itemSegment, type RouteTable } from "./routes.ts"
+import { createsRecord, type RouteTable } from "./routes.ts"
+import { transferRequest, PayloadTooLarge } from "./stream.ts"
 
 const createdResourceSchema = z.object({
   id: z
@@ -29,6 +31,7 @@ const createdResourceSchema = z.object({
 
 export type RestRequest = Pick<Request, "method" | "url"> & {
   body?: unknown
+  raw?: Pick<Request, "body" | "headers" | "signal">
   headers?: Pick<Headers, "get">
   /** IP address of the caller, for rate limits. Hosts take it from the connection or a trusted proxy. */
   ip?: string
@@ -69,11 +72,11 @@ export function createDispatcher(
     allowedOrigins: readonly string[]
   }
 ) {
-  const { operations } = table
   const queryReaders = new Map<string, ReturnType<typeof createQueryReader>>()
   for (const [name, { method, item }] of table.byOperation) {
     const definition = runner.operationDefinition(name)
-    if (method !== "GET" || !definition) continue
+    if (method !== "GET" || !definition || transferOf(definition.input))
+      continue
     queryReaders.set(
       name,
       createQueryReader(`${runner.id}.${name}`, definition.input, item)
@@ -128,22 +131,13 @@ export function createDispatcher(
       }
       const url = new URL(request.url, "http://localhost")
       path = url.pathname
-      let methods = url.pathname.endsWith(itemSegment)
-        ? undefined
-        : operations.get(url.pathname)
+      const { methods, segment } = table.match(path)
       let itemId: string | undefined
-      if (!methods) {
-        const split = url.pathname.lastIndexOf("/")
-        const segment = url.pathname.slice(split + 1)
-        if (segment) {
-          methods = operations.get(url.pathname.slice(0, split) + itemSegment)
-          if (methods) {
-            try {
-              itemId = decodeURIComponent(segment)
-            } catch {
-              return fail(400, "VALIDATION_FAILED", "Invalid resource ID")
-            }
-          }
+      if (methods && segment) {
+        try {
+          itemId = decodeURIComponent(segment)
+        } catch {
+          return fail(400, "VALIDATION_FAILED", "Invalid resource ID")
         }
       }
       if (!methods) {
@@ -170,29 +164,39 @@ export function createDispatcher(
       const definition = runner.operationDefinition(name)
       const webhook =
         definition && "webhook" in definition ? definition.webhook : undefined
-      let input: unknown
-      try {
-        if (webhook) {
-          input = await readWebhook(request, webhook.headers)
-        } else if (request.method === "GET") {
-          input = queryReaders.get(name)?.(url.searchParams) ?? {}
-        } else if (request.json) {
-          input = request.body === null ? {} : await request.json()
-        } else {
-          input = request.body === undefined ? {} : request.body
+      const transfer = definition && transferOf(definition.input)
+      let fields: unknown
+      if (transfer) {
+        const raw = request instanceof Request ? request : request.raw
+        if (!raw) throw new Error("File transfers require an unparsed request")
+        fields = {
+          request: transferRequest(url, request.method, raw, transfer),
         }
-      } catch {
-        return fail(400, "INVALID_JSON", "Expected a valid JSON body")
+      } else {
+        let input: unknown
+        try {
+          if (webhook) {
+            input = await readWebhook(request, webhook.headers)
+          } else if (request.method === "GET") {
+            input = queryReaders.get(name)?.(url.searchParams) ?? {}
+          } else if (request.json) {
+            input = request.body === null ? {} : await request.json()
+          } else {
+            input = request.body === undefined ? {} : request.body
+          }
+        } catch {
+          return fail(400, "INVALID_JSON", "Expected a valid JSON body")
+        }
+        const envelope = requestEnvelopeSchema.safeParse({
+          method: request.method,
+          pathname: url.pathname,
+          input,
+        })
+        if (!envelope.success) {
+          return fail(400, "INVALID_JSON", "Expected a valid JSON body")
+        }
+        fields = envelope.data.input
       }
-      const envelope = requestEnvelopeSchema.safeParse({
-        method: request.method,
-        pathname: url.pathname,
-        input,
-      })
-      if (!envelope.success) {
-        return fail(400, "INVALID_JSON", "Expected a valid JSON body")
-      }
-      let fields = envelope.data.input
       if (itemId !== undefined) {
         if (
           fields === null ||
@@ -296,7 +300,10 @@ export function createDispatcher(
           )
         case "success": {
           let response: Response
-          if (createsRecord(table, url.pathname, request.method)) {
+          if (transfer === "download") {
+            const { response: file } = responseOutput().parse(result.data)
+            response = new Response(file.body, file)
+          } else if (createsRecord(table, url.pathname, request.method)) {
             const { id } = createdResourceSchema.parse(result.data)
             response = successResponse(result.data, result.meta, {
               status: 201,
@@ -317,6 +324,8 @@ export function createDispatcher(
         }
       }
     } catch (error) {
+      if (error instanceof PayloadTooLarge)
+        return fail(413, "PAYLOAD_TOO_LARGE", "The request body is too large")
       report(error)
       return fail(500, "INTERNAL", "Internal server error")
     }
